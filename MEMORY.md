@@ -7,3 +7,4 @@
 2026-11-25 [fakt] `~/.claude/` im Cloud-Container ist flüchtig. Dauerhaftes gehört ins Repo.
 2026-11-25 [entscheidung] Härtung nach Red-Team-Audit: settings.json (defaultMode, mehr ask/deny), Lizenzdateien in .claude/skills, .gitignore, MIT-LICENSE. Offen: Sandbox (ungetestet), Agent-Bash technisch nicht beschränkbar.
 2026-11-25 [präferenz] Oberste Direktive "Zero-Data-Leak": keine echten personenbezogenen Daten, Passwörter, API-Keys, Finanzdaten oder vertraulichen Dokumente in Cloud-Chats (vorab lokal anonymisieren, Platzhalter); Projekte strikt local-first (SQLite/IndexedDB/verschlüsselte Container, null Analytics, Telemetrie, Fremd-Fonts/CDNs); vor jedem git commit Staged-Diff auf Secrets, IP-Adressen und persönliche Metadaten prüfen. Siehe CLAUDE.md.
+2026-11-25 [fakt] Lokaltest Windows: deny-Regeln wirksam, Sandbox nicht aktiv (WRITE_OK, NET_OK). Echte Isolation nur via WSL2 oder Cloud-Container.
