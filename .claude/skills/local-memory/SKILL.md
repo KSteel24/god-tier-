@@ -28,6 +28,7 @@ Passwörter, API-Schlüssel, Tokens, Zahlungsdaten, Gesundheitsdaten, Daten Drit
 ## Pflege
 - Duplikate zusammenführen, Widersprüche dem Nutzer vorlegen, nie still überschreiben.
 - Einträge älter als 6 Monate ohne Verwendung zur Löschung vorschlagen.
+- Review-Rhythmus: zu Sitzungsbeginn kurz prüfen, ob Einträge veraltet sind (Löschfrist 6 Monate). "Vergiss alles" löscht die Datei auf Zuruf.
 - Über 150 Zeilen: Verdichtung vorschlagen, Original vorher als `MEMORY.bak.md` sichern.
 - "Vergiss X": Eintrag entfernen und Entfernung bestätigen.
 

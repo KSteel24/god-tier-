@@ -2,6 +2,7 @@
 2026-11-24 [präferenz] Alles 100 % kostenlos, lokal, privat, EU/DSGVO-konform, zero-trust, ohne Telemetrie und ohne Konto.
 2026-11-24 [entscheidung] Vor jeder Installation fremder Skills oder Plugins prüfen (Klon mit Commit-Hash, Inventar, Hooks, Netz, Telemetrie, Lizenz). Nie automatisch installieren. Skill: skill-vetting.
 2026-11-24 [entscheidung] Abgelehnt: Claude-Mem (Konto, Bezahl-Observer, Telemetrie), context7 (entfernter Dienst, Telemetrie). Übernommen: superpowers-Teilmenge (MIT, nur Markdown, ohne Hook).
-2026-11-24 [projekt] Entwicklungsbranch `claude/ecstatic-bell-6y1dxg`, Push nur dorthin, kein Pull Request ohne Auftrag.
+2026-11-24 [projekt] Entwicklungsbranch `claude/zealous-bohr-2gnll8`, Push nur dorthin, kein Pull Request ohne Auftrag.
 2026-11-24 [projekt] Skills liegen in `god-tier-skills/` (Quelle) und `.claude/skills/` (aktiv). Globale Nutzung: Ordner nach `~/.claude/skills/` kopieren. Subagenten in `.claude/agents/`.
 2026-11-25 [fakt] `~/.claude/` im Cloud-Container ist flüchtig. Dauerhaftes gehört ins Repo.
+2026-11-25 [entscheidung] Härtung nach Red-Team-Audit: settings.json (defaultMode, mehr ask/deny), Lizenzdateien in .claude/skills, .gitignore, MIT-LICENSE. Offen: Sandbox (ungetestet), Agent-Bash technisch nicht beschränkbar.
