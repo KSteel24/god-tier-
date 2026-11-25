@@ -7,6 +7,14 @@ description: Kompakte Design-Regeln für Oberflächen, die nicht nach Vorlage au
 
 Vor dem Bauen in einem Satz festlegen: Zweck, Zielgruppe, Ton (z. B. ruhig-technisch, verspielt, luxuriös). Danach konsequent durchhalten.
 
+## Modus der Fläche
+Den Modus aus der Fläche wählen, nicht aus dem Produkt: Eine Landingpage bleibt Überzeugen, auch bei einem Werkzeug.
+- Überzeugen (Landingpage, Preise, Kampagne): Wirkung und Handlung, mutige eigene Handschrift.
+- Bedienen (App, Dashboard, Einstellungen): Lesbarkeit, Konsistenz, plattformübliches Verhalten. Zurückhaltung, Marke steckt in Details.
+- Lesen (Doku, Artikel, Hilfe): Struktur für Verständnis, dann Leseerlebnis.
+- Erleben (Portfolio, Galerie): der Inhalt führt, die Oberfläche tritt zurück.
+Vorgabe schlägt Geschmack: festgelegte Marke, Schrift und Farben nicht umdeuten. Verfeinern erhält Identität, Text und Verhalten. Neugestaltung ersetzt sie. Fakten und Texte nie ungefragt ändern oder erfinden.
+
 ## Hierarchie
 - Eine primäre Aktion pro Ansicht, visuell klar dominant.
 - Drei Textebenen reichen: Titel, Text, Nebeninfo.
@@ -41,6 +49,23 @@ Mobil zuerst, kein horizontales Scrollen, Seitenrand mindestens 16 px, Navigatio
 
 ## Vermeiden
 Standard-Verlauf in Lila, Karten in Karten, Emoji als Icons, zentrierte Langtexte, Schatten überall, ungenutzte Animation, Platzhaltertext in Endfassung.
+Gewohnheitsmuster, bei denen man nicht entschieden, sondern abgekürzt hat. Erkennen heißt das Element neu denken, nicht abschwächen:
+- Gleich große Karten aus Icon, Überschrift und Text als Seitengerüst.
+- Kennzahl-Schablone: große Zahl, kleines Label, Nebenwerte.
+- Kleiner Vorspann (Eyebrow) über der Überschrift. Die Überschrift trägt sich selbst.
+- Abschnittsnummern (01, 02, 03) ohne Informationsgehalt.
+- Modal für eine Aufgabe, die weder Unterbrechung noch gebundenen Fokus braucht.
+- Verlaufstext. Betonung kommt aus Gewicht oder Größe.
+- Glas und Unschärfe als Dekor statt als gezielter Effekt.
+- Farbiger Balken an einer Kante einer abgerundeten Box. Besser: voller Rahmen, Tönung oder führendes Icon.
+- Harter Versatzschatten ohne Unschärfe außerhalb eines echten Brutalismus-Stils.
+- Monospace als Kostüm für "technisch" statt für Code und Messwerte.
+- Emoji oder Unicode-Zeichen als Icon-System. Icons gezeichnet, aus einer Bibliothek, in einheitlicher Strichstärke.
+- Hell oder Dunkel nach Kategorie. Aus der Nutzungsszene wählen: wer, wo, bei welchem Licht.
 
 ## Abnahme
 Auf 375 px und 1440 px ansehen, mit Tastatur durchklicken, Kontrast prüfen, leere und fehlerhafte Zustände erzwingen.
+- Am gerenderten Ergebnis prüfen, nicht an der Absicht. Alles in einem Durchgang: Kontrast, Abstände (berechnete Werte lesen), Zustände, echte Texte in jeder Breite.
+- Flächen mitgestalten, die man nicht gezeichnet hat: Textauswahl, Cursor, Scrollleisten, Fokusring, tabellarische Ziffern in Daten.
+- Texte in der Sprache des Produkts: Bedienelemente nennen die Aktion, Fehler nennen Problem und Ausweg.
+- Bewegung als ein gestalteter Moment, nicht überall derselbe Einstieg. Auslaufende Kurve ab sichtbarem Zustand.

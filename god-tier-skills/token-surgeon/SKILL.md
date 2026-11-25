@@ -29,6 +29,14 @@ Ziel: gleiche Qualität mit minimalem Kontext. Sparen darf nie Prüfung oder Sic
 ## Berichte
 Format: Was geändert, Beleg (Befehl und Ergebnis), Restrisiko, nächster Schritt. Fehlschläge nennen, nie beschönigen.
 
+## Modell-Routing
+| Aufgabe | Modell |
+|---|---|
+| Orten, Suchen, Inventar, Formatprüfung (`omniscient-scout`) | haiku |
+| Standard-Umsetzung, Tests, Recherche | sonnet oder inherit |
+| Architektur, Sicherheitsprüfung, schwierige Fehlersuche | inherit (stärkstes Modell) |
+Billig nur dort, wo ein Fehler nichts zerstört und leicht erkennbar ist. Subagent nur, wenn er Kontext spart oder unabhängig prüft. Briefing höchstens 10 Zeilen, Behauptungen vor Weitergabe prüfen.
+
 ## Lange Sitzungen
 Zwischenstand in drei Zeilen festhalten, bevor Kontext verdichtet wird. Dauerhaftes nach `MEMORY.md` (nur mit Zustimmung, siehe `local-memory`). Unterbrechbare Arbeit in Schritte mit Beleg gliedern.
 

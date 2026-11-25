@@ -1,6 +1,6 @@
 # God Tier Skills (sichere Eigenvariante)
 
-Skills ohne Code, kostenlos, ohne Telemetrie. Herkunft und Änderungen: `NOTICE.md`.
+Skills ohne Code (Prüfskript `scripts/vet-scan.sh` außerhalb der Skills), kostenlos, ohne Telemetrie. Herkunft und Änderungen: `NOTICE.md`.
 
 | Skill | Ersetzt | Zweck |
 |---|---|---|
@@ -9,11 +9,12 @@ Skills ohne Code, kostenlos, ohne Telemetrie. Herkunft und Änderungen: `NOTICE.
 | `observer-lite` | Task Observer | Verbesserungsvorschläge, ändert nie selbst |
 | `ui-ux-core` | UI/UX Pro Max | Kompakte Design-Regeln |
 | `skill-vetting` | find-skills | Skills finden und prüfen, nie automatisch installieren |
+| `app-builder` | eigene | Apps feature-weise bauen: Architektur zuerst, Datenschutz ab Entwurf |
 | `god-engineer`, `god-secops`, `god-researcher`, `god-strategist`, `god-creator`, `god-automator`, `god-polymath`, `token-surgeon` | eigene | Acht universelle Fachskills und Token-Disziplin |
 | `test-driven-development`, `systematic-debugging`, `verification-before-completion`, `writing-plans`, `requesting-code-review`, `receiving-code-review`, `finishing-a-development-branch`, `dispatching-parallel-agents`, `using-git-worktrees` | superpowers (MIT) | Entwicklungsdisziplin, nur Markdown |
 
 ## Sicherheitsprinzipien
-- Nur Markdown. Keine Skripte, keine Hooks, keine Binärdateien.
+- Skills sind nur Markdown. Keine Hooks, keine Binärdateien. Einzige Ausnahme im Repo: `scripts/vet-scan.sh` (nur `grep`, lesend, kein Netz, mit Selbsttest), ein Werkzeug für `skill-vetting`, kein Teil eines Skills.
 - Kein Netzwerk, keine Telemetrie, kein Konto, keine Zahlung.
 - Nichts wird ohne Zustimmung gespeichert. Secrets sind ausdrücklich ausgeschlossen.
 - Kein Skill ändert andere Skills, Settings oder `CLAUDE.md`.

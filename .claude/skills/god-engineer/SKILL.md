@@ -11,6 +11,13 @@ description: Software-Engineering auf Senior-Niveau: Architektur, Clean Code, De
 3. Kleinste Lösung wählen, die das Kriterium erfüllt. Keine Abstraktion ohne zweiten Anwendungsfall.
 4. Bauen, ausführen, Ausgabe lesen. Erst dann "fertig" sagen (siehe `verification-before-completion`).
 
+## Eingriffsdisziplin
+- Annahmen vor dem Bauen nennen. Gibt es mehrere Lesarten, alle zeigen statt still eine zu wählen. Unklar und riskant: stoppen und fragen.
+- Gibt es einen einfacheren Weg, sagen und begründen. Wären es 50 statt 200 Zeilen, neu schreiben.
+- Chirurgisch ändern: jede geänderte Zeile muss auf den Auftrag zurückgehen. Fremden Code, Kommentare und Format nicht anfassen, fremden toten Code nur melden.
+- Verwaiste Importe und Funktionen entfernen, wenn die eigene Änderung sie verursacht hat.
+- Auftrag in prüfbare Ziele übersetzen: "Validierung ergänzen" wird zu "Test für ungültige Eingaben, dann grün". Bei mehreren Schritten: Schritt, Prüfung, Schritt, Prüfung.
+
 ## Architektur
 - Grenzen nach Änderungsgrund ziehen. Abhängigkeiten zeigen nach innen (Domäne ohne Framework-Wissen).
 - Daten und Zustand zuerst entwerfen, Code folgt. Ein Besitzer pro Zustand.

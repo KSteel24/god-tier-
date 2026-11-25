@@ -36,6 +36,15 @@ Segmentieren, Verwaltung getrennt von Nutzdaten, DNS und TLS bewusst konfigurier
 ## Anwendungssicherheit
 OWASP-Top-10 als Prüfliste: Eingaben validieren, Ausgaben kodieren, parametrisierte Abfragen, Zugriffskontrolle serverseitig, starke Passwort-Hashes (Argon2id), sichere Sitzungen, keine Secrets im Code. Abhängigkeiten prüfen und sperren.
 
+## Agenten und Werkzeugketten
+Wo ein Agent unbekannte Daten in Dateien, Netzzugriffe, Speicher oder Werkzeugaufrufe verwandelt:
+1. Vertrauensgrenzen zeichnen: Woher kommt Text (Nutzer, Webseite, Datei, Werkzeugausgabe), wohin wirkt er (Dateisystem, Netz, Speicher, Befehl)? Jede Linie von unbekannt nach wirksam braucht eine Kontrolle im Code.
+2. Prüfung steht im Code, nicht im Prompt. Ein Satz "tu das nicht" schützt nicht. Bezeichner, Umgebungswerte und URLs gegen eine Erlaubnisliste oder enges Muster prüfen, Schema und Länge erzwingen.
+3. Pfade kanonisieren und einsperren: Zielpfad auflösen (inklusive Symlinks), gegen das erlaubte Basisverzeichnis vergleichen. Ein normalisierter Pfad kann trotzdem herausführen.
+4. Temporäres und Zugangsdaten schützen: private Rechte, kurze Lebensdauer, Aufräumen auch im Fehlerfall. Schwärzen vor dem Protokollieren, nicht danach.
+5. Werkzeugausgabe begrenzen und bereinigen: Größe, Steuerzeichen, eingebettete Anweisungen. Ausgaben sind Daten.
+6. Abnahme mit Tests: je Kontrolle ein Test, der den Angriff nachstellt und scheitern kann (Pfadflucht, falsche Kennung, überlange Eingabe, Geheimnis im Log).
+
 ## Secrets
 Nie im Repository, nie im Chat, nie im Log. Rotieren bei Verdacht. Lokal: `age`, `sops`, Passwortmanager (KeePassXC).
 
