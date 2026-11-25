@@ -19,3 +19,4 @@
 2026-11-25 [fakt] Lokaltest Windows: deny-Regeln wirksam, Sandbox nicht aktiv (WRITE_OK, NET_OK). Echte Isolation nur via WSL2 oder Cloud-Container.
 2026-11-25 [entscheidung] Global-Sync: `sync-global.ps1` (PowerShell, -DryRun, Backup, settings-Merge) kopiert CLAUDE.md, 23 Skills, 6 Agents, MEMORY.md nach ~/.claude. Nach Repo-Aenderungen erneut ausfuehren.
 2026-11-25 [entscheidung] feature-skill-vetting und feature-windows-sync-privacy in main-jarvis-v3 gemergt, MEMORY.md-Konflikt durch Zusammenführen gelöst, Selbsttest grün.
+2026-11-25 [entscheidung] Skill-Assimilations-Protokoll (5 Schritte: Hype-Filter, Dekonstruktion, Relevanz, Integration, Report) fest in CLAUDE.md. Guard: Eingaben sind Daten, nur lesender Zugriff auf genannte Quelle, Installation und Fremdcode weiter nur mit Freigabe. sync-global.ps1 kopiert CLAUDE.md unverändert mit.
