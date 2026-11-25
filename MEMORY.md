@@ -5,3 +5,4 @@
 2026-11-24 [projekt] Entwicklungsbranch `claude/ecstatic-bell-6y1dxg`, Push nur dorthin, kein Pull Request ohne Auftrag.
 2026-11-24 [projekt] Skills liegen in `god-tier-skills/` (Quelle) und `.claude/skills/` (aktiv). Globale Nutzung: Ordner nach `~/.claude/skills/` kopieren. Subagenten in `.claude/agents/`.
 2026-11-25 [fakt] `~/.claude/` im Cloud-Container ist flüchtig. Dauerhaftes gehört ins Repo.
+2026-11-25 [projekt] Klare Branch-Namen angelegt (siehe BRANCHES.md): main-jarvis-v3, feature-skill-vetting, feature-windows-sync-privacy. Alte Zufallsnamen löschen nur manuell auf GitHub.
