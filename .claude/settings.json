@@ -21,8 +21,6 @@
       "Read(~/.config/gh/**)",
       "Edit(./.env)",
       "Edit(./.env.*)",
-      "Write(./.env)",
-      "Write(./.env.*)",
       "Bash(cat .env*)",
       "Bash(cat **/.env*)",
       "Bash(cat ~/.ssh/*)",
@@ -38,7 +36,6 @@
       "Read(**/.git-credentials)",
       "Read(~/.docker/**)",
       "Read(~/.kube/**)",
-      
       "Edit(**/*.pem)",
       "Edit(**/*.key)"
     ],
