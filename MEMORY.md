@@ -8,3 +8,4 @@
 2026-11-25 [entscheidung] omniscient-scout läuft auf model haiku (nur lesend, billig). Übrige Agenten bleiben inherit.
 2026-11-25 [entscheidung] Graphify (Graphify-Labs, Commit 14f35e3, Apache-2.0): nur bei großen Code-Repos, ohne Hook, ohne Dokument-Indexierung (Anthropic-API), Telemetrie-Variablen setzen. Hier nicht installiert.
 2026-11-25 [entscheidung] Neuer Skill app-builder (feature-weise, Architektur zuerst, DSGVO ab Entwurf); token-surgeon um Modell-Routing erweitert (aus Video-Sichtung).
+2026-11-25 [entscheidung] Karpathy-Skills (multica-ai, 2c60614): sauber, aber Lizenzdatei fehlt. Nicht installiert, Ideen in eigener Formulierung als Abschnitt Eingriffsdisziplin in god-engineer. Funnel-Plugins (ECC, Agent Reach, GSD, BMAD) abgelehnt.
