@@ -5,3 +5,5 @@
 2026-11-24 [projekt] Entwicklungsbranch `claude/ecstatic-bell-6y1dxg`, Push nur dorthin, kein Pull Request ohne Auftrag.
 2026-11-24 [projekt] Skills liegen in `god-tier-skills/` (Quelle) und `.claude/skills/` (aktiv). Globale Nutzung: Ordner nach `~/.claude/skills/` kopieren. Subagenten in `.claude/agents/`.
 2026-11-25 [fakt] `~/.claude/` im Cloud-Container ist flüchtig. Dauerhaftes gehört ins Repo.
+2026-11-25 [entscheidung] omniscient-scout läuft auf model haiku (nur lesend, billig). Übrige Agenten bleiben inherit.
+2026-11-25 [entscheidung] Graphify (Graphify-Labs, Commit 14f35e3, Apache-2.0): nur bei großen Code-Repos, ohne Hook, ohne Dokument-Indexierung (Anthropic-API), Telemetrie-Variablen setzen. Hier nicht installiert.
