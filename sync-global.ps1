@@ -1,0 +1,124 @@
+<#
+.SYNOPSIS
+  Synchronisiert J.A.R.V.I.S. (CLAUDE.md, Skills, Subagents, Security-Settings, MEMORY.md)
+  aus diesem Repo nach $HOME\.claude\ (global, fuer jedes Projekt).
+
+.DESCRIPTION
+  - Lokal, ohne Netzwerkzugriff, ohne Telemetrie.
+  - Sichert vor jeder Aenderung ueberschriebene Dateien nach ~\.claude\backups\sync-<Zeitstempel>\.
+  - Fremde globale Skills (z. B. "synced") und Agents bleiben unberuehrt.
+  - settings.json wird gemerged: permissions.deny/ask (Vereinigung), defaultMode und env
+    kommen aus dem Repo, alle uebrigen globalen Einstellungen (model, theme, ...) bleiben.
+  - Mit -DryRun wird nur angezeigt, was passieren wuerde.
+
+.EXAMPLE
+  powershell -ExecutionPolicy Bypass -File .\sync-global.ps1 -DryRun
+  powershell -ExecutionPolicy Bypass -File .\sync-global.ps1
+#>
+[CmdletBinding()]
+param([switch]$DryRun)
+
+Set-StrictMode -Version 2
+$ErrorActionPreference = 'Stop'
+
+$repo   = $PSScriptRoot
+$global = Join-Path $HOME '.claude'
+$stamp  = Get-Date -Format 'yyyyMMdd-HHmmss'
+$backup = Join-Path $global "backups\sync-$stamp"
+$utf8   = New-Object System.Text.UTF8Encoding($false)
+
+function Say($m) { if ($DryRun) { Write-Host "[DRY] $m" } else { Write-Host $m } }
+
+function Save-Backup($path) {
+    if (Test-Path -LiteralPath $path) {
+        $rel  = $path.Substring($global.Length).TrimStart('\')
+        $dest = Join-Path $backup $rel
+        Say "  Backup: $rel"
+        if (-not $DryRun) {
+            New-Item -ItemType Directory -Force -Path (Split-Path $dest) | Out-Null
+            Copy-Item -LiteralPath $path -Destination $dest -Recurse -Force
+        }
+    }
+}
+
+function Sync-File($src, $dst) {
+    if (-not (Test-Path -LiteralPath $src)) { throw "Quelle fehlt: $src" }
+    $same = (Test-Path -LiteralPath $dst) -and ((Get-FileHash $src).Hash -eq (Get-FileHash $dst).Hash)
+    if ($same) { Say "  unveraendert: $dst"; return }
+    Save-Backup $dst
+    Say "  kopiere: $dst"
+    if (-not $DryRun) {
+        New-Item -ItemType Directory -Force -Path (Split-Path $dst) | Out-Null
+        Copy-Item -LiteralPath $src -Destination $dst -Force
+    }
+}
+
+function Sync-Dir($src, $dst) {
+    if (-not (Test-Path -LiteralPath $src)) { throw "Quelle fehlt: $src" }
+    foreach ($f in Get-ChildItem -LiteralPath $src -Recurse -File) {
+        $rel = $f.FullName.Substring($src.Length).TrimStart('\')
+        Sync-File $f.FullName (Join-Path $dst $rel)
+    }
+}
+
+# Repo-Pruefung
+foreach ($p in 'CLAUDE.md', 'MEMORY.md', '.claude\settings.json', '.claude\skills', '.claude\agents') {
+    if (-not (Test-Path -LiteralPath (Join-Path $repo $p))) { throw "Kein gueltiges Repo, fehlt: $p" }
+}
+
+Say "Repo:   $repo"
+Say "Global: $global"
+
+Say "`n[1/4] CLAUDE.md und MEMORY.md"
+Sync-File (Join-Path $repo 'CLAUDE.md')  (Join-Path $global 'CLAUDE.md')
+Sync-File (Join-Path $repo 'MEMORY.md')  (Join-Path $global 'MEMORY.md')
+
+Say "`n[2/4] Subagents"
+Sync-Dir (Join-Path $repo '.claude\agents') (Join-Path $global 'agents')
+
+Say "`n[3/4] Skills (inkl. Lizenzdateien)"
+Sync-Dir (Join-Path $repo '.claude\skills') (Join-Path $global 'skills')
+
+Say "`n[4/4] settings.json (Merge)"
+$repoSet = Get-Content -LiteralPath (Join-Path $repo '.claude\settings.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+$gPath   = Join-Path $global 'settings.json'
+if (Test-Path -LiteralPath $gPath) {
+    $gSet = Get-Content -LiteralPath $gPath -Raw -Encoding UTF8 | ConvertFrom-Json
+} else {
+    $gSet = [pscustomobject]@{}
+}
+
+function Set-Prop($obj, $name, $value) { $obj | Add-Member -NotePropertyName $name -NotePropertyValue $value -Force }
+function Get-Prop($obj, $name) { if ($obj.PSObject.Properties[$name]) { $obj.$name } else { $null } }
+
+# env
+$env2 = Get-Prop $gSet 'env'
+if (-not $env2) { $env2 = [pscustomobject]@{} }
+foreach ($p in (Get-Prop $repoSet 'env').PSObject.Properties) { Set-Prop $env2 $p.Name $p.Value }
+Set-Prop $gSet 'env' $env2
+
+# permissions
+$perm = Get-Prop $gSet 'permissions'
+if (-not $perm) { $perm = [pscustomobject]@{} }
+$rp = Get-Prop $repoSet 'permissions'
+Set-Prop $perm 'defaultMode' $rp.defaultMode
+foreach ($list in 'deny', 'ask') {
+    $existing = @(Get-Prop $perm $list)
+    $merged = @($existing + @($rp.$list)) | Where-Object { $_ } | Select-Object -Unique
+    Set-Prop $perm $list ([string[]]$merged)
+}
+Set-Prop $gSet 'permissions' $perm
+
+$json = $gSet | ConvertTo-Json -Depth 20
+if (Test-Path -LiteralPath $gPath) {
+    $old = (Get-Content -LiteralPath $gPath -Raw -Encoding UTF8)
+    if ($old.Trim() -eq $json.Trim()) { Say "  unveraendert: $gPath"; $json = $null }
+}
+if ($json) {
+    Save-Backup $gPath
+    Say "  merge: $gPath"
+    if (-not $DryRun) { [System.IO.File]::WriteAllText($gPath, $json + "`n", $utf8) }
+}
+
+Say "`nFertig. Backup (falls etwas ersetzt wurde): $backup"
+if ($DryRun) { Write-Host '[DRY] Nichts wurde veraendert.' }
