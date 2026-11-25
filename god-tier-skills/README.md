@@ -1,6 +1,6 @@
 # God Tier Skills (sichere Eigenvariante)
 
-Skills ohne Code, kostenlos, ohne Telemetrie. Herkunft und Änderungen: `NOTICE.md`.
+Skills ohne Code (Prüfskript `scripts/vet-scan.sh` außerhalb der Skills), kostenlos, ohne Telemetrie. Herkunft und Änderungen: `NOTICE.md`.
 
 | Skill | Ersetzt | Zweck |
 |---|---|---|
@@ -14,7 +14,7 @@ Skills ohne Code, kostenlos, ohne Telemetrie. Herkunft und Änderungen: `NOTICE.
 | `test-driven-development`, `systematic-debugging`, `verification-before-completion`, `writing-plans`, `requesting-code-review`, `receiving-code-review`, `finishing-a-development-branch`, `dispatching-parallel-agents`, `using-git-worktrees` | superpowers (MIT) | Entwicklungsdisziplin, nur Markdown |
 
 ## Sicherheitsprinzipien
-- Nur Markdown. Keine Skripte, keine Hooks, keine Binärdateien.
+- Skills sind nur Markdown. Keine Hooks, keine Binärdateien. Einzige Ausnahme im Repo: `scripts/vet-scan.sh` (nur `grep`, lesend, kein Netz, mit Selbsttest), ein Werkzeug für `skill-vetting`, kein Teil eines Skills.
 - Kein Netzwerk, keine Telemetrie, kein Konto, keine Zahlung.
 - Nichts wird ohne Zustimmung gespeichert. Secrets sind ausdrücklich ausgeschlossen.
 - Kein Skill ändert andere Skills, Settings oder `CLAUDE.md`.

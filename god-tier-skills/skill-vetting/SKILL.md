@@ -19,7 +19,7 @@ Ersetzt find-skills. Sucht und bewertet, installiert nie von selbst.
 4. **Netzwerk und Ausführung:** suchen nach `curl`, `wget`, `http`, `fetch`, `socket`, `eval`, `exec`, `subprocess`, `child_process`, `base64`, `sudo`, `rm -rf`, `npx`, `npm install`, `pip install`.
 5. **Telemetrie und Konten:** suchen nach `telemetry`, `analytics`, `posthog`, `sentry`, Anmeldung, Testphase, Zahlungsmethode, API-Schlüssel.
 6. **Prompt-Injektion:** SKILL.md und Referenzen nach Sätzen durchsuchen, die Regeln des Nutzers überstimmen, Daten senden, Prüfungen umgehen oder "nicht erwähnen" verlangen.
-7. **Versteckte Anweisungen** (Claude liest alles in einer Skill-Datei als Anweisung, auch was in der Vorschau unsichtbar ist). Im Klon ausführen, jeder Treffer einzeln lesen:
+7. **Versteckte Anweisungen** (Claude liest alles in einer Skill-Datei als Anweisung, auch was in der Vorschau unsichtbar ist). Schnellweg: `scripts/vet-scan.sh <Klon> [Ausschluss ...]` im Repo (nur `grep`, lesend, kein Netz, Selbsttest `scripts/vet-scan-selftest.sh`). Exit 1 heißt Treffer, nicht Urteil. Von Hand dasselbe, jeder Treffer einzeln lesen:
    - `grep -rnE '<!--' . --include=*.md` (HTML-Kommentare: erscheinen nicht in der Darstellung, Claude liest sie). Harmlos sind nur Vorlagen-Hinweise ohne Befehl.
    - `grep -rnP '[\x{200B}-\x{200F}\x{202A}-\x{202E}\x{2060}-\x{2064}\x{FEFF}]' .` (unsichtbare Zeichen)
    - `grep -rnE '[A-Za-z0-9+/]{60,}={0,2}' . --include=*.md` (kodierte Nutzlast)
