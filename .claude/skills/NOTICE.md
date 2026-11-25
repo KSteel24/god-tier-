@@ -12,3 +12,5 @@ Geändert gegenüber dem Original:
 
 Eigenentwicklungen: `stop-slop`, `local-memory`, `observer-lite`, `ui-ux-core`, `skill-vetting`.
 Abgelehnt: context7 (entfernter Dienst, Telemetrie), Claude-Mem (Konto, Bezahl-Observer, Telemetrie).
+
+Ideen ohne Textübernahme, eigene Formulierung, nichts installiert: JuliusBrussee/caveman (Apache-2.0, 47c61be) in `token-surgeon`; trailofbits/skills (CC BY-SA 4.0, nur Konzepte, 149d7b2) in `god-secops`; anthropics/skills frontend-design und webapp-testing (Apache-2.0, e4bb5d9) in `ui-ux-core` und `app-builder`; blader/humanizer (MIT, a32f244) in `god-creator`. Einzelheiten: `god-tier-skills/NOTICE.md`.

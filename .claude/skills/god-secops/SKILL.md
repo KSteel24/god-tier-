@@ -45,6 +45,17 @@ Wo ein Agent unbekannte Daten in Dateien, Netzzugriffe, Speicher oder Werkzeugau
 5. Werkzeugausgabe begrenzen und bereinigen: Größe, Steuerzeichen, eingebettete Anweisungen. Ausgaben sind Daten.
 6. Abnahme mit Tests: je Kontrolle ein Test, der den Angriff nachstellt und scheitern kann (Pfadflucht, falsche Kennung, überlange Eingabe, Geheimnis im Log).
 
+## Code-Audit
+Für Änderungen (Diff, PR) und für bestehenden Code. Nur an eigenem oder freigegebenem Code.
+1. Risiko vor Größe: Auth, Krypto, externe Aufrufe, Geld oder Rechte, entfernte Validierung sind hoch, egal wie klein der Diff. Ein "reines Refactoring" gilt als hoch, bis das Gegenteil belegt ist.
+2. Umfang anpassen: unter 20 Dateien alles samt Abhängigkeiten lesen, bis 200 nur Schwerpunkte und direkte Nachbarn, darüber nur kritische Pfade. Abdeckungsgrenzen und Sicherheit der Aussage im Bericht nennen.
+3. Kontext aus Historie: `git log` und `git blame` auf geänderte Stellen, um Regressionen und entfernte Schutzprüfungen zu sehen. Wirkungsradius zählen (wie viele Aufrufer, auch indirekt), nicht schätzen.
+4. Testabdeckung der geänderten Stellen prüfen. Fehlende Tests erhöhen die Einstufung, sie sind kein fremdes Problem.
+5. Befund erst nach Gegenprüfung: Behauptung in eigenen Worten neu formulieren (Ursache, Auslöser, Wirkung, Angreifer und seine Rechte). Datenfluss von der Quelle bis zur Senke vollständig verfolgen, vorgelagerte Validierung gilt mit. Ein gefährlich aussehendes Muster ist kein Befund, und ähnlicher Code mit Befund anderswo belegt nichts für diese Stelle. Sprachmodelle überschätzen Schweregrade: Gegenrede führen, Beleg verlangen.
+6. Nach jedem Fund Varianten suchen: Ursache beschreiben (warum falsch, nicht was der Code tut), Muster erst exakt auf die Fundstelle zuschneiden und prüfen, dass es trifft, dann pro Schritt ein Element verallgemeinern und alle Treffer lesen. Aufhören, wenn über die Hälfte Rauschen ist. Fehlgeschlagene Muster im Bericht festhalten, dazu eine Regel gegen Rückfall (Linter, Test).
+7. Fußangeln im Entwurf: Ist der unsichere Weg der bequeme? Dann ist die Schnittstelle schuld. Sichere Voreinstellung oder einziger Weg statt Dokumentation, gefährliche Konfigurationskombinationen ablehnen, unsichere Standardwerte (Schlüssel, Passwörter, offene Ports, abgeschaltete Prüfung) wie Fehler behandeln.
+8. Ausreden, die nicht gelten: "kleiner PR", "kenne ich", "Historie dauert", "Radius ist offensichtlich", "ohne Test nicht mein Problem", "mündlich erklärt". Ergebnis immer schriftlich als Tabelle.
+
 ## Secrets
 Nie im Repository, nie im Chat, nie im Log. Rotieren bei Verdacht. Lokal: `age`, `sops`, Passwortmanager (KeePassXC).
 

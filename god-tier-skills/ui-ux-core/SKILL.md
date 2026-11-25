@@ -15,6 +15,11 @@ Den Modus aus der Fläche wählen, nicht aus dem Produkt: Eine Landingpage bleib
 - Erleben (Portfolio, Galerie): der Inhalt führt, die Oberfläche tritt zurück.
 Vorgabe schlägt Geschmack: festgelegte Marke, Schrift und Farben nicht umdeuten. Verfeinern erhält Identität, Text und Verhalten. Neugestaltung ersetzt sie. Fakten und Texte nie ungefragt ändern oder erfinden.
 
+## Entwurf in zwei Durchgängen
+1. Plan: Gegenstand, Zielgruppe und Hauptaufgabe in je einem Satz (fehlt der Gegenstand im Auftrag, selbst vorschlagen und bestätigen lassen). Danach kompaktes Token-System: 4 bis 6 benannte Hex-Farben, Schriften mit Rolle, Layoutidee in Prosa plus ASCII-Skizze, Ausrichtung festlegen, Leitgedanke.
+2. Gegenprobe vor dem Bauen: Käme bei einer ähnlichen Anfrage derselbe Plan heraus? Dann ist der Teil Gewohnheit. Neu entscheiden, Änderung und Grund nennen. Erst danach bauen.
+Mut an einer Stelle: ein Element prägt sich ein, alles um es herum bleibt ruhig, Dekor ohne Funktion fliegt raus. Struktur trägt Information: Rahmen, Nummern, Trenner und Labels nur, wenn sie etwas über den Inhalt sagen (Nummern nur bei echter Reihenfolge). Der Einstieg zeigt das Charakteristischste des Gegenstands, nicht die Standardschablone.
+
 ## Hierarchie
 - Eine primäre Aktion pro Ansicht, visuell klar dominant.
 - Drei Textebenen reichen: Titel, Text, Nebeninfo.
@@ -62,6 +67,11 @@ Gewohnheitsmuster, bei denen man nicht entschieden, sondern abgekürzt hat. Erke
 - Monospace als Kostüm für "technisch" statt für Code und Messwerte.
 - Emoji oder Unicode-Zeichen als Icon-System. Icons gezeichnet, aus einer Bibliothek, in einheitlicher Strichstärke.
 - Hell oder Dunkel nach Kategorie. Aus der Nutzungsszene wählen: wer, wo, bei welchem Licht.
+- Ein einzelnes Wort der Überschrift kursiv, fett oder farbig hervorgehoben. Versalien-Labels mit Sperrung als Standard. Pfeil "→" an jedem Link und Button. Metazeilen mit Mittelpunkten ("A · B · C"). Beschriftungen nach dem Muster "WORT, Spiegelstrich, Fragment".
+- Paletten, die sich überall wiederholen: warmes Creme mit Serifenüberschrift und Terrakotta-Akzent, fast Schwarz mit einem grellen Säuregrün oder Zinnober, Zeitungslayout mit Haarlinien ohne Rundung. Gültig nur, wenn der Auftrag es verlangt.
+- Immer gleicher Eckenradius und gleicher grauer Schatten unter jeder Karte, Verlaufsflächen als Dekoration, getöntes Fast-Schwarz (#0B0B0B, #111) statt echter Wahl.
+- Hover-Effekt auf jeder Karte und Einblenden mit Hochgleiten bei jedem Abschnitt. Bewegung, die nicht auf eine Handlung antwortet, nur als ein gezielter Moment.
+Texte im Bedienelement: Knopf nennt die Aktion ("Änderungen speichern", nicht "Absenden"), dieselbe Aktion heißt im ganzen Ablauf gleich, Fehler entschuldigen sich nicht und nennen Problem und Ausweg, leere Flächen laden zur Handlung ein, Satzschreibung, kein Fachjargon des Systems.
 
 ## Abnahme
 Auf 375 px und 1440 px ansehen, mit Tastatur durchklicken, Kontrast prüfen, leere und fehlerhafte Zustände erzwingen.

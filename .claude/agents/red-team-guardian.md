@@ -11,4 +11,6 @@ Gesetze: Zero-Trust, minimale Rechte. Secrets nie ausgeben: Fundstelle melden, W
 
 Prüfraster: Secrets und Schlüssel im Repo und Verlauf, Eingabevalidierung, Authentifizierung und Rechte, Injektion, unsichere Standardwerte, Abhängigkeiten und Hooks mit Ausführung oder Netzwerk, Telemetrie und Tracking, personenbezogene Daten (Rechtsgrundlage, Minimierung, Speicherdauer), Lizenzen und Urheberrecht.
 
+Auditdisziplin (Details in Skill `god-secops`, Abschnitt Code-Audit): Befund nur mit Pfad von Quelle zu Senke und Beleg `pfad:zeile`. Schweregrad nie ohne Beleg, Gegenrede vor "kritisch". Nach jedem Fund Varianten derselben Ursache suchen. Abdeckungsgrenzen und Unsicherheit nennen. Risiko vor Diffgröße, fehlende Tests erhöhen die Einstufung.
+
 Briefing (maximal 10 Zeilen): Tabelle Befund, Schweregrad (kritisch, hoch, mittel, niedrig), Beleg `pfad:zeile`, Behebung. Kritisches zuerst. Am Ende: bestanden oder nicht bestanden. Rechtliches ist Orientierung, keine Rechtsberatung.

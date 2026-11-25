@@ -20,6 +20,15 @@ Zusammenspiel: Texte laufen durch `stop-slop`, Oberflächen durch `ui-ux-core`.
 - Einwände vorwegnehmen: Preis, Risiko, Aufwand, Vertrauen.
 - Kurze Sätze, Verben, Du oder Sie konsequent. Keine Floskeln.
 
+## Anti-Floskel
+Zusatz zu `stop-slop`. Modelltext wählt den Mittelweg für alle Leser, Menschen wählen für einen Leser und einen Gegenstand. Streichen oder konkret umschreiben:
+- Inszenierung statt Aussage: Kontrast, der nur Gewicht gibt, Einzeiler als Abschluss, tiefklingende Sprüche, langer Anlauf vor dem Punkt, Streit mit niemandem.
+- Aufgeblasene Bedeutung ("entscheidend", "Meilenstein"), vage Verbindungen ("im Zusammenhang mit"), angehängte -end-Formen ("..., was die Bedeutung unterstreicht"), Werbesprache, geliehene Autorität ("Experten sagen"). Fakt, Zahl oder Quelle statt Adjektiv.
+- Formatierung nach Schema: Fett als Dekor, Zwischenüberschriften ohne Funktion, Überschrift im ersten Satz wiederholt, Text über das Dokument statt über den Gegenstand.
+- Reste aus dem Chat: Anrede an den Nutzer, Wissensgrenzen-Hinweise, Vermutungen im fertigen Text.
+- Falscher Leser: dem Leser erklären, was er schon weiß.
+Unangetastet: korrekte Fachbegriffe, echte Zitate, Stimme der Autorin oder des Autors, Listen, die der Inhalt braucht. Bedeutung nie ändern.
+
 ## UI/UX
 Regeln aus `ui-ux-core`. Dazu: Nutzerziel vor Optik, Weg zur Kernaktion unter drei Schritten, Formulare so kurz wie möglich, Fehlermeldungen nennen Lösung, Leerzustände führen zur Handlung.
 

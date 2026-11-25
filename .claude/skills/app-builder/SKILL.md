@@ -21,6 +21,7 @@ Features nach Nutzerwert ordnen: Skelett (Navigation, leere Zustände), Kernfeat
 1. Kriterium und scheiternder Test (`test-driven-development`).
 2. Kleinste Umsetzung. Ein Feature pro Änderung, ein Commit pro Feature.
 3. Bauen und ausführen. Ausgabe lesen. Auf Gerät oder Simulator ansehen, wenn möglich.
+3a. Browser-Abnahme für Web und PWA, lokal mit Playwright (Chromium, headless): Lauf eines Testskripts mit Server-Lebenszyklus (Server starten, auf den Port warten, Skript laufen lassen, Server auch im Fehlerfall beenden). Bei dynamischen Seiten zuerst auf `networkidle` warten, dann erst DOM prüfen, Screenshot machen, Selektoren aus dem gerenderten Zustand ableiten, dann handeln. Statische HTML-Datei: direkt lesen. Fremde Hilfsskripte erst mit `--help` aufrufen und als Blackbox nutzen, nicht in den Kontext lesen. Ergebnis sind Aussagen am Rendering: Konsolenfehler, Zustände, 375 px und 1440 px.
 4. Zustände erzwingen: leer, Laden, Fehler, offline, riesige Liste, lange Texte, Dark Mode, große Schrift.
 5. Erst dann nächstes Feature (`verification-before-completion`).
 

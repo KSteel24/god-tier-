@@ -33,3 +33,10 @@ Geprüft und nicht übernommen (Klone nur gelesen, nie ausgeführt, `scripts/vet
 | ai-timon/timon | ea9e8da7b9 | AGPL-3.0 | Desktop-App mit stillem Auto-Update, 4226 Skripte, Installationsschritte |
 | vercel-labs/skills (find-skills) | 57217cf86b | MIT | Installations-Telemetrie-Ereignis im Quellcode (Abschaltbarkeit nicht geprüft), Auto-Vorschläge aus Riesenverzeichnis |
 Die Zahlen sind Funde nach Stichwort und Dateityp, kein Beweis für aktive Telemetrie oder Schadcode.
+
+Inspiration ohne Textübernahme (Klone nur gelesen, nie ausgeführt, nichts installiert; Ideen neu formuliert, kein Satz kopiert):
+- `token-surgeon` (Knappmodus): JuliusBrussee/caveman, Commit 47c61be. Seit Version 3.0.0 Apache-2.0 (davor MIT, nicht wie vermutet MIT). Nicht installiert: CLI mit Nutzungs-Telemetrie als Voreinstellung (inhaltsfrei, Abschaltung per Befehl, laut eigener SECURITY.md) und kommerzieller Cloud-Dienst im selben Repo.
+- `god-secops` (Code-Audit) und `red-team-guardian` (Auditdisziplin): trailofbits/skills, Commit 149d7b2. Lizenz CC BY-SA 4.0 mit ShareAlike: Texte dürfen nicht übernommen werden, sonst bände die Lizenz unsere Dateien. Nur Konzepte (differential-review, variant-analysis, fp-check, sharp-edges), eigene Fassung. Nicht installiert: 50 Plugins mit Skripten.
+- `ui-ux-core` (zwei Durchgänge, Gewohnheitsmuster, Bedientexte) und `app-builder` (Browser-Abnahme): anthropics/skills, Commit e4bb5d9, Skills `frontend-design` und `webapp-testing`, je Apache-2.0 laut `LICENSE.txt` im Skill-Ordner. Andere Skills dieses Repos (docx, pdf, pptx, xlsx) tragen eigene Bedingungen und sind nicht verwendet. Skripte (`with_server.py`) nicht übernommen, Muster neu beschrieben.
+- `god-creator` (Anti-Floskel): blader/humanizer, Commit a32f244, MIT. Muster neu gruppiert, Doppelungen mit `stop-slop` vermieden.
+Prüfung: Ziel-`SKILL.md` je Quelle auf unsichtbare Zeichen, HTML-Kommentare und Base64 geprüft (sauber). `scripts/vet-scan.sh` über Gesamtrepos liefert Streutreffer (Auswertungstexte, Beispielskripte, Telemetrie-Hinweise in Doku), keine einzeln bis ins Letzte ausgewertet. Zahlen sind Funde nach Stichwort, kein Beweis.
