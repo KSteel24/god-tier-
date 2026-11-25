@@ -4,6 +4,7 @@
     "DO_NOT_TRACK": "1"
   },
   "permissions": {
+    "defaultMode": "default",
     "deny": [
       "Read(./.env)",
       "Read(./.env.*)",
@@ -28,7 +29,18 @@
       "Bash(cat **/*.pem)",
       "Bash(cat **/*.key)",
       "Bash(printenv*)",
-      "Bash(env)"
+      "Bash(env)",
+      "Read(**/*.p12)",
+      "Read(**/*.pfx)",
+      "Read(**/.npmrc)",
+      "Read(**/.netrc)",
+      "Read(**/.pypirc)",
+      "Read(**/.git-credentials)",
+      "Read(~/.docker/**)",
+      "Read(~/.kube/**)",
+      
+      "Edit(**/*.pem)",
+      "Edit(**/*.key)"
     ],
     "ask": [
       "Bash(rm -rf*)",
@@ -52,7 +64,18 @@
       "Bash(npm i *)",
       "Bash(pip install*)",
       "Bash(pip3 install*)",
-      "Bash(npx*)"
+      "Bash(npx*)",
+      "Bash(bash -c*)",
+      "Bash(sh -c*)",
+      "Bash(python -c*)",
+      "Bash(python3 -c*)",
+      "Bash(nc *)",
+      "Bash(ncat*)",
+      "Bash(ssh*)",
+      "Bash(scp*)",
+      "Bash(rsync*)",
+      "Bash(git remote add*)",
+      "Bash(git remote set-url*)"
     ]
   }
 }
