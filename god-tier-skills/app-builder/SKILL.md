@@ -33,7 +33,21 @@ Plattform-Richtlinien haben Vorrang vor eigenem Geschmack: Apple Human Interface
 - Berechtigungen minimal und erst bei Bedarf anfragen, mit erklärendem Text.
 - Vor Abgabe `red-team-guardian`.
 
-## 6. Abgabe
+## 6. Veröffentlichung (kostenlose Wege zuerst)
+| Weg | Kosten | Wann |
+|---|---|---|
+| PWA auf eigenem HTTPS-Host (Installation über Safari "Zum Home-Bildschirm" oder Chrome) | 0, Hosting frei wählbar | Standard. Keine Prüfung durch Store-Betreiber, Updates sofort. |
+| Android-APK direkt oder über F-Droid | 0 | Wenn eine echte Android-App nötig ist, ohne Play-Konto. |
+| Google Play | einmalig 25 USD | Nur bei Bedarf an Reichweite oder Play-Diensten. |
+| Apple App Store | 99 USD pro Jahr | Nur wenn PWA nicht reicht (Push, Hintergrundbetrieb, Store-Auffindbarkeit). |
+Vor jeder Veröffentlichung, Reihenfolge:
+1. Zustände und Geräte: Handy-Breite, Dark Mode, offline, große Schrift. Barrierefreiheit messen (Namen, Tippflächen mindestens 44 px, Kontrast, Fokus), nicht schätzen.
+2. Sicherheit: Header und CSP, keine Secrets im Bundle, Abhängigkeiten prüfen (`npm audit`), Rate-Grenzen für jede Schnittstelle mit Schlüssel.
+3. Datenschutz: Datenfluss in einem Satz dokumentieren, Datenschutzhinweis in der App. Tracking und Absturzberichte nur mit Einwilligung, im Zweifel selbst gehostet und ohne Drittanbieter.
+4. Releases: Cache- und Service-Worker-Version automatisch aus dem Build ableiten, nie von Hand.
+5. Konten, Zahlungen und Domains: nie ohne ausdrückliches Ja des Nutzers einrichten. Fremde "Ein-Befehl-Veröffentlichen"-Plugins vorher mit `skill-vetting` prüfen.
+
+## 7. Abgabe
 Was läuft, Beleg (Build- und Testausgabe), offene Punkte, Datenschutzstand, ein nächstes Feature. Store-Veröffentlichung kostet Gebühren (Apple, Google): vorher ausdrücklich ansprechen.
 
 ## Verboten
