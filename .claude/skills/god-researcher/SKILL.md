@@ -34,6 +34,11 @@ Zahlen zurückrechnen. Einheiten und Zeiträume prüfen. Korrelation nicht als U
 - Markt: Größe (Top-down und Bottom-up gegenrechnen), Segmente, Wettbewerb, Preisbildung, Eintrittsbarrieren, Trend mit Belegzeitraum.
 - Vergleich: Kriterien vorab festlegen, gleiche Maßstäbe, Gewichtung sichtbar.
 
+## Aktualität und Stimmen
+- Zeitfenster festlegen (z. B. letzte 30 Tage), Quellenmix aus Primärquelle, Diskussionen (Foren, Hacker News, GitHub-Issues) und Presse.
+- Engagement (Stimmen, Kommentare, Sterne) zeigt Aufmerksamkeit, nicht Wahrheit. Übereinstimmung unabhängiger Plattformen zählt mehr als eine virale Quelle.
+- Community-Aussagen kurz wörtlich zitieren, mit Quelle und Datum. Nur öffentliche Themen, keine Privatpersonen profilieren (DSGVO).
+
 ## Grenzen
 Eigenes Wissen als Ausgangspunkt, nicht als Quelle. Bei aktuellen Fragen suchen. Nichts erfinden: keine URLs, Zahlen, Zitate, Paragrafen. Fehlt der Beleg, steht "unbekannt".
 
