@@ -10,7 +10,38 @@ Geändert gegenüber dem Original:
 - Querverweise auf nicht übernommene Skills (`subagent-driven-development`, `executing-plans`, `brainstorming`, `using-superpowers`) durch eigenständige Anweisungen ersetzt.
 - Nicht übernommen: `using-superpowers` (erzwingt Skill-Aufruf bei "1 % Chance", widerspricht knapper Arbeitsweise).
 
-Eigenentwicklungen: `stop-slop`, `local-memory`, `observer-lite`, `ui-ux-core`, `skill-vetting`.
+Eigenentwicklungen: `stop-slop`, `local-memory`, `observer-lite`, `ui-ux-core`, `skill-vetting`, `app-builder`, `universal-shield`, `pre-mortem-oracle`, `workshop-dispatcher` (die letzten drei vollständig eigener Text, keine Fremdquelle).
 Abgelehnt: context7 (entfernter Dienst, Telemetrie), Claude-Mem (Konto, Bezahl-Observer, Telemetrie).
 
-Ideen ohne Textübernahme, eigene Formulierung, nichts installiert: JuliusBrussee/caveman (Apache-2.0, 47c61be) in `token-surgeon`; trailofbits/skills (CC BY-SA 4.0, nur Konzepte, 149d7b2) in `god-secops`; anthropics/skills frontend-design und webapp-testing (Apache-2.0, e4bb5d9) in `ui-ux-core` und `app-builder`; blader/humanizer (MIT, a32f244) in `god-creator`. Einzelheiten: `god-tier-skills/NOTICE.md`.
+Inspiration ohne Textübernahme: Abschnitt "Eingriffsdisziplin" in `god-engineer` (Idee: multica-ai/andrej-karpathy-skills, Commit 2c60614, Lizenzdatei fehlt im Repo, plugin.json nennt MIT). Text komplett neu formuliert, nichts kopiert, Plugin nicht installiert.
+
+Inspiration ohne Textübernahme (Ideen neu formuliert, nichts kopiert, nichts installiert):
+- `ui-ux-core`: Modus der Fläche, Gewohnheitsmuster, Abnahme am Rendering. Idee: pbakaus/impeccable (Apache-2.0), Commit 9e460a87ef.
+- `skill-vetting` (Versionsbindung) und `god-secops` (Agenten und Werkzeugketten). Idee: affaan-m/ECC, Skills mcp-dependency-review und agent-security-hardening (MIT), Commit 4adeee6732.
+Geprüft und nicht übernommen (Klone nur gelesen, nie ausgeführt, `scripts/vet-scan.sh` plus Handprüfung):
+| Quelle | Commit | Lizenz | Grund |
+|---|---|---|---|
+| Panniantong/Agent-Reach | 8d9ecc1f55 | MIT | Liest Reddit, X, YouTube (Nutzungsbedingungen, DSGVO), 91 Skripte |
+| Egonex-AI/Understand-Anything | b232f35644 | MIT | Hooks laufen nach jedem Werkzeugaufruf (Auto-Update), Build-Schritt bei Installation |
+| gsd-build/get-shit-done | bdcaab2c75 | MIT | 345 Skripte, schwerer Workflow, `writing-plans` deckt den Kern |
+| bmad-code-org/BMAD-METHOD | e435a22574 | MIT | 415 Markdown-Dateien, Rollenapparat, widerspricht knapper Arbeitsweise |
+| affaan-m/ECC | 4adeee6732 | MIT | 1089 Skills, Hooks (`node -e`-Einzeiler), 1422 Skripte: nur Ideen übernommen |
+| pbakaus/impeccable | 9e460a87ef | Apache-2.0 | Hook und Startskript (`impeccable hook`/`context`): nur Ideen übernommen |
+| hugohe3/ppt-master | 63a03673d5 | MIT | Nischenbedarf, 386 Skripte, `pptx`-Skill vorhanden |
+| OpenMontage | 2e003e65fa | AGPL-3.0 | Copyleft, kein Kopieren; 737 Skripte |
+| heygen-com/hyperframes | a3e0903763 | Apache-2.0 | 5557 Skripte, Installationsschritte, Nischenbedarf |
+| ai-timon/timon | ea9e8da7b9 | AGPL-3.0 | Desktop-App mit stillem Auto-Update, 4226 Skripte, Installationsschritte |
+| vercel-labs/skills (find-skills) | 57217cf86b | MIT | Installations-Telemetrie-Ereignis im Quellcode (Abschaltbarkeit nicht geprüft), Auto-Vorschläge aus Riesenverzeichnis |
+Die Zahlen sind Funde nach Stichwort und Dateityp, kein Beweis für aktive Telemetrie oder Schadcode.
+
+Inspiration ohne Textübernahme (Klone nur gelesen, nie ausgeführt, nichts installiert; Ideen neu formuliert, kein Satz kopiert):
+- `token-surgeon` (Knappmodus): JuliusBrussee/caveman, Commit 47c61be. Seit Version 3.0.0 Apache-2.0 (davor MIT, nicht wie vermutet MIT). Nicht installiert: CLI mit Nutzungs-Telemetrie als Voreinstellung (inhaltsfrei, Abschaltung per Befehl, laut eigener SECURITY.md) und kommerzieller Cloud-Dienst im selben Repo.
+- `god-secops` (Code-Audit) und `red-team-guardian` (Auditdisziplin): trailofbits/skills, Commit 149d7b2. Lizenz CC BY-SA 4.0 mit ShareAlike: Texte dürfen nicht übernommen werden, sonst bände die Lizenz unsere Dateien. Nur Konzepte (differential-review, variant-analysis, fp-check, sharp-edges), eigene Fassung. Nicht installiert: 50 Plugins mit Skripten.
+- `ui-ux-core` (zwei Durchgänge, Gewohnheitsmuster, Bedientexte) und `app-builder` (Browser-Abnahme): anthropics/skills, Commit e4bb5d9, Skills `frontend-design` und `webapp-testing`, je Apache-2.0 laut `LICENSE.txt` im Skill-Ordner. Andere Skills dieses Repos (docx, pdf, pptx, xlsx) tragen eigene Bedingungen und sind nicht verwendet. Skripte (`with_server.py`) nicht übernommen, Muster neu beschrieben.
+- `god-creator` (Anti-Floskel): blader/humanizer, Commit a32f244, MIT. Muster neu gruppiert, Doppelungen mit `stop-slop` vermieden.
+Prüfung: Ziel-`SKILL.md` je Quelle auf unsichtbare Zeichen, HTML-Kommentare und Base64 geprüft (sauber). `scripts/vet-scan.sh` über Gesamtrepos liefert Streutreffer (Auswertungstexte, Beispielskripte, Telemetrie-Hinweise in Doku), keine einzeln bis ins Letzte ausgewertet. Zahlen sind Funde nach Stichwort, kein Beweis.
+
+Eingaben vom 2026-11-26 (nur gelesen, nichts geklont oder installiert, Bildkarten und Video ohne Ton gesichtet):
+- Karussell "42 Must-haves für dein Claude" (herr_tech, 4 von 7 Karten, Abteilungen Bauen, Design, Wachstum, Content): Listen-Funnel ohne Quellenangabe. Bereits geprüft oder abgedeckt: superpowers, graphify, impeccable, humanizer, HyperFrames, Figma, Playwright (in app-builder). Ungeprüft und nicht übernommen: gstack, taste-skill, emil-design-eng, ui-ux-pro-max (ui-ux-core vorhanden), last30days, Firecrawl, Apify, Metricool, Granola, Higgsfield, Perplexity, ElevenLabs, GPT Image, Nano Banana (Konten, Cloud, Bezahldienste). Lokal und frei nutzbar ohne eigenen Skill: ffmpeg, Whisper, Remotion, Puppeteer.
+- Video "9 schnellstwachsende GitHub-Repos" (sansser.ai): Funnel ("Comment STARS", DM), reine Sternezahlen. Abgelehnt: Sherlock (Nutzernamen-Suche über Plattformen, Profiling von Personen, DSGVO-Risiko), OpenMausBot, Magpie, Victory (GTA-6-Spielerei), T3 Code. Cloudflare security-audit-skill: nur Ideen-Kandidat, ungeprüft, durch god-secops Code-Audit abgedeckt.
+

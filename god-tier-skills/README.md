@@ -10,6 +10,9 @@ Skills ohne Code (Prüfskript `scripts/vet-scan.sh` außerhalb der Skills), kost
 | `ui-ux-core` | UI/UX Pro Max | Kompakte Design-Regeln |
 | `skill-vetting` | find-skills | Skills finden und prüfen, nie automatisch installieren |
 | `app-builder` | eigene | Apps feature-weise bauen: Architektur zuerst, Datenschutz ab Entwurf |
+| `universal-shield` | eigene | Verbraucher- und Datenschutzschild: Rechtsraum, Fristen, versandfertiges Schreiben |
+| `pre-mortem-oracle` | eigene | 6-Monats-Scheiterns-Simulation und 5 kostenlose Gegenmittel |
+| `workshop-dispatcher` | eigene | `TASKS.md` als Brücke zwischen iPhone-Ideen und PC-Abarbeitung |
 | `god-engineer`, `god-secops`, `god-researcher`, `god-strategist`, `god-creator`, `god-automator`, `god-polymath`, `token-surgeon` | eigene | Acht universelle Fachskills und Token-Disziplin |
 | `test-driven-development`, `systematic-debugging`, `verification-before-completion`, `writing-plans`, `requesting-code-review`, `receiving-code-review`, `finishing-a-development-branch`, `dispatching-parallel-agents`, `using-git-worktrees` | superpowers (MIT) | Entwicklungsdisziplin, nur Markdown |
 

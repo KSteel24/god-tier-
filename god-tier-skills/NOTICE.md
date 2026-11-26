@@ -10,7 +10,7 @@ Geändert gegenüber dem Original:
 - Querverweise auf nicht übernommene Skills (`subagent-driven-development`, `executing-plans`, `brainstorming`, `using-superpowers`) durch eigenständige Anweisungen ersetzt.
 - Nicht übernommen: `using-superpowers` (erzwingt Skill-Aufruf bei "1 % Chance", widerspricht knapper Arbeitsweise).
 
-Eigenentwicklungen: `stop-slop`, `local-memory`, `observer-lite`, `ui-ux-core`, `skill-vetting`, `app-builder`.
+Eigenentwicklungen: `stop-slop`, `local-memory`, `observer-lite`, `ui-ux-core`, `skill-vetting`, `app-builder`, `universal-shield`, `pre-mortem-oracle`, `workshop-dispatcher` (die letzten drei vollständig eigener Text, keine Fremdquelle).
 Abgelehnt: context7 (entfernter Dienst, Telemetrie), Claude-Mem (Konto, Bezahl-Observer, Telemetrie).
 
 Inspiration ohne Textübernahme: Abschnitt "Eingriffsdisziplin" in `god-engineer` (Idee: multica-ai/andrej-karpathy-skills, Commit 2c60614, Lizenzdatei fehlt im Repo, plugin.json nennt MIT). Text komplett neu formuliert, nichts kopiert, Plugin nicht installiert.
@@ -40,3 +40,8 @@ Inspiration ohne Textübernahme (Klone nur gelesen, nie ausgeführt, nichts inst
 - `ui-ux-core` (zwei Durchgänge, Gewohnheitsmuster, Bedientexte) und `app-builder` (Browser-Abnahme): anthropics/skills, Commit e4bb5d9, Skills `frontend-design` und `webapp-testing`, je Apache-2.0 laut `LICENSE.txt` im Skill-Ordner. Andere Skills dieses Repos (docx, pdf, pptx, xlsx) tragen eigene Bedingungen und sind nicht verwendet. Skripte (`with_server.py`) nicht übernommen, Muster neu beschrieben.
 - `god-creator` (Anti-Floskel): blader/humanizer, Commit a32f244, MIT. Muster neu gruppiert, Doppelungen mit `stop-slop` vermieden.
 Prüfung: Ziel-`SKILL.md` je Quelle auf unsichtbare Zeichen, HTML-Kommentare und Base64 geprüft (sauber). `scripts/vet-scan.sh` über Gesamtrepos liefert Streutreffer (Auswertungstexte, Beispielskripte, Telemetrie-Hinweise in Doku), keine einzeln bis ins Letzte ausgewertet. Zahlen sind Funde nach Stichwort, kein Beweis.
+
+Eingaben vom 2026-11-26 (nur gelesen, nichts geklont oder installiert, Bildkarten und Video ohne Ton gesichtet):
+- Karussell "42 Must-haves für dein Claude" (herr_tech, 4 von 7 Karten, Abteilungen Bauen, Design, Wachstum, Content): Listen-Funnel ohne Quellenangabe. Bereits geprüft oder abgedeckt: superpowers, graphify, impeccable, humanizer, HyperFrames, Figma, Playwright (in app-builder). Ungeprüft und nicht übernommen: gstack, taste-skill, emil-design-eng, ui-ux-pro-max (ui-ux-core vorhanden), last30days, Firecrawl, Apify, Metricool, Granola, Higgsfield, Perplexity, ElevenLabs, GPT Image, Nano Banana (Konten, Cloud, Bezahldienste). Lokal und frei nutzbar ohne eigenen Skill: ffmpeg, Whisper, Remotion, Puppeteer.
+- Video "9 schnellstwachsende GitHub-Repos" (sansser.ai): Funnel ("Comment STARS", DM), reine Sternezahlen. Abgelehnt: Sherlock (Nutzernamen-Suche über Plattformen, Profiling von Personen, DSGVO-Risiko), OpenMausBot, Magpie, Victory (GTA-6-Spielerei), T3 Code. Cloudflare security-audit-skill: nur Ideen-Kandidat, ungeprüft, durch god-secops Code-Audit abgedeckt.
+
