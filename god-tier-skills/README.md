@@ -37,3 +37,13 @@ Optional in `CLAUDE.md`: `Lade zu Sitzungsbeginn local-memory und observer-lite.
 
 ## Nicht enthalten
 Der Geheim-Skill (Skill 06) aus dem Video ist unbekannt und wurde nicht nachgebaut.
+
+## Überall nutzen (Account, Geräte, Handy)
+| Ort | Weg | Stand |
+|---|---|---|
+| Claude Code, jedes Projekt (PC, Desktop, CLI) | `/plugin marketplace add KSteel24/god-tier-`, dann `/plugin install god-tier@god-tier` | Manifest mit `claude plugin validate` geprüft, Installation nicht getestet |
+| Dieses Repo in Cloud-Sitzungen (Handy) | Skills aus `.claude/skills/` laden automatisch, aber nur von der Standard-Branch | Standard-Branch muss den aktuellen Stand tragen |
+| Fremdes Repo in Cloud-Sitzungen | In dessen `.claude/settings.json`: `extraKnownMarketplaces` (Quelle `github`, `KSteel24/god-tier-`) und `enabledPlugins` (`god-tier@god-tier`: true) | ungetestet; bei privatem Repo ist GitHub-Zugriff nötig |
+| Normaler Claude-Chat (App, Web) | je Skill ein ZIP hochladen (Einstellungen, Fähigkeiten), 26 Stück, Ordner im ZIP-Stamm | ZIPs baubar, Tarif-Voraussetzung ungeprüft |
+Das Plugin enthält nur Skills und Subagenten. `CLAUDE.md` wird von Plugins nicht geladen: global per `sync-global.ps1` oder in den persönlichen Einstellungen des Chats.
+
