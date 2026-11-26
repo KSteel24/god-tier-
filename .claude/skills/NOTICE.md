@@ -50,3 +50,8 @@ Eingaben vom 2026-11-26 (nur gelesen, nichts geklont oder installiert, Bildkarte
   - `garrytan/gstack` (MIT, 306ff23): nicht installiert (70 Skills, 3007 Skripte, Bun und `./setup`, Hooks mit lokalem Analytics-Log, Update-Prüfung gegen GitHub, Telemetrie nur auf Nachfrage, laut eigener Doku). Einzige Idee: Retro im `workshop-dispatcher`. Rest durch `writing-plans`, `chief-architect`, `qa-perfectionist`, `pre-mortem-oracle` abgedeckt; `careful` und `freeze` sind Hooks.
   - `jarrodwatts/claude-hud` (MIT, 5fc08cb): abgelehnt, Plugin führt bei jeder Statusleisten-Aktualisierung Code aus und liest das Transkript. Bedarf per eigenem Skript über `statusline-setup` lösbar.
   - `Leonxlnx/taste-skill` (MIT, d1a2bb4): abgelehnt, 381 Zeilen Skill plus 1665 Dateien, Skripte, `install.sh`, v2 im Umbau; kein belegter Zusatz gegenüber `ui-ux-core`.
+- Rückwirkende Nacharbeit vom 2026-11-26 (Dauerauftrag "was nicht passt, passend machen"), Quellen nur gelesen, eigene Worte:
+  - `Leonxlnx/taste-skill` (MIT, d1a2bb4): Konzept Angebotsart bestimmt Seitenplan und Verbotsliste in `ui-ux-core` (Abschnitt Art des Angebots). Skripte, Assets, Installer nicht übernommen.
+  - `garrytan/gstack` (MIT, 306ff23) Skills `careful` und `freeze`: Verkettungs-Falle bei Löschbefehlen, Force-Push-Regel, Edit-Radius als Disziplin in `god-engineer`. Hooks und Skripte nicht übernommen.
+  - `jarrodwatts/claude-hud` (MIT, 5fc08cb): Kontextstand sichtbar halten in `token-surgeon`, Umsetzung über vorhandenen Agenten `statusline-setup`. Plugin nicht übernommen.
+

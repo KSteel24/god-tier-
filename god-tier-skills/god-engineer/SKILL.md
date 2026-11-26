@@ -15,6 +15,7 @@ description: Software-Engineering auf Senior-Niveau: Architektur, Clean Code, De
 - Annahmen vor dem Bauen nennen. Gibt es mehrere Lesarten, alle zeigen statt still eine zu wählen. Unklar und riskant: stoppen und fragen.
 - Gibt es einen einfacheren Weg, sagen und begründen. Wären es 50 statt 200 Zeilen, neu schreiben.
 - Chirurgisch ändern: jede geänderte Zeile muss auf den Auftrag zurückgehen. Fremden Code, Kommentare und Format nicht anfassen, fremden toten Code nur melden.
+- Zerstörerische Befehle (`rm -rf`, `git reset --hard`, `git clean -f`, `DROP`, Force-Push) vor dem Lauf benennen und Ziel auflösen. Jedes Glied einer Verkettung prüfen (`&&`, `;`, `bash -c`, Subshell), nicht nur den ersten Befehl. Force-Push auf den Hauptbranch nie ohne Freigabe, sonst `--force-with-lease`. Edit-Radius (Verzeichnis) vorab festlegen, außerhalb nichts ändern.
 - Verwaiste Importe und Funktionen entfernen, wenn die eigene Änderung sie verursacht hat.
 - Auftrag in prüfbare Ziele übersetzen: "Validierung ergänzen" wird zu "Test für ungültige Eingaben, dann grün". Bei mehreren Schritten: Schritt, Prüfung, Schritt, Prüfung.
 

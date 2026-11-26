@@ -7,6 +7,10 @@ description: Kompakte Design-Regeln für Oberflächen, die nicht nach Vorlage au
 
 Vor dem Bauen in einem Satz festlegen: Zweck, Zielgruppe, Ton (z. B. ruhig-technisch, verspielt, luxuriös). Danach konsequent durchhalten.
 
+## Art des Angebots
+- Angebotsart in die erste Zeile des Plans: Software, Spiel oder Gerät (Effekte, Szenen, dunkle Bühne erlaubt), Produkt, Dienstleistung, Ort (Foto, flache Farbe, Typografie, echte Icons, Bewegung nur Einstieg und Hover). Wer an der Tür etwas tut oder lehrt (Bäckerei mit Shop), ist ein Ort, der Shop wird Warenbereich.
+- Nie: erfundene Bewertungen, Zitate, Kunden oder Zahlen (UWG-Risiko), Stockfoto als eigenes Produkt oder eigene Menschen, Logo-Nachbau, Scroll-Hijacking, Parallax auf Text.
+
 ## Modus der Fläche
 Den Modus aus der Fläche wählen, nicht aus dem Produkt: Eine Landingpage bleibt Überzeugen, auch bei einem Werkzeug.
 - Überzeugen (Landingpage, Preise, Kampagne): Wirkung und Handlung, mutige eigene Handschrift.
