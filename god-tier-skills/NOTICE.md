@@ -8,6 +8,7 @@ Teile dieses Ordners stammen aus **obra/superpowers** (Jesse Vincent, MIT-Lizenz
 Geändert gegenüber dem Original:
 - Alle Skripte, `.ts`-Beispiele, der Sitzungsstart-Hook und der Visual-Companion (enthält Versions-Ping an primeradiant.com) entfernt.
 - Querverweise auf nicht übernommene Skills (`subagent-driven-development`, `executing-plans`, `brainstorming`, `using-superpowers`) durch eigenständige Anweisungen ersetzt.
+- Verdichtet am 2026-11-26: alle 9 SKILL.md auf höchstens 60 Zeilen Handlungs-Checklisten, letzte Zeile trägt den MIT-Vermerk. Unabhängiger Abgleich Gate für Gate gegen die Originale im Git (zwei QA-Prüfer, 9 Skills PASS, `test-driven-development` mit zwei Nachträgen). Zusatzdateien unverändert.
 - Nicht übernommen: `using-superpowers` (erzwingt Skill-Aufruf bei "1 % Chance", widerspricht knapper Arbeitsweise).
 
 Eigenentwicklungen: `stop-slop`, `local-memory`, `observer-lite`, `ui-ux-core`, `skill-vetting`, `app-builder`, `universal-shield`, `pre-mortem-oracle`, `workshop-dispatcher` (die letzten drei vollständig eigener Text, keine Fremdquelle).
