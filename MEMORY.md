@@ -2,7 +2,7 @@
 2026-11-24 [präferenz] Alles 100 % kostenlos, lokal, privat, EU/DSGVO-konform, zero-trust, ohne Telemetrie und ohne Konto.
 2026-11-24 [entscheidung] Markdown-Konzepte nach Audit sofort integrieren (Dauerauftrag 26.11.). Ausführbarer Fremdcode, Install-Skripte, Hooks, Plugins/MCP/CLIs mit Code, Konten, fremde Hosts bleiben freigabepflichtig. Audit: Klon mit Commit-Hash, Inventar, Hooks, Netz, Telemetrie, Lizenz (skill-vetting, scripts/vet-scan.sh).
 2026-11-24 [entscheidung] Abgelehnt: Claude-Mem (Konto, Bezahl-Observer, Telemetrie), context7 (entfernter Dienst, Telemetrie). Übernommen: superpowers-Teilmenge (MIT, nur Markdown, ohne Hook).
-2026-11-26 [projekt] Entwicklungsbranch wird je Sitzung zugewiesen (aktuell claude/system-upgrade-skills-a59887), Push nur dorthin, kein PR ohne Auftrag. Standard-Branch des Repos: claude/ecstatic-bell-6y1dxg (22 Skills, Vorfahr), Fast-Forward oder Umstellung offen.
+2026-11-26 [projekt] Entwicklungsbranch wird je Sitzung zugewiesen (aktuell claude/system-upgrade-skills-a59887), Push nur dorthin, kein PR ohne Auftrag. Standard-Branch des Repos claude/ecstatic-bell-6y1dxg per Fast-Forward auf den Stand von claude/system-upgrade-skills-a59887 gezogen (Freigabe Sir 2026-11-27, 30 Skills); beide Branches gleich halten.
 2026-11-24 [projekt] Skills liegen in `god-tier-skills/` (Quelle) und `.claude/skills/` (aktiv). Globale Nutzung: Ordner nach `~/.claude/skills/` kopieren. Subagenten in `.claude/agents/`.
 2026-11-25 [fakt] `~/.claude/` im Cloud-Container ist flüchtig. Dauerhaftes gehört ins Repo.
 2026-11-25 [entscheidung] omniscient-scout läuft auf model haiku (nur lesend, billig). Übrige Agenten bleiben inherit.
