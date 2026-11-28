@@ -80,6 +80,39 @@ git commit -qm y --no-gpg-sign
 "$scan" --tree >"$tmp/out" 2>&1; rc=$?
 [ "$rc" -eq 1 ] && echo "ok    --tree findet Bestand" || { echo "FEHLER --tree (Exit $rc)"; fail=1; }
 
+# Entropie: unbekanntes Format wird erkannt, Bekanntes Harmloses nicht
+rnd="aB3xK9mQ2z""Lp7WvR4tYh""8NcD6fGj1S""eU"
+try "zufällige Zeichenkette"      1 "wert=$rnd" "zufällige" "$rnd"
+try "Git-SHA ist kein Geheimnis"  0 "commit 5d13347a9c0e8b1f2d3c4b5a69788796a5b4c3d2"
+try "CamelCase-Bezeichner"        0 "ThisIsALongCamelCaseIdentifierNameForAClass"
+try "Pfad mit Slashes"            0 "src/components/Navigation/LeftSidebar2/Index/Item9"
+git rm -rq --cached . >/dev/null 2>&1; rm -f ./*.txt
+printf '{"integrity": "sha512-%s"}\n' "$rnd" > package-lock.json; git add package-lock.json
+"$scan" >/dev/null 2>&1 && echo "ok    Lockfile wird bei Entropie übersprungen" || { echo "FEHLER Lockfile gemeldet"; fail=1; }
+rm -f package-lock.json; git rm -rq --cached . >/dev/null 2>&1
+
+# .leakignore
+printf 'host %s\n' "$ip" > fixtures.txt; git add fixtures.txt
+"$scan" >/dev/null 2>&1; [ $? -eq 1 ] || { echo "FEHLER Vorbedingung .leakignore"; fail=1; }
+printf '# Testdaten\nfixt*.txt\n' > .leakignore
+"$scan" >/dev/null 2>&1 && echo "ok    .leakignore unterdrückt Treffer per Glob" || { echo "FEHLER .leakignore wirkungslos"; fail=1; }
+printf 'andere.txt\n' > .leakignore
+"$scan" >/dev/null 2>&1; [ $? -eq 1 ] && echo "ok    .leakignore greift nicht bei fremdem Glob" || { echo "FEHLER .leakignore zu breit"; fail=1; }
+rm -f .leakignore fixtures.txt; git rm -rq --cached . >/dev/null 2>&1
+
+# Hook: installieren, Leck-Commit blockieren, sauberen Commit erlauben, nie überschreiben, sauber entfernen
+mkdir -p scripts; cp "$scan" scripts/precommit-scan.sh
+scripts/precommit-scan.sh --install-hook >/dev/null 2>&1 && [ -x .git/hooks/pre-commit ] && echo "ok    Hook installiert" || { echo "FEHLER Hook-Installation"; fail=1; }
+scripts/precommit-scan.sh --install-hook >/dev/null 2>&1; [ $? -eq 2 ] && echo "ok    Hook wird nie überschrieben" || { echo "FEHLER Hook überschrieben"; fail=1; }
+printf 'host %s\n' "$ip" > leak.txt; git add leak.txt
+git commit -qm leak --no-gpg-sign >/dev/null 2>&1 && { echo "FEHLER Hook ließ Leck durch"; fail=1; } || echo "ok    Hook blockiert Commit mit Leck"
+git rm -q --cached leak.txt; rm -f leak.txt; printf 'harmlos\n' > ok.txt; git add ok.txt
+git commit -qm sauber --no-gpg-sign >/dev/null 2>&1 && echo "ok    Hook erlaubt sauberen Commit" || { echo "FEHLER Hook blockiert sauberen Commit"; fail=1; }
+scripts/precommit-scan.sh --uninstall-hook >/dev/null 2>&1 && [ ! -e .git/hooks/pre-commit ] && echo "ok    Hook entfernt" || { echo "FEHLER Hook-Entfernung"; fail=1; }
+printf '#!/bin/sh\nexit 0\n' > .git/hooks/pre-commit; chmod +x .git/hooks/pre-commit
+scripts/precommit-scan.sh --uninstall-hook >/dev/null 2>&1; [ $? -eq 2 ] && [ -e .git/hooks/pre-commit ] && echo "ok    Fremder Hook bleibt unangetastet" || { echo "FEHLER fremder Hook entfernt"; fail=1; }
+rm -f .git/hooks/pre-commit
+
 "$scan" --unsinn >/dev/null 2>&1; [ $? -eq 2 ] && echo "ok    Aufruffehler ergibt Exit 2" || { echo "FEHLER Aufruffehler"; fail=1; }
 ( cd "$tmp" && mkdir nogit && cd nogit && "$scan" >/dev/null 2>&1; [ $? -eq 2 ] ) && echo "ok    außerhalb Git ergibt Exit 2" || { echo "FEHLER außerhalb Git"; fail=1; }
 

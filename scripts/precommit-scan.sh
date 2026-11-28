@@ -5,10 +5,11 @@
 # Nur git + awk, kein Netz, schreibt nichts, gibt NIE den gefundenen Wert aus (nur Datei:Zeile und Regel).
 # Aufruf:  scripts/precommit-scan.sh            Staged-Diff (vor git commit)
 #          scripts/precommit-scan.sh --tree     alle versionierten Dateien (Audit des Bestands)
-# Ausnahme für eine bewusste Zeile: Marker "leak-ok" in derselben Zeile.
+#          scripts/precommit-scan.sh --install-hook    Commit ohne grünen Scan blockieren (freiwillig, nur lokal in .git)
+#          scripts/precommit-scan.sh --uninstall-hook  nur den eigenen Hook wieder entfernen
+# Erkennung: bekannte Formate (Regeln) plus unbekannte Geheimnisse (hohe Zufälligkeit, Entropie).
+# Ausnahmen: Marker "leak-ok" in der Zeile, oder Datei-Glob in .leakignore (eine Zeile je Muster, # = Kommentar).
 # Exit:    0 = sauber, 1 = Treffer (beheben, nicht committen), 2 = Aufruffehler.
-# Optional als Git-Hook (bewusst manuell, nicht Teil des Repos):
-#          printf '#!/bin/sh\nexec scripts/precommit-scan.sh\n' > .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
 set -u
 export LC_ALL=C
 
@@ -16,14 +17,31 @@ mode="${1:-staged}"
 case "$mode" in
   staged|--staged) mode=staged ;;
   --tree) mode=tree ;;
-  *) echo "Aufruf: $0 [--staged|--tree]" >&2; exit 2 ;;
+  --install-hook|--uninstall-hook) ;;
+  *) echo "Aufruf: $0 [--staged|--tree|--install-hook|--uninstall-hook]" >&2; exit 2 ;;
 esac
 git rev-parse --git-dir >/dev/null 2>&1 || { echo "Fehler: kein Git-Repository" >&2; exit 2; }
+root="$(git rev-parse --show-toplevel)"
+
+hook_marker="# precommit-scan.sh (god-tier)"
+if [ "$mode" = --install-hook ] || [ "$mode" = --uninstall-hook ]; then
+  hook="$(git rev-parse --git-path hooks)/pre-commit"
+  if [ "$mode" = --install-hook ]; then
+    [ -e "$hook" ] && { echo "Abbruch: $hook existiert bereits (wird nie überschrieben)" >&2; exit 2; }
+    mkdir -p "$(dirname "$hook")"
+    printf '#!/bin/sh\n%s\nexec "$(git rev-parse --show-toplevel)/scripts/precommit-scan.sh"\n' "$hook_marker" > "$hook"
+    chmod +x "$hook"; echo "Hook installiert: Commits mit Treffern werden blockiert (Umgehen nur bewusst mit git commit --no-verify)."
+  else
+    [ -e "$hook" ] && grep -qF "$hook_marker" "$hook" || { echo "Kein eigener Hook vorhanden, nichts entfernt." >&2; exit 2; }
+    rm -f "$hook"; echo "Hook entfernt."
+  fi
+  exit 0
+fi
 
 # Strom normalisieren: DATEI<TAB>ZEILE<TAB>TEXT
 stream() {
   if [ "$mode" = staged ]; then
-    git -c core.quotepath=off diff --cached -U0 --no-color --no-ext-diff --diff-filter=ACMR |
+    git -c core.quotepath=off diff --cached -U0 --no-color --no-ext-diff --no-renames --diff-filter=ACMR |
     awk '
       /^\+\+\+ / { f=$0; sub(/^\+\+\+ /,"",f); gsub(/^"|"$/,"",f); sub(/^b\//,"",f); next }
       /^--- /    { next }
@@ -46,6 +64,7 @@ bad_names=$(names | grep -Ei '(^|/)(\.env(\..*)?|id_rsa.*|id_ed25519.*|\.credent
 findings=$(stream | awk -F'\t' '
 function hit(rule) { k=f SUBSEP ln SUBSEP rule; if (!(k in seen)) { seen[k]=1; n++; printf "  %s:%s  [%s]\n", f, ln, rule } }
 function digits(s,  t) { t=s; gsub(/[^0-9]/,"",t); return length(t) }
+function entropy(s,  i, c, n, e, p, cnt) { n=length(s); delete cnt; for (i=1;i<=n;i++) cnt[substr(s,i,1)]++; e=0; for (c in cnt) { p=cnt[c]/n; e-=p*log(p)/log(2) } return e }
 function placeholder(s) { return (s ~ /^[<%${]/ || s ~ /^(user|username|name|you|me|public|default|shared|runner|ubuntu)$/) }
 {
   f=$1; ln=$2; line=substr($0, length($1)+length($2)+3)
@@ -63,6 +82,15 @@ function placeholder(s) { return (s ~ /^[<%${]/ || s ~ /^(user|username|name|you
   if (match(low, /(password|passwd|pwd|secret|token|api[_-]?key|apikey|auth)[a-z0-9_]*["\047]?[ ]*[:=][ ]*["\047][^"\047<>$ {}()]{8}[^"\047<>$ {}()]*["\047]/)) {
     v=substr(low,RSTART,RLENGTH)
     if (v !~ /(changeme|example|placeholder|xxxx|your[_-]|dummy|redacted)/) hit("Zuweisung Passwort/Token/Schlüssel")
+  }
+
+  # --- unbekannte Geheimnisse: lange, zufällig wirkende Zeichenkette (Groß, Klein, Ziffer, Entropie >= 4.2 Bit/Zeichen) ---
+  if (f !~ /(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|\.lock|\.min\.js|\.map|\.svg)$/) {
+    rest=line
+    while (match(rest, /[A-Za-z0-9+\/=_-]{24}[A-Za-z0-9+\/=_-]*/)) {
+      tok=substr(rest,RSTART,RLENGTH); rest=substr(rest,RSTART+RLENGTH)
+      if (tok ~ /[A-Z]/ && tok ~ /[a-z]/ && tok ~ /[0-9]/ && gsub(/\//,"/",tok) < 2 && entropy(tok) >= 4.2) hit("zufällige Zeichenkette (mögliches Geheimnis)")
+    }
   }
 
   # --- IPv4 ---
@@ -106,6 +134,24 @@ function placeholder(s) { return (s ~ /^[<%${]/ || s ~ /^(user|username|name|you
 END { exit (n>0) }' ; echo "rc=$?")
 rc="${findings##*rc=}"
 findings="${findings%rc=*}"
+
+# .leakignore: Treffer in Dateien entfernen, die einem Glob entsprechen
+if [ -f "$root/.leakignore" ] && [ -n "$findings" ]; then
+  kept=""
+  while IFS= read -r l; do
+    [ -z "$l" ] && continue
+    file="${l#  }"; file="${file%%:*}"; skip=0
+    while IFS= read -r g; do
+      case "$g" in ''|'#'*) continue ;; esac
+      # shellcheck disable=SC2254
+      case "$file" in $g) skip=1; break ;; esac
+    done < "$root/.leakignore"
+    [ "$skip" -eq 0 ] && kept="$kept$l"$'\n'
+  done <<EOF
+$findings
+EOF
+  findings="$kept"; rc=0; [ -n "$findings" ] && rc=1
+fi
 
 total=0
 if [ -n "$bad_names" ]; then
