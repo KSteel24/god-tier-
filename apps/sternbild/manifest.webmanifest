@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Sternbild",
+  "short_name": "Sternbild",
+  "description": "Jede Gewohnheit ein Sternbild: Jeder Tag entzündet einen Stern. Offline, ohne Konto, ohne Server.",
+  "lang": "de",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "background_color": "#070B1A",
+  "theme_color": "#070B1A",
+  "categories": ["lifestyle", "health", "productivity"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

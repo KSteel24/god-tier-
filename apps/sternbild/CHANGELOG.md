@@ -1,0 +1,22 @@
+# Änderungen
+
+Format nach "Keep a Changelog", Versionen nach SemVer.
+
+## [1.0.0] – 2026-11-28
+
+### Neu
+- Gewohnheiten als Sternbilder: Jeder Tag entzündet einen Stern, acht Sternbilder mit fünf bis neun Sternen, Umriss als Ziel.
+- Fortschritt geht nie verloren: Sterne zählen alle Tage, die Serie bestimmt den Glanz (warm, golden, Nova).
+- Wolkentage (zwei in sieben Tagen) lassen die Serie ruhen, Nachtragen bis sechs Tage zurück.
+- Atlas mit Rang (Funke bis Himmelsarchitekt), Zahlen, vollendeten Sternbildern und Katalog.
+- Animationen: Aufleuchten mit Funken, Linie zeichnet sich, Sternschnuppe bei Meilensteinen, Feier mit Sternbild-Zeichnung und Sachsatz.
+- Sternenspur der letzten zwölf Wochen, Quote der letzten 30 Tage, "Mein Grund" pro Gewohnheit.
+- Erinnerung als Kalenderdatei (tägliche oder wöchentliche Wiederholung mit Alarm), Sicherung und Wiederherstellung als Datei, Archiv.
+- Einführung, iPhone-Hinweis, Update-Hinweis, Startbilder, Manifest mit Kennung, mitwachsende Schrift, Offline-Betrieb, Tageswechsel um Mitternacht.
+
+### Sicherheit
+- CSP ohne Verbindungen, kein Fremdcode, Eingaben nur als Text.
+- Strenge Prüfung von Import und Speicher, reservierte Kennungen verboten, Grenzen für Menge und Länge.
+
+### Technik
+- Reine Module für Datum, Sternbilder, Serien und Kalender mit eigenen Tests, statische Prüfung, Browser-Abnahme mit gestellter Uhr, CI bei GitHub.

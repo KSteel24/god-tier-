@@ -1,4 +1,4 @@
-# Veröffentlicht Anonymisierer (Wurzel) und Fristenpost (Unterordner) als statische Seite auf GitHub Pages (kostenlos, HTTPS).
+# Veröffentlicht Anonymisierer (Wurzel), Fristenpost und Sternbild (Unterordner) als statische Seite auf GitHub Pages (kostenlos, HTTPS).
 # Nur offizielle GitHub-Actions, nur die nötigen Rechte. Erst die Tests, dann die Veröffentlichung.
 # Einmalig nötig (Einstellungen des Repos): Settings, Pages, Source: "GitHub Actions".
 name: Apps veröffentlichen
@@ -6,7 +6,7 @@ name: Apps veröffentlichen
 on:
   push:
     branches: [claude/ecstatic-bell-6y1dxg]   # Standardbranch dieses Repos; Pages liefert nur von dort aus
-    paths: ['apps/anonymisierer/**', 'apps/fristenpost/**', '.github/workflows/pages.yml']
+    paths: ['apps/anonymisierer/**', 'apps/fristenpost/**', 'apps/sternbild/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -32,15 +32,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Prüfen (Version aktuell, alle Tests grün, beide Apps)
+      - name: Prüfen (Version aktuell, alle Tests grün, alle Apps)
         run: |
-          for app in anonymisierer fristenpost; do
+          for app in anonymisierer fristenpost sternbild; do
             (cd apps/$app && node build.mjs --check && npm test)
           done
       - name: Nur die App-Dateien zusammenstellen (Listen kommen aus build.mjs)
         run: |
-          # Anonymisierer an der Wurzel, Fristenpost im Unterordner fristenpost/
-          for pair in "anonymisierer:" "fristenpost:fristenpost"; do
+          # Anonymisierer an der Wurzel, die anderen in Unterordnern (fristenpost/, sternbild/)
+          for pair in "anonymisierer:" "fristenpost:fristenpost" "sternbild:sternbild"; do
             app=${pair%%:*}; dest=${pair#*:}
             (cd apps/$app && node --input-type=module -e "
               import { FILES } from './build.mjs';

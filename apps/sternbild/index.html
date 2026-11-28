@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#070B1A">
+<meta name="description" content="Jede Gewohnheit ein Sternbild: Jeder Tag entzündet einen Stern. Offline, ohne Konto, ohne Server.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sternbild">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-startup-image" href="splash/night-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/night-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/night-1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/night-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/night-1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/night-1242x2688.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/night-828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/night-1242x2208.png" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/night-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="stylesheet" href="style.css">
+<title>Sternbild</title>
+</head>
+<body>
+<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.2l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.4-8A5.5 5.5 0 0 1 17 8.6 4.7 4.7 0 0 1 17.5 18z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M14 8l3 3"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 7V4.5h4V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v10h14V9M10 13h4"/></symbol>
+  <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 14v5h14v-5"/></symbol>
+  <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4"/><path d="M5 14v5h14v-5"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></symbol>
+  <symbol id="i-sky" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/><path d="M17 4v3M15.5 5.5h3"/></symbol>
+  <symbol id="i-atlas" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 5l1.7 4.3L18 11l-4.3 1.7L12 17l-1.7-4.3L6 11l4.3-1.7z"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+</defs></svg>
+
+<header class="top">
+  <div class="top-row">
+    <div>
+      <h1 class="brand">Sternbild</h1>
+      <p class="sub"><span id="hdr-date"></span> · <span id="hdr-rank"></span></p>
+    </div>
+    <button type="button" class="icon-btn" id="help" aria-label="Hilfe und Einführung"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-help"/></svg></button>
+  </div>
+  <div class="banners">
+    <div class="banner" id="ios-hint" hidden><p>Für die App-Ansicht: In Safari auf Teilen tippen, dann „Zum Home-Bildschirm“.</p><button type="button" class="btn" id="ios-hint-close">Verstanden</button></div>
+    <div class="banner" id="update" hidden><p>Eine neue Version ist bereit.</p><button type="button" class="btn primary" id="update-reload">Neu laden</button></div>
+    <div class="banner" id="offline" hidden><p>Bereit für den Betrieb ohne Internet.</p></div>
+  </div>
+</header>
+
+<main>
+  <section id="p-sky" role="tabpanel" aria-labelledby="t-sky" data-clear="false">
+    <h2 id="day-title" class="day-title"></h2>
+    <p id="day-summary" class="day-summary" aria-live="polite"></p>
+    <div id="dayline" class="dayline" aria-hidden="true"></div>
+    <div id="empty-sky" class="empty" hidden>
+      <h3>Dein Himmel ist noch leer</h3>
+      <p class="lead">Wähle eine Gewohnheit. Jeder Tag, den du sie machst, entzündet einen Stern. Sind alle Sterne an, ist das Sternbild vollendet.</p>
+      <div id="suggest" class="chips"></div>
+      <button type="button" class="btn primary wide" id="add-habit"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg><span class="lbl">Eigene Gewohnheit</span></button>
+    </div>
+    <div id="habit-list" class="habits"></div>
+    <div id="sky-tools" class="tools" hidden>
+      <button type="button" class="btn wide" id="add-habit2"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg><span class="lbl">Neue Gewohnheit</span></button>
+    </div>
+  </section>
+
+  <section id="p-atlas" role="tabpanel" aria-labelledby="t-atlas" hidden>
+    <h2>Atlas</h2>
+    <div class="rank">
+      <p class="rank-name" id="rank-name"></p>
+      <div class="bar" id="rank-bar" role="progressbar" aria-label="Fortschritt zum nächsten Rang" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="rank-fill"></span></div>
+      <p class="hint" id="rank-next"></p>
+    </div>
+    <div id="atlas-stats" class="tiles"></div>
+    <h3>Vollendete Sternbilder</h3>
+    <p id="atlas-empty" class="hint">Dein Atlas ist noch leer. Ein Sternbild braucht fünf bis neun Sterne.</p>
+    <ul id="atlas-grid" class="done-grid"></ul>
+    <h3>Katalog</h3>
+    <p id="catalog-count" class="hint"></p>
+    <ul id="catalog" class="catalog"></ul>
+  </section>
+
+  <section id="p-more" role="tabpanel" aria-labelledby="t-more" hidden>
+    <h2>Mehr</h2>
+    <h3>Sicherung</h3>
+    <p class="hint">Deine Daten liegen nur auf diesem Gerät. Sichere sie als Datei, falls du das Gerät wechselst. Die Datei ist nicht verschlüsselt.</p>
+    <div class="row">
+      <button type="button" class="btn" id="export"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-export"/></svg><span class="lbl">Sichern</span></button>
+      <button type="button" class="btn" id="import-btn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-import"/></svg><span class="lbl">Wiederherstellen</span></button>
+      <input type="file" id="import-file" accept="application/json,.json" hidden>
+    </div>
+    <h3>Erinnerungen</h3>
+    <p class="hint">Web-Apps auf dem iPhone können ohne Internet nicht zuverlässig an dich denken. Stelle deshalb bei einer Gewohnheit eine Uhrzeit ein und übergib sie mit „Erinnerung in den Kalender“ an die Kalender-App. Die erinnert dich dann täglich.</p>
+    <h3>Archiv</h3>
+    <p id="archive-empty" class="hint">Nichts archiviert.</p>
+    <ul id="archive-list" class="archive"></ul>
+    <h3>Aufräumen</h3>
+    <div class="row"><button type="button" class="btn danger" id="wipe"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg><span class="lbl">Alles löschen</span></button></div>
+    <h3>Über Sternbild</h3>
+    <p class="hint">Kein Konto, kein Server, keine Auswertung, keine Fremdschriften. Alles bleibt im Speicher dieses Geräts. Die Sternbilder sind vereinfacht nachgezeichnet und keine Sternkarte.</p>
+    <p class="hint">Version <span id="version"></span></p>
+    <div class="row"><button type="button" class="btn" id="help2"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-help"/></svg><span class="lbl">Einführung zeigen</span></button></div>
+  </section>
+</main>
+
+<nav class="tabbar" aria-label="Bereiche">
+  <div role="tablist" class="tablist">
+    <button type="button" role="tab" id="t-sky" class="tab" aria-selected="true" aria-controls="p-sky"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sky"/></svg><span>Himmel</span></button>
+    <button type="button" role="tab" id="t-atlas" class="tab" aria-selected="false" tabindex="-1" aria-controls="p-atlas"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-atlas"/></svg><span>Atlas</span></button>
+    <button type="button" role="tab" id="t-more" class="tab" aria-selected="false" tabindex="-1" aria-controls="p-more"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-more"/></svg><span>Mehr</span></button>
+  </div>
+</nav>
+
+<dialog id="dlg-edit" aria-labelledby="edit-title">
+  <div class="dlg">
+    <h2 id="edit-title">Neues Sternbild</h2>
+    <label for="e-name">Name</label>
+    <input id="e-name" type="text" maxlength="40" autocomplete="off" autocapitalize="sentences" placeholder="Zum Beispiel: Lesen">
+    <label for="e-why">Mein Grund (optional)</label>
+    <textarea id="e-why" rows="2" maxlength="140" placeholder="Warum ist dir das wichtig?"></textarea>
+    <p class="lbl-like" id="e-days-label">An diesen Tagen</p>
+    <div id="e-days" class="chips" role="group" aria-labelledby="e-days-label"></div>
+    <div class="chips presets"><button type="button" class="chip" id="e-preset-all">Jeden Tag</button><button type="button" class="chip" id="e-preset-work">Werktage</button><button type="button" class="chip" id="e-preset-we">Wochenende</button></div>
+    <div class="remind"><input id="e-remind-on" type="checkbox" aria-label="Erinnerung für den Kalender einstellen"><span class="remind-t">Erinnerung um</span><input id="e-remind" type="time" value="08:00" aria-label="Uhrzeit der Erinnerung" disabled></div>
+    <p class="err" id="e-error" role="alert" hidden></p>
+    <div class="actions"><button type="button" class="btn primary" id="e-save">Speichern</button><button type="button" class="btn" id="e-cancel">Abbrechen</button></div>
+  </div>
+</dialog>
+
+<dialog id="dlg-detail" aria-labelledby="d-title">
+  <div class="dlg">
+    <div class="dhead"><h2 id="d-title"></h2><button type="button" class="icon-btn" id="d-close" aria-label="Schließen"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button></div>
+    <p class="why" id="d-why" hidden></p>
+    <div id="d-sky" class="big-sky"></div>
+    <p class="hint center" id="d-sub"></p>
+    <div id="d-stats" class="tiles"></div>
+    <h3>Sternenspur</h3>
+    <div id="d-trail" class="trail" role="img" aria-label="Sternenspur"></div>
+    <h3>Letzte sieben Tage</h3>
+    <div id="d-week" class="week"></div>
+    <p class="hint" id="d-week-hint"></p>
+    <div class="actions">
+      <button type="button" class="btn" id="d-edit"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg><span class="lbl">Bearbeiten</span></button>
+      <button type="button" class="btn" id="d-cal"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-calendar"/></svg><span class="lbl">Erinnerung in den Kalender</span></button>
+      <button type="button" class="btn" id="d-archive"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-archive"/></svg><span class="lbl">Archivieren</span></button>
+      <button type="button" class="btn danger" id="d-delete"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg><span class="lbl">Löschen</span></button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="dlg-cele" class="cele" aria-labelledby="c-title">
+  <div class="dlg center">
+    <p class="kicker" id="c-title">Sternbild vollendet</p>
+    <div id="c-sky" class="big-sky"></div>
+    <p class="cele-name" id="c-name"></p>
+    <p class="cele-sub" id="c-sub"></p>
+    <p class="cele-fact" id="c-fact"></p>
+    <button type="button" class="btn primary wide" id="c-close">Weiter</button>
+  </div>
+</dialog>
+
+<dialog id="onboarding" aria-labelledby="ob-title">
+  <div class="dlg">
+    <h2 id="ob-title">Willkommen am Nachthimmel</h2>
+    <ol class="steps">
+      <li><strong>Jede Gewohnheit ist ein Sternbild.</strong> Du wählst, was du dir vornimmst.</li>
+      <li><strong>Jeder Tag entzündet einen Stern.</strong> Tippe auf „Entzünden“, wenn du es getan hast.</li>
+      <li><strong>Es geht nichts verloren.</strong> Reißt eine Serie, bleiben deine Sterne. Ein Wolkentag lässt die Serie ruhen.</li>
+      <li><strong>Sammle den Himmel.</strong> Vollendete Sternbilder landen im Atlas.</li>
+    </ol>
+    <p class="hint">Alles bleibt auf diesem Gerät. Kein Konto, kein Server.</p>
+    <button type="button" class="btn primary wide" id="ob-start">Los geht’s</button>
+  </div>
+</dialog>
+
+<dialog id="confirm" aria-labelledby="confirm-text">
+  <div class="dlg">
+    <p id="confirm-text"></p>
+    <div class="actions"><button type="button" class="btn danger" id="confirm-yes"><span class="lbl">Löschen</span></button><button type="button" class="btn" id="confirm-no"><span class="lbl">Abbrechen</span></button></div>
+  </div>
+</dialog>
+
+<div id="fx" class="fx" aria-hidden="true" hidden><span class="meteor"></span></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
