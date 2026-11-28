@@ -166,3 +166,25 @@ test('Sicherheitsstufe: offen, vertraulich, streng geheim', () => {
   assert.equal(classify([]), LEVELS[0]);
   assert.deepEqual(LEVELS, ['OFFEN', 'VERTRAULICH', 'STRENG GEHEIM']);
 });
+
+test('Platzhalter-Schreibweise im Originaltext kollidiert nicht mit vergebenen', () => {
+  const t = 'Siehe <NAME_1> und Herr Mustermann.';
+  const reserved = new Set(t.match(/<[A-Z]+_\d+>/g));
+  const { findings, vault } = assign(detect(t), emptyVault(), reserved);
+  const out = anonymize(t, findings);
+  assert.equal(out, 'Siehe <NAME_1> und Herr <NAME_2>.');
+  assert.equal(restore(out, vault).text, t, 'Zurückholen stellt exakt das Original her');
+  // ohne Schutz wäre es verfälscht worden
+  const naive = assign(detect(t), emptyVault());
+  assert.notEqual(restore(anonymize(t, naive.findings), naive.vault).text.includes('Siehe Mustermann'), false);
+});
+
+test('Alter Platzhalter aus derselben Sitzung wird nicht wiederverwendet, wenn der Text ihn schon enthält', () => {
+  const first = assign(detect('Herr Mustermann'), emptyVault());
+  assert.equal(first.findings[0].placeholder, '<NAME_1>');
+  const t = 'Siehe <NAME_1> und Herr Mustermann.';
+  const second = assign(detect(t), first.vault, new Set(t.match(/<[A-Z]+_\d+>/g)));
+  assert.equal(anonymize(t, second.findings), 'Siehe <NAME_1> und Herr <NAME_2>.');
+  assert.equal(second.vault.byPh['<NAME_2>'], 'Mustermann');
+  assert.equal(first.vault.byPh['<NAME_2>'], undefined, 'der alte Tresor bleibt unverändert');
+});

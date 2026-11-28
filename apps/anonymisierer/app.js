@@ -22,6 +22,8 @@ let vault = loadVault();       // bestätigte Zuordnung (nur Sitzung)
 let pending = vault;           // Zuordnung zur aktuellen Vorschau, wird beim Kopieren bestätigt
 let findings = [];
 let result = '';
+let playEnter = false;         // Marker ziehen nur beim ersten Öffnen ein
+let clipDirty = false;         // in der Zwischenablage liegen echte Daten (nach "Ergebnis kopieren")
 let lastOn = 0;                // Anzahl geschwärzter Angaben (für den Stempel)
 let mode = 'edit';             // edit | review | covered
 let rMode = 'before';          // before | after (Zurückholen)
@@ -82,6 +84,10 @@ function showStamp(id, line1, line2) {
   st.textContent = `${line1}\n${line2}`;
   st.parentElement.classList.add('stamped');
   st.hidden = true; void st.offsetWidth; st.hidden = false;   // Animation neu starten
+  if (!reduced()) {
+    const paper = st.parentElement;
+    setTimeout(() => { paper.classList.add('thud'); setTimeout(() => paper.classList.remove('thud'), 320); }, 520);   // Einschlag
+  }
 }
 function hideStamp(id) { $(id).hidden = true; $(id).parentElement.classList.remove('stamped'); }
 
@@ -142,10 +148,11 @@ function renderList() {
   $('findings').dataset.groups = String(groups.size);
 }
 
-function hitButton(f, key, skipped) {
+function hitButton(f, key, skipped, i = 0) {
   const inked = f.type === 'TEXT' && !skipped;
   const b = el('button', skipped ? 'hit skipped' : inked ? 'hit inked' : 'hit', f.value);
   b.type = 'button'; b.dataset.key = key;
+  b.style.setProperty('--i', String(Math.min(i, 24)));
   if (inked) ink(b, f.value);
   b.setAttribute('aria-pressed', String(!skipped));   // gedrückt = wird geschwärzt
   b.setAttribute('aria-label', `${TYPE_LABEL[f.type] || f.type}: ${f.value}`);
@@ -174,11 +181,16 @@ function renderDoc(a) {
     const key = keyOf(f), skipped = off.has(key);
     if (skipped) frag.append(mode === 'review' ? hitButton(f, key, true) : f.value);
     else if (mode === 'covered') { const c = el('span', 'chip', phOf.get(f.start)); c.style.setProperty('--i', String(Math.min(n++, 24))); ink(c, phOf.get(f.start)); frag.append(c); }
-    else frag.append(hitButton(f, key, false));
+    else frag.append(hitButton(f, key, false, n++));
     pos = f.end;
   }
   plain(pos, text.length);
   $('doc').classList.toggle('calm', findings.length > 300);   // bei sehr vielen Stellen keine Animation (Leistung)
+  if (playEnter) {
+    playEnter = false;
+    $('doc').classList.add('enter');
+    setTimeout(() => $('doc').classList.remove('enter'), 1600);
+  }
   $('doc').replaceChildren(frag);
   $('doc').dataset.result = result;   // enthält nur den bereinigten Text
 }
@@ -206,7 +218,7 @@ function renderHead() {
 function refresh() {
   const text = $('src').value;
   const enabled = findings.filter((f) => !off.has(keyOf(f)));
-  const a = assign(enabled, vault);
+  const a = assign(enabled, vault, new Set(text.match(/<[A-Z]+_\d+>/g) || []));
   pending = a.vault;
   result = anonymize(text, a.findings);
   if (mode !== 'edit') { renderDoc(a); renderHead(); }
@@ -224,12 +236,14 @@ function refresh() {
   $('details').hidden = mode !== 'review' || groupCount === 0;
   $('go').textContent = mode === 'edit' ? 'Prüfen' : mode === 'review' ? 'Schwärzen und kopieren' : 'Erneut kopieren';
   $('go').disabled = mode === 'edit' && !text.trim();
+  $('hero').hidden = !(mode === 'edit' && !text.trim());
   $('paste').classList.toggle('primary', mode === 'edit' && !text.trim());
   renderVaultInfo();
   updateBadge();
 }
 
 function setMode(m) {
+  if (m === 'review' && mode === 'edit') playEnter = true;
   mode = m;
   $('src').hidden = $('src-label').hidden = m !== 'edit';
   $('paper').hidden = m === 'edit';
@@ -409,6 +423,7 @@ $('r-edit').addEventListener('click', () => { setRMode('before'); $('ai').focus(
 $('do-restore').addEventListener('click', async () => {
   if (rMode === 'before') { if ($('ai').value.trim()) setRMode('after'); else renderRestore(); return; }
   const ok = await copy($('rdoc').dataset.text || '', $('rdoc'));
+  if (ok) clipDirty = true;
   toast(ok ? 'Kopiert.' : 'Automatisch kopieren nicht möglich. Der Text ist markiert, wähle Kopieren.', ok ? 3500 : 7000);
 });
 
@@ -450,14 +465,43 @@ function wipeAll() {
   setMode('edit'); analyze(); setRMode('before');
 }
 
+// Das Blatt zerfällt in 16 Streifen, jeder mit eigener Verzögerung, Drehung und Seitenversatz
+async function shred(paper) {
+  const r = paper.getBoundingClientRect();
+  const layer = el('div', 'shreds');
+  layer.setAttribute('aria-hidden', 'true');
+  for (const [k, v] of [['left', r.left], ['top', r.top], ['width', r.width], ['height', r.height]]) layer.style.setProperty(k, `${v}px`);
+  const n = 16, w = 100 / n, rnd = seeded('shred' + Date.now());
+  for (let i = 0; i < n; i++) {
+    const c = paper.cloneNode(true);
+    c.removeAttribute('id');
+    c.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'));
+    c.classList.remove('shred', 'thud', 'stamped');
+    if (paper.classList.contains('stamped')) c.classList.add('stamped');
+    c.classList.add('strip');
+    c.style.setProperty('clip-path', `inset(0 calc(${(100 - (i + 1) * w).toFixed(2)}% + 1.5px) 0 calc(${(i * w).toFixed(2)}% + 1.5px))`);
+    c.style.setProperty('--d', `${Math.round(rnd() * 280)}ms`);
+    c.style.setProperty('--r', `${((rnd() - .5) * 16).toFixed(1)}deg`);
+    c.style.setProperty('--x', `${((rnd() - .5) * 22).toFixed(1)}px`);
+    layer.append(c);
+  }
+  document.body.append(layer);
+  paper.classList.add('shred');   // das Original verschwindet, die Streifen übernehmen
+  try { await sleep(1350); } finally { layer.remove(); paper.classList.remove('shred'); }
+}
+
 let destroying = false;
 async function destroy(msg) {
   if (destroying) return;
   destroying = true;
-  const paper = [$('paper'), $('rpaper')].find((p) => !p.hidden && p.offsetParent !== null);
-  if (paper && !reduced()) { paper.classList.add('shred'); await sleep(850); paper.classList.remove('shred'); }
-  wipeAll();
-  destroying = false;
+  if (clipDirty) { clipDirty = false; navigator.clipboard.writeText(' ').catch(() => {}); }   // echte Daten nicht in der Zwischenablage liegen lassen
+  try {
+    const paper = [$('paper'), $('rpaper')].find((p) => !p.hidden && p.offsetParent !== null);
+    if (paper && !reduced() && paper.querySelectorAll('.hit, .chip, .val').length <= 300) await shred(paper);
+  } finally {
+    wipeAll();
+    destroying = false;
+  }
   toast(msg, 5000);
 }
 

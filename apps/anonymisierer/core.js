@@ -255,13 +255,16 @@ export function keyOf(f) {
 }
 
 // Rein: ändert den übergebenen Tresor nicht, liefert einen neuen.
-export function assign(findings, vault) {
+// reserved: Platzhalter, die schon im Originaltext stehen (sie werden nie vergeben, sonst würde das Zurückholen sie verfälschen)
+export function assign(findings, vault, reserved = new Set()) {
   const next = { byKey: { ...vault.byKey }, byPh: { ...vault.byPh }, counters: { ...vault.counters } };
   const out = findings.map((f) => {
     const key = keyOf(f);
     let ph = Object.hasOwn(next.byKey, key) ? next.byKey[key] : null;
+    if (ph && reserved.has(ph)) ph = null;   // steht dieses Muster schon im Originaltext, wird eine andere Nummer vergeben
     if (!ph) {
-      const n = (next.counters[f.type] || 0) + 1;
+      let n = next.counters[f.type] || 0;
+      do { n++; } while (reserved.has(`<${f.type}_${n}>`) || Object.hasOwn(next.byPh, `<${f.type}_${n}>`));
       next.counters[f.type] = n;
       ph = `<${f.type}_${n}>`;
       next.byKey[key] = ph;

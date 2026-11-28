@@ -11,6 +11,12 @@ Text vor dem Senden an eine KI lokal anonymisieren, die Antwort danach zurückü
 5. **Aktenkopf:** Jedes Blatt trägt ein Aktenzeichen (`AKTE AZ 26-1128-01`, Datum und laufende Nummer, nichts Persönliches) und eine **Sicherheitsstufe** (OFFEN, VERTRAULICH, STRENG GEHEIM). Schlüssel, IBAN und Karten ergeben STRENG GEHEIM, jede andere erkannte Angabe VERTRAULICH. Nach dem Schwärzen steht dort, was die Akte wert ist, wenn sie das Gerät verlässt, zum Beispiel `STRENG GEHEIM → OFFEN`. Die Stufe steht auch als Wasserzeichen auf dem Blatt.
 6. **Selbstvernichtung:** Nach einer einstellbaren Pause (Standard 1 Stunde, wählbar unter *Mehr*) vernichtet sich die Akte von selbst: Texte, Platzhalter, Merkliste. Oben zählt ein Zähler mit. Das schützt, weil ein Tab auf dem iPhone stundenlang im Hintergrund leben kann. *Akte vernichten* (unter *Mehr* und beim Zurückholen) macht es sofort, das Blatt läuft dabei durch den Aktenvernichter.
 
+7. **Leerer Zustand:** Eine kleine Endlosszene (Marker, Balken, Stempel) erklärt die App ohne Worte.
+
+**Bewegung und Gestaltung:** Der Aktenvernichter zerlegt das Blatt in 16 Streifen, jeder fällt mit eigener Verzögerung, Drehung und Versatz. Der Stempel schlägt schräg ein, ein Ring breitet sich aus, das Blatt zuckt, die Kanten sind unsauber wie echte Stempelfarbe. Marker ziehen beim Öffnen nacheinander ein, Balken fahren mit leichtem Überschwingen auf. Blätter gleiten ein, Knöpfe geben beim Drücken nach.
+
+**Gehärtet:** Beim Vernichten wird auch die Zwischenablage geleert, wenn dort zuletzt echte Daten lagen (nach *Ergebnis kopieren*). Steht ein Platzhalter-Muster wie `<NAME_1>` schon im Originaltext, vergibt die App andere Nummern. Sieben Angriffsmuster (HTML, Skript, Iframe, Javascript-Link, Stil, Vorlagen-Einschleusung, Prototyp-Schlüssel) bleiben Text. Voraussetzung: iOS 16.4 oder neuer (Regex-Lookbehind).
+
 Alle Bewegungen entfallen bei "Bewegung reduzieren" und bei mehr als 300 Stellen. Die App ist ein Aktenordner: Karteireiter, Schreibmaschinenschrift (American Typewriter auf iPhone, sonst Courier), nur Systemschriften.
 
 **Datenschutz**
@@ -27,8 +33,8 @@ Alle Bewegungen entfallen bei "Bewegung reduzieren" und bei mehr als 300 Stellen
 ```
 cd apps/anonymisierer
 node serve.mjs          # http://localhost:8080
-npm test                # 23 Prüfungen: Erkennung, Zurückholen, Leistung, Bau, Sicherheit
-node test/e2e.mjs       # Browser-Abnahme mit Playwright (80 Prüfungen, nur dafür nötig)
+npm test                # 25 Prüfungen: Erkennung, Zurückholen, Leistung, Bau, Sicherheit
+node test/e2e.mjs       # Browser-Abnahme mit Playwright (93 Prüfungen, nur dafür nötig)
 node build.mjs          # nach jeder Änderung: setzt Cache-Version neu (Hash, nie von Hand)
 ```
 

@@ -48,10 +48,14 @@ try {
     (await page.textContent('#summary')).includes('Füge einen Text ein') && await page.isDisabled('#go')
     && await page.evaluate(() => document.getElementById('paste').classList.contains('primary')));
 
+  ok('Leerer Zustand zeigt die kleine Szene (Marker, Balken, Stempel)', await page.isVisible('#hero') && (await page.locator('#hero .a-bar').count()) === 1);
+  ok('Szene läuft als Endlosschleife', await page.evaluate(() => { const a = getComputedStyle(document.querySelector('#hero .a-bar')); return a.animationName !== 'none' && a.animationIterationCount === 'infinite'; }));
+
   // Hauptweg auf dem iPhone: Einfügen aus der Zwischenablage
   await page.evaluate((t) => navigator.clipboard.writeText(t), SAMPLE);
   await page.click('#paste');
   await page.waitForSelector('#doc:not([hidden])');
+  ok('Beim Öffnen ziehen die Marker ein, die Szene verschwindet', await page.evaluate(() => document.getElementById('doc').classList.contains('enter')) && await page.isHidden('#hero'));
   ok('Einfügen aus Zwischenablage zeigt sofort das Dokument', (await page.locator('#doc .hit').count()) === 7, String(await page.locator('#doc .hit').count()));
   ok('Dokument zeigt das Original unverändert', (await page.textContent('#doc')) === SAMPLE);
   ok('Aktenkopf: Aktenzeichen und Sicherheitsstufe STRENG GEHEIM (IBAN im Text)', /^AKTE AZ \d{2}-\d{4}-\d{2}$/.test(await page.textContent('#az')) && (await page.textContent('#level')) === 'STUFE STRENG GEHEIM' && (await page.getAttribute('#paper', 'data-level')) === 'STRENG GEHEIM', `${await page.textContent('#az')} | ${await page.textContent('#level')}`);
@@ -148,6 +152,22 @@ try {
   await put(page, '<img src=x onerror="document.title=\'x\'"> <script>document.title="x"</script> a@example.com'); // leak-ok
   ok('HTML im Text bleibt Text (kein img, kein script, Titel unverändert)', await page.evaluate(() => !document.querySelector('#doc img, #doc script, #findings img') && document.title === 'Anonymisierer'));
 
+  // Angriffsmuster: nichts davon darf als HTML, Skript oder Navigation ankommen
+  let dialogs = 0;
+  page.on('dialog', (d) => { dialogs++; d.dismiss(); });
+  const payloads = ['"><img src=x onerror=alert(1)>', '<svg onload=alert(1)>', '</script><script>alert(1)</script>', '<a href="javascript:alert(1)">x</a>', '<iframe srcdoc="<script>alert(1)</script>">', '<style>*{display:none}</style>', '{{constructor.constructor("alert(1)")()}}', '<__proto__>_1 <constructor_1> $& $1 \\1'];
+  for (const pl of payloads) {
+    await put(page, `${pl} a@example.com`); // leak-ok
+    const bad = await page.evaluate(() => document.querySelectorAll('#doc img, #doc svg, #doc script, #doc iframe, #doc a, #doc style, #findings img, #findings a').length);
+    if (bad) ok(`Angriffsmuster bleibt Text: ${pl.slice(0, 30)}`, false, `${bad} Fremdelemente`);
+  }
+  await page.waitForTimeout(300);
+  ok(`${payloads.length} Angriffsmuster bleiben Text: keine Fremdelemente, kein Dialog, Seite unverändert`, dialogs === 0 && (await page.title()) === 'Anonymisierer' && await page.evaluate(() => getComputedStyle(document.body).display !== 'none'));
+
+  // Platzhalter im Originaltext werden nicht verfälscht
+  await put(page, 'Siehe <NAME_1> und Herr Mustermann.');
+  ok('Platzhalter im Originaltext kollidiert nicht (der echte Name bekommt NAME_2 oder höher)', !(await result(page)).includes('Herr <NAME_1>') && (await result(page)).startsWith('Siehe <NAME_1> und Herr <NAME_'), await result(page));
+
   // Eigene Begriffe
   await page.click('#t-more');
   await page.fill('#terms', 'Montag');
@@ -213,7 +233,7 @@ try {
       const bgOf = (e) => { let n = e; while (n) { const b = getComputedStyle(n).backgroundColor; if (!/rgba\(.*, 0\)|transparent/.test(b)) return b; n = n.parentElement; } return 'rgb(255,255,255)'; };
       const e = document.querySelector(s); return [rgb(getComputedStyle(e).color), rgb(bgOf(e))];
     }, sel);
-    const c = { Aktenkopf: await pick('#az'), Stufe: await pick('#level'), Text: await pick('#doc'), 'Gedämpft auf Schreibtisch': await pick('.sub'), 'Gedämpft auf Ordner': await pick('#summary'), Markierung: await pick('.hit:not(.skipped):not(.inked)'), Edding: await pick('.hit.inked'), Hauptknopf: await pick('#go'), 'Reiter gewählt': await pick('#t-protect'), 'Reiter ungewählt': await pick('#t-restore') };
+    const c = { Titel: await pick('h1'), Aktenkopf: await pick('#az'), Stufe: await pick('#level'), Text: await pick('#doc'), 'Gedämpft auf Schreibtisch': await pick('.sub'), 'Gedämpft auf Ordner': await pick('#summary'), Markierung: await pick('.hit:not(.skipped):not(.inked)'), Edding: await pick('.hit.inked'), Hauptknopf: await pick('#go'), 'Reiter gewählt': await pick('#t-protect'), 'Reiter ungewählt': await pick('#t-restore') };
     await page.click('#go');
     await page.waitForSelector('#doc .chip');
     await page.waitForTimeout(500);
@@ -248,11 +268,16 @@ try {
   await page.click('#paste-ai');
   await page.waitForSelector('#rpaper:not([hidden])');
   ok('Knopf Akte vernichten erscheint erst nach dem Aufdecken', await page.isVisible('#r-destroy'));
+  await page.click('#do-restore');   // Ergebnis kopieren: jetzt liegen echte Daten in der Zwischenablage
+  ok('Zwischenablage enthält die echten Daten', (await page.evaluate(() => navigator.clipboard.readText())).includes('@'));
   await page.click('#r-destroy');
   await page.waitForSelector('#rpaper.shred', { state: 'attached', timeout: 2000 });
-  ok('Aktenvernichter: Blatt läuft in Streifen durch', true);
+  await page.waitForSelector('.shreds .strip', { state: 'attached', timeout: 2000 });
+  ok('Aktenvernichter: 16 Streifen fallen, keine doppelten Kennungen', await page.evaluate(() => document.querySelectorAll('.shreds .strip').length === 16 && document.querySelectorAll('#rdoc').length === 1 && document.querySelectorAll('[id]').length === new Set([...document.querySelectorAll('[id]')].map((e) => e.id)).size));
+  ok('Jeder Streifen fällt anders (Verzögerung, Drehung, Versatz)', await page.evaluate(() => { const v = (n) => new Set([...document.querySelectorAll('.shreds .strip')].map((e) => e.style.getPropertyValue(n))).size; return v('--d') > 8 && v('--r') > 8 && v('--x') > 8; }));
   await page.waitForFunction(() => sessionStorage.getItem('anon.vault') === null && document.getElementById('ai').value === '' && !document.getElementById('ai').hidden, null, { timeout: 5000 });
   ok('Danach ist alles vernichtet und das Eingabefeld wieder offen', true);
+  ok('Echte Daten sind auch aus der Zwischenablage verschwunden', (await page.evaluate(() => navigator.clipboard.readText())).trim() === '');
 
   // Selbstvernichtung nach Pause
   await page.click('#t-more');
@@ -272,6 +297,29 @@ try {
   await page.click('#t-protect');
   await put(page, SAMPLE);
   ok('Auf "Nie" gestellt verschwindet der Zähler', await page.isHidden('#ttlbadge'));
+
+  // Reduzierte Bewegung: alles Wesentliche funktioniert, aber ohne Animation
+  const rctx = await browser.newContext({ viewport: { width: 375, height: 812 }, reducedMotion: 'reduce', permissions: ['clipboard-read', 'clipboard-write'] });
+  const rp = await rctx.newPage();
+  await rp.goto(base, { waitUntil: 'networkidle' });
+  await put(rp, SAMPLE);
+  await rp.click('#go');
+  await rp.waitForSelector('#doc .chip');
+  await rp.waitForSelector('#stamp:not([hidden])');
+  ok('Reduzierte Bewegung: Balken und Stempel stehen sofort, ohne Animation', await rp.evaluate(() => ['#doc .chip', '#stamp', '#paper'].every((q) => getComputedStyle(document.querySelector(q)).animationName === 'none')));
+  ok('Reduzierte Bewegung: Szene im leeren Zustand steht still', await rp.evaluate(() => { document.getElementById('clear').click(); return getComputedStyle(document.querySelector('#hero .a-bar')).animationName === 'none'; }));
+  await put(rp, SAMPLE);
+  await rp.click('#go');
+  await rp.waitForSelector('#doc .chip');
+  await rp.click('#t-restore');
+  await rp.evaluate(() => navigator.clipboard.writeText('Hallo <NAME_1>'));
+  await rp.click('#paste-ai');
+  await rp.waitForSelector('#rpaper:not([hidden])');
+  await rp.click('#r-destroy');
+  const sawShreds = await rp.evaluate(async () => { let seen = false; for (let i = 0; i < 12; i++) { if (document.querySelector('.shreds')) seen = true; await new Promise((r) => setTimeout(r, 40)); } return seen; });
+  await rp.waitForFunction(() => sessionStorage.getItem('anon.vault') === null, null, { timeout: 3000 });
+  ok('Reduzierte Bewegung: Vernichten sofort, ohne Streifen-Animation', !sawShreds);
+  await rctx.close();
 
   // Desktop
   await page.setViewportSize({ width: 1440, height: 900 });
