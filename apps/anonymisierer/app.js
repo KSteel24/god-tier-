@@ -27,11 +27,11 @@ const phEls = new Map();      // Schlüssel -> Platzhalter-Element in der Liste
 
 // ---------- Hilfen ----------
 let toastTimer;
-function toast(msg) {
+function toast(msg, ms = 3500) {
   const t = $('toast');
   t.textContent = msg; t.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.hidden = true; }, 3500);
+  toastTimer = setTimeout(() => { t.hidden = true; }, ms);
 }
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -60,7 +60,8 @@ async function pasteInto(ta) {
     ta.dispatchEvent(new Event('input'));
     ta.focus();
   } catch {
-    toast('Einfügen nicht erlaubt. Tippe ins Feld, halte gedrückt und wähle Einfügen.');
+    ta.focus();
+    toast('iOS fragt vor dem Einfügen nach. Tippe auf die Blase "Einfügen", oder halte im Feld gedrückt und wähle "Einfügen".', 7000);
   }
 }
 
@@ -167,6 +168,7 @@ $('do-restore').addEventListener('click', () => {
   $('restore-summary').textContent = !$('ai').value.trim() ? 'Füge zuerst die Antwort der KI ein.'
     : `${plural(r.restored, 'Stelle', 'Stellen')} eingesetzt.` + (r.unknown.length ? ` Unbekannt geblieben: ${r.unknown.join(', ')}.` : '');
   $('restored').dataset.text = r.text;
+  $('restored').scrollIntoView({ block: 'nearest' });
 });
 $('copy-restored').addEventListener('click', async () => {
   const ok = await copy($('restored').dataset.text || '', $('restored'));

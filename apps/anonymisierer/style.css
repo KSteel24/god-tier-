@@ -84,10 +84,10 @@ code { font-family: var(--mono); font-size: 15px; }
 .bar .btn { flex: 1 1 200px; }
 
 .toast {
-  position: fixed; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 10; /* oben, damit die Tastatur den Hinweis nie verdeckt */
   max-width: min(92vw, 520px); margin: 0; padding: var(--s2) var(--s3); border-radius: var(--r);
   background: var(--ink); color: var(--bg); font-size: 15px; text-align: center;
 }
 .toast[hidden] { display: none; }
 @media (prefers-reduced-motion: no-preference) { .toast { animation: rise .18s ease-out; } }
-@keyframes rise { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes rise { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
