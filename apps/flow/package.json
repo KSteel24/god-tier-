@@ -1,0 +1,14 @@
+{
+  "name": "flow",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Drei Gewohnheiten als Glaskugeln auf Glasbahnen. Offline-PWA, null Abhängigkeiten.",
+  "scripts": {
+    "build": "node build.mjs",
+    "icons": "node make-icons.mjs",
+    "test": "node --test test/flow.test.mjs test/lanes.test.mjs test/store.test.mjs test/sound.test.mjs test/build.test.mjs test/static.test.mjs",
+    "e2e": "node test/e2e.mjs",
+    "serve": "node serve.mjs"
+  }
+}

@@ -4,9 +4,9 @@ name: Prüfung
 
 on:
   push:
-    paths: ['apps/anonymisierer/**', 'apps/fristenpost/**', 'apps/sternbild/**', '.github/workflows/ci.yml']
+    paths: ['apps/anonymisierer/**', 'apps/fristenpost/**', 'apps/sternbild/**', 'apps/flow/**', 'apps/cairn/**', '.github/workflows/ci.yml']
   pull_request:
-    paths: ['apps/anonymisierer/**', 'apps/fristenpost/**', 'apps/sternbild/**', '.github/workflows/ci.yml']
+    paths: ['apps/anonymisierer/**', 'apps/fristenpost/**', 'apps/sternbild/**', 'apps/flow/**', 'apps/cairn/**', '.github/workflows/ci.yml']
 
 permissions:
   contents: read
@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [anonymisierer, fristenpost, sternbild]
+        app: [anonymisierer, fristenpost, sternbild, flow, cairn]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

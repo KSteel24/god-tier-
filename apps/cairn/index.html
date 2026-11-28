@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#1B2144">
+<meta name="description" content="Jede Gewohnheit setzt einen Stein. Ein Steinturm im ruhigen Wasser. Offline, ohne Konto, ohne Server.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cairn">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-startup-image" href="splash/night-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/night-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/night-1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/night-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/night-1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/night-1242x2688.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/night-828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/night-1242x2208.png" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/night-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="stylesheet" href="style.css">
+<title>Cairn</title>
+</head>
+<body>
+<main>
+<h1 class="sr">Cairn</h1>
+<canvas id="stage" class="stage" aria-hidden="true"></canvas>
+<div id="info" class="info" hidden aria-hidden="true"><p class="i-week" id="i-week"></p><p class="i-list" id="i-list"></p></div>
+
+<button type="button" class="icon mute" id="mute" aria-label="Ton ausschalten" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="spk" d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path class="wav" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.8a7.6 7.6 0 0 1 0 10.4"/><path class="cut" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+<button type="button" class="icon nav left" id="prev" aria-label="Frühere Woche" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></button>
+<button type="button" class="icon nav right" id="next" aria-label="Spätere Woche" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg></button>
+
+<p class="hint" id="hint" aria-hidden="true">Tippe unten eine Gewohnheit</p>
+</main>
+<nav class="bar" aria-label="Gewohnheiten">
+  <div class="habs" id="habs"></div>
+  <button type="button" class="icon plus" id="edit" aria-label="Gewohnheiten bearbeiten"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button>
+</nav>
+<div class="sr" id="live" role="status" aria-live="polite"></div>
+
+<div class="banners">
+  <div class="banner" id="ios-hint" hidden><p>Für den Vollbildmodus: In Safari auf Teilen tippen, dann „Zum Home-Bildschirm“.</p><button type="button" class="pill" id="ios-hint-close">Verstanden</button></div>
+  <div class="banner" id="update" hidden><p>Eine neue Version ist bereit.</p><button type="button" class="pill" id="update-reload">Neu laden</button></div>
+</div>
+
+<dialog id="sheet" aria-labelledby="sheet-title">
+  <div class="sheet">
+    <h2 id="sheet-title">Deine Gewohnheiten</h2>
+    <div id="rows"></div>
+    <button type="button" class="pill" id="add">Gewohnheit hinzufügen</button>
+    <label class="switch"><input type="checkbox" id="snd"><span>Klang beim Aufsetzen</span></label>
+    <div class="row"><button type="button" class="pill" id="export">Sichern</button><button type="button" class="pill" id="import-btn">Wiederherstellen</button><input type="file" id="import-file" accept="application/json,.json" hidden></div>
+    <div class="row"><button type="button" class="pill danger" id="wipe">Alles löschen</button>
+      <div class="ask" id="wipe-ask" hidden><span>Wirklich alles löschen?</span><button type="button" class="pill danger" id="wipe-yes">Ja, löschen</button><button type="button" class="pill" id="wipe-no">Nein</button></div></div>
+    <p class="fine">Alles bleibt auf diesem Gerät. Kein Konto, kein Server. Halte einen Turm gedrückt, um die Woche zu sehen. Wische, um frühere Wochen zu besuchen.</p>
+    <button type="button" class="pill primary" id="sheet-close">Fertig</button>
+  </div>
+</dialog>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
