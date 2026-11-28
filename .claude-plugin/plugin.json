@@ -1,0 +1,15 @@
+{
+  "name": "god-tier",
+  "version": "1.0.0",
+  "description": "J.A.R.V.I.S. God-Tier: 33 Skills und 6 Subagenten, nur Markdown, ohne Hooks, ohne Telemetrie.",
+  "license": "MIT",
+  "skills": "./.claude/skills",
+  "agents": [
+    "./.claude/agents/chief-architect.md",
+    "./.claude/agents/grand-strategist.md",
+    "./.claude/agents/master-builder.md",
+    "./.claude/agents/omniscient-scout.md",
+    "./.claude/agents/qa-perfectionist.md",
+    "./.claude/agents/red-team-guardian.md"
+  ]
+}

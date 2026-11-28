@@ -48,7 +48,7 @@ Format: Was geändert, Beleg (Befehl und Ergebnis), Restrisiko, nächster Schrit
 Billig nur dort, wo ein Fehler nichts zerstört und leicht erkennbar ist. Subagent nur, wenn er Kontext spart oder unabhängig prüft. Briefing höchstens 10 Zeilen, Behauptungen vor Weitergabe prüfen.
 
 ## Lange Sitzungen
-Zwischenstand in drei Zeilen festhalten, bevor Kontext verdichtet wird. Dauerhaftes nach `MEMORY.md` (nur mit Zustimmung, siehe `local-memory`). Unterbrechbare Arbeit in Schritte mit Beleg gliedern.
+Kontextstand sichtbar halten (`/context` oder eigene Statusleiste über `statusline-setup`, kein Fremd-Plugin). Zwischenstand in drei Zeilen festhalten, bevor Kontext verdichtet wird. Dauerhaftes nach `MEMORY.md` (nur mit Zustimmung, siehe `local-memory`). Unterbrechbare Arbeit in Schritte mit Beleg gliedern.
 
 ## Grenzen
 Kein Sparen bei: Sicherheitsprüfung, Verifikation vor "fertig", Quellenangabe, Warnung vor Risiko, Rückfrage vor Zerstörendem.

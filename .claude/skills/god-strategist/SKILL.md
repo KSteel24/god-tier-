@@ -36,5 +36,12 @@ Spieler, Optionen, Auszahlungen, Informationsstand, Wiederholung. Dominante Stra
 - Erstes Angebot mit Begründung, Zugeständnisse nur gegen Gegenleistung, in kleiner werdenden Schritten.
 - Ehrlich bleiben. Täuschung zerstört Wiederholung und ist rechtlich riskant.
 
+## Gratis-Programme und Credits (Cloud, KI, Förderung)
+- Status vorab mit Platzhaltern klären (Rechtsform, Gründungsdatum, Umsatz, Finanzierung), keine echten Firmen- oder Personendaten in den Chat.
+- Programme nur aus offiziellen Anbieterseiten sammeln (Betrag, Frist, Voraussetzungen, Ablauf, Stand-Datum), nie aus Funnel- oder Affiliate-Listen. Beispiele zum Prüfen: Startup-Programme großer Cloud- und KI-Anbieter, Bildungsrabatte, Forschungszugänge, in DE EXIST, KfW und Landesförderbanken.
+- Nur bewerben, wo die Voraussetzungen wahr erfüllt sind. Beschönigte Angaben sind Betrugs- und Sperrrisiko.
+- Vor Zusage prüfen: Kreditkartenpflicht, automatische Umstellung auf Bezahltarif nach Ablauf, Datenweitergabe, Lock-in.
+- Ergebnis als lokale Tabelle (Programm, Betrag, Frist, Status, Stand) und Fristen in `TASKS.md`. Absenden macht Sir selbst, kein Agent mit echten Daten.
+
 ## Abgabe
 Empfehlung, Begründung in drei Punkten, Hauptrisiko, Abbruchkriterium, nächster Schritt.

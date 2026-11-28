@@ -7,6 +7,10 @@ description: Kompakte Design-Regeln für Oberflächen, die nicht nach Vorlage au
 
 Vor dem Bauen in einem Satz festlegen: Zweck, Zielgruppe, Ton (z. B. ruhig-technisch, verspielt, luxuriös). Danach konsequent durchhalten.
 
+## Art des Angebots
+- Angebotsart in die erste Zeile des Plans: Software, Spiel oder Gerät (Effekte, Szenen, dunkle Bühne erlaubt), Produkt, Dienstleistung, Ort (Foto, flache Farbe, Typografie, echte Icons, Bewegung nur Einstieg und Hover). Wer an der Tür etwas tut oder lehrt (Bäckerei mit Shop), ist ein Ort, der Shop wird Warenbereich.
+- Nie: erfundene Bewertungen, Zitate, Kunden oder Zahlen (UWG-Risiko), Stockfoto als eigenes Produkt oder eigene Menschen, Logo-Nachbau, Scroll-Hijacking, Parallax auf Text.
+
 ## Modus der Fläche
 Den Modus aus der Fläche wählen, nicht aus dem Produkt: Eine Landingpage bleibt Überzeugen, auch bei einem Werkzeug.
 - Überzeugen (Landingpage, Preise, Kampagne): Wirkung und Handlung, mutige eigene Handschrift.
@@ -47,7 +51,13 @@ Jedes Element: normal, hover, fokus, aktiv, deaktiviert. Jede Liste: Laden, leer
 ## Barrierefreiheit
 - Alles per Tastatur erreichbar, Fokus sichtbar.
 - Bilder mit Alternativtext, Formularfelder mit Label, Fehler am Feld und in Worten.
-- `prefers-reduced-motion` beachten. Animationen 150 bis 300 ms, nur mit Funktion.
+- `prefers-reduced-motion` beachten: weniger und sanfter, nicht null (Transparenz bleibt, Verschiebung entfällt).
+
+## Bewegung
+- Erst fragen, ob überhaupt animiert wird: Tastatur-Aktionen und alles, was hundertmal am Tag passiert, ohne Animation.
+- Reaktionen mit auslaufender Kurve (ease-out), nie ease-in. Dauer unter 300 ms, Dialoge und Schubladen bis 500 ms.
+- Nichts erscheint aus dem Nichts: Einstieg ab etwa 0,9 bis 0,95 Größe plus Transparenz, nie ab 0. Knöpfe zeigen Druck (`:active`, leicht verkleinert).
+- Nur `transform` und `opacity` animieren, nie `width`, `height`, `top`, `margin`. Kein `transition: all`, Eigenschaften benennen.
 
 ## Responsive
 Mobil zuerst, kein horizontales Scrollen, Seitenrand mindestens 16 px, Navigation auf kleinen Schirmen vereinfachen.
