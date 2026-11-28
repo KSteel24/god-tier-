@@ -1,0 +1,60 @@
+# Veröffentlicht Anonymisierer (Wurzel), Fristenpost und Sternbild (Unterordner) als statische Seite auf GitHub Pages (kostenlos, HTTPS).
+# Nur offizielle GitHub-Actions, nur die nötigen Rechte. Erst die Tests, dann die Veröffentlichung.
+# Einmalig nötig (Einstellungen des Repos): Settings, Pages, Source: "GitHub Actions".
+name: Apps veröffentlichen
+
+on:
+  push:
+    branches: [claude/ecstatic-bell-6y1dxg]   # Standardbranch dieses Repos; Pages liefert nur von dort aus
+    paths: ['apps/anonymisierer/**', 'apps/fristenpost/**', 'apps/sternbild/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      actions: read     # nötig, damit deploy-pages das hochgeladene Paket in privaten Repos findet
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prüfen (Version aktuell, alle Tests grün, alle Apps)
+        run: |
+          for app in anonymisierer fristenpost sternbild; do
+            (cd apps/$app && node build.mjs --check && npm test)
+          done
+      - name: Nur die App-Dateien zusammenstellen (Listen kommen aus build.mjs)
+        run: |
+          # Anonymisierer an der Wurzel, die anderen in Unterordnern (fristenpost/, sternbild/)
+          for pair in "anonymisierer:" "fristenpost:fristenpost" "sternbild:sternbild"; do
+            app=${pair%%:*}; dest=${pair#*:}
+            (cd apps/$app && node --input-type=module -e "
+              import { FILES } from './build.mjs';
+              import { cpSync, mkdirSync } from 'node:fs';
+              import { dirname } from 'node:path';
+              const out = '../../_site/${dest}';
+              for (const a of FILES) { mkdirSync(dirname(out + '/' + a), { recursive: true }); cpSync(a, out + '/' + a); }
+            ")
+          done
+          touch _site/.nojekyll
+          find _site -type f | wc -l
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
