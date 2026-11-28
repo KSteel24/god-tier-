@@ -15,6 +15,7 @@ Namen und Gründe deiner Gewohnheiten (können privat sein, etwa Gesundheit) und
 | Falsche Serien durch Zeitzonen | Tage sind reine Kalendertage als Text, gerechnet in UTC, "heute" nach Ortszeit des Geräts | `dates.test.mjs` (Zeitumstellung, Mitternacht), Browser-Test mit gestellter Uhr |
 | Unbeabsichtigtes Löschen | Rückfrage vor Löschen und vor "Alles löschen" | Browser-Test |
 | Manipulierte Auslieferung | Service Worker liefert nur eigene Dateien; Veröffentlichung nur aus dem Standardbranch nach grünen Tests | `static.test.mjs`, Workflow |
+| Datenabfluss über das Teilen-Bild | Das Bild enthält Sternbild, Anzahl der Tage und Datum, nie den Namen oder den Grund; das Bild wird nur auf dein Zutun geteilt | Browser-Test (Dateiinhalt) |
 | Fehlermeldungen mit Inhalten | Fehlerfänger zeigt nur einen ruhigen Hinweis | Browser-Test |
 
 ## Grenzen (ehrlich)
@@ -25,6 +26,8 @@ Namen und Gründe deiner Gewohnheiten (können privat sein, etwa Gesundheit) und
 - **Gerät:** Gegen ein kompromittiertes Gerät, Bildschirmaufnahmen oder Schulterblicke schützt keine Webseite.
 - **Hosting:** Beim Laden der App sieht GitHub (Hoster von GitHub Pages) technisch die Anfrage, zum Beispiel die IP-Adresse. Danach läuft die App offline.
 - **Gesundheit:** Wer Medikamente oder Therapien verfolgt, sollte sich nicht auf eine App verlassen. Sternbild gibt keine ärztlichen Hinweise.
+- **Teilen-Bild:** Es zeigt Datum und Anzahl der Tage. Wer es teilt, verrät, dass er an einer Gewohnheit dranbleibt, aber nicht, an welcher.
+- **Klang und Vibration:** Nur auf dein Zutun und nur lokal. Vibration gibt es auf dem iPhone nicht.
 - **Lieferkette:** Die Workflows nutzen offizielle GitHub-Actions, gepinnt auf Hauptversionen.
 - **Ältere Geräte:** iOS vor 16.4 wird nicht unterstützt.
 

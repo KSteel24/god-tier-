@@ -13,6 +13,20 @@ Die üblichen Gewohnheits-Tabellen bestrafen dich: Reißt die Serie, steht dort 
 
 Der Umriss des nächsten Sternbilds ist schon schwach zu sehen. Du siehst also, worauf du hinarbeitest.
 
+## Was die App lebendig macht
+
+Alles wird auf dem Gerät gezeichnet und berechnet, nichts kommt aus dem Netz.
+
+- **Lebendiger Nachthimmel:** Hinter allem funkeln Sterne in Tiefenschichten, sie wandern beim Scrollen leicht mit, gelegentlich fliegt eine Sternschnuppe. Die Grundfarbe folgt der Tageszeit (Nacht, Dämmerung). Höchstens etwa 30 Bilder je Sekunde, Pause bei verstecktem Fenster.
+- **Entzünd-Ritual:** Ein goldener Stern mit Schweif fliegt vom Knopf in sein Sternbild, schlägt dort mit Lichtwelle ein und zeichnet die Linie. Beim letzten Stern bleibt das fertige Sternbild stehen, bis die Feier vorbei ist.
+- **Feier:** Das Sternbild zeichnet sich Stern für Stern, Sternenstaub steigt auf, dazu ein Satz über das Sternbild. Auf Wunsch als **Bild zum Teilen** (1080 x 1350). Das Bild zeigt Sternbild, Anzahl der Tage und Datum, nie den Namen deiner Gewohnheit.
+- **Mondphase:** Der Mond in der Kopfzeile zeigt die echte Phase des Tages, aus dem Datum berechnet.
+- **Klang (aus, bis du ihn einschaltest):** Jeder Stern hat einen Ton einer Pentatonik, ein fertiges Sternbild ist eine kleine Melodie. Erzeugt aus Schwingungen, ohne Dateien. Auf Geräten mit Vibration gibt es zusätzlich ein kurzes Brummen (iPhone: nicht).
+- **Vier Farbwelten:** Gold, Eisblau, Rosé, Mint. Jede Paarung von Schrift auf Leuchtfarbe hat mindestens 4,5:1 Kontrast.
+- **Wochenrhythmus** im Atlas: Sterne je Tag der laufenden Woche, nach ein paar Wochen dein stärkster Wochentag.
+- **Rang-Aufstieg** mit Sternschnuppe, Karten, die gestaffelt einfliegen, weiche Übergänge zwischen den Bereichen.
+- **Bewegung reduzieren** (Systemeinstellung): Der Himmel steht still, nichts fliegt, nichts gleitet. Information geht dabei nie verloren. Den Hintergrund kann man zusätzlich in „Mehr“ ausschalten.
+
 ## Bedienung
 
 1. **Himmel:** Gewohnheit anlegen (Vorschläge oder eigener Name, optional „Mein Grund“), Wochentage wählen. Dann auf „Entzünden“ tippen, wenn du es getan hast. Noch einmal tippen nimmt den Stern zurück.
@@ -52,11 +66,13 @@ Aufbau: [ARCHITECTURE.md](ARCHITECTURE.md). Änderungen: [CHANGELOG.md](CHANGELO
 | Ebene | Was geprüft wird |
 |---|---|
 | Datum (`dates.js`) | Monats-, Jahres- und Schaltjahresgrenzen, Zeitumstellung, Wochenbeginn Montag, Ortszeit statt UTC |
+| Mond (`moon.js`) | Neumond, Vollmond und Viertel an bekannten Tagen aus astronomischen Tabellen, acht Namen, Pfad der beleuchteten Fläche |
+| Klang und Einstellungen | Ton je Stern, hörbarer Bereich, Zeitordnung, Spielen ohne Absturz auch bei gesperrtem Klangraum; Einstellungen nur aus der Liste bekannter Werte |
 | Sternbilder (`sky.js`) | Jede Figur hängt zusammen, kein Stern ohne Linie, keine Linie durch einen fremden Stern, Fortschritt über beliebig viele Stufen |
 | Serien (`habits.js`) | Serie, beste Serie, freie Tage, Bonus-Sterne, Wolkentage mit Zwei-pro-Woche-Regel in jedem Fenster, Nachtragen nur sechs Tage, Rang, Import gegen Schadinhalt |
 | Kalender (`ical.js`) | RFC-5545-Aufbau, Wiederholungsregel, Maskierung, Falten auf 75 Byte ohne UTF-8-Bruch |
 | Statische Prüfung | Keine unsicheren Aufrufe, keine Fremdadressen, jede Kennung gibt es, jeder Import wird offline mitgeliefert, strenge CSP, Startbilder und Symbole echt |
-| Browser (Chromium) | Ganzer Ablauf, Vollendung mit Feier, Meilenstein, Sicherung, Angriffsdateien, Tageswechsel um Mitternacht, Offline, reduzierte Bewegung, Kontrast, 44-px-Tippflächen, Breiten von 320 bis 768 px |
+| Browser (Chromium) | Ganzer Ablauf, Vollendung mit Feier, Meilenstein, Rang-Aufstieg, Sicherung, Angriffsdateien, Tageswechsel um Mitternacht, Offline, funkelnder Himmel (Bild ändert sich von selbst), Flug des Sterns, Klang an und aus, vier Farbwelten mit Kontrast, Teilen-Bild als echte PNG-Datei, reduzierte Bewegung, 44-px-Tippflächen, Breiten von 320 bis 768 px |
 | CI (GitHub) | Version aktuell und alle Tests bei jeder Änderung, vor der Veröffentlichung dieselben Prüfungen |
 
 ## Veröffentlichung

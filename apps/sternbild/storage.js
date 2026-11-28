@@ -1,13 +1,14 @@
 // Ablage im Browser (localStorage), fehlertolerant. Gewohnheiten werden beim Laden geprüft und bereinigt.
 import { SCHEMA, sanitize } from './habits.js';
 import { todayISO } from './dates.js';
+import { cleanSettings } from './settings.js';
 
 const wrap = (s) => ({
   get(k) { try { return s.getItem(k); } catch { return null; } },
   set(k, v) { try { s.setItem(k, v); return true; } catch { return false; } },
   del(k) { try { s.removeItem(k); } catch { /* ignorieren */ } },
 });
-const KEY = { habits: 'sb.habits', onboarded: 'sb.onboarded', iosHint: 'sb.iosHint' };
+const KEY = { habits: 'sb.habits', settings: 'sb.settings', onboarded: 'sb.onboarded', iosHint: 'sb.iosHint' };
 
 /** @param {Storage} local */
 export function createStorage(local) {
@@ -23,6 +24,8 @@ export function createStorage(local) {
     },
     /** @returns {boolean} false, wenn der Speicher voll oder gesperrt ist */
     saveHabits(habits) { return loc.set(KEY.habits, JSON.stringify({ v: SCHEMA, habits })); },
+    settings() { try { return cleanSettings(JSON.parse(loc.get(KEY.settings) || 'null')); } catch { return cleanSettings(null); } },
+    setSettings(s) { return loc.set(KEY.settings, JSON.stringify(cleanSettings(s))); },
     flag(name) { return loc.get(KEY[name]) === '1'; },
     setFlag(name) { loc.set(KEY[name], '1'); },
     /** Löscht alle Gewohnheiten; die Hinweis-Merker bleiben. */

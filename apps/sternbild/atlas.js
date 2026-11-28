@@ -3,10 +3,10 @@ import { $, el } from './dom.js';
 import { S, today } from './state.js';
 import { bus } from './bus.js';
 import { T, plural } from './strings.js';
-import { bestStreak, finished, rank, totalStars } from './habits.js';
+import { bestStreak, bestWeekday, finished, rank, totalStars, weekCounts } from './habits.js';
 import { POOL } from './sky.js';
 import { drawSky } from './starview.js';
-import { formatDE } from './dates.js';
+import { WEEKDAYS, WEEKDAY_SHORT, formatDE, weekday } from './dates.js';
 
 function stat(label, value) {
   const t = el('div', 'tile');
@@ -20,6 +20,18 @@ export function render() {
   $('rank-next').textContent = r.next ? T.nextRank(r.next.name, r.next.at - total) : T.topRank;
   $('rank-fill').style.setProperty('--p', `${Math.round(r.frac * 100)}%`);
   $('rank-bar').setAttribute('aria-valuenow', String(Math.round(r.frac * 100)));
+
+  const wk = weekCounts(all, day), max = Math.max(1, ...wk), todayIdx = (weekday(day) + 6) % 7;
+  const names = [1, 2, 3, 4, 5, 6, 0];
+  $('week-chart').replaceChildren(...wk.map((n, i) => {
+    const col = el('div', `wcol${i === todayIdx ? ' today' : ''}`), bar = el('span', n ? 'wbar' : 'wbar zero');
+    bar.style.setProperty('--h', `${Math.round((n / max) * 100)}%`);
+    col.append(el('span', 'wn', String(n)), bar, el('span', 'wl', WEEKDAY_SHORT[names[i]]));
+    return col;
+  }));
+  $('week-chart').setAttribute('aria-label', `Sterne diese Woche: ${wk.map((n, i) => `${WEEKDAY_SHORT[names[i]]} ${n}`).join(', ')}`);
+  const bw = bestWeekday(all);
+  $('best-day').textContent = bw === null ? 'Dein stärkster Wochentag zeigt sich nach ein paar Wochen.' : `Dein stärkster Tag: ${WEEKDAYS[bw]}.`;
 
   const items = all.flatMap((h) => finished(h).map((f) => ({ h, ...f }))).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   const days = new Set(all.flatMap((h) => h.done)).size;

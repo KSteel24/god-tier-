@@ -14,6 +14,13 @@ Format nach "Keep a Changelog", Versionen nach SemVer.
 - Erinnerung als Kalenderdatei (tägliche oder wöchentliche Wiederholung mit Alarm), Sicherung und Wiederherstellung als Datei, Archiv.
 - Einführung, iPhone-Hinweis, Update-Hinweis, Startbilder, Manifest mit Kennung, mitwachsende Schrift, Offline-Betrieb, Tageswechsel um Mitternacht.
 
+- Lebendiger Nachthimmel auf Leinwand (Tiefenschichten, Sog beim Scrollen, Sternschnuppen, Tageszeitfarbe), Flug des Sterns mit Schweif und Einschlag, Feier mit Sternenstaub.
+- Mondphase in der Kopfzeile, berechnet aus dem Datum.
+- Klang aus Schwingungen (ein Ton je Stern, Melodie beim fertigen Sternbild), standardmäßig aus; Vibration, wo das Gerät sie kann.
+- Teilbares Bild des vollendeten Sternbilds ohne den Namen der Gewohnheit.
+- Vier Farbwelten (Gold, Eisblau, Rosé, Mint), Wochenrhythmus und stärkster Wochentag im Atlas, Rang-Aufstieg mit Hinweis.
+- Gestaffelte Auftritte, weiche Übergänge, Schalter für den Hintergrund.
+
 ### Sicherheit
 - CSP ohne Verbindungen, kein Fremdcode, Eingaben nur als Text.
 - Strenge Prüfung von Import und Speicher, reservierte Kennungen verboten, Grenzen für Menge und Länge.

@@ -1,6 +1,7 @@
 // Zeichnet ein Sternbild als SVG: schwache Umrisse als Ziel, entzündete Sterne mit Glanz, neue Sterne mit Funken.
 import { svgEl } from './dom.js';
 import { reduced } from './motion.js';
+import { illumination, litPath, phase, phaseName } from './moon.js';
 
 const SPARKS = 8;
 
@@ -9,8 +10,8 @@ const SPARKS = 8;
  * @param {number} lit  Anzahl entzündeter Sterne (die ersten lit der Reihenfolge)
  * @param {{glow?:string, newest?:number, finale?:boolean, label?:string}} [o]
  */
-export function drawSky(c, lit, { glow = 'none', newest = -1, finale = false, label = '' } = {}) {
-  const svg = svgEl('svg', { viewBox: '-6 -6 112 112', role: 'img', 'aria-label': label || `${c.name}: ${lit} von ${c.stars.length} Sternen` }, `sky glow-${glow}${finale ? ' finale' : ''}`);
+export function drawSky(c, lit, { glow = 'none', newest = -1, finale = false, fly = false, label = '' } = {}) {
+  const svg = svgEl('svg', { viewBox: '-6 -6 112 112', role: 'img', 'aria-label': label || `${c.name}: ${lit} von ${c.stars.length} Sternen` }, `sky glow-${glow}${finale ? ' finale' : ''}${fly ? ' fly' : ''}`);
   const on = (i) => i < lit;
   const motion = !reduced();
   c.edges.forEach(([a, b], k) => {
@@ -23,11 +24,12 @@ export function drawSky(c, lit, { glow = 'none', newest = -1, finale = false, la
   });
   c.stars.forEach(([x, y], i) => {
     const g = svgEl('g', {}, 'star');
-    if (on(i)) g.append(svgEl('circle', { cx: x, cy: y, r: 6.5 }, `halo${i === newest ? ' new' : ''}`));
-    const dot = svgEl('circle', { cx: x, cy: y, r: on(i) ? 3 : 1.7 }, `st${on(i) ? ' on' : ''}${motion && i === newest ? ' new' : ''}`);
+    const isNew = i === newest && on(i);   // nur ein leuchtender Stern darf aufpoppen
+    if (on(i)) g.append(svgEl('circle', { cx: x, cy: y, r: 6.5 }, `halo${isNew ? ' new' : ''}`));
+    const dot = svgEl('circle', { cx: x, cy: y, r: on(i) ? 3 : 1.7 }, `st${on(i) ? ' on' : ''}${motion && isNew ? ' new' : ''}`);
     if (finale) { dot.style.setProperty('--d', `${(i * 0.28).toFixed(2)}s`); }
     g.append(dot);
-    if (motion && i === newest) {
+    if (motion && isNew) {
       const burst = svgEl('g', {}, 'burst');
       for (let s = 0; s < SPARKS; s++) {
         const ang = (s / SPARKS) * 2 * Math.PI, sp = svgEl('circle', { cx: x, cy: y, r: 1 });
@@ -40,4 +42,15 @@ export function drawSky(c, lit, { glow = 'none', newest = -1, finale = false, la
     svg.append(g);
   });
   return svg;
+}
+
+/** Mond mit der Phase des Tages (iso) in ein Element zeichnen. */
+export function drawMoon(box, iso) {
+  const f = phase(iso), name = phaseName(f), pct = Math.round(illumination(f) * 100);
+  const svg = svgEl('svg', { viewBox: '0 0 40 40', role: 'img', 'aria-label': `Mond heute: ${name}, ${pct} Prozent beleuchtet` }, 'moon-svg');
+  svg.append(svgEl('circle', { cx: 20, cy: 20, r: 17.5 }, 'moon-halo'), svgEl('circle', { cx: 20, cy: 20, r: 15 }, 'moon-dark'));
+  const d = litPath(f, 20, 20, 15);
+  if (d) svg.append(svgEl('path', { d }, 'moon-lit'));
+  box.replaceChildren(svg);
+  box.title = `${name}, ${pct} %`;
 }

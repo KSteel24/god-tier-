@@ -1,6 +1,8 @@
 // Ansicht "Mehr": Sicherung, Archiv, Aufräumen, Über die App.
 import { $, el, toast } from './dom.js';
-import { S, commit, replace, today } from './state.js';
+import { S, commit, replace, setSetting, today } from './state.js';
+import { ACCENTS } from './settings.js';
+import { feedback } from './feedback.js';
 import { storage } from './storage.js';
 import { exportData, importData } from './habits.js';
 import { downloadText } from './files.js';
@@ -25,7 +27,23 @@ function renderArchive() {
   }));
 }
 
+function renderAccents() {
+  $('acc-list').replaceChildren(...ACCENTS.map((a) => {
+    const b = el('button', 'chip acc'); b.type = 'button'; b.dataset.a = a.id;
+    b.setAttribute('aria-pressed', String(S.settings.accent === a.id));
+    const sw = el('span', 'sw'); sw.dataset.a = a.id; sw.setAttribute('aria-hidden', 'true');
+    b.append(sw, el('span', '', a.name));
+    b.addEventListener('click', () => { setSetting({ accent: a.id }); renderAccents(); });
+    return b;
+  }));
+}
+
 export function initMore() {
+  renderAccents();
+  $('sound-on').checked = S.settings.sound;
+  $('bg-on').checked = S.settings.bg;
+  $('sound-on').addEventListener('change', () => { setSetting({ sound: $('sound-on').checked }); if (S.settings.sound) feedback('ignite', 1); });
+  $('bg-on').addEventListener('change', () => setSetting({ bg: $('bg-on').checked }));
   $('export').addEventListener('click', () => {
     downloadText(`sternbild-sicherung-${today()}.json`, exportData(S.habits, today()), 'application/json');
     toast(T.exported);

@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { startServer } from '../serve.mjs';
 import { addDays } from '../dates.js';
 import { newHabit, setDone } from '../habits.js';
+import { phase, phaseName } from '../moon.js';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const SHOT = process.env.SHOT_DIR;
@@ -139,7 +140,9 @@ try {
   ok('Glanz nach Serie: Glimmer bei 4, Gold bei 6 noch Glimmer', (await p2.getAttribute('.habit[data-id="a1"]', 'data-glow')) === 'glimmer' && (await p2.getAttribute('.habit[data-id="m1"]', 'data-glow')) === 'glimmer');
 
   await p2.click('.habit[data-id="m1"] .ignite');
-  ok('Meilenstein 7: Hinweis und Sternschnuppe', (await p2.textContent('#toast')).includes('7 Tage in Folge') && await p2.isVisible('#fx .meteor'));
+  const toastText = await p2.textContent('#toast');
+  await p2.waitForSelector('#fx:not([hidden]) .meteor', { timeout: 3000 });
+  ok('Meilenstein 7: Hinweis und Sternschnuppe (nach dem Sternflug)', toastText.includes('7 Tage in Folge') && await p2.isVisible('#fx .meteor'));
   ok('Nach dem 7. Tag: goldener Glanz', (await p2.getAttribute('.habit[data-id="m1"]', 'data-glow')) === 'gold');
 
   await p2.click('.habit[data-id="a1"] .ignite');
@@ -246,6 +249,116 @@ try {
   await p6.waitForSelector('#dlg-cele[open]', { timeout: 4000 });
   ok('Bewegung reduziert: Feier zeigt sofort das fertige Sternbild', (await lit(p6, '#c-sky')) === 5 && await p6.evaluate(() => getComputedStyle(document.querySelector('#c-name')).opacity === '1'));
   await c6.close();
+
+
+  // ============ Lebendiger Himmel, Flug, Mond, Klang, Farbwelten, Rang, Teilen ============
+  const c8 = await newCtx({ acceptDownloads: true });
+  await c8.addInitScript(seen);
+  await c8.addInitScript(() => {
+    window.__osc = 0;
+    window.AudioContext = class { constructor() { this.state = 'running'; this.currentTime = 0; this.destination = {}; } resume() {} createGain() { return { gain: { value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} }; } createOscillator() { window.__osc++; return { type: '', frequency: {}, connect() {}, start() {}, stop() {} }; } };
+  });
+  await c8.addInitScript(seedStore, [streakOf('f1', 'Lesen', 2), streakOf('r9', 'Rang', 9, { seed: 5 }), streakOf('k4', 'Dehnen', 4, { seed: 0 })]);
+  const p8 = await c8.newPage();
+  const f8 = [], e8 = [];
+  watch(p8, f8, e8);
+  await p8.goto(base, { waitUntil: 'networkidle' });
+
+  const canvasSum = () => p8.evaluate(() => { const c = document.getElementById('sky-bg'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let t = 0; for (let i = 3; i < d.length; i += 97) t += d[i] * (i % 7 + 1); return t; });
+  ok('Sternenhimmel: Leinwand füllt den Bildschirm, Bewegung an', await p8.evaluate(() => { const c = document.getElementById('sky-bg'); return c.width >= innerWidth && c.height >= innerHeight && c.dataset.anim === 'on' && getComputedStyle(c).position === 'fixed' && c.getAttribute('aria-hidden') === 'true'; }));
+  const s1 = await canvasSum(); await p8.waitForTimeout(700); const s2 = await canvasSum();
+  ok('Sternenhimmel funkelt wirklich (Bild ändert sich von selbst)', s1 > 0 && s1 !== s2, `${s1} ${s2}`);
+  ok('Tageszeit färbt den Himmel (Variable --glow gesetzt)', /^#[0-9A-F]{6}$/i.test(await p8.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--glow').trim())));
+  const expectName = phaseName(phase(today));
+  ok(`Mond zeigt die richtige Phase (${expectName})`, (await p8.getAttribute('#moon svg', 'aria-label')).includes(expectName) && (await p8.locator('#moon .moon-dark').count()) === 1);
+
+  ok('Karten erscheinen gestaffelt beim Start', await p8.evaluate(() => document.getElementById('habit-list').classList.contains('enter') && [...document.querySelectorAll('.habit')].map((e) => e.style.getPropertyValue('--i')).join() === '0,1,2'));
+  await p8.waitForTimeout(1200);
+
+  // Flug des Sterns
+  await p8.click('.habit[data-id="f1"] .ignite');
+  await p8.waitForTimeout(200);
+  ok('Entzünden: ein Stern mit Schweif fliegt los (sechs Teile)', (await p8.locator('.fly-star').count()) === 6);
+  ok('Einschlag: Karte blitzt, neuer Stern wartet auf die Landung', await p8.evaluate(() => document.querySelector('.habit[data-id="f1"]').classList.contains('flash') && getComputedStyle(document.querySelector('.habit[data-id="f1"] .st.new')).animationDelay === '0.78s'));
+  ok('Kopfzeile: Zahl hüpft beim neuen Stern', await p8.evaluate(() => document.getElementById('hdr-rank').classList.contains('bump')));
+  await p8.waitForTimeout(1800);
+  ok('Nach der Landung ist der Flug-Stern weg', (await p8.locator('.fly-star').count()) === 0);
+  ok('Klang ist aus: kein Ton, auch nicht beim Entzünden', (await p8.evaluate(() => window.__osc)) === 0);
+
+  // Wochenrhythmus im Atlas
+  await p8.click('#t-atlas');
+  ok('Atlas: Wochenrhythmus mit sieben Säulen, heute hervorgehoben und nicht leer', (await p8.locator('#week-chart .wcol').count()) === 7 && (await p8.locator('#week-chart .wcol.today .wbar:not(.zero)').count()) === 1 && (await p8.getAttribute('#week-chart', 'aria-label')).startsWith('Sterne diese Woche'));
+  ok('Atlas: Hinweis zum stärksten Tag (noch zu wenig Daten)', (await p8.textContent('#best-day')).includes('nach ein paar Wochen'));
+  await shot(p8, '7-atlas-woche');
+
+  // Einstellungen: Klang und Farbwelt
+  await p8.click('#t-more');
+  ok('Einstellungen: vier Farbwelten, Gold aktiv, Klang aus, Hintergrund an', (await p8.locator('#acc-list .acc').count()) === 4 && (await p8.getAttribute('#acc-list .acc[data-a="gold"]', 'aria-pressed')) === 'true' && !(await p8.isChecked('#sound-on')) && await p8.isChecked('#bg-on'));
+  await p8.check('#sound-on');
+  ok('Klang einschalten spielt zur Probe einen Ton', (await p8.evaluate(() => window.__osc)) === 2);
+  for (const [id, hex] of [['ice', '#8ED6FF'], ['rose', '#FF9EC4'], ['mint', '#7FF0C0'], ['gold', '#FFC857']]) {
+    await p8.click(`#acc-list .acc[data-a="${id}"]`);
+    const info = await p8.evaluate(() => { const b = document.querySelector('.acc[aria-pressed="true"]'), cs = getComputedStyle(b); return { accent: document.documentElement.dataset.accent, gold: getComputedStyle(document.documentElement).getPropertyValue('--gold').trim().toUpperCase(), fg: cs.color, bg: cs.backgroundColor }; });
+    const r = contrast(rgb(info.fg), rgb(info.bg));
+    ok(`Farbwelt ${id}: gesetzt (${info.gold}), Schrift auf Leuchtfarbe ${r.toFixed(1)}:1`, info.accent === id && info.gold === hex && r >= 4.5, JSON.stringify(info));
+  }
+  await p8.click('#acc-list .acc[data-a="rose"]');
+  await p8.reload({ waitUntil: 'networkidle' });
+  ok('Farbwelt und Klang bleiben nach dem Neuladen', (await p8.evaluate(() => document.documentElement.dataset.accent)) === 'rose' && await p8.evaluate(() => JSON.parse(localStorage.getItem('sb.settings')).sound === true));
+  await shot(p8, '8-rose');
+  await p8.evaluate(() => { window.__osc = 0; });
+
+  // Klang an: der Ton jedes Sterns
+  await p8.click('.habit[data-id="r9"] .ignite');
+  await p8.waitForTimeout(200);
+  ok('Klang an: Ton für den Stern (zwei Schwingungen)', (await p8.evaluate(() => window.__osc)) === 2);
+  await p8.waitForTimeout(1500);
+
+  // Sternbild vollendet, Teilen als Bild
+  await p8.click('.habit[data-id="k4"] .ignite');
+  await p8.waitForSelector('#dlg-cele[open]', { timeout: 5000 });
+  ok('Feier: Staubleinwand vorhanden, Teilen-Knopf da', (await p8.evaluate(() => document.getElementById('c-dust').width)) > 0 && await p8.isVisible('#c-share'));
+  await p8.waitForTimeout(2200);
+  const [dl3] = await Promise.all([p8.waitForEvent('download'), p8.click('#c-share')]);
+  const png = readFileSync(await dl3.path());
+  ok('Teilen-Bild: PNG, 1080 x 1350, nicht leer, Dateiname nach Sternbild', dl3.suggestedFilename() === 'sternbild-kassiopeia.png' && png.subarray(1, 4).toString() === 'PNG' && png.readUInt32BE(16) === 1080 && png.readUInt32BE(20) === 1350 && png.length > 15000, `${dl3.suggestedFilename()} ${png.length}`);
+  ok('Teilen-Bild verrät den Namen der Gewohnheit nicht', !png.includes(Buffer.from('Dehnen')));
+  await p8.click('#c-close');
+  ok('Keine Fremdadressen, keine Fehler (neue Funktionen)', f8.length === 0 && e8.length === 0, [...f8, ...e8].join(' | '));
+
+  // Rang-Aufstieg: 9 Sterne plus einer = 10 = Glimmer (Rang steigt, aber kein Sternbild wird fertig)
+  const cR = await newCtx();
+  await cR.addInitScript(seen);
+  await cR.addInitScript(seedStore, [streakOf('r9', 'Rang', 9, { seed: 5 })]);
+  const pR = await cR.newPage();
+  await pR.goto(base, { waitUntil: 'networkidle' });
+  ok('Vor dem Aufstieg: Rang Funke mit 9 Sternen', (await pR.textContent('#hdr-rank')).startsWith('Funke · 9'));
+  await pR.click('.ignite');
+  await pR.waitForTimeout(150);
+  ok('Rang-Aufstieg: Hinweis mit neuem Rang', (await pR.textContent('#toast')).includes('Neuer Rang: Glimmer.'), await pR.textContent('#toast'));
+  await pR.waitForSelector('#fx:not([hidden]) .meteor', { timeout: 3000 });
+  ok('Rang-Aufstieg: Sternschnuppe fliegt, Kopfzeile zeigt Glimmer', (await pR.textContent('#hdr-rank')).startsWith('Glimmer · 10'));
+  await cR.close();
+
+  // Hintergrund ausschalten
+  await p8.click('#t-more');
+  await p8.uncheck('#bg-on');
+  const o1 = await canvasSum(); await p8.waitForTimeout(500); const o2 = await canvasSum();
+  ok('Hintergrund aus: Himmel steht still, Schalter gespeichert', (await p8.getAttribute('#sky-bg', 'data-anim')) === 'off' && o1 === o2 && await p8.evaluate(() => JSON.parse(localStorage.getItem('sb.settings')).bg === false));
+  await c8.close();
+
+  // Bewegung reduziert: Himmel steht, nichts fliegt
+  const c9 = await newCtx({ reducedMotion: 'reduce' });
+  await c9.addInitScript(seen);
+  await c9.addInitScript(seedStore, [streakOf('z1', 'Lesen', 2)]);
+  const p9 = await c9.newPage();
+  await p9.goto(base, { waitUntil: 'networkidle' });
+  const q1 = await p9.evaluate(() => { const c = document.getElementById('sky-bg'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let t = 0; for (let i = 3; i < d.length; i += 97) t += d[i]; return t; });
+  await p9.click('.ignite');
+  await p9.waitForTimeout(300);
+  ok('Bewegung reduziert: Himmel steht, kein Flug, keine Aufblitz-Klasse, kein Gleiten der Karten', (await p9.getAttribute('#sky-bg', 'data-anim')) === 'off' && (await p9.locator('.fly-star').count()) === 0 && (await p9.locator('.habit.flash').count()) === 0 && !(await p9.evaluate(() => document.getElementById('habit-list').classList.contains('enter'))) && q1 > 0);
+  ok('Bewegung reduziert: Stern leuchtet sofort', (await lit(p9, '.habit')) === 3);
+  await c9.close();
 
   // ============ Gestaltung, Kontrast, Tippflächen, Breiten ============
   const c7 = await newCtx();

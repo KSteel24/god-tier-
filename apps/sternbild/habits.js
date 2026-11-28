@@ -1,6 +1,6 @@
 // Gewohnheiten: Modell, Serien, Wolkentage, Sicherung und strenger Import. Reine Funktionen, kein DOM, kein Speicher.
 // Alle Tage sind ISO-Kalendertage (JJJJ-MM-TT). "today" wird immer übergeben, nie intern geholt.
-import { addDays, daysBetween, isISO, weekday } from './dates.js';
+import { addDays, daysBetween, isISO, mondayOf, weekday } from './dates.js';
 import { completions, progress } from './sky.js';
 
 export const SCHEMA = 1;
@@ -108,6 +108,21 @@ export function rank(total) {
   while (i + 1 < RANKS.length && total >= RANKS[i + 1][0]) i++;
   const next = RANKS[i + 1];
   return { name: RANKS[i][1], index: i, next: next ? { name: next[1], at: next[0] } : null, frac: next ? (total - RANKS[i][0]) / (next[0] - RANKS[i][0]) : 1 };
+}
+
+/** Sterne je Tag der laufenden Woche (Montag bis Sonntag) über alle Gewohnheiten; Tage nach heute sind 0. */
+export function weekCounts(habits, today) {
+  const mon = mondayOf(today);
+  return Array.from({ length: 7 }, (_, i) => { const d = addDays(mon, i); return habits.reduce((n, h) => n + (h.done.includes(d) ? 1 : 0), 0); });
+}
+
+/** Wochentag (0 = Sonntag) mit den meisten Sternen über die ganze Zeit, oder null, wenn es keinen klaren Gewinner gibt oder zu wenig Daten vorliegen. */
+export function bestWeekday(habits, minStars = 14) {
+  const c = [0, 0, 0, 0, 0, 0, 0];
+  for (const h of habits) for (const d of h.done) c[weekday(d)]++;
+  const max = Math.max(...c);
+  if (c.reduce((a, b) => a + b, 0) < minStars || c.filter((x) => x === max).length !== 1) return null;
+  return c.indexOf(max);
 }
 
 /** Wurde mit dem letzten Stern ein Sternbild vollendet? */

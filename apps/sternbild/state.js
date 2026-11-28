@@ -5,7 +5,7 @@ import { bus } from './bus.js';
 import { T } from './strings.js';
 import { todayISO } from './dates.js';
 
-export const S = { habits: storage.loadHabits() };
+export const S = { habits: storage.loadHabits(), settings: storage.settings() };
 export const today = () => todayISO();
 export const find = (id) => S.habits.find((h) => h.id === id);
 export const active = () => S.habits.filter((h) => !h.archived);
@@ -18,3 +18,12 @@ export function commit(habits, info = {}) {
   bus.emit('habits-changed', info);
 }
 export const replace = (h, info) => commit(S.habits.map((x) => (x.id === h.id ? h : x)), info);
+
+/** Ändert Einstellungen, speichert sie und wendet die Farbwelt sofort an. */
+export function setSetting(patch) {
+  S.settings = { ...S.settings, ...patch };
+  storage.setSettings(S.settings);
+  applyTheme();
+  bus.emit('settings-changed');
+}
+export function applyTheme() { document.documentElement.dataset.accent = S.settings.accent; }

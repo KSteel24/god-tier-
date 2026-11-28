@@ -6,6 +6,8 @@ import { bus } from './bus.js';
 import { T } from './strings.js';
 import { rank, totalStars } from './habits.js';
 import { formatLong } from './dates.js';
+import { drawMoon } from './starview.js';
+import { reduced } from './motion.js';
 
 const tabs = () => [...document.querySelectorAll('[role="tab"]')];
 export function select(tab) {
@@ -13,9 +15,13 @@ export function select(tab) {
     const on = t === tab;
     t.setAttribute('aria-selected', String(on));
     t.tabIndex = on ? 0 : -1;
-    $(t.getAttribute('aria-controls')).hidden = !on;
+    const panel = $(t.getAttribute('aria-controls'));
+    const wasHidden = panel.hidden;
+    panel.hidden = !on;
+    if (on && wasHidden && !reduced()) { panel.classList.remove('panel-in'); void panel.offsetWidth; panel.classList.add('panel-in'); }
   }
   scrollTo({ top: 0 });
+  if (tab.id === 't-sky') bus.emit('enter-sky');
 }
 
 function initTabs() {
@@ -30,8 +36,12 @@ function initTabs() {
   });
 }
 
+let lastTotal = totalStars(S.habits);
 function header() {
   const total = totalStars(S.habits);
+  if (total > lastTotal && !reduced()) { const r = $('hdr-rank'); r.classList.remove('bump'); void r.offsetWidth; r.classList.add('bump'); }
+  lastTotal = total;
+  drawMoon($('moon'), today());
   $('hdr-date').textContent = formatLong(today());
   $('hdr-rank').textContent = `${rank(total).name} · ${total} ★`;
 }

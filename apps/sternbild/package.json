@@ -7,7 +7,7 @@
   "scripts": {
     "build": "node build.mjs",
     "icons": "node make-icons.mjs",
-    "test": "node --test test/dates.test.mjs test/sky.test.mjs test/habits.test.mjs test/ical.test.mjs test/strings.test.mjs test/storage.test.mjs test/build.test.mjs test/static.test.mjs",
+    "test": "node --test test/dates.test.mjs test/sky.test.mjs test/habits.test.mjs test/ical.test.mjs test/moon.test.mjs test/settings.test.mjs test/sound.test.mjs test/strings.test.mjs test/storage.test.mjs test/build.test.mjs test/static.test.mjs",
     "e2e": "node test/e2e.mjs",
     "serve": "node serve.mjs"
   }

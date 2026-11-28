@@ -9,8 +9,8 @@ import { fileURLToPath } from 'node:url';
 // Alles, was der Service Worker vorab speichert (die App läuft damit offline)
 export const ASSETS = [
   './', './index.html', './style.css',
-  './app.js', './atlas.js', './bus.js', './cele.js', './confirm.js', './dates.js', './detail.js', './dom.js', './edit.js', './files.js', './habits.js',
-  './ical.js', './more.js', './motion.js', './shell.js', './sky.js', './starview.js', './state.js', './storage.js', './strings.js', './today.js', './version.js',
+  './app.js', './atlas.js', './bus.js', './cele.js', './confirm.js', './dates.js', './detail.js', './dom.js', './edit.js', './feedback.js', './files.js', './habits.js',
+  './ical.js', './moon.js', './more.js', './motion.js', './settings.js', './share.js', './shell.js', './sky.js', './skyfx.js', './sound.js', './starview.js', './state.js', './storage.js', './strings.js', './today.js', './version.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
 ];
 

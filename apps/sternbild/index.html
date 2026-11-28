@@ -29,6 +29,7 @@
 <title>Sternbild</title>
 </head>
 <body>
+<canvas id="sky-bg" class="sky-bg" aria-hidden="true"></canvas>
 <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.2l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"/></symbol>
   <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.4-8A5.5 5.5 0 0 1 17 8.6 4.7 4.7 0 0 1 17.5 18z"/></symbol>
@@ -43,6 +44,7 @@
   <symbol id="i-sky" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/><path d="M17 4v3M15.5 5.5h3"/></symbol>
   <symbol id="i-atlas" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 5l1.7 4.3L18 11l-4.3 1.7L12 17l-1.7-4.3L6 11l4.3-1.7z"/></symbol>
   <symbol id="i-more" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="17" cy="6" r="2.5"/><circle cx="7" cy="12" r="2.5"/><circle cx="17" cy="18" r="2.5"/><path d="M9.2 10.8l5.6-3.6M9.2 13.2l5.6 3.6"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
 </defs></svg>
@@ -53,7 +55,7 @@
       <h1 class="brand">Sternbild</h1>
       <p class="sub"><span id="hdr-date"></span> · <span id="hdr-rank"></span></p>
     </div>
-    <button type="button" class="icon-btn" id="help" aria-label="Hilfe und Einführung"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-help"/></svg></button>
+    <div class="hdr-right"><div id="moon" class="moon"></div><button type="button" class="icon-btn" id="help" aria-label="Hilfe und Einführung"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-help"/></svg></button></div>
   </div>
   <div class="banners">
     <div class="banner" id="ios-hint" hidden><p>Für die App-Ansicht: In Safari auf Teilen tippen, dann „Zum Home-Bildschirm“.</p><button type="button" class="btn" id="ios-hint-close">Verstanden</button></div>
@@ -87,6 +89,9 @@
       <p class="hint" id="rank-next"></p>
     </div>
     <div id="atlas-stats" class="tiles"></div>
+    <h3>Diese Woche</h3>
+    <div id="week-chart" class="wchart" role="img" aria-label="Sterne diese Woche"></div>
+    <p id="best-day" class="hint"></p>
     <h3>Vollendete Sternbilder</h3>
     <p id="atlas-empty" class="hint">Dein Atlas ist noch leer. Ein Sternbild braucht fünf bis neun Sterne.</p>
     <ul id="atlas-grid" class="done-grid"></ul>
@@ -97,6 +102,11 @@
 
   <section id="p-more" role="tabpanel" aria-labelledby="t-more" hidden>
     <h2>Mehr</h2>
+    <h3>Aussehen und Klang</h3>
+    <p class="lbl-like" id="acc-label">Farbwelt</p>
+    <div id="acc-list" class="chips" role="group" aria-labelledby="acc-label"></div>
+    <label class="switch"><input type="checkbox" id="sound-on"><span>Klang beim Entzünden. Jeder Stern hat seinen Ton, ein fertiges Sternbild ist eine kleine Melodie.</span></label>
+    <label class="switch"><input type="checkbox" id="bg-on"><span>Der Sternenhimmel im Hintergrund bewegt sich. Ausschalten spart Akku.</span></label>
     <h3>Sicherung</h3>
     <p class="hint">Deine Daten liegen nur auf diesem Gerät. Sichere sie als Datei, falls du das Gerät wechselst. Die Datei ist nicht verschlüsselt.</p>
     <div class="row">
@@ -165,12 +175,13 @@
 
 <dialog id="dlg-cele" class="cele" aria-labelledby="c-title">
   <div class="dlg center">
+    <canvas id="c-dust" class="dust" aria-hidden="true"></canvas>
     <p class="kicker" id="c-title">Sternbild vollendet</p>
     <div id="c-sky" class="big-sky"></div>
     <p class="cele-name" id="c-name"></p>
     <p class="cele-sub" id="c-sub"></p>
     <p class="cele-fact" id="c-fact"></p>
-    <button type="button" class="btn primary wide" id="c-close">Weiter</button>
+    <div class="cele-actions"><button type="button" class="btn" id="c-share"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-share"/></svg><span class="lbl">Als Bild teilen</span></button><button type="button" class="btn primary" id="c-close">Weiter</button></div>
   </div>
 </dialog>
 

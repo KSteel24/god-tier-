@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { addDays } from '../dates.js';
 import {
   ALL_DAYS, LIMITS, MILESTONES, WORK_DAYS, bestStreak, canCloud, canEditDay, cleanHabit, completesNow, cycleDay, exportData, finished, glow,
-  importData, milestoneHit, newHabit, rank, rate30, sanitize, setCloud, setDone, stars, streak,
+  importData, milestoneHit, newHabit, rank, rate30, sanitize, setCloud, setDone, stars, streak, weekCounts, bestWeekday,
 } from '../habits.js';
 
 const T = '2026-11-28';   // Samstag
@@ -175,4 +175,21 @@ test('Import: seed bleibt eine kleine ganze Zahl', () => {
 test('newHabit säubert Eingaben und sortiert die Wochentage', () => {
   const h = newHabit({ id: 'x', name: '  Dehnen\n ', days: [3, 1, 3], created: T });
   assert.equal(h.name, 'Dehnen'); assert.deepEqual(h.days, [1, 3]); assert.deepEqual(h.done, []);
+});
+
+test('Wochenrhythmus: Sterne je Tag der laufenden Woche, Montag bis Sonntag', () => {
+  const a = withDone(mk(), [0, -1]), b = withDone(mk({ id: 'h2' }), [0]);   // T = Samstag 28.11., Freitag 27.
+  assert.deepEqual(weekCounts([a, b], T), [0, 0, 0, 0, 1, 2, 0]);
+  assert.deepEqual(weekCounts([], T), [0, 0, 0, 0, 0, 0, 0]);
+  assert.deepEqual(weekCounts([a], addDays(T, 2)), [0, 0, 0, 0, 0, 0, 0], 'neue Woche beginnt leer');
+});
+test('Stärkster Wochentag: nur bei klarem Gewinner und genug Daten', () => {
+  assert.equal(bestWeekday([mk()]), null, 'zu wenig Daten');
+  let h = mk({ created: addDays(T, -60) });
+  const mondays = Array.from({ length: 10 }, (_, i) => addDays('2026-11-23', -7 * i)), tuesdays = Array.from({ length: 6 }, (_, i) => addDays('2026-11-24', -7 * i));
+  for (const d of [...mondays, ...tuesdays]) h = setDone(h, d, true);
+  assert.equal(bestWeekday([h]), 1, 'Montag gewinnt');
+  let tie = mk({ created: addDays(T, -90) });
+  for (const d of [...mondays, ...Array.from({ length: 10 }, (_, i) => addDays('2026-11-24', -7 * i))]) tie = setDone(tie, d, true);
+  assert.equal(bestWeekday([tie]), null, 'Gleichstand ergibt keine Aussage');
 });
