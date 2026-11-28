@@ -17,7 +17,7 @@ Skills ohne Code (Prüfskript `scripts/vet-scan.sh` außerhalb der Skills), kost
 | `test-driven-development`, `systematic-debugging`, `verification-before-completion`, `writing-plans`, `requesting-code-review`, `receiving-code-review`, `finishing-a-development-branch`, `dispatching-parallel-agents`, `using-git-worktrees` | superpowers (MIT) | Entwicklungsdisziplin, nur Markdown |
 
 ## Sicherheitsprinzipien
-- Skills sind nur Markdown. Keine Hooks, keine Binärdateien. Einzige Ausnahme im Repo: `scripts/vet-scan.sh` (nur `grep`, lesend, kein Netz, mit Selbsttest), ein Werkzeug für `skill-vetting`, kein Teil eines Skills.
+- Skills sind nur Markdown. Keine Hooks, keine Binärdateien. Ausnahmen im Repo (Werkzeuge außerhalb der Skills, lesend, kein Netz, je mit Selbsttest): `scripts/vet-scan.sh` für `skill-vetting` und `scripts/precommit-scan.sh` (Zero-Data-Leak vor jedem Commit: Secrets, IPs, E-Mails, Telefonnummern, lokale Pfade; zeigt nie den Wert, `--tree` für Bestandsaudit).
 - Kein Netzwerk, keine Telemetrie, kein Konto, keine Zahlung.
 - Nichts wird ohne Zustimmung gespeichert. Secrets sind ausdrücklich ausgeschlossen.
 - Kein Skill ändert andere Skills, Settings oder `CLAUDE.md`.
