@@ -255,3 +255,6 @@ dialog .btn { width: 100%; }
 .about div { display: flex; justify-content: space-between; gap: var(--s3); padding: var(--s2) 0; border-bottom: 1px dashed var(--line); }
 .about dt { color: var(--muted); }
 .about dd { margin: 0; text-align: right; font-weight: 600; }
+
+.link { color: var(--focus); font-weight: 600; text-underline-offset: 3px; }
+.link:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }

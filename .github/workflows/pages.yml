@@ -1,12 +1,12 @@
-# Veröffentlicht den Anonymisierer als statische Seite auf GitHub Pages (kostenlos, HTTPS).
+# Veröffentlicht Anonymisierer (Wurzel) und Fristenpost (Unterordner) als statische Seite auf GitHub Pages (kostenlos, HTTPS).
 # Nur offizielle GitHub-Actions, nur die nötigen Rechte. Erst die Tests, dann die Veröffentlichung.
 # Einmalig nötig (Einstellungen des Repos): Settings, Pages, Source: "GitHub Actions".
-name: Anonymisierer veröffentlichen
+name: Apps veröffentlichen
 
 on:
   push:
     branches: [claude/ecstatic-bell-6y1dxg]   # Standardbranch dieses Repos; Pages liefert nur von dort aus
-    paths: ['apps/anonymisierer/**', '.github/workflows/pages.yml']
+    paths: ['apps/anonymisierer/**', 'apps/fristenpost/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -32,22 +32,26 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Prüfen (Version aktuell, alle Tests grün)
-        working-directory: apps/anonymisierer
+      - name: Prüfen (Version aktuell, alle Tests grün, beide Apps)
         run: |
-          node build.mjs --check
-          npm test
-      - name: Nur die App-Dateien zusammenstellen (Liste kommt aus build.mjs)
-        working-directory: apps/anonymisierer
+          for app in anonymisierer fristenpost; do
+            (cd apps/$app && node build.mjs --check && npm test)
+          done
+      - name: Nur die App-Dateien zusammenstellen (Listen kommen aus build.mjs)
         run: |
-          node --input-type=module -e "
-            import { FILES } from './build.mjs';
-            import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
-            import { dirname } from 'node:path';
-            for (const a of FILES) { mkdirSync(dirname('../../_site/' + a), { recursive: true }); cpSync(a, '../../_site/' + a); }
-            writeFileSync('../../_site/.nojekyll', '');
-          "
-          find ../../_site -type f | wc -l
+          # Anonymisierer an der Wurzel, Fristenpost im Unterordner fristenpost/
+          for pair in "anonymisierer:" "fristenpost:fristenpost"; do
+            app=${pair%%:*}; dest=${pair#*:}
+            (cd apps/$app && node --input-type=module -e "
+              import { FILES } from './build.mjs';
+              import { cpSync, mkdirSync } from 'node:fs';
+              import { dirname } from 'node:path';
+              const out = '../../_site/${dest}';
+              for (const a of FILES) { mkdirSync(dirname(out + '/' + a), { recursive: true }); cpSync(a, out + '/' + a); }
+            ")
+          done
+          touch _site/.nojekyll
+          find _site -type f | wc -l
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

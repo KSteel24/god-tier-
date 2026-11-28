@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#E6E8EE">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0E1219">
+<meta name="description" content="Deine Datenschutzrechte als Brief, mit Frist. Offline, ohne Konto, ohne Server.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fristenpost">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-startup-image" href="splash/light-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+<link rel="apple-touch-startup-image" href="splash/light-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+<link rel="apple-touch-startup-image" href="splash/light-1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+<link rel="apple-touch-startup-image" href="splash/light-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+<link rel="apple-touch-startup-image" href="splash/light-1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+<link rel="apple-touch-startup-image" href="splash/light-1242x2688.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+<link rel="apple-touch-startup-image" href="splash/light-828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: light)">
+<link rel="apple-touch-startup-image" href="splash/light-1242x2208.png" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+<link rel="apple-touch-startup-image" href="splash/light-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: light)">
+<link rel="apple-touch-startup-image" href="splash/dark-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+<link rel="apple-touch-startup-image" href="splash/dark-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+<link rel="apple-touch-startup-image" href="splash/dark-1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+<link rel="apple-touch-startup-image" href="splash/dark-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+<link rel="apple-touch-startup-image" href="splash/dark-1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+<link rel="apple-touch-startup-image" href="splash/dark-1242x2688.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+<link rel="apple-touch-startup-image" href="splash/dark-828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: dark)">
+<link rel="apple-touch-startup-image" href="splash/dark-1242x2208.png" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+<link rel="apple-touch-startup-image" href="splash/dark-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: dark)">
+<link rel="stylesheet" href="style.css">
+<title>Fristenpost</title>
+</head>
+<body>
+<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 7V4.5h4V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M14 8l3 3"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M6 17h12l-1.5-2V11a4.5 4.5 0 0 0-9 0v4z"/><path d="M10 20a2 2 0 0 0 4 0M4 4l16 16"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 6L4 11l5 5"/><path d="M4 11h10a5 5 0 0 1 0 10h-4"/></symbol>
+  <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 14v5h14v-5"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 17h12l-1.5-2V11a4.5 4.5 0 0 0-9 0v4z"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 4v16M6 20h12M5 7h14"/><path d="M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13l2-7h12l2 7v6H4z"/><path d="M4 13h5l1 2h4l1-2h5"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="17" cy="6" r="2.5"/><circle cx="7" cy="12" r="2.5"/><circle cx="17" cy="18" r="2.5"/><path d="M9.2 10.8l5.6-3.6M9.2 13.2l5.6 3.6"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v6H7z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M10 6l-6 6 6 6M4 12h16"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 17h.01"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3-7z"/></symbol>
+  <symbol id="i-reload" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4"/><path d="M5 14v5h14v-5"/></symbol>
+</defs></svg>
+
+<header class="top">
+  <div class="top-row">
+    <h1 class="brand">Fristenpost</h1>
+    <button type="button" id="help" class="icon-btn" aria-label="So funktioniert's"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-help"/></svg></button>
+  </div>
+  <p class="sub">Deine Datenschutzrechte als Brief, mit Frist. Alles bleibt auf deinem Gerät.</p>
+  <div class="pills"><span id="offline" class="badge" hidden>Offline bereit</span></div>
+  <div class="banners">
+    <div id="ios-hint" class="banner" role="status" hidden>
+      <p>Tipp: Über Teilen und "Zum Home-Bildschirm" läuft die App wie jede andere, auch offline.</p>
+      <button type="button" id="ios-hint-close" class="icon-btn" aria-label="Hinweis schließen"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button>
+    </div>
+    <div id="update" class="banner" role="status" hidden>
+      <p>Neue Version bereit.</p>
+      <button type="button" id="update-reload" class="btn primary"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-reload"/></svg><span class="lbl">Neu laden</span></button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section id="p-new" role="tabpanel" aria-labelledby="t-new">
+    <div id="compose" data-step="1">
+      <div id="step-type" class="step">
+        <h2>Was möchtest du?</h2>
+        <p class="lead">Wähle dein Recht. Die App schreibt den Brief nach DSGVO und merkt sich die Frist.</p>
+        <div class="type-grid" id="type-grid">
+      <button type="button" class="type-card" data-type="auskunft"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-search"/></svg><span class="tc-t">Auskunft</span><span class="tc-s">Welche Daten haben die über mich?</span><span class="tc-b">Art. 15 DSGVO</span></button>
+      <button type="button" class="type-card" data-type="loeschung"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg><span class="tc-t">Löschung</span><span class="tc-s">Meine Daten sollen weg.</span><span class="tc-b">Art. 17 DSGVO</span></button>
+      <button type="button" class="type-card" data-type="berichtigung"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg><span class="tc-t">Berichtigung</span><span class="tc-s">Falsche Daten korrigieren.</span><span class="tc-b">Art. 16 DSGVO</span></button>
+      <button type="button" class="type-card" data-type="werbewiderspruch"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-mute"/></svg><span class="tc-t">Werbung stoppen</span><span class="tc-s">Keine Werbung mehr.</span><span class="tc-b">Art. 21 DSGVO</span></button>
+      <button type="button" class="type-card" data-type="widerruf"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-undo"/></svg><span class="tc-t">Einwilligung widerrufen</span><span class="tc-s">Eine Zustimmung zurücknehmen.</span><span class="tc-b">Art. 7 Abs. 3 DSGVO</span></button>
+      <button type="button" class="type-card" data-type="portabilitaet"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-export"/></svg><span class="tc-t">Daten mitnehmen</span><span class="tc-s">Meine Daten in einem lesbaren Format.</span><span class="tc-b">Art. 20 DSGVO</span></button>
+        </div>
+        <p class="legal" role="note">Keine Rechtsberatung. Prüfe jeden Brief vor dem Versand; bei hohem Streitwert helfen Verbraucherzentrale oder Anwalt.</p>
+      </div>
+
+      <div id="step-form" class="step" hidden>
+        <div class="row first"><button type="button" id="form-back" class="btn "><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-back"/></svg><span class="lbl">Zurück</span></button></div>
+        <p id="type-chip" class="type-chip" role="status"></p>
+        <p id="type-note" class="note" hidden></p>
+        <form id="form" class="form" autocomplete="off" novalidate>
+          <fieldset>
+            <legend>An wen?</legend>
+            <label for="f-rname">Firma oder Stelle</label>
+            <input id="f-rname" type="text" autocapitalize="words" autocorrect="off" placeholder="Beispiel GmbH">
+            <label for="f-raddr">Anschrift</label>
+            <textarea id="f-raddr" rows="3" autocorrect="off" placeholder="Beispielallee 2&#10;54321 Beispielstadt"></textarea>
+            <label for="f-ref">Kennung (optional)</label>
+            <input id="f-ref" type="text" autocapitalize="off" autocorrect="off" placeholder="Kundennummer, Vertragsnummer oder E-Mail">
+            <label for="f-detail" id="f-detail-label">Ergänzung</label>
+            <textarea id="f-detail" rows="3" autocorrect="off"></textarea>
+            <p id="f-detail-hint" class="hint"></p>
+            <p id="f-detail-err" class="field-err" role="alert" hidden>Bitte ergänze diese Angabe, sonst ist der Brief unvollständig.</p>
+          </fieldset>
+          <fieldset>
+            <legend>Wie schickst du ihn?</legend>
+            <div id="via" class="seg" role="radiogroup" aria-label="Versandweg">
+              <label class="seg-i"><input type="radio" name="via" value="einschreiben" checked><span>Einschreiben</span></label>
+              <label class="seg-i"><input type="radio" name="via" value="post"><span>Brief</span></label>
+              <label class="seg-i"><input type="radio" name="via" value="email"><span>E-Mail</span></label>
+              <label class="seg-i"><input type="radio" name="via" value="formular"><span>Formular</span></label>
+            </div>
+            <p class="hint">Einschreiben oder E-Mail mit Versandnachweis: So kannst du später beweisen, wann der Brief raus ging.</p>
+          </fieldset>
+          <fieldset>
+            <legend>Von wem?</legend>
+            <label for="f-sname">Dein Name</label>
+            <input id="f-sname" type="text" autocapitalize="words" autocorrect="off" placeholder="Erika Musterfrau">
+            <label for="f-saddr">Deine Anschrift</label>
+            <textarea id="f-saddr" rows="3" autocorrect="off" placeholder="Musterweg 1&#10;12345 Musterstadt"></textarea>
+            <label for="f-place">Ort</label>
+            <input id="f-place" type="text" autocapitalize="words" autocorrect="off" placeholder="Musterstadt">
+            <label for="f-date">Datum des Briefs</label>
+            <input id="f-date" type="date">
+            <label class="check"><input id="f-save-profile" type="checkbox" checked><span>Meine Angaben für das nächste Mal auf diesem Gerät merken</span></label>
+            <p class="hint">Fehlt etwas, bleibt im Brief ein [PLATZHALTER] stehen. Du siehst gelb, was noch fehlt.</p>
+          </fieldset>
+          <div class="bar"><button type="button" id="to-letter" class="btn primary"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-mail"/></svg><span class="lbl">Brief ansehen</span></button></div>
+        </form>
+      </div>
+
+      <div id="step-letter" class="step" hidden>
+        <div class="row first"><button type="button" id="letter-back" class="btn "><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg><span class="lbl">Angaben ändern</span></button></div>
+        <article id="letter" class="letter" aria-label="Brief"></article>
+        <p id="letter-status" class="summary" role="status"></p>
+        <p id="due-info" class="due-info" hidden></p>
+        <div class="actions">
+          <button type="button" id="act-copy" class="btn "><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg><span class="lbl">Kopieren</span></button>
+          <button type="button" id="act-share" class="btn " hidden><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-share"/></svg><span class="lbl">Teilen</span></button>
+          <button type="button" id="act-print" class="btn "><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-print"/></svg><span class="lbl">Drucken oder PDF</span></button>
+        </div>
+        <p class="legal" role="note">Keine Rechtsberatung. Prüfe den Brief vor dem Versand.</p>
+        <div class="bar">
+          <button type="button" id="act-sent" class="btn primary"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-send"/></svg><span class="lbl">Abgeschickt: Frist starten</span></button>
+          <button type="button" id="act-save" class="btn "><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-inbox"/></svg><span class="lbl">Als Entwurf speichern</span></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="p-cases" role="tabpanel" aria-labelledby="t-cases" hidden>
+    <h2>Deine Vorgänge</h2>
+    <p id="cases-summary" class="summary" role="status"></p>
+    <div id="cases-empty" class="empty" hidden>
+      <svg class="empty-art" viewBox="0 0 200 120" aria-hidden="true" focusable="false"><rect class="e-env" x="30" y="30" width="140" height="80" rx="6"/><path class="e-flap" d="M30 36l70 46 70-46"/><circle class="e-pm" cx="150" cy="38" r="16"/></svg>
+      <p>Noch keine Vorgänge. Schreibe deinen ersten Brief, die Frist behalte ich im Blick.</p>
+      <button type="button" id="empty-new" class="btn primary"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg><span class="lbl">Neuer Brief</span></button>
+    </div>
+    <ul id="cases" class="cases" aria-label="Vorgänge"></ul>
+  </section>
+
+  <section id="p-more" role="tabpanel" aria-labelledby="t-more" hidden>
+    <div class="group">
+      <h2>Mein Absender</h2>
+      <p class="lead">Wird in jeden Brief eingesetzt. Gespeichert nur auf diesem Gerät.</p>
+      <label for="p-name">Name</label><input id="p-name" type="text" autocapitalize="words" autocorrect="off">
+      <label for="p-addr">Anschrift</label><textarea id="p-addr" rows="3" autocorrect="off"></textarea>
+      <label for="p-place">Ort</label><input id="p-place" type="text" autocapitalize="words" autocorrect="off">
+    </div>
+    <div class="group">
+      <h2>Sicherung</h2>
+      <p class="lead">Deine Vorgänge liegen nur in diesem Browser. Sichere sie als Datei, damit sie bei einem Gerätewechsel nicht verloren gehen.</p>
+      <div class="row">
+        <button type="button" id="export" class="btn "><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-export"/></svg><span class="lbl">Sichern</span></button>
+        <button type="button" id="import-btn" class="btn "><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-upload"/></svg><span class="lbl">Wiederherstellen</span></button>
+      </div>
+      <input id="import-file" type="file" accept="application/json,.json" hidden aria-label="Sicherungsdatei wählen">
+    </div>
+    <div class="group">
+      <h2>Aufräumen</h2>
+      <p class="lead">Löscht alle Vorgänge und dein Profil von diesem Gerät. Das lässt sich nicht rückgängig machen.</p>
+      <button type="button" id="wipe" class="btn danger"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg><span class="lbl">Alles löschen</span></button>
+    </div>
+    <div class="group">
+      <h2>Über die App</h2>
+      <dl class="about">
+        <div><dt>Version</dt><dd id="version"></dd></div>
+        <div><dt>Verbindung</dt><dd>Keine, technisch gesperrt</dd></div>
+        <div><dt>Speicher</dt><dd>Nur auf diesem Gerät</dd></div>
+      </dl>
+      <button type="button" id="help2" class="btn "><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-help"/></svg><span class="lbl">So funktioniert's</span></button>
+      <h3>Hinweis</h3>
+      <p class="lead">Die Briefe stützen sich auf die DSGVO. Fristen sind Orientierungswerte (Wochenenden und bundesweite Feiertage berücksichtigt, Feiertage deines Bundeslandes nicht) und keine Rechtsberatung. Bei hohem Streitwert helfen Verbraucherzentrale oder Anwalt.</p>
+      <h3>Passt dazu</h3>
+      <p class="lead">Vor dem Senden an eine KI schützt der <a href="../" class="link">Anonymisierer</a> deine Texte.</p>
+    </div>
+  </section>
+</main>
+
+<nav class="tabbar" role="tablist" aria-label="Bereiche">
+  <button role="tab" id="t-new" class="tab" aria-controls="p-new" aria-selected="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg><span>Neu</span></button>
+  <button role="tab" id="t-cases" class="tab" aria-controls="p-cases" aria-selected="false" tabindex="-1"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-inbox"/></svg><span>Vorgänge</span><b id="cases-badge" class="count-badge" hidden></b></button>
+  <button role="tab" id="t-more" class="tab" aria-controls="p-more" aria-selected="false" tabindex="-1"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sliders"/></svg><span>Mehr</span></button>
+</nav>
+
+<dialog id="onboarding" aria-labelledby="ob-title">
+  <h2 id="ob-title">So funktioniert's</h2>
+  <ol class="steps">
+    <li><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-search"/></svg><div><strong>Recht wählen</strong><p>Auskunft, Löschung, Berichtigung und mehr. Die App schreibt den Brief nach DSGVO.</p></div></li>
+    <li><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-send"/></svg><div><strong>Abschicken</strong><p>Kopieren, teilen oder drucken. Dann tippst du auf "Abgeschickt", und die Frist läuft.</p></div></li>
+    <li><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-calendar"/></svg><div><strong>Frist behalten</strong><p>Die App zählt mit und schreibt bei Ablauf die Erinnerung und die Beschwerde.</p></div></li>
+  </ol>
+  <p class="privacy"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-shield"/></svg>Alles bleibt auf diesem Gerät. Nichts wird gesendet.</p>
+  <button type="button" id="ob-start" class="btn primary"><span class="lbl">Los geht's</span></button>
+</dialog>
+
+<dialog id="letter-dialog" aria-labelledby="ld-title">
+  <h2 id="ld-title">Brief</h2>
+  <article id="ld-text" class="letter" tabindex="0" aria-label="Brief"></article>
+  <div class="actions">
+    <button type="button" id="ld-copy" class="btn "><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg><span class="lbl">Kopieren</span></button>
+    <button type="button" id="ld-share" class="btn " hidden><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-share"/></svg><span class="lbl">Teilen</span></button>
+    <button type="button" id="ld-print" class="btn "><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-print"/></svg><span class="lbl">Drucken oder PDF</span></button>
+  </div>
+  <button type="button" id="ld-close" class="btn primary"><span class="lbl">Schließen</span></button>
+</dialog>
+
+<dialog id="confirm" aria-labelledby="confirm-text">
+  <p id="confirm-text" class="confirm-text"></p>
+  <div class="actions">
+    <button type="button" id="confirm-no" class="btn"><span class="lbl">Abbrechen</span></button>
+    <button type="button" id="confirm-yes" class="btn danger"><span class="lbl">Löschen</span></button>
+  </div>
+</dialog>
+
+<div id="fx" class="fx" aria-hidden="true" hidden>
+  <svg class="fx-env" viewBox="0 0 220 150" focusable="false"><rect class="fx-sheet" x="40" y="14" width="140" height="100" rx="4"/><path class="fx-ln" d="M58 38h90M58 54h104M58 70h70"/><rect class="fx-body" x="10" y="52" width="200" height="90" rx="8"/><path class="fx-flap" d="M10 56l100 62 100-62"/></svg>
+  <div class="fx-mark"><span class="fx-mark-t">ABGESCHICKT</span><span id="fx-date" class="fx-mark-d"></span></div>
+</div>
+<pre id="print-root" class="print-root" aria-hidden="true"></pre>
+<p id="toast" class="toast" role="status" hidden></p>
+<script type="module" src="app.js"></script>
+</body>
+</html>

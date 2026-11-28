@@ -56,6 +56,10 @@ Die statische Prüfung wurde mit absichtlich eingebauten Fehlern gegengeprüft.
 
 iOS und iPadOS 16.4 oder neuer (Regex-Lookbehind), aktuelle Versionen von Safari, Chrome, Edge und Firefox. Ältere Geräte starten die App nicht.
 
+## Passt dazu
+
+[Fristenpost](../fristenpost/README.md): Deine Datenschutzrechte als Brief, mit Frist. Liegt im Unterordner `fristenpost/` derselben Veröffentlichung.
+
 ## Lizenz
 
 MIT, siehe `LICENSE` im Repository.
