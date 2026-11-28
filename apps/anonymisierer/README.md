@@ -43,6 +43,7 @@ Aufbau und Entscheidungen: [ARCHITECTURE.md](ARCHITECTURE.md). Änderungen: [CHA
 | Speicher, Bewegung | Gesperrter Speicher, beschädigte Daten, getrennte Ablage, stabiler Zufall, Buchstabensalat |
 | Statische Prüfung | Keine unsicheren Aufrufe, keine Fremdadressen, jede Kennung gibt es im HTML, jeder Import wird offline mitgeliefert, strenge CSP, Startbilder und Symbole echt und richtig groß, jeder Knopf benannt |
 | Browser (Chromium) | Ganzer Ablauf mit Zwischenablage, Stift (Ziehen), Stempel, Aktenvernichter, Selbstvernichtung, Offline, 375 px und 1440 px, Kontrast hell und dunkel, 44-px-Tippflächen, Tastatur, Angriffsmuster, reduzierte Bewegung, Einführung, iPhone-Hinweis, Update-Hinweis, Schriftgröße |
+| Gerät (iPhone, Safari und Home-Bildschirm) | Von Hand geprüft am 2026-11-28: Einfügen, Schwärzen und Kopieren, Zurückholen mit exakt dem Originaltext, Stift, Aktenvernichter, Flugmodus |
 | CI (GitHub) | Version aktuell und alle Tests bei jeder Änderung; vor der Veröffentlichung dieselben Prüfungen |
 
 Die statische Prüfung wurde mit absichtlich eingebauten Fehlern gegengeprüft.
@@ -54,6 +55,10 @@ Die statische Prüfung wurde mit absichtlich eingebauten Fehlern gegengeprüft.
 ## Unterstützte Geräte
 
 iOS und iPadOS 16.4 oder neuer (Regex-Lookbehind), aktuelle Versionen von Safari, Chrome, Edge und Firefox. Ältere Geräte starten die App nicht.
+
+## Passt dazu
+
+[Fristenpost](../fristenpost/README.md): Deine Datenschutzrechte als Brief, mit Frist. Liegt im Unterordner `fristenpost/` derselben Veröffentlichung.
 
 ## Lizenz
 
