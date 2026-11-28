@@ -2,10 +2,11 @@
 
 Text vor dem Senden an eine KI lokal anonymisieren, die Antwort danach zurückübersetzen. Läuft offline, ohne Konto, ohne Server.
 
-**So geht's**
-1. Tab *Schützen*: Text einfügen. Gefundene Angaben (E-Mail, IBAN, Telefon, Adresse, Name mit Anrede, Passwörter, Schlüssel …) werden gelb markiert und durch Platzhalter wie `<EMAIL_1>` ersetzt. Haken entfernen = bleibt sichtbar. Eigene Stelle markieren = wird zusätzlich ersetzt.
-2. *Bereinigten Text kopieren*, in den KI-Chat einfügen.
-3. Tab *Zurückholen*: Antwort der KI einfügen, *Originaldaten einsetzen*.
+**So geht's: Schwärzen wie in einer Akte**
+1. *Einfügen* (oder Text tippen, dann *Prüfen*). Dein Text erscheint als Dokument. Privates ist **gelb** markiert (E-Mail, IBAN, Telefon, Adresse, Name mit Anrede, Passwörter, Schlüssel, eigene Begriffe).
+2. Direkt im Dokument entscheiden: Tipp auf eine gelbe Stelle = bleibt sichtbar (gestrichelt). Tipp auf ein beliebiges Wort = wird zusätzlich geschwärzt (gilt für alle gleichen Wörter). Wer lieber mit Liste oder Tastatur arbeitet: *Einzelne Angaben prüfen* (Kontrollkästchen) und Enter auf einer Stelle.
+3. *Schwärzen und kopieren*: Schwarze Balken fahren über die Stellen, der Platzhalter (zum Beispiel `<EMAIL_1>`) steht im Balken, der Text liegt in der Zwischenablage. In den KI-Chat einfügen.
+4. Tab *Zurückholen*: Antwort der KI einfügen. Die echten Angaben erscheinen wieder, markiert. *Ergebnis kopieren*.
 
 **Datenschutz**
 - Kein Netz: Die Seite hat eine Content-Security-Policy mit `connect-src 'none'`. Der Browser blockiert jede Verbindung.
@@ -22,7 +23,7 @@ Text vor dem Senden an eine KI lokal anonymisieren, die Antwort danach zurückü
 cd apps/anonymisierer
 node serve.mjs          # http://localhost:8080
 npm test                # 22 Prüfungen: Erkennung, Zurückholen, Leistung, Bau, Sicherheit
-node test/e2e.mjs       # Browser-Abnahme mit Playwright (nur dafür nötig)
+node test/e2e.mjs       # Browser-Abnahme mit Playwright (49 Prüfungen, nur dafür nötig)
 node build.mjs          # nach jeder Änderung: setzt Cache-Version neu (Hash, nie von Hand)
 ```
 

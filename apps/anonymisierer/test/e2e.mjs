@@ -22,6 +22,15 @@ const server = await startServer(0);
 const base = `http://127.0.0.1:${server.address().port}/`;
 const browser = await chromium.launch();
 
+// Text eingeben und ins Dokument wechseln (Prüfen)
+async function put(page, text) {
+  if (await page.isVisible('#doc')) await page.click('#edit');
+  await page.fill('#src', text);
+  await page.click('#go');
+  await page.waitForSelector('#doc:not([hidden])');
+}
+const result = (page) => page.getAttribute('#doc', 'data-result');
+
 try {
   const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 1, permissions: ['clipboard-read', 'clipboard-write'] });
   const page = await ctx.newPage();
@@ -34,118 +43,162 @@ try {
   await page.waitForSelector('#offline:not([hidden])', { timeout: 10000 });
   ok('Offline-Hinweis erscheint nach Service-Worker-Start', true);
 
-  // Leerer Zustand
-  ok('leerer Zustand: Hinweis, Kopieren gesperrt', (await page.textContent('#summary')).includes('Füge einen Text ein') && await page.isDisabled('#copy'));
+  // Leerer Zustand: erste Handlung ist Einfügen
+  ok('leerer Zustand: Hinweis, Einfügen ist Hauptaktion, Prüfen gesperrt',
+    (await page.textContent('#summary')).includes('Füge einen Text ein') && await page.isDisabled('#go')
+    && await page.evaluate(() => document.getElementById('paste').classList.contains('primary')));
 
-  // Erkennen
-  await page.fill('#src', SAMPLE);
-  await page.waitForFunction(() => document.querySelectorAll('#findings li').length >= 7);
-  const out = await page.textContent('#out');
-  ok('Ergebnis enthält Platzhalter', /<EMAIL_1>/.test(out) && /<IBAN_1>/.test(out) && /<NAME_1>/.test(out) && /<ADRESSE_1>/.test(out) && /<IP_1>/.test(out) && /<TELEFON_1>/.test(out) && /<NUMMER_1>/.test(out), out);
-  ok('Ergebnis enthält keine Originaldaten', !/Mustermann|info@|DE89|KD-48213977|203\.0\.113\.7|Musterstraße|1234567/.test(out), out);
+  // Hauptweg auf dem iPhone: Einfügen aus der Zwischenablage
+  await page.evaluate((t) => navigator.clipboard.writeText(t), SAMPLE);
+  await page.click('#paste');
+  await page.waitForSelector('#doc:not([hidden])');
+  ok('Einfügen aus Zwischenablage zeigt sofort das Dokument', (await page.locator('#doc .hit').count()) === 7, String(await page.locator('#doc .hit').count()));
+  ok('Dokument zeigt das Original unverändert', (await page.textContent('#doc')) === SAMPLE);
+  const pre = await result(page);
+  ok('Vorschau-Ergebnis hat Platzhalter, keine Originaldaten',
+    /<EMAIL_1>/.test(pre) && /<IBAN_1>/.test(pre) && /<NAME_1>/.test(pre) && /<ADRESSE_1>/.test(pre) && /<IP_1>/.test(pre) && /<TELEFON_1>/.test(pre) && /<NUMMER_1>/.test(pre)
+    && !/Mustermann|info@|DE89|KD-48213977|203\.0\.113\.7|Musterstraße|1234567/.test(pre), pre);
 
-  // Abwählen
+  // Antippen im Dokument und Liste
+  await page.click('.hit:has-text("203.0.113.7")');
+  ok('Tipp auf gelbe Stelle lässt sie sichtbar', (await page.locator('.hit.skipped').count()) === 1 && (await result(page)).includes('203.0.113.7'));
+  await page.click('.hit:has-text("203.0.113.7")');
+  ok('Zweiter Tipp schwärzt sie wieder', (await page.locator('.hit.skipped').count()) === 0 && !(await result(page)).includes('203.0.113.7'));
+  await page.click('#details summary');
   await page.uncheck('#findings li:has-text("IP-Adresse") input');
-  ok('Abgewählte Angabe bleibt sichtbar', (await page.textContent('#out')).includes('203.0.113.7'));
+  ok('Liste (Tastaturweg) wirkt auf das Dokument', (await page.locator('.hit.skipped').count()) === 1);
   await page.check('#findings li:has-text("IP-Adresse") input');
-  ok('Wieder angewählt, wieder ersetzt', !(await page.textContent('#out')).includes('203.0.113.7'));
+  await page.click('.w:text-is("Bitte")');
+  ok('Tipp auf Wort schwärzt es zusätzlich', (await page.locator('#doc .hit').count()) === 8 && (await result(page)).includes('<TEXT_1>') && (await page.textContent('#toast')).includes('mitgeschwärzt'));
 
-  // Kopieren und Merkliste
-  await page.click('#copy');
+  // Schwärzen und kopieren
+  await page.click('#go');
+  await page.waitForSelector('#doc .chip');
   const clip = await page.evaluate(() => navigator.clipboard.readText());
-  ok('Zwischenablage enthält den bereinigten Text', clip === (await page.textContent('#out')) && clip.includes('<EMAIL_1>'));
+  ok('Zwischenablage enthält den geschwärzten Text', clip === (await result(page)) && clip.includes('<EMAIL_1>') && clip.includes('<TEXT_1>'));
+  ok('Dokument zeigt jetzt Balken statt Angaben', (await page.locator('#doc .chip').count()) === 8 && (await page.locator('#doc .hit').count()) === 0 && (await page.textContent('#doc')) === clip);
+  ok('Knöpfe wechseln: Erneut kopieren und Zurück zum Prüfen', (await page.textContent('#go')) === 'Erneut kopieren' && await page.isVisible('#back'));
   const stored = await page.evaluate(() => sessionStorage.getItem('anon.vault'));
   ok('Merkliste liegt nur in der Sitzung', !!stored && JSON.parse(stored).byPh['<NAME_1>'] === 'Mustermann');
   ok('Nichts in localStorage außer den eigenen Begriffen', await page.evaluate(() => Object.keys(localStorage).every((k) => k === 'anon.terms')));
+  if (SHOT) await page.screenshot({ path: `${SHOT}/375-geschwaerzt.png`, fullPage: true });
+  await page.click('#back');
+  ok('Zurück zum Prüfen zeigt wieder gelbe Stellen', (await page.locator('#doc .hit').count()) === 8);
+  await page.click('#go');
+  await page.waitForSelector('#doc .chip');
 
   // Zurückholen, auch nach Neuladen
   await page.reload({ waitUntil: 'networkidle' });
   await page.click('#t-restore');
-  ok('Merkliste überlebt Neuladen', (await page.textContent('#vaultinfo')).includes('7 Platzhalter'), await page.textContent('#vaultinfo'));
+  ok('Merkliste überlebt Neuladen', (await page.textContent('#vaultinfo')).includes('8 Platzhalter'), await page.textContent('#vaultinfo'));
   await page.fill('#ai', 'Antwort an <NAME_1>: bitte <IBAN_1> prüfen. Unbekannt: <EMAIL_9>.');
+  ok('Vorab-Hinweis nennt erkannte und unbekannte Platzhalter', /2 Platzhalter erkannt/.test(await page.textContent('#restore-summary')) && (await page.textContent('#restore-summary')).includes('<EMAIL_9>'), await page.textContent('#restore-summary'));
   await page.click('#do-restore');
-  const restored = await page.textContent('#restored');
-  ok('Echte Angaben kommen zurück', restored.includes('Mustermann') && restored.includes('DE89 3704 0044 0532 0130 00'), restored); // leak-ok: Muster-IBAN bzw. Testwert
-  ok('Unbekannter Platzhalter wird gemeldet', (await page.textContent('#restore-summary')).includes('<EMAIL_9>'));
+  await page.waitForSelector('#rdoc:not([hidden])');
+  const restored = await page.getAttribute('#rdoc', 'data-text');
+  ok('Echte Angaben kommen zurück', restored.includes('Mustermann') && restored.includes('DE89 3704 0044 0532 0130 00'), restored); // leak-ok: Muster-IBAN
+  ok('Aufgedeckte Stellen markiert, Unbekanntes bleibt als Balken markiert', (await page.locator('#rdoc .val').count()) === 2 && (await page.locator('#rdoc .chip.unknown').count()) === 1);
+  ok('Textfeld macht dem Ergebnis Platz', await page.isHidden('#ai') && (await page.textContent('#do-restore')) === 'Ergebnis kopieren');
+  await page.click('#do-restore');
+  ok('Ergebnis kopieren legt den Text in die Zwischenablage', (await page.evaluate(() => navigator.clipboard.readText())) === restored);
+  if (SHOT) await page.screenshot({ path: `${SHOT}/375-zurueck.png`, fullPage: true });
+  await page.click('#r-edit');
+  ok('Bearbeiten bringt das Textfeld zurück', await page.isVisible('#ai'));
+
+  // Einfügen in Zurückholen aus der Zwischenablage
+  await page.evaluate(() => navigator.clipboard.writeText('Hallo <NAME_1>'));
+  await page.click('#paste-ai');
+  await page.waitForSelector('#rdoc:not([hidden])');
+  ok('Einfügen bei Zurückholen deckt sofort auf', (await page.getAttribute('#rdoc', 'data-text')) === 'Hallo Mustermann');
+  await page.click('#t-protect');
 
   // Eingeschleuste Zeichen werden nie als HTML gelesen
-  await page.click('#t-protect');
-  await page.fill('#src', '<img src=x onerror="document.title=\'x\'"> <script>document.title="x"</script> a@example.com'); // leak-ok
-  await page.waitForFunction(() => document.querySelector('#out').textContent.includes('<EMAIL_'));
-  ok('HTML im Text bleibt Text (kein img, kein script, Titel unverändert)', await page.evaluate(() => !document.querySelector('#out img, #findings img, #out script') && document.title === 'Anonymisierer'));
-
-  // Markierte Stelle ersetzen
-  await page.fill('#src', 'Treffen mit Zebra Quartz am Montag.');
-  await page.waitForFunction(() => document.querySelector('#summary').textContent.includes('Nichts Auffälliges'));
-  await page.evaluate(() => { const t = document.getElementById('src'); t.focus(); t.setSelectionRange(12, 24); document.dispatchEvent(new Event('selectionchange')); });
-  ok('Knopf für markierte Stelle wird aktiv', await page.isEnabled('#manual'));
-  await page.click('#manual');
-  ok('Markierte Stelle wird ersetzt', (await page.textContent('#out')).includes('<TEXT_1>') && !(await page.textContent('#out')).includes('Zebra Quartz'), await page.textContent('#out'));
+  await put(page, '<img src=x onerror="document.title=\'x\'"> <script>document.title="x"</script> a@example.com'); // leak-ok
+  ok('HTML im Text bleibt Text (kein img, kein script, Titel unverändert)', await page.evaluate(() => !document.querySelector('#doc img, #doc script, #findings img') && document.title === 'Anonymisierer'));
 
   // Eigene Begriffe
   await page.click('#t-more');
   await page.fill('#terms', 'Montag');
   await page.waitForTimeout(500);
   await page.click('#t-protect');
-  ok('Eigene Begriffe wirken', /<NAME_\d+>/.test(await page.textContent("#out")), await page.textContent("#out"));
+  await put(page, 'Treffen mit Zebra Quartz am Montag.');
+  ok('Eigene Begriffe wirken', (await page.locator('#doc .hit:has-text("Montag")').count()) === 1 && /<NAME_\d+>/.test(await result(page)), await result(page));
 
-  // Große Eingabe
+  // Große Eingabe: Prüfen und Schwärzen
+  await page.click('#edit');
   const big = (SAMPLE + '\n').repeat(2000);
-  const t0 = Date.now();
   await page.evaluate((v) => { const t = document.getElementById('src'); t.value = v; t.dispatchEvent(new Event('input')); }, big);
-  await page.waitForFunction(() => document.querySelector('#summary').textContent.includes('gefunden'), null, { timeout: 15000 });
-  ok(`Große Eingabe (${big.length} Zeichen, 14000 Treffer) in unter 5 s`, Date.now() - t0 < 5000, `${Date.now() - t0} ms`);
-  await page.fill('#src', SAMPLE);
-  await page.waitForFunction(() => document.querySelectorAll('#findings li').length >= 7);
+  let t0 = Date.now();
+  await page.click('#go');
+  await page.waitForSelector('#doc .hit', { timeout: 20000 });
+  const tReview = Date.now() - t0;
+  t0 = Date.now();
+  await page.click('#go');
+  await page.waitForSelector('#doc .chip', { timeout: 20000 });
+  const tCover = Date.now() - t0;
+  ok(`Große Eingabe (${big.length} Zeichen, 14000 Treffer): Prüfen ${tReview} ms, Schwärzen ${tCover} ms, je unter 5 s`, tReview < 5000 && tCover < 5000);
 
   // Offline
   await ctx.setOffline(true);
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.fill('#src', 'Mail an x@example.com'); // leak-ok
-  await page.waitForFunction(() => document.querySelector('#out').textContent.includes('<EMAIL_'));
-  ok('Funktioniert ohne Netz nach Neuladen', true);
+  await put(page, 'Mail an x@example.com'); // leak-ok
+  ok('Funktioniert ohne Netz nach Neuladen', (await result(page)).includes('<EMAIL_'));
   await ctx.setOffline(false);
 
-  // Handy-Maße
+  // Handy-Maße (Fließtext-Elemente sind vom Mindestmaß ausgenommen)
+  await page.click('#edit');
   const m = await page.evaluate(() => {
-    const small = [...document.querySelectorAll('button:not([disabled]), [role=tab], .findings label, textarea')].filter((e) => e.offsetParent).map((e) => { const r = e.getBoundingClientRect(); return { id: e.id || e.textContent.slice(0, 20), h: Math.round(r.height), w: Math.round(r.width) }; }).filter((x) => x.h < 44 || x.w < 44);
+    const small = [...document.querySelectorAll('button:not([disabled]), [role=tab], .findings label, textarea, summary')]
+      .filter((e) => e.offsetParent && !e.closest('#doc')).map((e) => { const r = e.getBoundingClientRect(); return { id: e.id || e.textContent.slice(0, 20), h: Math.round(r.height), w: Math.round(r.width) }; })
+      .filter((x) => x.h < 44 || x.w < 44);
     return { small, overflow: document.documentElement.scrollWidth - innerWidth, font: parseFloat(getComputedStyle(document.getElementById('src')).fontSize) };
   });
   ok('Alle Bedienelemente mindestens 44 px', m.small.length === 0, JSON.stringify(m.small));
   ok('Kein seitliches Scrollen bei 375 px', m.overflow <= 0, String(m.overflow));
   ok('Eingabefelder mindestens 16 px (kein Zoom auf dem iPhone)', m.font >= 16, String(m.font));
-  if (SHOT) await page.screenshot({ path: `${SHOT}/375-hell.png`, fullPage: true });
 
-  // Tastatur: Reiter per Pfeiltaste, sichtbarer Fokus
+  // Tastatur: Reiter per Pfeiltaste
   await page.focus('#t-protect');
   await page.keyboard.press('ArrowRight');
   ok('Reiterwechsel per Pfeiltaste', await page.evaluate(() => document.getElementById('t-restore').getAttribute('aria-selected') === 'true' && !document.getElementById('p-restore').hidden));
   await page.click('#t-protect');
 
-  // Kontrast hell und dunkel
+  // Tastatur im Dokument: Stelle mit Enter umschalten, Fokus bleibt
+  await put(page, SAMPLE);
+  await page.focus('.hit:has-text("info@example.com")');
+  await page.keyboard.press('Enter');
+  ok('Tastatur: Enter schaltet Stelle um und behält den Fokus', (await page.locator('.hit.skipped').count()) === 1 && await page.evaluate(() => document.activeElement?.classList.contains('hit') && document.activeElement.textContent.includes('info@')));
+  await page.keyboard.press('Enter');
+
+  // Kontrast hell und dunkel, im Prüfen- und im Balken-Zustand
   for (const scheme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme: scheme });
-    const c = await page.evaluate(() => {
-      const rgb = (s) => s.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
+    if (await page.isVisible('#back')) await page.click('#back');
+    const pick = (sel) => page.evaluate((s) => {
+      const rgb = (x) => x.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
       const bgOf = (e) => { let n = e; while (n) { const b = getComputedStyle(n).backgroundColor; if (!/rgba\(.*, 0\)|transparent/.test(b)) return b; n = n.parentElement; } return 'rgb(255,255,255)'; };
-      const pair = (sel) => { const e = document.querySelector(sel); return [rgb(getComputedStyle(e).color), rgb(bgOf(e))]; };
-      return { Text: pair('#out'), Gedämpft: pair('.sub'), Platzhalter: pair('.ph'), Hauptknopf: pair('#copy'), Reiter: pair('#t-protect'), Markiert: pair('.findings mark'), Warnknopf: (document.querySelector('#t-more').click(), pair('#wipe')) };
-    });
+      const e = document.querySelector(s); return [rgb(getComputedStyle(e).color), rgb(bgOf(e))];
+    }, sel);
+    const c = { Text: await pick('#doc'), Gedämpft: await pick('.sub'), Markierung: await pick('.hit:not(.skipped)'), Hauptknopf: await pick('#go'), Reiter: await pick('#t-protect') };
+    await page.click('#go');
+    await page.waitForSelector('#doc .chip');
+    await page.waitForTimeout(500);
+    c.Balken = await pick('#doc .chip');
     for (const [k, [fg, bg]] of Object.entries(c)) { const r = contrast(fg, bg); ok(`Kontrast ${k} (${scheme}) ${r.toFixed(1)}:1`, r >= 4.5, r.toFixed(2)); }
-    await page.click('#t-protect');
     if (SHOT) await page.screenshot({ path: `${SHOT}/375-${scheme}.png`, fullPage: true });
   }
 
   // Löschen
   await page.click('#t-more');
+  const wipeContrast = contrast(...(await page.evaluate(() => { const rgb = (x) => x.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number); const e = document.getElementById('wipe'); return [rgb(getComputedStyle(e).color), rgb(getComputedStyle(e).backgroundColor)]; })));
+  ok(`Kontrast Löschen-Knopf ${wipeContrast.toFixed(1)}:1`, wipeContrast >= 4.5);
   await page.click('#wipe');
-  ok('Löschen leert Merkliste und Felder', await page.evaluate(() => sessionStorage.getItem('anon.vault') === null && document.getElementById('src').value === ''));
+  ok('Löschen leert Merkliste und Felder, Eingabe ist wieder offen', await page.evaluate(() => sessionStorage.getItem('anon.vault') === null && document.getElementById('src').value === '' && !document.getElementById('src').hidden));
 
   // Desktop
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.click('#t-protect');
-  await page.fill('#src', SAMPLE);
-  await page.waitForFunction(() => document.querySelectorAll('#findings li').length >= 7);
+  await put(page, SAMPLE);
   if (SHOT) await page.screenshot({ path: `${SHOT}/1440.png`, fullPage: true });
   ok('Desktop: Inhalt bleibt lesbar schmal (max 720 px)', await page.evaluate(() => document.querySelector('main').getBoundingClientRect().width <= 720));
 

@@ -33,41 +33,42 @@
 
 <main>
   <section id="p-protect" role="tabpanel" aria-labelledby="t-protect">
-    <label for="src" class="field-label">Originaltext</label>
-    <div class="row">
+    <div class="row first">
       <button type="button" id="paste" class="btn primary">Einfügen</button>
+      <button type="button" id="edit" class="btn" hidden>Bearbeiten</button>
       <button type="button" id="clear" class="btn ghost">Leeren</button>
     </div>
-    <textarea id="src" rows="9" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Text einfügen, zum Beispiel einen Brief oder eine Mail. Erkannt wird sofort."></textarea>
+    <label for="src" id="src-label" class="field-label">Originaltext</label>
+    <textarea id="src" rows="9" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Text einfügen, zum Beispiel einen Brief oder eine Mail."></textarea>
+    <div id="doc" class="doc" role="group" aria-label="Dokument" hidden></div>
 
     <p id="summary" class="summary" role="status"></p>
-    <ul id="findings" class="findings" aria-label="Gefundene Angaben"></ul>
-    <button type="button" id="manual" class="btn" disabled>Markierte Stelle zusätzlich ersetzen</button>
-
-    <h2>Bereinigter Text</h2>
-    <pre id="out" class="out" tabindex="0" aria-label="Bereinigter Text"></pre>
+    <p id="hint" class="hint" hidden>Gelb heißt: wird geschwärzt. Tippe eine gelbe Stelle an, um sie sichtbar zu lassen. Tippe ein Wort an, um es zusätzlich zu schwärzen (gilt für alle gleichen Wörter).</p>
+    <details id="details" class="details" hidden>
+      <summary>Einzelne Angaben prüfen</summary>
+      <ul id="findings" class="findings" aria-label="Gefundene Angaben"></ul>
+    </details>
 
     <div class="bar">
-      <button type="button" id="copy" class="btn" disabled>Bereinigten Text kopieren</button>
+      <button type="button" id="go" class="btn primary" disabled>Prüfen</button>
+      <button type="button" id="back" class="btn" hidden>Zurück zum Prüfen</button>
     </div>
   </section>
 
   <section id="p-restore" role="tabpanel" aria-labelledby="t-restore" hidden>
-    <p class="lead">Füge hier die Antwort der KI ein. Die Platzhalter werden wieder durch deine echten Angaben ersetzt.</p>
+    <p class="lead">Füge hier die Antwort der KI ein. Ein Tipp auf "Originaldaten einsetzen" deckt die schwarzen Balken wieder auf.</p>
     <p id="vaultinfo" class="summary" role="status"></p>
-    <label for="ai" class="field-label">Antwort der KI</label>
     <div class="row">
-      <button type="button" id="paste-ai" class="btn">Einfügen</button>
+      <button type="button" id="paste-ai" class="btn primary">Einfügen</button>
+      <button type="button" id="r-edit" class="btn" hidden>Bearbeiten</button>
     </div>
-    <textarea id="ai" rows="9" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Antwort mit Platzhaltern wie &lt;NAME_1&gt; einfügen."></textarea>
+    <label for="ai" id="ai-label" class="field-label">Antwort der KI</label>
+    <textarea id="ai" rows="8" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Antwort mit Platzhaltern wie &lt;NAME_1&gt; einfügen."></textarea>
+    <div id="rdoc" class="doc" role="group" aria-label="Antwort mit echten Angaben" hidden></div>
     <p id="restore-summary" class="summary" role="status"></p>
-
-    <h2>Ergebnis mit echten Angaben</h2>
-    <pre id="restored" class="out" tabindex="0" aria-label="Ergebnis mit echten Angaben"></pre>
 
     <div class="bar">
       <button type="button" id="do-restore" class="btn primary">Originaldaten einsetzen</button>
-      <button type="button" id="copy-restored" class="btn" disabled>Ergebnis kopieren</button>
     </div>
   </section>
 
