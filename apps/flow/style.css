@@ -1,0 +1,61 @@
+/* Flow: dunkles Anthrazit, drei Glasbahnen, leuchtende Kugeln. Flüssiges Glas nur dort, wo es etwas trägt. */
+:root {
+  color-scheme: dark;
+  --bg: #0D0E12; --ink: #EEF0F6; --muted: #AEB4C4; --edge: rgba(255, 255, 255, .2); --glass: rgba(255, 255, 255, .075);
+  --amber: #F5A04A; --ocean: #3B8FD9; --sage: #86B89A; --focus: #BFD3FF; --danger: #FF9C94;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden; overscroll-behavior: none; }
+body { font: 16px/1.45 -apple-system, "SF Pro Text", system-ui, "Segoe UI", sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+[hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+/* Namen: klein, leise, an den Anfängen der Bahnen */
+.labels { position: fixed; inset: 0; pointer-events: none; }
+.lname { position: absolute; left: 0; top: 0; font: 600 12px/1 -apple-system, "SF Pro Text", system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+
+/* Berührflächen: unsichtbar, 88 px, folgen den Kugeln */
+.hits { position: fixed; inset: 0; pointer-events: none; }
+.hit { position: absolute; left: 0; top: 0; width: 88px; height: 88px; margin: -44px 0 0 -44px; padding: 0; border: 0; border-radius: 50%; background: transparent; pointer-events: auto; touch-action: none; cursor: pointer; will-change: transform; }
+.hit:focus-visible { outline: 2px solid var(--focus); outline-offset: -10px; }
+
+.hint { position: fixed; left: 0; right: 0; bottom: calc(92px + env(safe-area-inset-bottom)); margin: 0; text-align: center; font-size: 14px; color: var(--muted); letter-spacing: .02em; transition: opacity .8s ease; pointer-events: none; }
+.hint.gone { opacity: 0; }
+
+/* Flüssiges Glas: Menüknopf, Hinweise, Menüblatt */
+.glassy, .menu, .banner, .sheet { background: var(--glass); -webkit-backdrop-filter: blur(26px) saturate(170%); backdrop-filter: blur(26px) saturate(170%); border: 1px solid var(--edge); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .36), inset 0 -1px 0 rgba(255, 255, 255, .05), 0 12px 34px rgba(0, 0, 0, .4); }
+.menu { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); margin-left: -26px; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); cursor: pointer; padding: 0; transition: transform .4s cubic-bezier(.3, 1.6, .5, 1); }
+.menu:active { transform: scale(.92); }
+.menu svg { width: 24px; height: 24px; fill: currentColor; }
+.banners { position: fixed; left: 16px; right: 16px; top: calc(14px + env(safe-area-inset-top)); display: grid; gap: 8px; max-width: 520px; margin: 0 auto; z-index: 5; }
+.banner { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-radius: 22px; }
+.banner p { margin: 0; flex: 1; font-size: 14px; }
+.pill { appearance: none; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--edge); background: rgba(255, 255, 255, .1); color: var(--ink); font: 600 15px -apple-system, "SF Pro Text", system-ui, sans-serif; cursor: pointer; transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
+.pill:active { transform: scale(.96); }
+.pill.primary { background: rgba(255, 255, 255, .92); color: #101217; border-color: transparent; width: 100%; margin-top: 8px; }
+.pill.danger { color: var(--danger); }
+
+dialog { width: min(92vw, 440px); max-height: 90dvh; padding: 0; border: 0; background: transparent; color: var(--ink); overflow: visible; }
+dialog::backdrop { background: rgba(4, 5, 8, .62); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+dialog[open] { animation: rise .42s cubic-bezier(.2, .9, .3, 1.1); }
+dialog[open]::backdrop { animation: fade .3s ease-out; }
+@keyframes rise { from { opacity: 0; transform: translateY(28px) scale(.96); } }
+@keyframes fade { from { opacity: 0; } }
+.sheet { padding: 22px; border-radius: 30px; background: rgba(34, 36, 44, .72); max-height: 90dvh; overflow: auto; }
+.sheet h2 { margin: 0 0 14px; font: 700 20px/1.2 -apple-system, "SF Pro Display", system-ui, sans-serif; letter-spacing: -.01em; }
+.field { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 12px; margin-bottom: 10px; }
+.field label { grid-column: 2; font-size: 13px; color: var(--muted); margin-bottom: 2px; }
+.field .dot { grid-row: 1 / span 2; width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 0 12px currentColor; background: currentColor; }
+.dot.amber { color: var(--amber); } .dot.ocean { color: var(--ocean); } .dot.sage { color: var(--sage); }
+input[type="text"] { grid-column: 2; width: 100%; min-height: 46px; padding: 0 14px; font: 17px -apple-system, "SF Pro Text", system-ui, sans-serif; color: var(--ink); background: rgba(255, 255, 255, .08); border: 1px solid var(--edge); border-radius: 14px; -webkit-user-select: text; user-select: text; }
+.switch { display: flex; align-items: center; gap: 14px; margin: 8px 0; min-height: 48px; font-size: 16px; cursor: pointer; }
+.switch input { width: 28px; height: 28px; accent-color: #fff; flex: none; margin: 0; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; align-items: center; }
+.row .pill { flex: 1 1 140px; }
+.ask { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; flex: 1 1 100%; }
+.ask span { flex: 1 1 100%; font-size: 14px; color: var(--muted); }
+.fine { margin: 14px 0 6px; font-size: 13px; color: var(--muted); }
+.toast { position: fixed; z-index: 30; left: 50%; top: calc(env(safe-area-inset-top) + 12px); transform: translateX(-50%); width: min(92vw, 480px); padding: 12px 16px; background: rgba(40, 43, 54, .86); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border: 1px solid var(--edge); border-radius: 18px; font-size: 15px; text-align: center; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

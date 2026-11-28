@@ -1,5 +1,5 @@
 // Service Worker (Vorlage). build.mjs setzt BUILD und ASSETS ein und schreibt sw.js. Nicht von Hand ändern.
-const BUILD = 'dee52b6b6481';
+const BUILD = '937563857b12';
 const CACHE = 'anonymisierer-' + BUILD;
 const ASSETS = ["./","./index.html","./style.css","./app.js","./core.js","./dom.js","./strings.js","./storage.js","./motion.js","./clip.js","./bus.js","./state.js","./vanish.js","./restore.js","./protect.js","./more.js","./shell.js","./version.js","./manifest.webmanifest","./icon-192.png","./icon-512.png","./apple-touch-icon.png"];
 
@@ -17,7 +17,7 @@ self.addEventListener('activate', (e) => {
 
 // Nur eigene GET-Anfragen, zuerst aus dem Zwischenspeicher. Nichts anderes wird je geholt.
 // Die Fristenpost liegt im Unterordner und hat einen eigenen Service Worker: Ihre Seiten gehören nie zu dieser App.
-const OTHER_APPS = ['./fristenpost/', './sternbild/'].map((p) => new URL(p, self.registration.scope).pathname);
+const OTHER_APPS = ['./fristenpost/', './sternbild/', './flow/', './cairn/'].map((p) => new URL(p, self.registration.scope).pathname);
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;

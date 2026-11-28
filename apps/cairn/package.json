@@ -1,0 +1,14 @@
+{
+  "name": "cairn",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Gewohnheiten als Steinturm im ruhigen Wasser. Offline-PWA, null Abhängigkeiten.",
+  "scripts": {
+    "build": "node build.mjs",
+    "icons": "node make-icons.mjs",
+    "test": "node --test test/physics.test.mjs test/stones.test.mjs test/palette.test.mjs test/waves.test.mjs test/calendar.test.mjs test/store.test.mjs test/game.test.mjs test/sound.test.mjs test/build.test.mjs test/static.test.mjs",
+    "e2e": "node test/e2e.mjs",
+    "serve": "node serve.mjs"
+  }
+}

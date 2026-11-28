@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0D0E12">
+<meta name="description" content="Drei Gewohnheiten, drei Glasbahnen, drei leuchtende Kugeln. Offline, ohne Konto, ohne Server.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Flow">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-startup-image" href="splash/night-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/night-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/night-1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/night-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/night-1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/night-1242x2688.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/night-828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/night-1242x2208.png" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/night-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="stylesheet" href="style.css">
+<title>Flow</title>
+</head>
+<body>
+<h1 class="sr">Flow</h1>
+<canvas id="stage" class="stage" aria-hidden="true"></canvas>
+<div class="labels" aria-hidden="true"><span class="lname" id="lname0"></span><span class="lname" id="lname1"></span><span class="lname" id="lname2"></span></div>
+<main class="hits">
+  <button type="button" class="hit" id="hit0" aria-label="Bahn oben: antippen oder halten, um zu aktivieren"></button>
+  <button type="button" class="hit" id="hit1" aria-label="Bahn Mitte: antippen oder halten, um zu aktivieren"></button>
+  <button type="button" class="hit" id="hit2" aria-label="Bahn unten: antippen oder halten, um zu aktivieren"></button>
+</main>
+<p class="hint" id="hint" aria-hidden="true">Tippe oder halte eine Kugel</p>
+<div class="sr" id="live" role="status" aria-live="polite"></div>
+
+<div class="banners">
+  <div class="banner" id="ios-hint" hidden><p>Für den Vollbildmodus: In Safari auf Teilen tippen, dann „Zum Home-Bildschirm“.</p><button type="button" class="pill" id="ios-hint-close">Verstanden</button></div>
+  <div class="banner" id="update" hidden><p>Eine neue Version ist bereit.</p><button type="button" class="pill" id="update-reload">Neu laden</button></div>
+</div>
+
+<button type="button" class="menu" id="menu" aria-label="Einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button>
+
+<dialog id="sheet" aria-labelledby="sheet-title">
+  <div class="sheet">
+    <h2 id="sheet-title">Deine drei Bahnen</h2>
+    <div class="field"><span class="dot amber" aria-hidden="true"></span><label for="name0">Bahn oben</label><input id="name0" type="text" maxlength="24" autocomplete="off" autocapitalize="sentences"></div>
+    <div class="field"><span class="dot ocean" aria-hidden="true"></span><label for="name1">Bahn Mitte</label><input id="name1" type="text" maxlength="24" autocomplete="off" autocapitalize="sentences"></div>
+    <div class="field"><span class="dot sage" aria-hidden="true"></span><label for="name2">Bahn unten</label><input id="name2" type="text" maxlength="24" autocomplete="off" autocapitalize="sentences"></div>
+    <label class="switch"><input type="checkbox" id="snd"><span>Klang beim Aktivieren</span></label>
+    <div class="row">
+      <button type="button" class="pill" id="export">Sichern</button>
+      <button type="button" class="pill" id="import-btn">Wiederherstellen</button>
+      <input type="file" id="import-file" accept="application/json,.json" hidden>
+    </div>
+    <div class="row">
+      <button type="button" class="pill danger" id="wipe">Alles löschen</button>
+      <div class="ask" id="wipe-ask" hidden><span>Wirklich alles löschen?</span><button type="button" class="pill danger" id="wipe-yes">Ja, löschen</button><button type="button" class="pill" id="wipe-no">Nein</button></div>
+    </div>
+    <p class="fine">Alles bleibt auf diesem Gerät. Kein Konto, kein Server.</p>
+    <button type="button" class="pill primary" id="sheet-close">Fertig</button>
+  </div>
+</dialog>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
