@@ -1,11 +1,12 @@
 // Browsertest mit Playwright (nicht Teil von npm test, braucht Chromium und einen laufenden Server):
 //   python3 -m http.server 8765 --bind localhost --directory apps/skill-atelier &
-//   node tools/e2e.cjs <Ausgabeordner>
+//   node tools/e2e.cjs <Ausgabeordner>      (andere Adresse: APP_URL=http://localhost:8765/skill-atelier/index.html)
 const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
 const fs = require('fs');
 const OUT = process.argv[2];
-const URL = 'http://localhost:8765/index.html';
+const APP = process.env.APP_URL || 'http://localhost:8765/index.html';
+const ORIGIN = new URL(APP).origin;
 const res = []; const ok = (n, c, d='') => { res.push([c ? 'PASS' : 'FAIL', n, d]); };
 (async () => {
   const browser = await chromium.launch();
@@ -16,12 +17,14 @@ const res = []; const ok = (n, c, d='') => { res.push([c ? 'PASS' : 'FAIL', n, d
   page.on('pageerror', e => errs.push('pageerror ' + e.message));
   page.on('requestfailed', r => errs.push('requestfailed ' + r.url()));
   const external = [];
-  page.on('request', r => { if (!r.url().startsWith('http://localhost:8765') && !r.url().startsWith('data:') && !r.url().startsWith('blob:')) external.push(r.url()); });
-  await page.goto(URL);
+  page.on('request', r => { if (!r.url().startsWith(ORIGIN) && !r.url().startsWith('data:') && !r.url().startsWith('blob:')) external.push(r.url()); });
+  await page.goto(APP);
   await page.waitForSelector('#editor');
   const txt = (s) => page.locator(s).innerText();
   const set = async (t) => { await page.fill('#editor', t); };
-  ok('Start: Vorlage ohne Fehler', /^0 Fehler/.test(await txt('#counts')), await txt('#counts'));
+  ok('Start: Vorlage ist unfertig (Platzhalter-Fehler)', /^1 Fehler/.test(await txt('#counts')) && (await txt('#issues')).includes('Vorlagen-Platzhalter'), await txt('#counts'));
+  await page.click('#export');
+  ok('Unfertige Vorlage wird nicht exportiert', (await txt('#status')).startsWith('Nicht exportiert'), await txt('#status'));
   ok('Start: Zeilenzähler', /^Zeilen \d+\/35$/.test(await txt('#lines')), await txt('#lines'));
   const GOOD = '---\nname: browser-test\ndescription: Test. Nutzen bei "x".\n---\n\n# Test\n\nZiel: prüfen.\n';
   await set(GOOD);
@@ -62,7 +65,7 @@ const res = []; const ok = (n, c, d='') => { res.push([c ? 'PASS' : 'FAIL', n, d
   ok('Löschen: danach ein Skill', (await page.locator('#select option').count()) === 1);
   // Import in frischem Kontext
   const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
-  const p2 = await ctx2.newPage(); await p2.goto(URL); await p2.waitForSelector('#editor');
+  const p2 = await ctx2.newPage(); await p2.goto(APP); await p2.waitForSelector('#editor');
   await p2.setInputFiles('#file', f2);
   await p2.waitForFunction(() => document.getElementById('status').textContent.includes('importiert'));
   const st = await p2.locator('#status').innerText();

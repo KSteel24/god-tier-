@@ -11,7 +11,7 @@ Geändert gegenüber dem Original:
 - Verdichtet am 2026-11-26: alle 9 SKILL.md auf höchstens 60 Zeilen Handlungs-Checklisten, letzte Zeile trägt den MIT-Vermerk. Unabhängiger Abgleich Gate für Gate gegen die Originale im Git (zwei QA-Prüfer, 9 Skills PASS, `test-driven-development` mit zwei Nachträgen). Zusatzdateien unverändert.
 - Nicht übernommen: `using-superpowers` (erzwingt Skill-Aufruf bei "1 % Chance", widerspricht knapper Arbeitsweise).
 
-Eigenentwicklungen: `stop-slop`, `local-memory`, `observer-lite`, `ui-ux-core`, `skill-vetting`, `app-builder`, `universal-shield`, `pre-mortem-oracle`, `workshop-dispatcher`, `god-buyer`, `negotiation-shark`, `feynman-accelerator`, `life-os-optimizer`, `behoerden-schild`, `finanz-kompass-de`, `skill-forge` (die letzten zehn vollständig eigener Text, keine Fremdquelle).
+Eigenentwicklungen: `stop-slop`, `local-memory`, `observer-lite`, `ui-ux-core`, `skill-vetting`, `app-builder`, `universal-shield`, `pre-mortem-oracle`, `workshop-dispatcher`, `god-buyer`, `negotiation-shark`, `feynman-accelerator`, `life-os-optimizer`, `behoerden-schild`, `finanz-kompass-de`, `skill-forge`, `ios-pwa-standard`, `ios-pwa-design` (die letzten zwölf vollständig eigener Text, keine Fremdquelle).
 Abgelehnt: context7 (entfernter Dienst, Telemetrie), Claude-Mem (Konto, Bezahl-Observer, Telemetrie).
 
 Inspiration ohne Textübernahme: Abschnitt "Eingriffsdisziplin" in `god-engineer` (Idee: multica-ai/andrej-karpathy-skills, Commit 2c60614, Lizenzdatei fehlt im Repo, plugin.json nennt MIT). Text komplett neu formuliert, nichts kopiert, Plugin nicht installiert.
