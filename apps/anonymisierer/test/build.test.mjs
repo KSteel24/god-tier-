@@ -4,7 +4,7 @@ import { cpSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compute, ASSETS } from '../build.mjs';
+import { compute, FILES } from '../build.mjs';
 
 const app = fileURLToPath(new URL('..', import.meta.url));
 
@@ -25,8 +25,8 @@ test('Version ändert sich, sobald sich eine App-Datei ändert', () => {
   } finally { rmSync(tmp, { recursive: true, force: true }); }
 });
 
-test('alle Dateien der Vorab-Liste existieren, kein Platzhalter bleibt in sw.js', () => {
-  for (const a of ASSETS.filter((x) => x !== './')) readFileSync(join(app, a));
+test('alle Dateien der Listen existieren, kein Platzhalter bleibt in sw.js', () => {
+  for (const a of FILES) readFileSync(join(app, a));
   const sw = readFileSync(join(app, 'sw.js'), 'utf8');
   assert.ok(!sw.includes('__BUILD__') && !sw.includes('__ASSETS__'));
 });

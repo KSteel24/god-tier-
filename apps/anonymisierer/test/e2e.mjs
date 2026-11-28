@@ -18,6 +18,9 @@ const SAMPLE = [
 const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
 const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
+// Wer die App schon kennt: Einführung und iPhone-Hinweis wurden bereits gesehen
+const seen = () => { try { localStorage.setItem('anon.onboarded', '1'); localStorage.setItem('anon.iosHint', '1'); } catch { /* egal */ } };
+
 const server = await startServer(0);
 const base = `http://127.0.0.1:${server.address().port}/`;
 const browser = await chromium.launch();
@@ -33,6 +36,7 @@ const result = (page) => page.getAttribute('#doc', 'data-result');
 
 try {
   const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 1, permissions: ['clipboard-read', 'clipboard-write'] });
+  await ctx.addInitScript(seen);
   const page = await ctx.newPage();
   const foreign = [], errors = [];
   page.on('request', (r) => { if (!r.url().startsWith(base) && !r.url().startsWith('data:')) foreign.push(r.url()); });
@@ -112,7 +116,7 @@ try {
   ok('Knöpfe wechseln: Erneut kopieren und Zurück zum Prüfen', (await page.textContent('#go')) === 'Erneut kopieren' && await page.isVisible('#back'));
   const stored = await page.evaluate(() => sessionStorage.getItem('anon.vault'));
   ok('Merkliste liegt nur in der Sitzung', !!stored && JSON.parse(stored).byPh['<NAME_1>'] === 'Mustermann');
-  ok('Nichts in localStorage außer den eigenen Begriffen', await page.evaluate(() => Object.keys(localStorage).every((k) => k === 'anon.terms')));
+  ok('Im dauerhaften Speicher liegen nur Einstellungen, nie Inhalte', await page.evaluate(() => Object.keys(localStorage).every((k) => ['anon.terms', 'anon.ttl', 'anon.onboarded', 'anon.iosHint'].includes(k)) && !Object.values(localStorage).join('').includes('Mustermann')));
   if (SHOT) await page.screenshot({ path: `${SHOT}/375-geschwaerzt.png`, fullPage: true });
   await page.click('#back');
   ok('Zurück zum Prüfen zeigt wieder die Markierungen und versteckt den Stempel', (await page.locator('#doc .hit').count()) === 9 && await page.isHidden('#stamp'));
@@ -298,8 +302,83 @@ try {
   await put(page, SAMPLE);
   ok('Auf "Nie" gestellt verschwindet der Zähler', await page.isHidden('#ttlbadge'));
 
+  // App-Rahmen: Metadaten, Startbilder und Symbole sind wirklich erreichbar
+  const metaUrls = await page.evaluate(() => ({
+    links: [...document.querySelectorAll('link[rel="apple-touch-startup-image"], link[rel="apple-touch-icon"], link[rel="manifest"], link[rel="icon"]')].map((l) => l.href),
+    manifest: document.querySelector('link[rel="manifest"]').href,
+  }));
+  const metaBad = []; let pngs = 0;
+  for (const u of metaUrls.links) { const r = await ctx.request.get(u); if (!r.ok()) metaBad.push(`${r.status()} ${u}`); else if ((r.headers()['content-type'] || '').includes('png')) pngs++; }
+  const mf = await (await ctx.request.get(metaUrls.manifest)).json();
+  for (const i of mf.icons) { const r = await ctx.request.get(new URL(i.src, metaUrls.manifest).href); if (!r.ok()) metaBad.push(`${r.status()} ${i.src}`); }
+  ok(`Manifest, Symbole und alle ${pngs - 2} Startbilder sind erreichbar (kein 404)`, metaBad.length === 0 && pngs === 20 && mf.id === './', JSON.stringify({ metaBad, pngs, id: mf.id }));
+  ok('Statusleiste und Seitenfarbe folgen dem Hell- und Dunkelmodus', await page.evaluate(() => [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.media).join() === '(prefers-color-scheme: light),(prefers-color-scheme: dark)'));
+
+  // Zugänglichkeit im gerenderten Zustand: Namen, Landmarken, Fokus
+  const a11y = await page.evaluate(() => {
+    const name = (e) => e.getAttribute('aria-label') || (e.labels?.[0]?.textContent) || e.textContent.trim() || document.getElementById(e.getAttribute('aria-labelledby') || '')?.textContent || '';
+    const unnamed = [...document.querySelectorAll('button, [role=tab], input, textarea, select, summary')].filter((e) => !name(e).trim()).map((e) => e.id || e.tagName);
+    return { unnamed, header: !!document.querySelector('header'), main: !!document.querySelector('main'), h1: document.querySelectorAll('h1').length, lang: document.documentElement.lang, live: document.querySelectorAll('[role=status]').length };
+  });
+  ok('Zugänglichkeit: jedes Bedienelement hat einen Namen, Landmarken, genau eine Hauptüberschrift, Sprache de', a11y.unnamed.length === 0 && a11y.header && a11y.main && a11y.h1 === 1 && a11y.lang === 'de' && a11y.live >= 3, JSON.stringify(a11y));
+  await page.evaluate(() => { document.documentElement.style.fontSize = '24px'; });
+  const grown = await page.evaluate(() => ['h1', '.sub', '#summary', '#src', '.btn', '.tabs [role=tab]'].map((q) => parseFloat(getComputedStyle(document.querySelector(q)).fontSize)));
+  await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
+  ok('Schrift wächst mit der Systemgröße: bei 24 px Basis sind alle Texte mindestens 20 px', grown.every((v) => v >= 20), grown.join(', '));
+
+  // Tastenkürzel: Strg+Enter löst die Hauptaktion aus
+  await put(page, SAMPLE);
+  await page.keyboard.press('Control+Enter');
+  await page.waitForSelector('#doc .chip');
+  ok('Strg+Enter schwärzt und kopiert (Hauptaktion per Tastatur)', (await page.textContent('#go')) === 'Erneut kopieren');
+  await page.click('#back');
+
+  // Fehlerfänger: ruhiger Hinweis, keine Inhalte
+  await page.evaluate(() => window.dispatchEvent(new ErrorEvent('error', { message: 'GEHEIM-INHALT', error: new Error('GEHEIM-INHALT') })));
+  const tmsg = await page.textContent('#toast');
+  ok('Unerwarteter Fehler: ruhiger Hinweis ohne Inhalte', tmsg.includes('schiefgelaufen') && !tmsg.includes('GEHEIM'), tmsg);
+  errors.length = 0;   // der absichtlich ausgelöste Fehler zählt nicht
+
+  // Update-Hinweis: nach dem Neuladen steht ein Service Worker, ein Wechsel meldet die neue Version
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForSelector('#offline:not([hidden])');
+  ok('Update-Hinweis ist anfangs unsichtbar', await page.isHidden('#update'));
+  await page.evaluate(() => navigator.serviceWorker.dispatchEvent(new Event('controllerchange')));
+  ok('Neue Version: Hinweis mit Neu-laden-Knopf', await page.isVisible('#update') && await page.isVisible('#update-reload'));
+
+  // Einführung beim ersten Start (frischer Kontext ohne "kenne ich schon")
+  const fctx = await browser.newContext({ viewport: { width: 375, height: 812 } });
+  const fp = await fctx.newPage();
+  await fp.goto(base, { waitUntil: 'networkidle' });
+  ok('Erster Start: Einführung öffnet sich als Dialog mit drei Schritten und Datenschutzzusage', await fp.evaluate(() => { const d = document.getElementById('onboarding'); return d.open && d.querySelectorAll('.steps li').length === 3 && d.textContent.includes('Nichts wird gesendet'); }));
+  ok('Dialog ist modal: Hintergrund ist nicht bedienbar', await fp.evaluate(() => document.getElementById('onboarding').matches(':modal')));
+  await fp.click('#ob-start');
+  ok('Los geht\'s schließt die Einführung', await fp.evaluate(() => !document.getElementById('onboarding').open));
+  await fp.reload({ waitUntil: 'networkidle' });
+  ok('Beim zweiten Start bleibt sie zu', await fp.evaluate(() => !document.getElementById('onboarding').open));
+  await fp.click('#help');
+  ok('Hilfe-Knopf öffnet sie wieder', await fp.evaluate(() => document.getElementById('onboarding').open));
+  await fp.keyboard.press('Escape');
+  ok('Escape schließt sie (Tastatur)', await fp.evaluate(() => !document.getElementById('onboarding').open));
+  await fp.click('#t-more'); await fp.click('#help2');
+  ok('Auch unter Mehr gibt es den Weg zur Einführung', await fp.evaluate(() => document.getElementById('onboarding').open));
+  await fctx.close();
+
+  // iPhone-Hinweis nur auf iOS im Browser, einmal wegklicken genügt
+  const ictx = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1' });
+  await ictx.addInitScript(() => { try { if (!localStorage.getItem('anon.onboarded')) localStorage.setItem('anon.onboarded', '1'); } catch { /* egal */ } });
+  const ip = await ictx.newPage();
+  await ip.goto(base, { waitUntil: 'networkidle' });
+  ok('iPhone im Browser: Hinweis "Zum Home-Bildschirm" erscheint', await ip.isVisible('#ios-hint') && (await ip.textContent('#ios-hint')).includes('Home-Bildschirm'));
+  await ip.click('#ios-hint-close');
+  await ip.reload({ waitUntil: 'networkidle' });
+  ok('Weggeklickt bleibt er weg', await ip.isHidden('#ios-hint'));
+  await ictx.close();
+  ok('Auf anderen Geräten gibt es keinen iPhone-Hinweis', await page.isHidden('#ios-hint'));
+
   // Reduzierte Bewegung: alles Wesentliche funktioniert, aber ohne Animation
   const rctx = await browser.newContext({ viewport: { width: 375, height: 812 }, reducedMotion: 'reduce', permissions: ['clipboard-read', 'clipboard-write'] });
+  await rctx.addInitScript(seen);
   const rp = await rctx.newPage();
   await rp.goto(base, { waitUntil: 'networkidle' });
   await put(rp, SAMPLE);

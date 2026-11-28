@@ -41,13 +41,13 @@ jobs:
         working-directory: apps/anonymisierer
         run: |
           node --input-type=module -e "
-            import { ASSETS } from './build.mjs';
+            import { FILES } from './build.mjs';
             import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
-            mkdirSync('../../_site', { recursive: true });
-            for (const a of [...ASSETS, './sw.js'].filter((x) => x !== './')) cpSync(a, '../../_site/' + a);
+            import { dirname } from 'node:path';
+            for (const a of FILES) { mkdirSync(dirname('../../_site/' + a), { recursive: true }); cpSync(a, '../../_site/' + a); }
             writeFileSync('../../_site/.nojekyll', '');
           "
-          ls -la ../../_site
+          find ../../_site -type f | wc -l
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

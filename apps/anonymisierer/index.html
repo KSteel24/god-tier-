@@ -6,26 +6,71 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#151A21">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#D7D2C6">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0E1013">
+<meta name="description" content="Text lokal anonymisieren und KI-Antworten zurückübersetzen. Offline, ohne Konto, ohne Server.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Anonymisierer">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-startup-image" href="splash/light-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+<link rel="apple-touch-startup-image" href="splash/light-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+<link rel="apple-touch-startup-image" href="splash/light-1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+<link rel="apple-touch-startup-image" href="splash/light-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+<link rel="apple-touch-startup-image" href="splash/light-1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+<link rel="apple-touch-startup-image" href="splash/light-1242x2688.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+<link rel="apple-touch-startup-image" href="splash/light-828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: light)">
+<link rel="apple-touch-startup-image" href="splash/light-1242x2208.png" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+<link rel="apple-touch-startup-image" href="splash/light-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: light)">
+<link rel="apple-touch-startup-image" href="splash/dark-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+<link rel="apple-touch-startup-image" href="splash/dark-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+<link rel="apple-touch-startup-image" href="splash/dark-1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+<link rel="apple-touch-startup-image" href="splash/dark-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+<link rel="apple-touch-startup-image" href="splash/dark-1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+<link rel="apple-touch-startup-image" href="splash/dark-1242x2688.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+<link rel="apple-touch-startup-image" href="splash/dark-828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: dark)">
+<link rel="apple-touch-startup-image" href="splash/dark-1242x2208.png" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+<link rel="apple-touch-startup-image" href="splash/dark-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: dark)">
 <link rel="stylesheet" href="style.css">
 <title>Anonymisierer</title>
 </head>
 <body>
 <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
   <filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4"/></filter>
+  <symbol id="i-paste" viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V5"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M9 13h6M9 17h4"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M3 21l3.5-1 12-12a2.1 2.1 0 0 0-3-3l-12 12L3 21z"/><path d="M14 7l3 3"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M10 6l-6 6 6 6M4 12h16"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 7V4.5h4V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 17h.01"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></symbol>
+  <symbol id="i-reload" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></symbol>
 </defs></svg>
+
 <header class="top">
-  <div class="brand">
+  <div class="top-row">
     <h1>Anonymisierer</h1>
-    <p class="sub">Läuft nur auf deinem Gerät. Kein Konto, keine Verbindung.</p>
+    <button type="button" id="help" class="icon-btn" aria-label="So funktioniert's"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-help"/></svg></button>
   </div>
+  <p class="sub">Läuft nur auf deinem Gerät. Kein Konto, keine Verbindung.</p>
   <div class="pills"><span id="offline" class="badge" hidden>Offline bereit</span><span id="ttlbadge" class="badge" hidden></span></div>
+  <div class="banners">
+    <div id="ios-hint" class="banner" role="status" hidden>
+      <p>Tipp: Über Teilen und "Zum Home-Bildschirm" läuft die App wie jede andere, auch offline.</p>
+      <button type="button" id="ios-hint-close" class="icon-btn" aria-label="Hinweis schließen"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button>
+    </div>
+    <div id="update" class="banner" role="status" hidden>
+      <p>Neue Version bereit.</p>
+      <button type="button" id="update-reload" class="btn primary"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-reload"/></svg><span class="lbl">Neu laden</span></button>
+    </div>
+  </div>
 </header>
 
 <div class="tabs" role="tablist" aria-label="Bereiche">
@@ -37,9 +82,9 @@
 <main>
   <section id="p-protect" role="tabpanel" aria-labelledby="t-protect">
     <div class="row first">
-      <button type="button" id="paste" class="btn primary">Einfügen</button>
-      <button type="button" id="edit" class="btn" hidden>Bearbeiten</button>
-      <button type="button" id="clear" class="btn ghost">Leeren</button>
+      <button type="button" id="paste" class="btn primary"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-paste"/></svg><span class="lbl">Einfügen</span></button>
+      <button type="button" id="edit" class="btn " hidden><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg><span class="lbl">Bearbeiten</span></button>
+      <button type="button" id="clear" class="btn ghost"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-x"/></svg><span class="lbl">Leeren</span></button>
     </div>
     <div id="hero" class="hero">
       <svg class="hero-art" viewBox="0 0 320 132" aria-hidden="true" focusable="false">
@@ -58,16 +103,13 @@
     <textarea id="src" rows="9" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Text einfügen, zum Beispiel einen Brief oder eine Mail."></textarea>
     <div class="paper" id="paper" data-level="" hidden>
       <div class="head"><span id="az"></span><span id="level"></span></div>
-      <div id="doc" class="doc" role="group" aria-label="Dokument"></div>
+      <div id="doc" class="doc" role="group" aria-label="Dokument" tabindex="-1"></div>
       <span id="stamp" class="stamp" aria-hidden="true" hidden></span>
     </div>
 
     <p id="summary" class="summary" role="status"></p>
     <div id="tools" class="tools" hidden>
-      <button type="button" id="pen" class="btn" aria-pressed="false">
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3 21l3.5-1 12-12a2.1 2.1 0 0 0-3-3l-12 12L3 21z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 7l3 3" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-        <span>Stift</span>
-      </button>
+      <button type="button" id="pen" class="btn" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-pen"/></svg><span class="lbl">Stift</span></button>
       <p id="hint" class="hint">Gelb ist ein Vorschlag, schwarz hast du selbst geschwärzt. Tippe eine Stelle an, um sie umzuschalten. Mit dem Stift ziehst du den Finger über Wörter.</p>
     </div>
     <details id="details" class="details" hidden>
@@ -76,8 +118,8 @@
     </details>
 
     <div class="bar">
-      <button type="button" id="go" class="btn primary" disabled>Prüfen</button>
-      <button type="button" id="back" class="btn" hidden>Zurück zum Prüfen</button>
+      <button type="button" id="go" class="btn primary" disabled><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-shield"/></svg><span class="lbl">Prüfen</span></button>
+      <button type="button" id="back" class="btn " hidden><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-back"/></svg><span class="lbl">Zurück zum Prüfen</span></button>
     </div>
   </section>
 
@@ -85,51 +127,72 @@
     <p class="lead">Füge hier die Antwort der KI ein. Ein Tipp auf "Originaldaten einsetzen" deckt die schwarzen Balken wieder auf.</p>
     <p id="vaultinfo" class="summary" role="status"></p>
     <div class="row">
-      <button type="button" id="paste-ai" class="btn primary">Einfügen</button>
-      <button type="button" id="r-edit" class="btn" hidden>Bearbeiten</button>
+      <button type="button" id="paste-ai" class="btn primary"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-paste"/></svg><span class="lbl">Einfügen</span></button>
+      <button type="button" id="r-edit" class="btn " hidden><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg><span class="lbl">Bearbeiten</span></button>
     </div>
     <label for="ai" id="ai-label" class="field-label">Antwort der KI</label>
     <textarea id="ai" rows="8" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Antwort mit Platzhaltern wie &lt;NAME_1&gt; einfügen."></textarea>
     <div class="paper" id="rpaper" hidden>
-      <div id="rdoc" class="doc" role="group" aria-label="Antwort mit echten Angaben"></div>
+      <div id="rdoc" class="doc" role="group" aria-label="Antwort mit echten Angaben" tabindex="-1"></div>
       <span id="rstamp" class="stamp" aria-hidden="true" hidden></span>
     </div>
     <p id="restore-summary" class="summary" role="status"></p>
 
     <div class="bar">
-      <button type="button" id="do-restore" class="btn primary">Originaldaten einsetzen</button>
-      <button type="button" id="r-destroy" class="btn" hidden>Akte vernichten</button>
+      <button type="button" id="do-restore" class="btn primary"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-unlock"/></svg><span class="lbl">Originaldaten einsetzen</span></button>
+      <button type="button" id="r-destroy" class="btn " hidden><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg><span class="lbl">Akte vernichten</span></button>
     </div>
   </section>
 
   <section id="p-more" role="tabpanel" aria-labelledby="t-more" hidden>
-    <h2>Eigene Begriffe</h2>
-    <p class="lead">Namen, Firmen oder Orte, die immer ersetzt werden sollen. Eine Zeile pro Begriff. Mit Typ geht es so: <code>FIRMA=Muster GmbH</code>. Gespeichert wird nur auf diesem Gerät.</p>
-    <label for="terms" class="field-label">Liste</label>
-    <textarea id="terms" rows="6" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Max Mustermann&#10;FIRMA=Muster GmbH"></textarea>
+    <div class="group">
+      <h2>Eigene Begriffe</h2>
+      <p class="lead">Namen, Firmen oder Orte, die immer ersetzt werden sollen. Eine Zeile pro Begriff. Mit Typ geht es so: <code>FIRMA=Muster GmbH</code>. Gespeichert wird nur auf diesem Gerät.</p>
+      <label for="terms" class="field-label">Liste</label>
+      <textarea id="terms" rows="6" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Max Mustermann&#10;FIRMA=Muster GmbH"></textarea>
+    </div>
 
-    <h2>Selbstvernichtung</h2>
-    <p class="lead">Wenn du die App eine Weile nicht benutzt, vernichtet sich die Akte von selbst: Texte, Platzhalter und Merkliste. Oben zeigt ein Zähler, wie lange noch.</p>
-    <label for="ttl" class="field-label">Vernichten nach</label>
-    <select id="ttl" class="select">
-      <option value="0">Nie (nur beim Schließen des Tabs)</option>
-      <option value="15">15 Minuten Pause</option>
-      <option value="60">1 Stunde Pause</option>
-      <option value="240">4 Stunden Pause</option>
-    </select>
+    <div class="group">
+      <h2>Sicherheit</h2>
+      <p class="lead">Wenn du die App eine Weile nicht benutzt, vernichtet sich die Akte von selbst: Texte, Platzhalter und Merkliste. Oben zeigt ein Zähler, wie lange noch.</p>
+      <label for="ttl" class="field-label">Vernichten nach</label>
+      <select id="ttl" class="select">
+        <option value="0">Nie (nur beim Schließen des Tabs)</option>
+        <option value="15">15 Minuten Pause</option>
+        <option value="60">1 Stunde Pause</option>
+        <option value="240">4 Stunden Pause</option>
+      </select>
+      <p class="lead spaced">Jetzt sofort alles vernichten. Die Zuordnung von Platzhalter zu echter Angabe bleibt sonst nur, solange dieser Tab offen ist.</p>
+      <button type="button" id="wipe" class="btn danger"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg><span class="lbl">Akte vernichten</span></button>
+    </div>
 
-    <h2>Aufräumen</h2>
-    <p class="lead">Jetzt sofort alles vernichten. Die Zuordnung von Platzhalter zu echter Angabe bleibt sonst nur, solange dieser Tab offen ist.</p>
-    <button type="button" id="wipe" class="btn danger">Akte vernichten</button>
-
-    <h2>Grenzen</h2>
-    <p class="lead">Sicher erkannt werden feste Formate: E-Mail, IBAN, Kartennummer, Telefon, IP-Adresse, Adresse mit Straße und Hausnummer sowie Passwörter und Schlüssel. Namen und Firmen erkennt die App nur mit Anrede (Herr, Frau, Dr.) oder aus deiner Liste. Lies das Ergebnis deshalb immer kurz selbst, bevor du es verschickst.</p>
-
-    <h2>Datenschutz</h2>
-    <p class="lead">Kein Server, keine Auswertung, keine Schriften von außen. Die Seite darf technisch keine Verbindung aufbauen. Der Text verlässt dieses Gerät nur, wenn du ihn selbst kopierst.</p>
-    <p class="small" id="version"></p>
+    <div class="group">
+      <h2>Über die App</h2>
+      <dl class="about">
+        <div><dt>Version</dt><dd id="version"></dd></div>
+        <div><dt>Verbindung</dt><dd>Keine, technisch gesperrt</dd></div>
+        <div><dt>Speicher</dt><dd>Nur auf diesem Gerät</dd></div>
+      </dl>
+      <button type="button" id="help2" class="btn "><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-help"/></svg><span class="lbl">So funktioniert's</span></button>
+      <h3>Grenzen</h3>
+      <p class="lead">Sicher erkannt werden feste Formate: E-Mail, IBAN, Kartennummer, Telefon, IP-Adresse, Adresse mit Straße und Hausnummer sowie Passwörter und Schlüssel. Namen und Firmen erkennt die App nur mit Anrede (Herr, Frau, Dr.) oder aus deiner Liste. Lies das Ergebnis deshalb immer kurz selbst, bevor du es verschickst.</p>
+      <h3>Datenschutz</h3>
+      <p class="lead">Kein Server, keine Auswertung, keine Schriften von außen. Die Seite darf technisch keine Verbindung aufbauen. Der Text verlässt dieses Gerät nur, wenn du ihn selbst kopierst.</p>
+    </div>
   </section>
 </main>
+
+<dialog id="onboarding" aria-labelledby="ob-title">
+  <h2 id="ob-title">So funktioniert's</h2>
+  <ol class="steps">
+    <li><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-paste"/></svg><div><strong>Einfügen</strong><p>Kopiere deinen Text und tippe auf Einfügen. Privates wird gelb markiert.</p></div></li>
+    <li><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-pen"/></svg><div><strong>Schwärzen</strong><p>Tippe Stellen an oder ziehe mit dem Stift darüber. Dann schwärzt die App und kopiert den Text.</p></div></li>
+    <li><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-unlock"/></svg><div><strong>Zurückholen</strong><p>Füge die Antwort der KI ein. Die echten Angaben erscheinen wieder.</p></div></li>
+  </ol>
+  <p class="privacy"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-shield"/></svg>Alles bleibt auf diesem Gerät. Nichts wird gesendet.</p>
+  <button type="button" id="ob-start" class="btn primary"><span class="lbl">Los geht's</span></button>
+</dialog>
+
 <p id="toast" class="toast" role="status" hidden></p>
 <script type="module" src="app.js"></script>
 </body>
