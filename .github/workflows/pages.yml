@@ -23,6 +23,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     permissions:
+      actions: read     # nötig, damit deploy-pages das hochgeladene Paket in privaten Repos findet
       contents: read
       pages: write
       id-token: write
