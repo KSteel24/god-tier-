@@ -293,3 +293,14 @@ export function restore(text, vault) {
   });
   return { text: out, restored, unknown: [...unknown] };
 }
+
+// ---------- Sicherheitsstufe eines Textes (nach den Angaben, die in ihm sichtbar sind) ----------
+
+export const LEVELS = ['OFFEN', 'VERTRAULICH', 'STRENG GEHEIM'];
+const TOP_SECRET = new Set(['SCHLUESSEL', 'IBAN', 'KARTE']);
+
+// Schlüssel, Bankdaten und Karten: streng geheim. Jede andere erkannte Angabe: vertraulich. Nichts: offen.
+export function classify(findings) {
+  if (findings.some((f) => TOP_SECRET.has(f.type))) return LEVELS[2];
+  return findings.length ? LEVELS[1] : LEVELS[0];
+}

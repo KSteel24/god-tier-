@@ -22,7 +22,7 @@
     <h1>Anonymisierer</h1>
     <p class="sub">Läuft nur auf deinem Gerät. Kein Konto, keine Verbindung.</p>
   </div>
-  <span id="offline" class="badge" hidden>Offline bereit</span>
+  <div class="pills"><span id="offline" class="badge" hidden>Offline bereit</span><span id="ttlbadge" class="badge" hidden></span></div>
 </header>
 
 <div class="tabs" role="tablist" aria-label="Bereiche">
@@ -40,7 +40,8 @@
     </div>
     <label for="src" id="src-label" class="field-label">Originaltext</label>
     <textarea id="src" rows="9" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Text einfügen, zum Beispiel einen Brief oder eine Mail."></textarea>
-    <div class="paper" id="paper" hidden>
+    <div class="paper" id="paper" data-level="" hidden>
+      <div class="head"><span id="az"></span><span id="level"></span></div>
       <div id="doc" class="doc" role="group" aria-label="Dokument"></div>
       <span id="stamp" class="stamp" aria-hidden="true" hidden></span>
     </div>
@@ -81,6 +82,7 @@
 
     <div class="bar">
       <button type="button" id="do-restore" class="btn primary">Originaldaten einsetzen</button>
+      <button type="button" id="r-destroy" class="btn" hidden>Akte vernichten</button>
     </div>
   </section>
 
@@ -90,9 +92,19 @@
     <label for="terms" class="field-label">Liste</label>
     <textarea id="terms" rows="6" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Max Mustermann&#10;FIRMA=Muster GmbH"></textarea>
 
+    <h2>Selbstvernichtung</h2>
+    <p class="lead">Wenn du die App eine Weile nicht benutzt, vernichtet sich die Akte von selbst: Texte, Platzhalter und Merkliste. Oben zeigt ein Zähler, wie lange noch.</p>
+    <label for="ttl" class="field-label">Vernichten nach</label>
+    <select id="ttl" class="select">
+      <option value="0">Nie (nur beim Schließen des Tabs)</option>
+      <option value="15">15 Minuten Pause</option>
+      <option value="60">1 Stunde Pause</option>
+      <option value="240">4 Stunden Pause</option>
+    </select>
+
     <h2>Aufräumen</h2>
-    <p class="lead">Die Zuordnung von Platzhalter zu echter Angabe bleibt nur, solange dieser Tab offen ist.</p>
-    <button type="button" id="wipe" class="btn danger">Texte und Merkliste löschen</button>
+    <p class="lead">Jetzt sofort alles vernichten. Die Zuordnung von Platzhalter zu echter Angabe bleibt sonst nur, solange dieser Tab offen ist.</p>
+    <button type="button" id="wipe" class="btn danger">Akte vernichten</button>
 
     <h2>Grenzen</h2>
     <p class="lead">Sicher erkannt werden feste Formate: E-Mail, IBAN, Kartennummer, Telefon, IP-Adresse, Adresse mit Straße und Hausnummer sowie Passwörter und Schlüssel. Namen und Firmen erkennt die App nur mit Anrede (Herr, Frau, Dr.) oder aus deiner Liste. Lies das Ergebnis deshalb immer kurz selbst, bevor du es verschickst.</p>

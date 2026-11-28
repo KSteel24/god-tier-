@@ -54,6 +54,8 @@ try {
   await page.waitForSelector('#doc:not([hidden])');
   ok('Einfügen aus Zwischenablage zeigt sofort das Dokument', (await page.locator('#doc .hit').count()) === 7, String(await page.locator('#doc .hit').count()));
   ok('Dokument zeigt das Original unverändert', (await page.textContent('#doc')) === SAMPLE);
+  ok('Aktenkopf: Aktenzeichen und Sicherheitsstufe STRENG GEHEIM (IBAN im Text)', /^AKTE AZ \d{2}-\d{4}-\d{2}$/.test(await page.textContent('#az')) && (await page.textContent('#level')) === 'STUFE STRENG GEHEIM' && (await page.getAttribute('#paper', 'data-level')) === 'STRENG GEHEIM', `${await page.textContent('#az')} | ${await page.textContent('#level')}`);
+  ok('Selbstvernichtungs-Zähler läuft (Standard 60 Minuten)', /Vernichtung in (59|60) Min/.test(await page.textContent('#ttlbadge')), await page.textContent('#ttlbadge'));
   const pre = await result(page);
   ok('Vorschau-Ergebnis hat Platzhalter, keine Originaldaten',
     /<EMAIL_1>/.test(pre) && /<IBAN_1>/.test(pre) && /<NAME_1>/.test(pre) && /<ADRESSE_1>/.test(pre) && /<IP_1>/.test(pre) && /<TELEFON_1>/.test(pre) && /<NUMMER_1>/.test(pre)
@@ -101,6 +103,7 @@ try {
     const docEnd = document.getElementById('doc'); const range = document.createRange(); range.selectNodeContents(docEnd);
     return ![...range.getClientRects()].some(hit);
   }));
+  ok('Stufe nach dem Schwärzen: STRENG GEHEIM → OFFEN', (await page.textContent('#level')) === 'STUFE STRENG GEHEIM → OFFEN' && (await page.getAttribute('#paper', 'data-level')) === 'OFFEN', await page.textContent('#level'));
   ok('Stempel GESCHWÄRZT mit Anzahl', /GESCHWÄRZT\s+9 Stellen/.test(await page.textContent('#stamp')), await page.textContent('#stamp'));
   ok('Knöpfe wechseln: Erneut kopieren und Zurück zum Prüfen', (await page.textContent('#go')) === 'Erneut kopieren' && await page.isVisible('#back'));
   const stored = await page.evaluate(() => sessionStorage.getItem('anon.vault'));
@@ -210,7 +213,7 @@ try {
       const bgOf = (e) => { let n = e; while (n) { const b = getComputedStyle(n).backgroundColor; if (!/rgba\(.*, 0\)|transparent/.test(b)) return b; n = n.parentElement; } return 'rgb(255,255,255)'; };
       const e = document.querySelector(s); return [rgb(getComputedStyle(e).color), rgb(bgOf(e))];
     }, sel);
-    const c = { Text: await pick('#doc'), 'Gedämpft auf Schreibtisch': await pick('.sub'), 'Gedämpft auf Ordner': await pick('#summary'), Markierung: await pick('.hit:not(.skipped):not(.inked)'), Edding: await pick('.hit.inked'), Hauptknopf: await pick('#go'), 'Reiter gewählt': await pick('#t-protect'), 'Reiter ungewählt': await pick('#t-restore') };
+    const c = { Aktenkopf: await pick('#az'), Stufe: await pick('#level'), Text: await pick('#doc'), 'Gedämpft auf Schreibtisch': await pick('.sub'), 'Gedämpft auf Ordner': await pick('#summary'), Markierung: await pick('.hit:not(.skipped):not(.inked)'), Edding: await pick('.hit.inked'), Hauptknopf: await pick('#go'), 'Reiter gewählt': await pick('#t-protect'), 'Reiter ungewählt': await pick('#t-restore') };
     await page.click('#go');
     await page.waitForSelector('#doc .chip');
     await page.waitForTimeout(500);
@@ -225,7 +228,50 @@ try {
   const wipeContrast = contrast(...(await page.evaluate(() => { const rgb = (x) => x.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number); const e = document.getElementById('wipe'); return [rgb(getComputedStyle(e).color), rgb(getComputedStyle(e).backgroundColor)]; })));
   ok(`Kontrast Löschen-Knopf ${wipeContrast.toFixed(1)}:1`, wipeContrast >= 4.5);
   await page.click('#wipe');
-  ok('Löschen leert Merkliste und Felder, Eingabe ist wieder offen', await page.evaluate(() => sessionStorage.getItem('anon.vault') === null && document.getElementById('src').value === '' && !document.getElementById('src').hidden));
+  await page.waitForFunction(() => sessionStorage.getItem('anon.vault') === null && document.getElementById('src').value === '', null, { timeout: 5000 });
+  ok('Akte vernichten leert Merkliste und Felder, Eingabe ist wieder offen', await page.evaluate(() => sessionStorage.getItem('anon.vault') === null && document.getElementById('src').value === '' && !document.getElementById('src').hidden));
+
+  // Sicherheitsstufe nach dem Schwärzen, wenn etwas sichtbar bleibt
+  await page.click('#t-protect');
+  await put(page, 'Konto DE89 3704 0044 0532 0130 00 und a@example.com'); // leak-ok
+  await page.click('.hit:has-text("DE89")');
+  await page.click('#go');
+  await page.waitForSelector('#doc .chip');
+  ok('Bleibt die IBAN sichtbar, bleibt die Stufe STRENG GEHEIM (kein Pfeil)', (await page.textContent('#level')) === 'STUFE STRENG GEHEIM' && (await page.getAttribute('#paper', 'data-level')) === 'STRENG GEHEIM', await page.textContent('#level'));
+  await page.click('#back');
+
+  // Aktenvernichter über den Knopf beim Zurückholen
+  await page.click('#go');
+  await page.waitForSelector('#doc .chip');
+  await page.click('#t-restore');
+  await page.evaluate(() => navigator.clipboard.writeText('Hallo <EMAIL_1>'));
+  await page.click('#paste-ai');
+  await page.waitForSelector('#rpaper:not([hidden])');
+  ok('Knopf Akte vernichten erscheint erst nach dem Aufdecken', await page.isVisible('#r-destroy'));
+  await page.click('#r-destroy');
+  await page.waitForSelector('#rpaper.shred', { state: 'attached', timeout: 2000 });
+  ok('Aktenvernichter: Blatt läuft in Streifen durch', true);
+  await page.waitForFunction(() => sessionStorage.getItem('anon.vault') === null && document.getElementById('ai').value === '' && !document.getElementById('ai').hidden, null, { timeout: 5000 });
+  ok('Danach ist alles vernichtet und das Eingabefeld wieder offen', true);
+
+  // Selbstvernichtung nach Pause
+  await page.click('#t-more');
+  await page.selectOption('#ttl', '15');
+  await page.click('#t-protect');
+  await put(page, SAMPLE);
+  ok('Zähler zeigt die gewählte Pause (15 Minuten)', /Vernichtung in (14|15) Min/.test(await page.textContent('#ttlbadge')), await page.textContent('#ttlbadge'));
+  await page.click('#go');
+  await page.waitForSelector('#doc .chip');
+  await page.evaluate(() => { sessionStorage.setItem('anon.deadline', String(Date.now() - 1000)); document.dispatchEvent(new Event('visibilitychange')); });
+  await page.waitForSelector('#paper.shred', { state: 'attached', timeout: 2000 });
+  ok('Nach Ablauf der Pause schreddert sich die Akte von selbst', true);
+  await page.waitForFunction(() => sessionStorage.getItem('anon.vault') === null && document.getElementById('src').value === '', null, { timeout: 5000 });
+  ok('Selbstvernichtung: Merkliste und Text sind weg, Hinweis erscheint', (await page.textContent('#toast')).includes('Selbstvernichtung'), await page.textContent('#toast'));
+  await page.click('#t-more');
+  await page.selectOption('#ttl', '0');
+  await page.click('#t-protect');
+  await put(page, SAMPLE);
+  ok('Auf "Nie" gestellt verschwindet der Zähler', await page.isHidden('#ttlbadge'));
 
   // Desktop
   await page.setViewportSize({ width: 1440, height: 900 });

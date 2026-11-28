@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { detect, assign, anonymize, restore, emptyVault, ibanValid, luhnValid, parseTerms, keyOf } from '../core.js';
+import { detect, assign, anonymize, restore, emptyVault, ibanValid, luhnValid, parseTerms, keyOf, classify, LEVELS } from '../core.js';
 
 const types = (text, opts) => detect(text, opts).map((f) => `${f.type}:${f.value}`);
 const run = (text, opts) => {
@@ -154,4 +154,15 @@ test('Leistung: sehr viele Treffer in langem Text', () => {
   assert.ok(f.length >= 32000, `Treffer: ${f.length}`);
   assert.equal(back, s, 'Hin und zurück stimmt auch bei 32000 Treffern');
   assert.ok(ms < 3000, `zu langsam: ${Math.round(ms)} ms`);
+});
+
+test('Sicherheitsstufe: offen, vertraulich, streng geheim', () => {
+  assert.equal(classify(detect('Nur ein harmloser Satz.')), 'OFFEN');
+  assert.equal(classify(detect('Mail an a@example.com')), 'VERTRAULICH'); // leak-ok
+  assert.equal(classify(detect('Herr Mustermann, Musterstraße 12, 10115 Berlin')), 'VERTRAULICH');
+  assert.equal(classify(detect('Konto DE89 3704 0044 0532 0130 00 und a@example.com')), 'STRENG GEHEIM'); // leak-ok
+  assert.equal(classify(detect('Karte 4111 1111 1111 1111')), 'STRENG GEHEIM');
+  assert.equal(classify(detect('Passwort: Hunter22xyz!')), 'STRENG GEHEIM');
+  assert.equal(classify([]), LEVELS[0]);
+  assert.deepEqual(LEVELS, ['OFFEN', 'VERTRAULICH', 'STRENG GEHEIM']);
 });

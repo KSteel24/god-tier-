@@ -1,5 +1,5 @@
 // Oberfläche des Anonymisierers: Der Text selbst ist die Oberfläche. Alles lokal: kein Netz, kein innerHTML mit Nutzertext.
-import { detect, assign, anonymize, restore, emptyVault, keyOf, parseTerms, TYPE_LABEL } from './core.js';
+import { detect, assign, anonymize, restore, emptyVault, keyOf, parseTerms, classify, LEVELS, TYPE_LABEL } from './core.js';
 import { BUILD } from './version.js';
 
 const $ = (id) => document.getElementById(id);
@@ -183,13 +183,33 @@ function renderDoc(a) {
   $('doc').dataset.result = result;   // enthält nur den bereinigten Text
 }
 
+// ---------- Aktenkopf: Aktenzeichen und Sicherheitsstufe ----------
+function azLabel() {
+  const d = new Date();
+  const n = String(Number(store.get(sessionStorage, 'anon.az') || 1)).padStart(2, '0');
+  return `AKTE AZ ${String(d.getFullYear()).slice(2)}-${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${n}`;
+}
+function newAkte() { store.set(sessionStorage, 'anon.az', String(Number(store.get(sessionStorage, 'anon.az') || 1) + 1)); }
+
+// Stufe des Originals und, nach dem Schwärzen, der Stufe dessen, was sichtbar bleibt
+function renderHead() {
+  if (mode === 'edit') return;
+  const orig = classify(findings);
+  const rest = classify(findings.filter((f) => off.has(keyOf(f))));
+  const shown = mode === 'covered' ? rest : orig;
+  $('az').textContent = azLabel();
+  $('level').textContent = `STUFE ${mode === 'covered' && rest !== orig ? `${orig} → ${rest}` : shown}`;
+  $('level').className = shown === LEVELS[2] ? 'l2' : shown === LEVELS[1] ? 'l1' : '';
+  $('paper').dataset.level = shown;
+}
+
 function refresh() {
   const text = $('src').value;
   const enabled = findings.filter((f) => !off.has(keyOf(f)));
   const a = assign(enabled, vault);
   pending = a.vault;
   result = anonymize(text, a.findings);
-  if (mode !== 'edit') renderDoc(a);
+  if (mode !== 'edit') { renderDoc(a); renderHead(); }
   for (const f of a.findings) { const p = phEls.get(f.key); if (p) p.textContent = f.placeholder; }
   for (const [k, p] of phEls) if (off.has(k)) p.textContent = 'bleibt sichtbar';
   for (const [k, c] of cbs) c.checked = !off.has(k);
@@ -206,6 +226,7 @@ function refresh() {
   $('go').disabled = mode === 'edit' && !text.trim();
   $('paste').classList.toggle('primary', mode === 'edit' && !text.trim());
   renderVaultInfo();
+  updateBadge();
 }
 
 function setMode(m) {
@@ -259,7 +280,7 @@ $('paste').addEventListener('click', async () => {
   if (!ok) { setMode('edit'); $('src').focus(); }
 });
 $('clear').addEventListener('click', () => {
-  $('src').value = ''; manual.length = 0; off.clear();
+  $('src').value = ''; manual.length = 0; off.clear(); newAkte();
   setMode('edit'); analyze(); $('src').focus();
 });
 $('edit').addEventListener('click', () => { setMode('edit'); $('src').focus(); });
@@ -343,6 +364,7 @@ function setRMode(m) {
   $('ai').hidden = $('ai-label').hidden = m !== 'before';
   $('rpaper').hidden = m === 'before';
   $('r-edit').hidden = m === 'before';
+  $('r-destroy').hidden = m === 'before';
   if (m === 'before') hideStamp('rstamp');
   $('paste-ai').classList.toggle('primary', m === 'before' && !$('ai').value.trim());
   renderRestore(m === 'after' && was === 'before');
@@ -382,6 +404,7 @@ $('paste-ai').addEventListener('click', async () => {
   if (await pasteInto($('ai'))) { if ($('ai').value.trim()) setRMode('after'); else renderRestore(); } else { setRMode('before'); $('ai').focus(); }
 });
 $('ai').addEventListener('input', () => { renderRestore(); $('paste-ai').classList.toggle('primary', !$('ai').value.trim()); });
+$('r-destroy').addEventListener('click', () => destroy('Akte vernichtet.'));
 $('r-edit').addEventListener('click', () => { setRMode('before'); $('ai').focus(); });
 $('do-restore').addEventListener('click', async () => {
   if (rMode === 'before') { if ($('ai').value.trim()) setRMode('after'); else renderRestore(); return; }
@@ -396,13 +419,59 @@ $('terms').addEventListener('input', () => {
   clearTimeout(tTimer);
   tTimer = setTimeout(() => { store.set(localStorage, 'anon.terms', $('terms').value); analyze(); }, 250);
 });
-$('wipe').addEventListener('click', () => {
+// ---------- Selbstvernichtung und Aktenvernichter ----------
+let ttl = Number(store.get(localStorage, 'anon.ttl') ?? 60);   // Minuten ohne Benutzung
+if (![0, 15, 60, 240].includes(ttl)) ttl = 60;
+$('ttl').value = String(ttl);
+const hasData = () => Object.keys(vault.byPh).length > 0 || !!$('src').value.trim() || !!$('ai').value.trim();
+const deadline = () => Number(store.get(sessionStorage, 'anon.deadline') || 0);
+
+function updateBadge() {
+  const b = $('ttlbadge'), d = deadline();
+  if (!ttl || !d || !hasData()) { b.hidden = true; return; }
+  b.textContent = `Vernichtung in ${Math.max(1, Math.ceil((d - Date.now()) / 60000))} Min`;
+  b.hidden = false;
+}
+function touch() {
+  if (ttl) store.set(sessionStorage, 'anon.deadline', String(Date.now() + ttl * 60000));
+  updateBadge();
+}
+function tick() {
+  updateBadge();
+  const d = deadline();
+  if (ttl && d && hasData() && Date.now() >= d) destroy('Selbstvernichtung: Die Akte wurde vernichtet.');
+}
+
+function wipeAll() {
   vault = emptyVault(); pending = vault; manual.length = 0; off.clear();
-  store.del(sessionStorage, 'anon.vault');
+  store.del(sessionStorage, 'anon.vault'); store.del(sessionStorage, 'anon.deadline');
+  newAkte();
   for (const id of ['src', 'ai']) $(id).value = '';
   setMode('edit'); analyze(); setRMode('before');
-  toast('Texte und Merkliste gelöscht.');
+}
+
+let destroying = false;
+async function destroy(msg) {
+  if (destroying) return;
+  destroying = true;
+  const paper = [$('paper'), $('rpaper')].find((p) => !p.hidden && p.offsetParent !== null);
+  if (paper && !reduced()) { paper.classList.add('shred'); await sleep(850); paper.classList.remove('shred'); }
+  wipeAll();
+  destroying = false;
+  toast(msg, 5000);
+}
+
+$('wipe').addEventListener('click', () => destroy('Akte vernichtet.'));
+$('ttl').addEventListener('change', () => {
+  ttl = Number($('ttl').value);
+  store.set(localStorage, 'anon.ttl', String(ttl));
+  if (ttl) touch(); else { store.del(sessionStorage, 'anon.deadline'); updateBadge(); }
 });
+setInterval(tick, 15000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') tick(); });
+addEventListener('pageshow', tick);
+addEventListener('focus', tick);
+for (const ev of ['pointerdown', 'keydown', 'input']) document.addEventListener(ev, touch, { capture: true, passive: true });
 $('version').textContent = `Version ${BUILD}`;
 
 // ---------- Reiter ----------

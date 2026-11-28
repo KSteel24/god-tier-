@@ -8,12 +8,15 @@ Text vor dem Senden an eine KI lokal anonymisieren, die Antwort danach zurückü
 3. *Schwärzen und kopieren*: Der Text liegt sofort in der Zwischenablage. Die Stellen zerfallen in Buchstabensalat, schwarze Edding-Balken mit dem Platzhalter (zum Beispiel `<EMAIL_1>`) überkleben sie, ein roter Stempel *GESCHWÄRZT* schlägt auf das Blatt.
 4. Tab *Zurückholen*: Antwort der KI einfügen. Die Platzhalter **entschlüsseln** sich Buchstabe für Buchstabe zu den echten Angaben, Stempel *ENTSCHLÜSSELT*. *Ergebnis kopieren*.
 
+5. **Aktenkopf:** Jedes Blatt trägt ein Aktenzeichen (`AKTE AZ 26-1128-01`, Datum und laufende Nummer, nichts Persönliches) und eine **Sicherheitsstufe** (OFFEN, VERTRAULICH, STRENG GEHEIM). Schlüssel, IBAN und Karten ergeben STRENG GEHEIM, jede andere erkannte Angabe VERTRAULICH. Nach dem Schwärzen steht dort, was die Akte wert ist, wenn sie das Gerät verlässt, zum Beispiel `STRENG GEHEIM → OFFEN`. Die Stufe steht auch als Wasserzeichen auf dem Blatt.
+6. **Selbstvernichtung:** Nach einer einstellbaren Pause (Standard 1 Stunde, wählbar unter *Mehr*) vernichtet sich die Akte von selbst: Texte, Platzhalter, Merkliste. Oben zählt ein Zähler mit. Das schützt, weil ein Tab auf dem iPhone stundenlang im Hintergrund leben kann. *Akte vernichten* (unter *Mehr* und beim Zurückholen) macht es sofort, das Blatt läuft dabei durch den Aktenvernichter.
+
 Alle Bewegungen entfallen bei "Bewegung reduzieren" und bei mehr als 300 Stellen. Die App ist ein Aktenordner: Karteireiter, Schreibmaschinenschrift (American Typewriter auf iPhone, sonst Courier), nur Systemschriften.
 
 **Datenschutz**
 - Kein Netz: Die Seite hat eine Content-Security-Policy mit `connect-src 'none'`. Der Browser blockiert jede Verbindung.
 - Keine Fremdschriften, kein CDN, keine Analyse, keine Abhängigkeiten.
-- Die Zuordnung Platzhalter zu echter Angabe liegt nur in `sessionStorage` (weg beim Schließen des Tabs). Dauerhaft gespeichert wird nur die Liste eigener Begriffe, und nur wenn du sie einträgst.
+- Die Zuordnung Platzhalter zu echter Angabe liegt nur in `sessionStorage` (weg beim Schließen des Tabs oder durch die Selbstvernichtung). Dauerhaft gespeichert wird nur die Liste eigener Begriffe, und nur wenn du sie einträgst.
 
 **Grenzen (ehrlich)**
 - Feste Formate erkennt die App sicher. Namen und Firmen nur mit Anrede (Herr, Frau, Dr.) oder aus der eigenen Liste. Straßen nur mit Endung (-straße, -weg, -platz …) und Hausnummer.
@@ -24,8 +27,8 @@ Alle Bewegungen entfallen bei "Bewegung reduzieren" und bei mehr als 300 Stellen
 ```
 cd apps/anonymisierer
 node serve.mjs          # http://localhost:8080
-npm test                # 22 Prüfungen: Erkennung, Zurückholen, Leistung, Bau, Sicherheit
-node test/e2e.mjs       # Browser-Abnahme mit Playwright (65 Prüfungen, nur dafür nötig)
+npm test                # 23 Prüfungen: Erkennung, Zurückholen, Leistung, Bau, Sicherheit
+node test/e2e.mjs       # Browser-Abnahme mit Playwright (80 Prüfungen, nur dafür nötig)
 node build.mjs          # nach jeder Änderung: setzt Cache-Version neu (Hash, nie von Hand)
 ```
 
