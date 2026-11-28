@@ -1,0 +1,55 @@
+# Veröffentlicht den Anonymisierer als statische Seite auf GitHub Pages (kostenlos, HTTPS).
+# Nur offizielle GitHub-Actions, nur die nötigen Rechte. Erst die Tests, dann die Veröffentlichung.
+# Einmalig nötig (Einstellungen des Repos): Settings, Pages, Source: "GitHub Actions".
+name: Anonymisierer veröffentlichen
+
+on:
+  push:
+    branches: [claude/ecstatic-bell-6y1dxg]   # Standardbranch dieses Repos; Pages liefert nur von dort aus
+    paths: ['apps/anonymisierer/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prüfen (Version aktuell, alle Tests grün)
+        working-directory: apps/anonymisierer
+        run: |
+          node build.mjs --check
+          npm test
+      - name: Nur die App-Dateien zusammenstellen (Liste kommt aus build.mjs)
+        working-directory: apps/anonymisierer
+        run: |
+          node --input-type=module -e "
+            import { ASSETS } from './build.mjs';
+            import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
+            mkdirSync('../../_site', { recursive: true });
+            for (const a of [...ASSETS, './sw.js'].filter((x) => x !== './')) cpSync(a, '../../_site/' + a);
+            writeFileSync('../../_site/.nojekyll', '');
+          "
+          ls -la ../../_site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -26,4 +26,10 @@ node test/e2e.mjs       # Browser-Abnahme mit Playwright (nur dafür nötig)
 node build.mjs          # nach jeder Änderung: setzt Cache-Version neu (Hash, nie von Hand)
 ```
 
-**Auf das iPhone:** Safari installiert Web-Apps nur über HTTPS (Teilen → Zum Home-Bildschirm). Dafür muss der Ordner `apps/anonymisierer` auf einem HTTPS-Host liegen, zum Beispiel GitHub Pages. Das ist noch nicht eingerichtet, weil es ein Konto-Schritt ist und nur mit ausdrücklichem Ja passiert.
+**Auf das iPhone (GitHub Pages, kostenlos, HTTPS)**
+Der Ablauf `.github/workflows/pages.yml` prüft zuerst alle Tests, stellt nur die App-Dateien zusammen und veröffentlicht sie. Er läuft bei jedem Push auf den Standardbranch des Repos, wenn sich die App ändert.
+1. Branch mit der App in den Standardbranch mergen.
+2. Im Repo: *Settings, Pages, Source: GitHub Actions* einmal einstellen.
+3. Adresse danach: `https://<DEIN-GITHUB-NAME>.github.io/god-tier-/`. Auf dem iPhone in Safari öffnen, Teilen, *Zum Home-Bildschirm*.
+
+Hinweise: Die Seite ist öffentlich erreichbar, enthält aber nur die App, keine Daten. Pages für private Repos braucht einen bezahlten GitHub-Tarif, bei einem öffentlichen Repo ist es gratis. Nach jeder Änderung der App einmal `node build.mjs` ausführen, sonst bricht der Ablauf bewusst ab (Version veraltet).
