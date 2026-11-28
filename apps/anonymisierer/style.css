@@ -1,121 +1,142 @@
-/* Anonymisierer: Schwärzen wie in einer Akte. Schwarzer Balken = geschützt, gelber Marker = wird geschwärzt. */
+/* Anonymisierer: eine Akte, die du selbst schwärzt. Ordner, Schreibmaschinenpapier, Textmarker, Edding, Stempel. */
 :root {
-  --bg: #E9EDF1; --surface: #FFFFFF; --ink: #11161C; --muted: #53606E; --line: #C9D1DA;
-  --bar: #11161C; --on-bar: #F4F6F8; --mark: #FFE27A; --on-mark: #11161C;
-  --focus: #1F4FD8; --danger: #B3261E;
+  --desk: #D7D2C6; --folder: #E9DDB5; --folder-dim: #D9CB9C; --paper: #FFFDF6; --ink: #14120E; --muted: #4F4A3C; --line: #BFB38A;
+  --bar: #14120E; --on-bar: #F6F1E4; --mark: #FFD84D; --on-mark: #14120E; --stamp: #B3261E; --focus: #1F4FD8; --danger: #A5201A;
   --s1: 4px; --s2: 8px; --s3: 16px; --s4: 24px; --s5: 32px; --r: 10px;
-  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --type: "American Typewriter", "Courier New", Courier, monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #11151B; --surface: #1A2029; --ink: #E9EDF2; --muted: #A2AEBB; --line: #2D3744;
-    --bar: #E9EDF2; --on-bar: #11161C; --mark: #6B5A12; --on-mark: #F6F1D8;
-    --focus: #8AAAFF; --danger: #FF8A80;
+    --desk: #0E1013; --folder: #2E291D; --folder-dim: #23201A; --paper: #1B1E22; --ink: #ECE8DA; --muted: #B8B29C; --line: #4A432F;
+    --bar: #ECE8DA; --on-bar: #14120E; --mark: #7A6414; --on-mark: #FFF6D6; --stamp: #FF8A80; --focus: #8AAAFF; --danger: #FF8A80;
   }
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
-  margin: 0; background: var(--bg); color: var(--ink);
+  margin: 0; background: var(--desk); color: var(--ink);
   font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
 }
-.top, .tabs, main { max-width: 720px; margin-inline: auto; padding-inline: var(--s3); }
-.top { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); padding-top: var(--s4); }
+[hidden] { display: none !important; }
+.top { max-width: 720px; margin: 0 auto; padding: var(--s4) var(--s3) 0; display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); }
 h1 { font-size: 24px; line-height: 1.2; margin: 0; }
 h2 { font-size: 20px; line-height: 1.3; margin: var(--s5) 0 var(--s2); }
 .sub, .small { color: var(--muted); font-size: 14px; margin: var(--s1) 0 0; }
 .lead { color: var(--muted); margin: 0 0 var(--s3); max-width: 62ch; }
-.lead:first-child { margin-top: var(--s4); }
-.hint { color: var(--muted); font-size: 15px; margin: 0 0 var(--s3); max-width: 62ch; }
+.lead:first-child { margin-top: 0; }
+.hint { color: var(--muted); font-size: 15px; margin: var(--s2) 0 0; max-width: 62ch; }
 .badge { flex: none; font-size: 14px; padding: var(--s1) var(--s2); border: 1px solid var(--line); border-radius: 999px; color: var(--muted); }
 
-.tabs { display: flex; gap: var(--s2); margin-top: var(--s4); border-bottom: 1px solid var(--line); }
+/* Der Ordner: Reiter oben, Papier darin */
+.tabs { max-width: 720px; margin: var(--s4) auto 0; padding: 0 var(--s2); display: flex; gap: var(--s1); align-items: flex-end; }
 .tabs [role="tab"] {
-  appearance: none; background: none; border: 0; border-bottom: 3px solid transparent; color: var(--muted);
-  font: inherit; font-weight: 600; min-height: 48px; padding: 0 var(--s3); cursor: pointer; margin-bottom: -1px;
+  appearance: none; border: 0; border-radius: 12px 12px 0 0; background: var(--folder-dim); color: var(--muted);
+  font: inherit; font-weight: 600; min-height: 48px; padding: 0 var(--s3); cursor: pointer;
 }
-.tabs [aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
-
-main { padding-bottom: var(--s5); }
-section[hidden], [hidden] { display: none !important; }
+.tabs [aria-selected="true"] { background: var(--folder); color: var(--ink); min-height: 52px; }
+main { max-width: 720px; margin: 0 auto; background: var(--folder); padding: var(--s4) var(--s3) var(--s5); }
+@media (min-width: 760px) { main { border-radius: 0 14px 14px 14px; } }
+section[hidden] { display: none; }
 .field-label { display: block; font-weight: 600; margin: var(--s4) 0 var(--s2); }
-.row { display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: var(--s2); }
-.row.first { margin-top: var(--s4); }
+.row { display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: var(--s3); }
 
 textarea {
-  display: block; width: 100%; font: 16px/1.5 system-ui, sans-serif; color: var(--ink); background: var(--surface);
-  border: 1px solid var(--line); border-radius: var(--r); padding: var(--s3); resize: vertical; min-height: 140px;
+  display: block; width: 100%; font: 16px/1.5 var(--type); color: var(--ink); background: var(--paper);
+  border: 1px solid var(--line); border-radius: 6px; padding: var(--s3); resize: vertical; min-height: 140px;
 }
 
-/* Das Dokument: der Text selbst ist die Oberfläche */
+/* Das Blatt: Schreibmaschine, Textmarker, Edding */
+.paper { position: relative; margin-top: var(--s3); }
 .doc {
-  margin: 0; padding: var(--s4) var(--s3); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r);
-  font: 17px/1.8 system-ui, -apple-system, "Segoe UI", sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; min-height: 96px;
+  margin: 0; padding: var(--s4) var(--s3); background: var(--paper); border: 1px solid var(--line); border-radius: 4px;
+  font: 500 16px/2 var(--type); white-space: pre-wrap; overflow-wrap: anywhere; min-height: 96px;
 }
+.paper.stamped .doc { padding-bottom: 84px; }   /* Platz für den Stempel, er verdeckt nie Text */
+.doc.pen { touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
 .doc:empty::before { content: "Hier erscheint die Vorschau."; color: var(--muted); }
-.w { border-radius: 3px; cursor: pointer; }
+.w { border-radius: 3px; }
+.pen .w { cursor: crosshair; }
 @media (hover: hover) { .w:hover { background: var(--line); } }
+.w.inked { background: var(--bar); color: var(--on-bar); }
+
+/* Textmarker: Vorschlag. Ungleichmäßige Kanten wie von Hand. */
 .hit {
-  appearance: none; font: inherit; color: var(--on-mark); background: var(--mark); border: 0; border-radius: 4px;
-  padding: 0 .2em; margin: 0; cursor: pointer; text-align: inherit; white-space: inherit;
+  appearance: none; font: inherit; color: var(--on-mark); border: 0; cursor: pointer; text-align: inherit; white-space: inherit;
+  padding: 0 .3em; margin: 0;
+  background: linear-gradient(transparent 12%, var(--mark) 12%, var(--mark) 92%, transparent 92%);
+  border-radius: .3em .7em .4em .6em / .6em .3em .7em .4em;
   box-decoration-break: clone; -webkit-box-decoration-break: clone;
 }
-.hit.skipped { background: transparent; color: var(--ink); outline: 1.5px dashed var(--muted); outline-offset: 1px; }
-.chip {
-  display: inline-block; font: .82em/1.6 var(--mono); background: var(--bar); color: var(--on-bar); border-radius: 4px;
-  padding: 0 .45em; transform-origin: left center; user-select: text;
-}
-.chip.unknown { background: transparent; color: var(--danger); outline: 1.5px dashed var(--danger); outline-offset: 1px; }
-.val { background: var(--mark); color: var(--on-mark); border-radius: 4px; padding: 0 .2em; }
+/* Edding: von dir geschwärzt */
+.hit.inked { background: var(--bar); color: var(--on-bar); clip-path: var(--rag, none); }
+.hit.skipped { background: transparent; color: var(--ink); outline: 1.5px dashed var(--muted); outline-offset: 1px; border-radius: 3px; }
 .hit:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
-/* Die eine gestaltete Bewegung: Balken fahren von links über die Stellen / Aufdecken beim Zurückholen */
+/* Der Balken: Edding-Strich mit unsauberen Enden, leicht schief */
+.chip {
+  display: inline-block; font: 600 .8em/1.9 var(--type); letter-spacing: .03em; background: var(--bar); color: var(--on-bar);
+  padding: 0 .6em; transform: rotate(var(--rot, 0deg)); clip-path: var(--rag, none); transform-origin: left center; user-select: text;
+}
+.chip.unknown { background: transparent; color: var(--danger); outline: 1.5px dashed var(--danger); outline-offset: 1px; clip-path: none; transform: none; }
+.val { background: var(--mark); color: var(--on-mark); border-radius: .3em .6em .4em .5em; padding: 0 .25em; }
+
+/* Der Stempel */
+.stamp {
+  position: absolute; right: var(--s3); bottom: var(--s3); transform: rotate(-7deg); pointer-events: none; text-align: center;
+  border: 3px double var(--stamp); border-radius: 4px; color: var(--stamp); background: var(--paper);
+  font: 700 15px/1.25 system-ui, sans-serif; letter-spacing: .16em; padding: 6px 12px; white-space: pre-line;
+}
+
+/* Gestaltete Bewegung: Balken fahren auf, der Stempel schlägt ein. Alles aus bei reduzierter Bewegung und bei sehr vielen Stellen. */
 @media (prefers-reduced-motion: no-preference) {
-  .chip:not(.unknown) { animation: bar-in .32s ease-out both; animation-delay: calc(var(--i, 0) * 60ms); }
-  .val { animation: reveal .45s ease-out both; animation-delay: calc(var(--i, 0) * 60ms); }
+  .chip:not(.unknown) { animation: bar-in .3s ease-out both; animation-delay: calc(var(--i, 0) * 60ms); }
+  .stamp { animation: thunk .4s cubic-bezier(.2, 1.5, .4, 1) .15s both; }
 }
 .calm .chip, .calm .val { animation: none !important; }
-@keyframes bar-in { from { transform: scaleX(0); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes reveal { from { background: var(--bar); color: var(--on-bar); } to { background: var(--mark); color: var(--on-mark); } }
+@keyframes bar-in { from { transform: rotate(var(--rot, 0deg)) scaleX(0); opacity: 0; } to { transform: rotate(var(--rot, 0deg)); opacity: 1; } }
+@keyframes thunk { from { transform: rotate(-16deg) scale(2); opacity: 0; } to { transform: rotate(-7deg) scale(1); opacity: .94; } }
 
-.btn {
-  appearance: none; font: inherit; font-weight: 600; min-height: 44px; padding: 0 var(--s3);
-  border-radius: var(--r); border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer;
+.row .btn, .btn {
+  appearance: none; font: inherit; font-weight: 600; min-height: 44px; padding: 0 var(--s3); display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+  border-radius: var(--r); border: 1px solid var(--line); background: var(--paper); color: var(--ink); cursor: pointer;
 }
 .btn.primary { background: var(--bar); color: var(--on-bar); border-color: var(--bar); }
-.btn.danger { background: var(--danger); color: var(--surface); border-color: var(--danger); }
+.btn.danger { background: var(--danger); color: var(--paper); border-color: var(--danger); }
 .btn.ghost { background: transparent; }
+.btn[aria-pressed="true"] { background: var(--bar); color: var(--on-bar); border-color: var(--bar); }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
-.btn:focus-visible, textarea:focus-visible, .tabs [role="tab"]:focus-visible, .findings input:focus-visible, summary:focus-visible, .doc:focus-visible {
+.btn:focus-visible, textarea:focus-visible, .tabs [role="tab"]:focus-visible, .findings input:focus-visible, summary:focus-visible {
   outline: 3px solid var(--focus); outline-offset: 2px;
 }
 @media (hover: hover) { .btn:not(:disabled):hover { filter: brightness(.94); } }
 
+.tools { display: flex; align-items: flex-start; gap: var(--s3); margin: 0 0 var(--s3); }
+.tools .btn { flex: none; }
+.tools .hint { margin: 0; align-self: center; }
 .summary { color: var(--muted); margin: var(--s3) 0 var(--s2); min-height: 1.55em; }
 .details { margin: 0 0 var(--s3); }
 .details summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
 .findings { list-style: none; margin: var(--s2) 0 0; padding: 0; display: grid; gap: var(--s2); }
 .findings label {
   display: grid; grid-template-columns: 24px 1fr; column-gap: var(--s3); align-items: center; min-height: 44px;
-  padding: var(--s2) var(--s3); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); cursor: pointer;
+  padding: var(--s2) var(--s3); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; cursor: pointer;
 }
 .findings input { width: 24px; height: 24px; margin: 0; accent-color: var(--bar); }
 .findings .kind { font-size: 14px; color: var(--muted); }
 .findings .iv { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s2); }
 .findings mark { background: var(--mark); color: var(--on-mark); border-radius: 4px; padding: 0 var(--s1); overflow-wrap: anywhere; }
 .findings .count { font-size: 14px; color: var(--muted); }
-.findings .ph { font-family: var(--mono); font-size: 15px; }
+.findings .ph { font-family: var(--type); font-size: 15px; }
 
 .bar {
-  position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s4);
-  padding: var(--s3) 0 calc(var(--s3) + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--bg) 75%, transparent);
+  position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s4) calc(-1 * var(--s3)) calc(-1 * var(--s5));
+  padding: var(--s3) var(--s3) calc(var(--s3) + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--folder) 75%, transparent);
 }
 .bar .btn { flex: 1 1 200px; }
 
 .toast {
   position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 10;
   max-width: min(92vw, 520px); margin: 0; padding: var(--s2) var(--s3); border-radius: var(--r);
-  background: var(--bar); color: var(--on-bar); font-size: 15px; text-align: center; /* oben: die Tastatur verdeckt den Hinweis nie */
+  background: var(--bar); color: var(--on-bar); font-size: 15px; text-align: center;
 }
-.toast[hidden] { display: none; }

@@ -22,6 +22,7 @@ let vault = loadVault();       // bestätigte Zuordnung (nur Sitzung)
 let pending = vault;           // Zuordnung zur aktuellen Vorschau, wird beim Kopieren bestätigt
 let findings = [];
 let result = '';
+let lastOn = 0;                // Anzahl geschwärzter Angaben (für den Stempel)
 let mode = 'edit';             // edit | review | covered
 let rMode = 'before';          // before | after (Zurückholen)
 const off = new Set();         // Angaben, die sichtbar bleiben sollen (nach Schlüssel)
@@ -39,6 +40,50 @@ function toast(msg, ms = 3500) {
 }
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Stabiler Zufall aus einem Text: derselbe Balken sieht bei jedem Zeichnen gleich aus
+function seeded(str) {
+  let h = 2166136261;
+  for (const ch of str) h = Math.imul(h ^ ch.codePointAt(0), 16777619);
+  return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h ^= h >>> 13; return ((h >>> 0) % 1000) / 1000; };
+}
+// Edding-Strich: leicht schief, Enden unsauber
+function ink(node, seed) {
+  const r = seeded(seed), f = (v) => v.toFixed(1);
+  node.style.setProperty('--rot', `${f((r() - .5) * 1.4)}deg`);
+  node.style.setProperty('--rag', `polygon(${f(r() * 3)}% ${f(r() * 16)}%, 45% ${f(r() * 7)}%, 100% ${f(r() * 14)}%, ${f(100 - r() * 3)}% ${f(100 - r() * 14)}%, 55% ${f(100 - r() * 8)}%, 0 ${f(100 - r() * 16)}%)`);
+}
+
+// Buchstabensalat: Zeichen flackern, bei resolve=true lösen sie sich von links nach rechts auf
+const GLYPHS = '#%&@*+=?/<>0123456789ABCDEFGHKMNRSTXZ';
+const noise = (text, keep = 0) => [...text].map((c, i) => (i < keep || /\s/.test(c) ? c : GLYPHS[(Math.random() * GLYPHS.length) | 0])).join('');
+function scramble(node, finalText, ms, delay = 0, resolve = false) {
+  return new Promise((done) => {
+    const t0 = performance.now() + delay;
+    let last = 0;
+    const tick = (now) => {
+      if (now < t0) { requestAnimationFrame(tick); return; }
+      const t = Math.min(1, (now - t0) / ms);
+      if (now - last > 45 || t === 1) {
+        last = now;
+        node.textContent = t === 1 && resolve ? finalText : noise(finalText, resolve ? Math.floor(finalText.length * t) : 0);
+      }
+      if (t < 1) requestAnimationFrame(tick); else done();
+    };
+    requestAnimationFrame(tick);
+  });
+}
+
+function showStamp(id, line1, line2) {
+  const st = $(id);
+  st.textContent = `${line1}\n${line2}`;
+  st.parentElement.classList.add('stamped');
+  st.hidden = true; void st.offsetWidth; st.hidden = false;   // Animation neu starten
+}
+function hideStamp(id) { $(id).hidden = true; $(id).parentElement.classList.remove('stamped'); }
 
 async function copy(text, node) {
   try { await navigator.clipboard.writeText(text); return true; } catch {
@@ -98,8 +143,10 @@ function renderList() {
 }
 
 function hitButton(f, key, skipped) {
-  const b = el('button', skipped ? 'hit skipped' : 'hit', f.value);
+  const inked = f.type === 'TEXT' && !skipped;
+  const b = el('button', skipped ? 'hit skipped' : inked ? 'hit inked' : 'hit', f.value);
   b.type = 'button'; b.dataset.key = key;
+  if (inked) ink(b, f.value);
   b.setAttribute('aria-pressed', String(!skipped));   // gedrückt = wird geschwärzt
   b.setAttribute('aria-label', `${TYPE_LABEL[f.type] || f.type}: ${f.value}`);
   return b;
@@ -126,7 +173,7 @@ function renderDoc(a) {
     plain(pos, f.start);
     const key = keyOf(f), skipped = off.has(key);
     if (skipped) frag.append(mode === 'review' ? hitButton(f, key, true) : f.value);
-    else if (mode === 'covered') { const c = el('span', 'chip', phOf.get(f.start)); c.style.setProperty('--i', String(Math.min(n++, 24))); frag.append(c); }
+    else if (mode === 'covered') { const c = el('span', 'chip', phOf.get(f.start)); c.style.setProperty('--i', String(Math.min(n++, 24))); ink(c, phOf.get(f.start)); frag.append(c); }
     else frag.append(hitButton(f, key, false));
     pos = f.end;
   }
@@ -149,6 +196,7 @@ function refresh() {
 
   const groupCount = Number($('findings').dataset.groups || 0);
   const on = new Set(a.findings.map((f) => f.key)).size;
+  lastOn = on;
   $('summary').textContent = !text.trim() ? 'Füge einen Text ein.'
     : mode === 'covered' ? `${plural(on, 'Angabe', 'Angaben')} geschwärzt.`
     : groupCount === 0 ? 'Nichts Auffälliges gefunden. Prüfe trotzdem selbst: Namen erkennt die App nur mit Anrede oder aus deiner Liste.'
@@ -163,11 +211,13 @@ function refresh() {
 function setMode(m) {
   mode = m;
   $('src').hidden = $('src-label').hidden = m !== 'edit';
-  $('doc').hidden = m === 'edit';
+  $('paper').hidden = m === 'edit';
   $('edit').hidden = m === 'edit';
   $('back').hidden = m !== 'covered';
-  $('hint').hidden = m !== 'review';
+  $('tools').hidden = m !== 'review';
+  if (m !== 'review') setPen(false);
   refresh();
+  if (m === 'covered') showStamp('stamp', 'GESCHWÄRZT', plural(lastOn, 'Stelle', 'Stellen')); else hideStamp('stamp');
 }
 
 function renderVaultInfo() {
@@ -193,7 +243,7 @@ function addWord(w) {
 }
 
 $('doc').addEventListener('click', (e) => {
-  if (mode !== 'review') return;
+  if (mode !== 'review' || pen) return;   // mit dem Stift zeichnet man, man schaltet nicht um
   const hit = e.target.closest('.hit');
   if (hit) { toggleKey(hit.dataset.key); return; }
   const w = e.target.closest('.w');
@@ -222,43 +272,103 @@ async function doCopy() {
   else toast('Automatisch kopieren nicht möglich. Der Text ist markiert, wähle Kopieren.', 7000);
 }
 
+// Erst zerfallen die Stellen in Buchstabensalat, dann kommen die Balken
+async function playCover() {
+  if (reduced() || findings.length > 300) return;
+  const hits = [...$('doc').querySelectorAll('.hit:not(.skipped)')].slice(0, 12);
+  if (!hits.length) return;
+  $('doc').setAttribute('aria-busy', 'true');
+  await Promise.race([Promise.all(hits.map((h, i) => scramble(h, h.textContent, 380, i * 70))), sleep(2500)]);
+  $('doc').removeAttribute('aria-busy');
+}
+
 $('go').addEventListener('click', async () => {
   if (mode === 'edit') { analyze(); setMode('review'); return; }
   if (mode === 'review') {
+    $('go').disabled = true;
+    const text = result;
+    const copying = navigator.clipboard.writeText(text).then(() => true, () => false);   // sofort, solange die Geste gilt
+    await playCover();
     vault = pending;
     store.set(sessionStorage, 'anon.vault', JSON.stringify(vault));
     setMode('covered');
+    const ok = await copying;
+    if (ok) toast(`Kopiert. ${plural(lastOn, 'Stelle', 'Stellen')} geschwärzt.`);
+    else { const r = document.createRange(); r.selectNodeContents($('doc')); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); toast('Automatisch kopieren nicht möglich. Der Text ist markiert, wähle Kopieren.', 7000); }
+    return;
   }
   await doCopy();
 });
 
+// ---------- Stift: mit dem Finger über Wörter ziehen ----------
+let pen = false, stroke = null;
+function setPen(on) {
+  pen = on;
+  $('pen').setAttribute('aria-pressed', String(on));
+  $('doc').classList.toggle('pen', on);
+}
+$('pen').addEventListener('click', () => setPen(!pen));
+function inkAt(e) {
+  const w = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.w');
+  if (!w || w.classList.contains('inked') || !$('doc').contains(w)) return;
+  w.classList.add('inked');
+  stroke.min = Math.min(stroke.min, Number(w.dataset.s));
+  stroke.max = Math.max(stroke.max, Number(w.dataset.e));
+}
+$('doc').addEventListener('pointerdown', (e) => {
+  if (!pen || mode !== 'review') return;
+  stroke = { min: Infinity, max: -1 };
+  $('doc').setPointerCapture?.(e.pointerId);
+  inkAt(e);
+  e.preventDefault();
+});
+$('doc').addEventListener('pointermove', (e) => { if (stroke) inkAt(e); });
+function endStroke() {
+  if (!stroke) return;
+  const { min, max } = stroke; stroke = null;
+  if (max < 0) return;
+  const phrase = $('src').value.slice(min, max).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+  if (phrase.length < 2) { analyze(); toast('Zu kurz zum Schwärzen.'); return; }
+  if (!manual.includes(phrase)) manual.push(phrase);
+  analyze();
+  toast(`Geschwärzt: ${phrase.length > 40 ? phrase.slice(0, 40) + '…' : phrase}`);
+}
+$('doc').addEventListener('pointerup', endStroke);
+$('doc').addEventListener('pointercancel', endStroke);
+
 // ---------- Zurückholen ----------
 function setRMode(m) {
+  const was = rMode;
   rMode = m;
   $('ai').hidden = $('ai-label').hidden = m !== 'before';
-  $('rdoc').hidden = m === 'before';
+  $('rpaper').hidden = m === 'before';
   $('r-edit').hidden = m === 'before';
+  if (m === 'before') hideStamp('rstamp');
   $('paste-ai').classList.toggle('primary', m === 'before' && !$('ai').value.trim());
-  renderRestore();
+  renderRestore(m === 'after' && was === 'before');
 }
 
-function renderRestore() {
+function renderRestore(animate = false) {
   const text = $('ai').value;
   const r = restore(text, vault);
   const total = [...text.matchAll(/<[A-Z]+_\d+>/g)].length;
   if (rMode === 'after') {
     const frag = document.createDocumentFragment();
-    let n = 0;
+    const decode = [];
+    const play = animate && !reduced();
     for (const part of text.split(/(<[A-Z]+_\d+>)/)) {
       if (!part) continue;
       if (!/^<[A-Z]+_\d+>$/.test(part)) { frag.append(part); continue; }
       if (Object.hasOwn(vault.byPh, part)) {
-        const v = el('span', 'val', vault.byPh[part]);
-        v.style.setProperty('--i', String(Math.min(n++, 24)));
+        const value = vault.byPh[part];
+        const v = el('span', 'val', play && decode.length < 12 ? noise(value) : value);
+        if (play && decode.length < 12) decode.push([v, value]);
         frag.append(v);
       } else frag.append(el('span', 'chip unknown', part));
     }
     $('rdoc').replaceChildren(frag);
+    decode.forEach(([node, value], i) => scramble(node, value, 520, i * 110, true));   // entschlüsselt sich Buchstabe für Buchstabe
+    if (animate) showStamp('rstamp', 'ENTSCHLÜSSELT', plural(r.restored, 'Stelle', 'Stellen'));
   }
   $('rdoc').dataset.text = rMode === 'after' ? r.text : '';
   $('restore-summary').textContent = !text.trim() ? 'Füge zuerst die Antwort der KI ein.'

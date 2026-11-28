@@ -71,26 +71,51 @@ try {
   await page.click('.w:text-is("Bitte")');
   ok('Tipp auf Wort schwärzt es zusätzlich', (await page.locator('#doc .hit').count()) === 8 && (await result(page)).includes('<TEXT_1>') && (await page.textContent('#toast')).includes('mitgeschwärzt'));
 
+  // Stift: mit gedrückter Maus (= Finger) über zwei Wörter ziehen
+  await page.click('#pen');
+  ok('Stift lässt sich einschalten', (await page.getAttribute('#pen', 'aria-pressed')) === 'true' && await page.evaluate(() => document.getElementById('doc').classList.contains('pen')));
+  const a = await page.locator('.w:text-is("Rückfragen")').boundingBox();
+  const b = await page.locator('.w:text-is("an")').boundingBox();
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move((a.x + b.x) / 2 + 4, a.y + a.height / 2, { steps: 4 });
+  await page.evaluate(() => document.querySelector('.w.inked') && 0);
+  ok('Beim Ziehen färbt sich das Wort sofort schwarz', (await page.locator('.w.inked').count()) >= 1);
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 4 });
+  await page.mouse.up();
+  ok('Stift schwärzt die ganze Wortfolge als eine Stelle', (await page.locator('#doc .hit.inked').count()) >= 2 && (await result(page)).includes('<TEXT_2>') && !(await result(page)).includes('Rückfragen an'), await result(page));
+  ok('Selbst Geschwärztes ist schwarz, Vorschläge bleiben gelb', (await page.locator('.hit.inked').count()) === 2 && (await page.locator('.hit:not(.inked):not(.skipped)').count()) === 7);
+  await page.click('#pen');
+
   // Schwärzen und kopieren
   await page.click('#go');
   await page.waitForSelector('#doc .chip');
   const clip = await page.evaluate(() => navigator.clipboard.readText());
-  ok('Zwischenablage enthält den geschwärzten Text', clip === (await result(page)) && clip.includes('<EMAIL_1>') && clip.includes('<TEXT_1>'));
-  ok('Dokument zeigt jetzt Balken statt Angaben', (await page.locator('#doc .chip').count()) === 8 && (await page.locator('#doc .hit').count()) === 0 && (await page.textContent('#doc')) === clip);
+  ok('Zwischenablage enthält den geschwärzten Text', clip === (await result(page)) && clip.includes('<EMAIL_1>') && clip.includes('<TEXT_1>') && clip.includes('<TEXT_2>'));
+  ok('Dokument zeigt jetzt Balken statt Angaben', (await page.locator('#doc .chip').count()) === 9 && (await page.locator('#doc .hit').count()) === 0 && (await page.textContent('#doc')) === clip);
+  await page.waitForSelector('#stamp:not([hidden])');
+  await page.waitForTimeout(600);
+  ok('Stempel verdeckt keinen Balken und keinen Text', await page.evaluate(() => {
+    const st = document.getElementById('stamp').getBoundingClientRect();
+    const hit = (r) => !(r.right < st.left + 6 || r.left > st.right - 6 || r.bottom < st.top + 6 || r.top > st.bottom - 6);
+    const docEnd = document.getElementById('doc'); const range = document.createRange(); range.selectNodeContents(docEnd);
+    return ![...range.getClientRects()].some(hit);
+  }));
+  ok('Stempel GESCHWÄRZT mit Anzahl', /GESCHWÄRZT\s+9 Stellen/.test(await page.textContent('#stamp')), await page.textContent('#stamp'));
   ok('Knöpfe wechseln: Erneut kopieren und Zurück zum Prüfen', (await page.textContent('#go')) === 'Erneut kopieren' && await page.isVisible('#back'));
   const stored = await page.evaluate(() => sessionStorage.getItem('anon.vault'));
   ok('Merkliste liegt nur in der Sitzung', !!stored && JSON.parse(stored).byPh['<NAME_1>'] === 'Mustermann');
   ok('Nichts in localStorage außer den eigenen Begriffen', await page.evaluate(() => Object.keys(localStorage).every((k) => k === 'anon.terms')));
   if (SHOT) await page.screenshot({ path: `${SHOT}/375-geschwaerzt.png`, fullPage: true });
   await page.click('#back');
-  ok('Zurück zum Prüfen zeigt wieder gelbe Stellen', (await page.locator('#doc .hit').count()) === 8);
+  ok('Zurück zum Prüfen zeigt wieder die Markierungen und versteckt den Stempel', (await page.locator('#doc .hit').count()) === 9 && await page.isHidden('#stamp'));
   await page.click('#go');
   await page.waitForSelector('#doc .chip');
 
   // Zurückholen, auch nach Neuladen
   await page.reload({ waitUntil: 'networkidle' });
   await page.click('#t-restore');
-  ok('Merkliste überlebt Neuladen', (await page.textContent('#vaultinfo')).includes('8 Platzhalter'), await page.textContent('#vaultinfo'));
+  ok('Merkliste überlebt Neuladen', (await page.textContent('#vaultinfo')).includes('9 Platzhalter'), await page.textContent('#vaultinfo'));
   await page.fill('#ai', 'Antwort an <NAME_1>: bitte <IBAN_1> prüfen. Unbekannt: <EMAIL_9>.');
   ok('Vorab-Hinweis nennt erkannte und unbekannte Platzhalter', /2 Platzhalter erkannt/.test(await page.textContent('#restore-summary')) && (await page.textContent('#restore-summary')).includes('<EMAIL_9>'), await page.textContent('#restore-summary'));
   await page.click('#do-restore');
@@ -98,6 +123,10 @@ try {
   const restored = await page.getAttribute('#rdoc', 'data-text');
   ok('Echte Angaben kommen zurück', restored.includes('Mustermann') && restored.includes('DE89 3704 0044 0532 0130 00'), restored); // leak-ok: Muster-IBAN
   ok('Aufgedeckte Stellen markiert, Unbekanntes bleibt als Balken markiert', (await page.locator('#rdoc .val').count()) === 2 && (await page.locator('#rdoc .chip.unknown').count()) === 1);
+  await page.waitForSelector('#rstamp:not([hidden])');
+  ok('Stempel ENTSCHLÜSSELT', /ENTSCHLÜSSELT\s+2 Stellen/.test(await page.textContent('#rstamp')), await page.textContent('#rstamp'));
+  await page.waitForTimeout(1500);   // Entschlüsselung abwarten
+  ok('Nach der Entschlüsselung steht der echte Text da', (await page.textContent('#rdoc')) === restored, await page.textContent('#rdoc'));
   ok('Textfeld macht dem Ergebnis Platz', await page.isHidden('#ai') && (await page.textContent('#do-restore')) === 'Ergebnis kopieren');
   await page.click('#do-restore');
   ok('Ergebnis kopieren legt den Text in die Zwischenablage', (await page.evaluate(() => navigator.clipboard.readText())) === restored);
@@ -170,7 +199,9 @@ try {
   ok('Tastatur: Enter schaltet Stelle um und behält den Fokus', (await page.locator('.hit.skipped').count()) === 1 && await page.evaluate(() => document.activeElement?.classList.contains('hit') && document.activeElement.textContent.includes('info@')));
   await page.keyboard.press('Enter');
 
-  // Kontrast hell und dunkel, im Prüfen- und im Balken-Zustand
+  // Kontrast hell und dunkel, im Prüfen- und im Balken-Zustand (vorher ein Wort selbst schwärzen, damit Edding sichtbar ist)
+  await page.click('.w:text-is("Bitte")');
+  await page.waitForSelector('.hit.inked');
   for (const scheme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme: scheme });
     if (await page.isVisible('#back')) await page.click('#back');
@@ -179,11 +210,12 @@ try {
       const bgOf = (e) => { let n = e; while (n) { const b = getComputedStyle(n).backgroundColor; if (!/rgba\(.*, 0\)|transparent/.test(b)) return b; n = n.parentElement; } return 'rgb(255,255,255)'; };
       const e = document.querySelector(s); return [rgb(getComputedStyle(e).color), rgb(bgOf(e))];
     }, sel);
-    const c = { Text: await pick('#doc'), Gedämpft: await pick('.sub'), Markierung: await pick('.hit:not(.skipped)'), Hauptknopf: await pick('#go'), Reiter: await pick('#t-protect') };
+    const c = { Text: await pick('#doc'), 'Gedämpft auf Schreibtisch': await pick('.sub'), 'Gedämpft auf Ordner': await pick('#summary'), Markierung: await pick('.hit:not(.skipped):not(.inked)'), Edding: await pick('.hit.inked'), Hauptknopf: await pick('#go'), 'Reiter gewählt': await pick('#t-protect'), 'Reiter ungewählt': await pick('#t-restore') };
     await page.click('#go');
     await page.waitForSelector('#doc .chip');
     await page.waitForTimeout(500);
     c.Balken = await pick('#doc .chip');
+    c.Stempel = await pick('#stamp');
     for (const [k, [fg, bg]] of Object.entries(c)) { const r = contrast(fg, bg); ok(`Kontrast ${k} (${scheme}) ${r.toFixed(1)}:1`, r >= 4.5, r.toFixed(2)); }
     if (SHOT) await page.screenshot({ path: `${SHOT}/375-${scheme}.png`, fullPage: true });
   }
