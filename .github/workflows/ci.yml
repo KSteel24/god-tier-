@@ -1,0 +1,31 @@
+# Prüfung bei jeder Änderung an der App: Version aktuell und alle Tests (Node, ohne Abhängigkeiten).
+# Die Browser-Abnahme (Playwright) läuft lokal: cd apps/anonymisierer && node test/e2e.mjs
+name: Prüfung
+
+on:
+  push:
+    paths: ['apps/anonymisierer/**', '.github/workflows/ci.yml']
+  pull_request:
+    paths: ['apps/anonymisierer/**', '.github/workflows/ci.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruefung-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Version aktuell und Tests grün
+        working-directory: apps/anonymisierer
+        run: |
+          node build.mjs --check
+          npm test

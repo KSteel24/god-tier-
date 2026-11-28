@@ -2,11 +2,13 @@
   "name": "anonymisierer",
   "private": true,
   "type": "module",
-  "description": "Text lokal anonymisieren und Antworten zurückübersetzen. Offline-PWA, null Abhängigkeiten.",
+  "description": "Text lokal anonymisieren und KI-Antworten zurückübersetzen. Offline-PWA, null Abhängigkeiten.",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test test/core.test.mjs test/build.test.mjs",
+    "icons": "node make-icons.mjs",
+    "test": "node --test test/core.test.mjs test/build.test.mjs test/storage.test.mjs test/motion.test.mjs test/static.test.mjs",
     "e2e": "node test/e2e.mjs",
     "serve": "node serve.mjs"
-  }
+  },
+  "version": "1.0.0"
 }

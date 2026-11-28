@@ -1,7 +1,7 @@
 // Service Worker (Vorlage). build.mjs setzt BUILD und ASSETS ein und schreibt sw.js. Nicht von Hand ändern.
-const BUILD = 'c06516e349d9';
+const BUILD = '99832c5f129f';
 const CACHE = 'anonymisierer-' + BUILD;
-const ASSETS = ["./","./index.html","./style.css","./app.js","./core.js","./version.js","./manifest.webmanifest","./icon-192.png","./icon-512.png","./apple-touch-icon.png"];
+const ASSETS = ["./","./index.html","./style.css","./app.js","./core.js","./dom.js","./strings.js","./storage.js","./motion.js","./clip.js","./bus.js","./state.js","./vanish.js","./restore.js","./protect.js","./more.js","./shell.js","./version.js","./manifest.webmanifest","./icon-192.png","./icon-512.png","./apple-touch-icon.png"];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { detect, assign, anonymize, restore, emptyVault, ibanValid, luhnValid, parseTerms, keyOf } from '../core.js';
+import { detect, assign, anonymize, restore, emptyVault, ibanValid, luhnValid, parseTerms, keyOf, classify, LEVELS } from '../core.js';
 
 const types = (text, opts) => detect(text, opts).map((f) => `${f.type}:${f.value}`);
 const run = (text, opts) => {
@@ -154,4 +154,37 @@ test('Leistung: sehr viele Treffer in langem Text', () => {
   assert.ok(f.length >= 32000, `Treffer: ${f.length}`);
   assert.equal(back, s, 'Hin und zurück stimmt auch bei 32000 Treffern');
   assert.ok(ms < 3000, `zu langsam: ${Math.round(ms)} ms`);
+});
+
+test('Sicherheitsstufe: offen, vertraulich, streng geheim', () => {
+  assert.equal(classify(detect('Nur ein harmloser Satz.')), 'OFFEN');
+  assert.equal(classify(detect('Mail an a@example.com')), 'VERTRAULICH'); // leak-ok
+  assert.equal(classify(detect('Herr Mustermann, Musterstraße 12, 10115 Berlin')), 'VERTRAULICH');
+  assert.equal(classify(detect('Konto DE89 3704 0044 0532 0130 00 und a@example.com')), 'STRENG GEHEIM'); // leak-ok
+  assert.equal(classify(detect('Karte 4111 1111 1111 1111')), 'STRENG GEHEIM');
+  assert.equal(classify(detect('Passwort: Hunter22xyz!')), 'STRENG GEHEIM');
+  assert.equal(classify([]), LEVELS[0]);
+  assert.deepEqual(LEVELS, ['OFFEN', 'VERTRAULICH', 'STRENG GEHEIM']);
+});
+
+test('Platzhalter-Schreibweise im Originaltext kollidiert nicht mit vergebenen', () => {
+  const t = 'Siehe <NAME_1> und Herr Mustermann.';
+  const reserved = new Set(t.match(/<[A-Z]+_\d+>/g));
+  const { findings, vault } = assign(detect(t), emptyVault(), reserved);
+  const out = anonymize(t, findings);
+  assert.equal(out, 'Siehe <NAME_1> und Herr <NAME_2>.');
+  assert.equal(restore(out, vault).text, t, 'Zurückholen stellt exakt das Original her');
+  // ohne Schutz wäre es verfälscht worden
+  const naive = assign(detect(t), emptyVault());
+  assert.notEqual(restore(anonymize(t, naive.findings), naive.vault).text.includes('Siehe Mustermann'), false);
+});
+
+test('Alter Platzhalter aus derselben Sitzung wird nicht wiederverwendet, wenn der Text ihn schon enthält', () => {
+  const first = assign(detect('Herr Mustermann'), emptyVault());
+  assert.equal(first.findings[0].placeholder, '<NAME_1>');
+  const t = 'Siehe <NAME_1> und Herr Mustermann.';
+  const second = assign(detect(t), first.vault, new Set(t.match(/<[A-Z]+_\d+>/g)));
+  assert.equal(anonymize(t, second.findings), 'Siehe <NAME_1> und Herr <NAME_2>.');
+  assert.equal(second.vault.byPh['<NAME_2>'], 'Mustermann');
+  assert.equal(first.vault.byPh['<NAME_2>'], undefined, 'der alte Tresor bleibt unverändert');
 });
