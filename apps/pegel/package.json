@@ -1,0 +1,14 @@
+{
+  "name": "pegel",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Wasserstände deutscher Flüsse als iPhone-PWA. Null Abhängigkeiten.",
+  "scripts": {
+    "build": "node build.mjs",
+    "icons": "node make-icons.mjs",
+    "test": "node --test test/api.test.mjs test/levels.test.mjs test/store.test.mjs test/build.test.mjs test/static.test.mjs",
+    "e2e": "node test/e2e.mjs",
+    "serve": "node serve.mjs"
+  }
+}
