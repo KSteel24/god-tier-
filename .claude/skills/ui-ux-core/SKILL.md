@@ -1,6 +1,6 @@
 ---
 name: ui-ux-core
-description: Kompakte Design-Regeln für Oberflächen, die nicht nach Vorlage aussehen: Hierarchie, Typografie, Farbe, Abstand, Zustände, Barrierefreiheit, Responsive. Nutzen beim Bauen oder Überarbeiten von Webseiten, Apps, Dashboards und Landingpages.
+description: Kompakte Design-Regeln für Oberflächen, die nicht nach Vorlage aussehen: Hierarchie, Typografie, Farbe, Abstand, Zustände, Barrierefreiheit, Mikrointeraktionen, Responsive. Nutzen beim Bauen oder Überarbeiten von Webseiten, Apps, Dashboards und Landingpages.
 ---
 
 # UI/UX Core
@@ -48,6 +48,16 @@ Jedes Element: normal, hover, fokus, aktiv, deaktiviert. Jede Liste: Laden, leer
 - Alles per Tastatur erreichbar, Fokus sichtbar.
 - Bilder mit Alternativtext, Formularfelder mit Label, Fehler am Feld und in Worten.
 - `prefers-reduced-motion` beachten. Animationen 150 bis 300 ms, nur mit Funktion.
+
+## Mikrointeraktionen
+Bewegung zeigt Ursache und Wirkung: Aktion löst Reaktion am selben Ort aus (Knopf sinkt ein, Beleg fährt aus dem Schlitz, Zähler läuft). Dekor ohne Auslöser fliegt raus.
+- Eine Geste je Ansicht prägt sich ein, der Rest bleibt still. Wiederkehrende Alltagsaktionen schlicht halten.
+- Gefährliches braucht Reibung: Halten zum Bestätigen (ca. 600 bis 900 ms) mit sichtbarem Füllstand, abbrechbar beim Loslassen, per Tastatur gleichwertig (Taste halten) und mit Rückgängig danach.
+- Zustandswechsel animieren statt springen: Laden, Erfolg, Fehler, Entschlüsseln von Text. Dauer 150 bis 300 ms, bei Ablauf-Choreografie bis 600 ms. Nur `transform` und `opacity`, auslaufende Kurve (ease-out), keine Layoutverschiebung.
+- Physik glaubhaft machen mit wenig: Schatten, Tiefe, Federung. Haptik und Ton nie als Pflicht und standardmäßig aus.
+- `prefers-reduced-motion`: Bewegung durch Einblenden oder sofortigen Zustandswechsel ersetzen, Information bleibt erhalten. Nie Inhalt erst durch Animation lesbar machen. Animierter Text behält einen lesbaren Wert für Screenreader (`aria-label` auf den Endtext).
+- Bündeln und selbst bauen: CSS (Übergänge, `@keyframes`) und eine Handvoll Zeilen JS. Keine Animationsbibliothek für eine Geste, keine Fremdkomponente per Registry-Kommando. Fremdquellen nur als Idee, Code erst nach `skill-vetting`.
+- Prüfen: 60 fps auf schwachem Gerät, ohne Maus bedienbar, Reduced-Motion-Variante angesehen, mehrfaches schnelles Auslösen bricht nichts.
 
 ## Responsive
 Mobil zuerst, kein horizontales Scrollen, Seitenrand mindestens 16 px, Navigation auf kleinen Schirmen vereinfachen.

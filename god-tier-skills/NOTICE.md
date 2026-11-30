@@ -40,3 +40,5 @@ Inspiration ohne Textübernahme (Klone nur gelesen, nie ausgeführt, nichts inst
 - `ui-ux-core` (zwei Durchgänge, Gewohnheitsmuster, Bedientexte) und `app-builder` (Browser-Abnahme): anthropics/skills, Commit e4bb5d9, Skills `frontend-design` und `webapp-testing`, je Apache-2.0 laut `LICENSE.txt` im Skill-Ordner. Andere Skills dieses Repos (docx, pdf, pptx, xlsx) tragen eigene Bedingungen und sind nicht verwendet. Skripte (`with_server.py`) nicht übernommen, Muster neu beschrieben.
 - `god-creator` (Anti-Floskel): blader/humanizer, Commit a32f244, MIT. Muster neu gruppiert, Doppelungen mit `stop-slop` vermieden.
 Prüfung: Ziel-`SKILL.md` je Quelle auf unsichtbare Zeichen, HTML-Kommentare und Base64 geprüft (sauber). `scripts/vet-scan.sh` über Gesamtrepos liefert Streutreffer (Auswertungstexte, Beispielskripte, Telemetrie-Hinweise in Doku), keine einzeln bis ins Letzte ausgewertet. Zahlen sind Funde nach Stichwort, kein Beweis.
+
+Video "Comment BLOCKS" (2026-11-30, Quelle ohne Link/Lizenz, nichts installiert, nichts kopiert): Konzept Mikrointeraktionen als eigener Abschnitt in `ui-ux-core`.
