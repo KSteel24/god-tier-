@@ -16,3 +16,6 @@ id_ed25519*
 .claude/settings.local.json
 OBSERVATIONS.md
 MEMORY.bak.md
+
+# TDD-Zustandsdatei und Sperre (lokal)
+.tdd-state.json*

@@ -60,3 +60,15 @@ Assimiliert aus Instagram-Liste "15 GitHub-Repos" (quantacortex-Kommentar, Klone
 | mrdoob/three.js, excalidraw/excalidraw, airbnb/lottie-web | a4066d0, 30a4c63, bede03d | MIT | Kein Skill; Bibliotheken, bei Bedarf als npm-Abhängigkeit mit festem Stand und lokal gebündelt |
 
 Eigenentwicklung 2026-12-01: `god-skill-assimilator` (Skill-Kompiler, 7 Stufen, `scripts/validate_skill.py` als zweite Skript-Ausnahme neben `vet-scan.sh`). Aus Nutzer-Direktive APEX-ZERO v4.0; Validator übernommen und gehärtet (alle Funde statt erstem Fund, Namensprüfung, `__pycache__` übersprungen, Exit-Code 1, 20 Negativtests grün). Überschneidung mit CLAUDE.md-Protokoll und `skill-vetting` bewusst aufgelöst: Skill erzeugt, jene prüfen und registrieren.
+
+Kompiliert 2026-12-01 mit `god-skill-assimilator`: `god-tdd` aus `test-driven-development` (SKILL.md 330 Zeilen und writing-good-tests.md 198 Zeilen, obra/superpowers, MIT, Commit 22f0b463e7a5e579904dd6211a520321035526f7). Übersetzt und verdichtet, Lizenztext liegt im Skill-Ordner. SKILL.md 93 Zeilen, Parity 66 von 66 Zeilen belegt (`references/parity.md`), Prüfskript `scripts/tdd_gate.py` mit 26 Tests, 17 Mutationen (2 äquivalent). Unabhängige Abnahme durch red-team-guardian: Bedeutung ohne Abweichung, 7 Skriptbefunde behoben. SHA-256 (sha256sum, relativ zu `god-tdd/`):
+```
+65a0f4d20dc6872888ed70855104bc82842199f0054c6a6914ccb330a7d2e076  SKILL.md
+a37e0e9697144819e1d965176ac4ae5bc3fa02d11e7812036bbcadf6dafe2400  THIRD-PARTY-LICENSE-superpowers.txt
+b5d4056058d340ec2a8d5775d56a902d19d830072036d83c0f96c457ecc32166  references/examples.md
+233a3eecf322d537429c60bd12530f13a14da2d194056fcbd79d8ac031e4c6b2  references/parity.md
+aaa63f7f2441f7317b7cca431d2da64d4d1d77e7d1779f1dce0854f360ed9e32  references/rationalizations.md
+1081320bfdf2501caa07a0a7f116c254f18bf885741197a1a9eb5eb878bbce50  references/writing-good-tests.md
+13a7b45fc13784d999227802748f8a318a0a6b4f58fbcf3f6810b607b092541b  scripts/tdd_gate.py
+50c1135b0f02322d63de0aea7a18c88f9ff01d50e4ab02d2d04665761d76578c  scripts/test_tdd_gate.py
+```
