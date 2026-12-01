@@ -81,7 +81,7 @@ Nicht alles abgehakt: TDD übersprungen, neu beginnen. Gegenprobe: `tdd_gate.py 
 | Test-Setup riesig | Hilfen herausziehen, bleibt es komplex: Design vereinfachen |
 
 ## Fehlersuche
-Fehler gefunden: scheiternden Test schreiben, der ihn reproduziert, dann Zyklus. Der Test belegt den Fix und verhindert den Rückfall. Nie Fehler ohne Test beheben. Ursache unklar: `systematic-debugging`.
+Fehler gefunden: scheiternden Test schreiben, der ihn reproduziert, dann Zyklus. Der Test belegt den Fix und verhindert den Rückfall. Nie Fehler ohne Test beheben. Ursache unklar: `god-debug`.
 
 ## Schlussregel
 Produktionscode, dann existiert ein Test, der zuerst scheiterte. Sonst: nicht TDD. Keine Ausnahme ohne Erlaubnis von Sir.

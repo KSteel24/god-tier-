@@ -135,6 +135,15 @@ class Gate(unittest.TestCase):
         finally:
             tdd_gate.LOCK_TRIES = old
         self.assertEqual(rc, 2); self.assertIn("Sperrdatei", out)
+    def test_stale_lock_older_than_five_seconds_is_removed(self):
+        import os, time
+        lock = self.state + ".lock"; Path(lock).write_text("", encoding="utf-8")
+        old = time.time() - 8; os.utime(lock, (old, old))
+        self.assertEqual(self.run_cmd("red", "1", "--kind", "fail", "--label", "t")[0], 0)
+    def test_reset_on_directory_path_is_error_not_traceback(self):
+        import os
+        os.mkdir(self.state)
+        self.assertEqual(self.run_cmd("reset")[0], 2)
     def test_corrupt_state_is_not_overwritten(self):
         Path(self.state).write_text("{kaputt", encoding="utf-8")
         self.assertEqual(self.run_cmd("red", "1", "--kind", "fail", "--label", "t")[0], 2)

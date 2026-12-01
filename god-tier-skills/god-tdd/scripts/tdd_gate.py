@@ -8,6 +8,7 @@ from pathlib import Path
 
 DEFAULT_STATE = ".tdd-state.json"
 LOCK_TRIES = 400
+STALE_SECONDS = 5
 EMPTY = {"phase": "idle", "suite_ok": False, "failed": [], "cycles": 0, "events": []}
 
 class StateError(Exception):
@@ -33,7 +34,7 @@ def locked(path):
             break
         except FileExistsError:
             try:
-                if time.time() - os.stat(lock).st_mtime > 30:
+                if time.time() - os.stat(lock).st_mtime > STALE_SECONDS:
                     os.unlink(lock)
             except OSError:
                 pass
@@ -172,7 +173,11 @@ def main(argv=None):
         return e.code if isinstance(e.code, int) else 2
     path = a.state
     if a.cmd == "reset":
-        Path(path).unlink(missing_ok=True)
+        try:
+            Path(path).unlink(missing_ok=True)
+        except OSError as e:
+            print("FEHLER: " + str(e), file=sys.stderr)
+            return 2
         print("Zustand geloescht.")
         return 0
     try:
