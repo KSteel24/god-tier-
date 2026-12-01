@@ -40,3 +40,21 @@ Inspiration ohne Textübernahme (Klone nur gelesen, nie ausgeführt, nichts inst
 - `ui-ux-core` (zwei Durchgänge, Gewohnheitsmuster, Bedientexte) und `app-builder` (Browser-Abnahme): anthropics/skills, Commit e4bb5d9, Skills `frontend-design` und `webapp-testing`, je Apache-2.0 laut `LICENSE.txt` im Skill-Ordner. Andere Skills dieses Repos (docx, pdf, pptx, xlsx) tragen eigene Bedingungen und sind nicht verwendet. Skripte (`with_server.py`) nicht übernommen, Muster neu beschrieben.
 - `god-creator` (Anti-Floskel): blader/humanizer, Commit a32f244, MIT. Muster neu gruppiert, Doppelungen mit `stop-slop` vermieden.
 Prüfung: Ziel-`SKILL.md` je Quelle auf unsichtbare Zeichen, HTML-Kommentare und Base64 geprüft (sauber). `scripts/vet-scan.sh` über Gesamtrepos liefert Streutreffer (Auswertungstexte, Beispielskripte, Telemetrie-Hinweise in Doku), keine einzeln bis ins Letzte ausgewertet. Zahlen sind Funde nach Stichwort, kein Beweis.
+
+Assimiliert aus Instagram-Liste "15 GitHub-Repos" (quantacortex-Kommentar, Klone nur gelesen, nie ausgeführt, `scripts/vet-scan.sh` plus Handprüfung; Treffer waren Codekommentare, Lockfile-Hashes und Beispiel-URLs, keine versteckten Anweisungen):
+- `ui-ux-core` (Politur in Schichten): heydamir/unslop (CC BY 4.0, 620163e) und Nutlope/hallmark (MIT, 04977e1). Nur Konzepte in eigener Formulierung, kein Satz kopiert, daher keine Namensnennungspflicht; Quelle trotzdem hier genannt.
+| Quelle | Commit | Lizenz | Urteil / Grund |
+|---|---|---|---|
+| heydamir/unslop | 620163e | CC BY 4.0 | Verbessert übernommen (Konzepte) |
+| Nutlope/hallmark | 04977e1 | MIT | Verbessert übernommen (Regel mit Ausnahme, Konzepte); sloplint.mjs nicht übernommen (Skript, Together-API-Aufruf in Hilfsskript) |
+| xikhar/papercraft | 30e9aaf | MIT | Abgelehnt: Nischenstil (Papier-Optik), `ui-ux-core` deckt Kern |
+| alexgreensh/anidoodle | 4ae27d2 | Apache-2.0 | Abgelehnt: Nischenbedarf, Engine mit npm-Abhängigkeiten, Beispiele laden Google Fonts und Fremd-Assets (Zero-Data-Leak) |
+| Vincentwei1021/mg-styles-15 | 51703de | MIT | Abgelehnt: Demo-Galerie mit 86 Medien, kein Skill |
+| nexu-io/open-design | 829d4c6 | Apache-2.0 | Abgelehnt: 562 SKILL.md, Browser-Erweiterung mit Datenschutztext, Analytics-Verweise, Lieferkettenrisiko |
+| heygen-com/hyperframes | 5d05e16 | Apache-2.0 | Weiter abgelehnt (siehe oben) |
+| remotion-dev/remotion | 9d64310 | Remotion License | Abgelehnt: keine Open-Source-Lizenz, Firmenlizenz kostenpflichtig |
+| ahujasid/mcp-for-blender | 76da658 | GPL-3.0 | Abgelehnt: Telemetrie-Modul, Consent-Dialog, Premium-Hinweise, MCP führt Code aus |
+| Comfy-Org/ComfyUI | 1271d36 | GPL-3.0 | Kein Skill, Werkzeug; Custom Nodes führen Fremdcode aus. Nur Docker ohne Netz, falls je gebraucht |
+| danielgatis/rembg | 61fca30 | MIT | Kein Skill; lokal nutzbar, Modelle werden zur Laufzeit von GitHub geladen (Hash prüfen) |
+| xinntao/Real-ESRGAN | a4abfb2 | BSD-3 | Kein Skill; lokal nutzbar, Modellgewichte extern |
+| mrdoob/three.js, excalidraw/excalidraw, airbnb/lottie-web | a4066d0, 30a4c63, bede03d | MIT | Kein Skill; Bibliotheken, bei Bedarf als npm-Abhängigkeit mit festem Stand und lokal gebündelt |
