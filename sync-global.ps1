@@ -7,6 +7,8 @@
   - Lokal, ohne Netzwerkzugriff, ohne Telemetrie.
   - Sichert vor jeder Aenderung ueberschriebene Dateien nach ~\.claude\backups\sync-<Zeitstempel>\.
   - Fremde globale Skills (z. B. "synced") und Agents bleiben unberuehrt.
+  - Skills, die im Repo unter archive\skills\ liegen (stillgelegt), werden aus ~\.claude\skills\ entfernt,
+    vorher mit Backup. Nur Ordnernamen aus dem Repo-Archiv, nie andere.
   - settings.json wird gemerged: permissions.deny/ask (Vereinigung), defaultMode und env
     kommen aus dem Repo, alle uebrigen globalen Einstellungen (model, theme, ...) bleiben.
   - Mit -DryRun wird nur angezeigt, was passieren wuerde.
@@ -78,6 +80,22 @@ Sync-Dir (Join-Path $repo '.claude\agents') (Join-Path $global 'agents')
 
 Say "`n[3/4] Skills (inkl. Lizenzdateien)"
 Sync-Dir (Join-Path $repo '.claude\skills') (Join-Path $global 'skills')
+
+Say "`n[3b] Stillgelegte Skills (archive\skills)"
+$archDir = Join-Path $repo 'archive\skills'
+if (Test-Path -LiteralPath $archDir) {
+    foreach ($d in Get-ChildItem -LiteralPath $archDir -Directory) {
+        if ($d.Name -notmatch '^[a-z0-9][a-z0-9-]*$') { Say "  uebersprungen (Name): $($d.Name)"; continue }
+        $target = Join-Path (Join-Path $global 'skills') $d.Name
+        if (Test-Path -LiteralPath $target) {
+            Save-Backup $target
+            Say "  entferne stillgelegten Skill: $($d.Name)"
+            if (-not $DryRun) { Remove-Item -LiteralPath $target -Recurse -Force }
+        } else {
+            Say "  bereits entfernt: $($d.Name)"
+        }
+    }
+}
 
 Say "`n[4/4] settings.json (Merge)"
 $repoSet = Get-Content -LiteralPath (Join-Path $repo '.claude\settings.json') -Raw -Encoding UTF8 | ConvertFrom-Json

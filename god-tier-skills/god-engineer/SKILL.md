@@ -49,7 +49,7 @@ Messen vor Optimieren: Profil, nicht Bauchgefühl. Größten Anteil zuerst. Zeit
 - Pyramide: viele schnelle Einheitstests, wenige Integrationstests, wenige End-to-End-Tests.
 - Test beschreibt Verhalten, nicht Implementierung. Ein Grund zum Scheitern pro Test.
 - Randfälle: leer, null, Grenzwert, riesig, Unicode, Zeitzone, Nebenläufigkeit.
-- Fehler zuerst als scheiternder Test festnageln (`test-driven-development`).
+- Fehler zuerst als scheiternder Test festnageln (`god-tdd`).
 
 ## Abgabe
 Änderung, Beleg (Befehl und Ergebnis), Restrisiko, ein nächster Schritt.
