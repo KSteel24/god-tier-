@@ -46,7 +46,7 @@ Aufzeichnen: `python3 scripts/debug_gate.py evidence <Beobachtung>`
 ### Phase 4: Umsetzung, Ursache beheben statt Symptom
 1. Scheiternden Testfall erstellen (einfachste Reproduktion, automatisiert wenn möglich, sonst Einmal-Skript). PFLICHT vor dem Fix. Skill `god-tdd`. `debug_gate.py repro <Exit>`
 2. EIN Fix für die erkannte Ursache. Eine Änderung zugleich, keine "wenn ich schon hier bin"-Verbesserungen, kein gebündeltes Refactoring. `debug_gate.py fix worked|failed <Text>`
-3. Fix prüfen: Test besteht, keine anderen Tests gebrochen, Problem wirklich gelöst. Vor Erfolgsmeldung `verification-before-completion`. `debug_gate.py verify <Exit>`
+3. Fix prüfen: Test besteht, keine anderen Tests gebrochen, Problem wirklich gelöst. Vor Erfolgsmeldung `god-verify`. `debug_gate.py verify <Exit>`
 4. Fix wirkt nicht: STOPP, zählen, wie viele Fixes wurden versucht? Unter 3: zurück zu Phase 1 mit neuen Informationen. Ab 3: STOPP und Architektur hinterfragen (Schritt 5). Kein vierter Fix ohne Architekturgespräch.
 5. Nach 3+ gescheiterten Fixes Architektur hinterfragen. Muster dafür: jeder Fix zeigt neuen gemeinsamen Zustand oder neue Kopplung an anderer Stelle, Fixes erfordern "massives Refactoring", jeder Fix erzeugt neue Symptome woanders. Grundsatzfragen: Ist dieses Muster tragfähig? Halten wir aus reiner Trägheit daran fest? Architektur umbauen oder weiter Symptome flicken? Vor weiteren Fixes mit Sir besprechen. Das ist keine gescheiterte Hypothese, das ist falsche Architektur. `debug_gate.py discussed <Ergebnis>`
 

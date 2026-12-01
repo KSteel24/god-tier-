@@ -57,7 +57,7 @@ codesign --sign "$IDENTITY" --verbose=4 "$APP"
 ## Phase 4 im Detail: Umsetzung
 1. **Scheiternden Testfall erstellen:** Einfachste mögliche Reproduktion. Automatisierter Test, wenn möglich. Einmal-Testskript, wenn kein Framework vorhanden. MUSS vor dem Fix existieren. Den Skill `god-tdd` für saubere scheiternde Tests nutzen.
 2. **Einen einzelnen Fix umsetzen:** Die erkannte Ursache beheben. EINE Änderung zugleich. Keine "wenn ich schon hier bin"-Verbesserungen. Kein gebündeltes Refactoring.
-3. **Fix prüfen:** Besteht der Test jetzt? Sind keine anderen Tests gebrochen? Ist das Problem tatsächlich gelöst? Den Skill `verification-before-completion` nutzen, bevor Erfolg gemeldet wird.
+3. **Fix prüfen:** Besteht der Test jetzt? Sind keine anderen Tests gebrochen? Ist das Problem tatsächlich gelöst? Den Skill `god-verify` nutzen, bevor Erfolg gemeldet wird.
 4. **Wenn der Fix nicht wirkt:** STOPP. Zählen: Wie viele Fixes wurden versucht? Unter 3: zurück zu Phase 1, mit neuen Informationen neu analysieren. **Ab 3: STOPP und die Architektur hinterfragen (Schritt 5).** Fix Nr. 4 NICHT ohne Architekturgespräch versuchen.
 5. **Wenn 3+ Fixes scheiterten: Architektur hinterfragen.**
    **Muster, die auf ein Architekturproblem deuten:**

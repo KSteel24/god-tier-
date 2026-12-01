@@ -9,6 +9,8 @@
   - Fremde globale Skills (z. B. "synced") und Agents bleiben unberuehrt.
   - Skills, die im Repo unter archive\skills\ liegen (stillgelegt), werden aus ~\.claude\skills\ entfernt,
     vorher mit Backup. Nur Ordnernamen aus dem Repo-Archiv, nie andere.
+  - Danach Verifikation per SHA-256: jede Skill- und Agent-Datei des Repos muss global identisch vorliegen,
+    stillgelegte Skills duerfen nicht mehr aktiv sein. Bei Abweichung Exit-Code 1. Im DryRun uebersprungen.
   - settings.json wird gemerged: permissions.deny/ask (Vereinigung), defaultMode und env
     kommen aus dem Repo, alle uebrigen globalen Einstellungen (model, theme, ...) bleiben.
   - Mit -DryRun wird nur angezeigt, was passieren wuerde.
@@ -53,6 +55,22 @@ function Sync-File($src, $dst) {
         New-Item -ItemType Directory -Force -Path (Split-Path $dst) | Out-Null
         Copy-Item -LiteralPath $src -Destination $dst -Force
     }
+}
+
+function Verify-Dir($src, $dst) {
+    $bad = 0
+    $n = 0
+    foreach ($f in Get-ChildItem -LiteralPath $src -Recurse -File) {
+        $rel = $f.FullName.Substring($src.Length).TrimStart('\')
+        $d = Join-Path $dst $rel
+        $n++
+        if (-not (Test-Path -LiteralPath $d) -or (Get-FileHash -LiteralPath $f.FullName).Hash -ne (Get-FileHash -LiteralPath $d).Hash) {
+            $bad++
+            Say "  ABWEICHUNG: $rel"
+        }
+    }
+    Say "  $n Dateien geprueft, $bad Abweichungen: $dst"
+    return $bad
 }
 
 function Sync-Dir($src, $dst) {
@@ -138,5 +156,24 @@ if ($json) {
     if (-not $DryRun) { [System.IO.File]::WriteAllText($gPath, $json + "`n", $utf8) }
 }
 
+Say "`n[5/5] Verifikation (SHA-256, Repo gegen global)"
+$failed = 0
+if ($DryRun) {
+    Say "  uebersprungen (DryRun kopiert nichts)"
+} else {
+    $failed += Verify-Dir (Join-Path $repo '.claude\skills') (Join-Path $global 'skills')
+    $failed += Verify-Dir (Join-Path $repo '.claude\agents') (Join-Path $global 'agents')
+    $archDir2 = Join-Path $repo 'archive\skills'
+    if (Test-Path -LiteralPath $archDir2) {
+        foreach ($d in Get-ChildItem -LiteralPath $archDir2 -Directory) {
+            if (Test-Path -LiteralPath (Join-Path (Join-Path $global 'skills') $d.Name)) {
+                $failed++
+                Say "  NOCH AKTIV (stillgelegt): $($d.Name)"
+            }
+        }
+    }
+}
+
 Say "`nFertig. Backup (falls etwas ersetzt wurde): $backup"
 if ($DryRun) { Write-Host '[DRY] Nichts wurde veraendert.' }
+if ($failed -gt 0) { Write-Host "VERIFIKATION FEHLGESCHLAGEN: $failed Abweichungen (siehe oben)."; exit 1 }

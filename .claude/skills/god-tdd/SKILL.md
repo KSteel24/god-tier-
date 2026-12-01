@@ -87,7 +87,7 @@ Fehler gefunden: scheiternden Test schreiben, der ihn reproduziert, dann Zyklus.
 Produktionscode, dann existiert ein Test, der zuerst scheiterte. Sonst: nicht TDD. Keine Ausnahme ohne Erlaubnis von Sir.
 
 ## Verdrahtung und Fallbacks
-- Fertigmeldung: `verification-before-completion`. Mutations- und Gegenprobe: `qa-perfectionist`. Testbefehl und Suite finden: `omniscient-scout`.
+- Fertigmeldung: `god-verify`. Mutations- und Gegenprobe: `qa-perfectionist`. Testbefehl und Suite finden: `omniscient-scout`.
 - Kein Testrahmen im Projekt: Sir fragen oder minimalen Rahmen mit Bordmitteln vorschlagen, nie ohne Test weitermachen. Testbefehl unbekannt: Scout fragen, nicht raten.
 - Zustandsdatei `.tdd-state.json` defekt: `tdd_gate.py reset`. Datei nicht committen.
 - Grenze: `tdd_gate.py` protokolliert gemeldete Exit-Codes, es führt keine Tests aus und beweist nicht, dass sie liefen. Exit 126, 127 und negative Codes gelten nie als ROT. Mehrere Namen in `--failed` mit Leerzeichen trennen (Kommas bleiben im Namen), Namen mit führendem Minus als `--failed=-name`. Gleichzeitige Aufrufe serialisiert eine Sperrdatei.

@@ -3,7 +3,7 @@
 Teile dieses Ordners stammen aus **obra/superpowers** (Jesse Vincent, MIT-Lizenz), Commit `22f0b463e7a5e579904dd6211a520321035526f7`. Lizenztext: `THIRD-PARTY-LICENSE-superpowers.txt`.
 
 Übernommen (nur Markdown):
-`test-driven-development` (archiviert unter `archive/skills/`, ersetzt durch `god-tdd`), `systematic-debugging` (archiviert unter `archive/skills/`, ersetzt durch `god-debug`), `verification-before-completion`, `writing-plans`, `requesting-code-review`, `receiving-code-review`, `finishing-a-development-branch`, `dispatching-parallel-agents`, `using-git-worktrees`.
+`test-driven-development` (archiviert unter `archive/skills/`, ersetzt durch `god-tdd`), `systematic-debugging` (archiviert unter `archive/skills/`, ersetzt durch `god-debug`), `verification-before-completion` (archiviert unter `archive/skills/`, ersetzt durch `god-verify`), `writing-plans`, `requesting-code-review`, `receiving-code-review`, `finishing-a-development-branch`, `dispatching-parallel-agents`, `using-git-worktrees`.
 
 Geändert gegenüber dem Original:
 - Alle Skripte, `.ts`-Beispiele, der Sitzungsstart-Hook und der Visual-Companion (enthält Versions-Ping an primeradiant.com) entfernt.
@@ -61,7 +61,7 @@ d04af69eb71e792cc2105193a3af1f4cfbbecf7286783bf1844f71c1ef7f38e5  scripts/test_t
 
 Update `god-tdd` 2026-12-01 (Härtung): Sperrdatei gilt nach 5 s als veraltet (vorher 30 s, Aussperrung länger als Timeout), `reset` auf ein Verzeichnis meldet Fehler statt Traceback, Verweis auf `god-debug`. 35 Tests. Neue SHA-256 (ersetzen die vorigen):
 ```
-1ff4e2a3cae0eda7960b1c6ac68582d3022ab5154ee6c9d5b9446e825cd61a0f  SKILL.md
+edeaee6ee222a99e8d7cec10251f0c934803b019c76e0e5e0f144f56dbdd5833  SKILL.md
 a37e0e9697144819e1d965176ac4ae5bc3fa02d11e7812036bbcadf6dafe2400  THIRD-PARTY-LICENSE-superpowers.txt
 b5d4056058d340ec2a8d5775d56a902d19d830072036d83c0f96c457ecc32166  references/examples.md
 233a3eecf322d537429c60bd12530f13a14da2d194056fcbd79d8ac031e4c6b2  references/parity.md
@@ -73,14 +73,24 @@ fccd0314af7eca274ec5fa623d2b2387ac23ba6b048ac1a85b6522c411a13834  scripts/tdd_ga
 
 Kompiliert 2026-12-01 mit `god-skill-assimilator`: `god-debug` aus `systematic-debugging` (SKILL.md 283 Zeilen plus root-cause-tracing.md, defense-in-depth.md, condition-based-waiting.md, zusammen 683 Zeilen, obra/superpowers, MIT, Commit 22f0b463e7a5e579904dd6211a520321035526f7). Übersetzt und verdichtet, Lizenztext liegt im Skill-Ordner. SKILL.md 68 Zeilen, Parity 84 von 84 Zeilen belegt (`references/parity.md`), Prüfskript `scripts/debug_gate.py` (Hypothesen-Protokoll) mit 49 Tests und 40 Mutationen (alle gefangen). Unabhängige Abnahme durch red-team-guardian: Bedeutung ohne Verlust (1 kleiner Befund behoben), 5 Skriptbefunde behoben (no-cause umging Architekturgespräch und Verifikation, reset verwarf die Sperre, dritter gescheiterter verify ohne STOPP-Hinweis, veraltete Sperre, reset auf Verzeichnis), 1 dokumentiert (Text mit führendem Minus). SHA-256 (sha256sum, relativ zu `god-debug/`):
 ```
-439819b311d5b905f383311e35660048ce689eb59d5ff629119c2c2a80f62439  SKILL.md
+d1d10e61cbf8d50485ac818d15ea67c3f06c478097b9aab23a7ef765754397c8  SKILL.md
 a37e0e9697144819e1d965176ac4ae5bc3fa02d11e7812036bbcadf6dafe2400  THIRD-PARTY-LICENSE-superpowers.txt
 1341a982dc7bb6240efc00a653367242f5cd437ca39f8ec2fde8825437631bc5  references/condition-based-waiting.md
 53323837f580a6d8e51b2893323c29befdba66748a01613a58bec2614302a295  references/defense-in-depth.md
-46ed6b12d559c35a1124632a7e6213c2e1d74d6015a4b3b05669a3c37c1dfbb0  references/parity.md
-74000891e71027ce6f71a4798b2ba0669aea2bc2e2330c4f697140f50f4fdde3  references/phases.md
+3db85a6c2f38317e26a53744ffdffa90a8228f72f67be491ba72b2bfcb345b65  references/parity.md
+0deee3ec51e0e25dc2ded6129ca93d1c9071ce14307a2ed12ad76afca7ae961f  references/phases.md
 f55030e5154bdabc589c9ebaee0803fe32ed6409e44644ff9adf212ed59d481b  references/rationalizations.md
 28fe12e764370fb01e1b9a9efe7d29bf1852f2f5a638b053a726a5c624a9ce25  references/root-cause-tracing.md
-7c25253a049a9c1e9b676343fd2ecdcb73a17d797536a1d3077523de23c112c2  scripts/debug_gate.py
+538906abc9f6f6c82dc8983ae45a9d47e4547626826b4ac28a31de9230235f6b  scripts/debug_gate.py
 dd1f59cf0d73907dd98a41c7ed03bf61d3caeec3064781a18c2e72e7e60cf9ae  scripts/test_debug_gate.py
+```
+
+Kompiliert 2026-12-01 mit `god-skill-assimilator`: `god-verify` aus `verification-before-completion` (SKILL.md 120 Zeilen, obra/superpowers, MIT, Commit 22f0b463e7a5e579904dd6211a520321035526f7). Übersetzt und verdichtet, Lizenztext liegt im Skill-Ordner. SKILL.md 64 Zeilen, Parity 37 von 37 Zeilen belegt (`references/parity.md`). Prüfskript `scripts/verify_gate.py`: bindet Evidenz an einen SHA-256-Hash des Arbeitsbaums (Messpunkt `begin` vor dem Prüfbefehl), prüft Rot-Grün samt byteidentischer Wiederherstellung und Dateiliste, Agent-Diffs, Anforderungen und Vermutungswörter; 101 Tests, 84 Mutationen (alle gefangen). Unabhängige Abnahme durch red-team-guardian: Bedeutung ohne Verlust, 9 Skriptbefunde, davon 7 behoben (Evidenz an den Eintragezeitpunkt gebunden, Agent-Evidenz überlebte neue Delegation, Plan konnte schrumpfen, Zustandsdateien per Präfix statt exakt, Rot-Grün ohne Dateiliste, Formulierungslücken, Robustheit: ungültiges UTF-8, FIFO, Heartbeat der Sperre, verschachtelter Zustand), 2 als Grenze dokumentiert und in jeder Freigabe als Umfang ausgewiesen (Symlink-Ziele und Ordner außerhalb von `--root`, ausgeblendete Ordner, Rechte, Zeitstempel). Aktualisierte Prüfsummen von `god-tdd` und `god-debug` (Verweis auf `god-verify`) oben an Ort und Stelle ersetzt. SHA-256 (sha256sum, relativ zu `god-verify/`):
+```
+e654a8622554f7679092ec4fc6c4db401b3f41c5e42074163a9dcad2dd8a14d2  SKILL.md
+a37e0e9697144819e1d965176ac4ae5bc3fa02d11e7812036bbcadf6dafe2400  THIRD-PARTY-LICENSE-superpowers.txt
+c7b9d4eeff91cd50ad8f520d9559e63b5ca424aa6489ca8e3e9715e5d2aebeea  references/parity.md
+d50540bdcfc79fcabebf33d95143305d831f27a43370e312a89a3edc843a358a  references/patterns.md
+a10a3c891fe603d751caf20fc2aefd9825ac6914f1446e6f74207e0fc4434eda  scripts/test_verify_gate.py
+b8f79ef19fa98c8671f3806ec823e8d3c2269c928f242e53da4cef9f1a436c53  scripts/verify_gate.py
 ```

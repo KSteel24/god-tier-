@@ -30,7 +30,7 @@ Ersetzt: "your human partner" durch "Sir"; die Quell-Verweise auf `test-driven-d
 | F21 | S162-166 | Wenn man es nicht weiß | SKILL.md | `Ich verstehe X nicht` |
 | F22 | S172-177 | Scheiternder Testfall, PFLICHT, god-tdd | SKILL.md | `PFLICHT vor dem Fix` |
 | F23 | S179-183 | Ein Fix, keine Zusatzverbesserungen | SKILL.md | `wenn ich schon hier bin` |
-| F24 | S185-189 | Fix prüfen, verification-before-completion | SKILL.md | `verification-before-completion` |
+| F24 | S185-189 | Fix prüfen, Verifikations-Skill (in der Quelle verification-before-completion, jetzt god-verify) | SKILL.md | `god-verify` |
 | F25 | S191-196 | Fix wirkt nicht: zählen, unter 3 zurück, ab 3 Stopp | SKILL.md | `Kein vierter Fix ohne Architekturgespräch` |
 | F26 | S198-212 | Architektur hinterfragen, mit Sir besprechen | SKILL.md | `das ist falsche Architektur` |
 | F27a | S200-203 | Drei Muster für Architekturproblem | SKILL.md | `massives Refactoring` |

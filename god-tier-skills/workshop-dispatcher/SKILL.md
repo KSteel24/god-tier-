@@ -22,7 +22,7 @@ Neue IDs fortlaufend, nie wiederverwenden. Eine Zeile pro Aufgabe.
 - Notieren: Idee als `[BACKLOG]`-Zeile, Wortlaut nicht verändern, nur kürzen.
 - Schärfen: Backlog-Eintrag zum Auftrag machen (Ergebnis, Kriterium, Grenze). Fehlt etwas, eine Rückfrage.
 - Freigeben: Nach `[READY FOR PC]` verschieben nur auf ausdrückliche Anweisung des Nutzers. Nie selbst hochstufen.
-- Abarbeiten: Aufträge in `[READY FOR PC]` der Reihe nach, je einer pro Schleife mit Test oder Prüfung (`verification-before-completion`), ein Commit je Auftrag. Danach nach `[DONE]` mit Beleg.
+- Abarbeiten: Aufträge in `[READY FOR PC]` der Reihe nach, je einer pro Schleife mit Test oder Prüfung (`god-verify`), ein Commit je Auftrag. Danach nach `[DONE]` mit Beleg.
 - Übersicht: Zahl je Abschnitt, älteste Einträge, blockierte Aufträge, eine nächste Aufgabe.
 
 ## Sicherheit

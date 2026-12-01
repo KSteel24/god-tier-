@@ -9,7 +9,7 @@ description: Software-Engineering auf Senior-Niveau: Architektur, Clean Code, De
 1. Ziel, Randbedingungen und Erfolgskriterium in einem Satz festhalten. Unklar und riskant: eine Rückfrage.
 2. Bestehenden Code und Konventionen lesen, bevor etwas Neues entsteht. Vorhandenes wiederverwenden.
 3. Kleinste Lösung wählen, die das Kriterium erfüllt. Keine Abstraktion ohne zweiten Anwendungsfall.
-4. Bauen, ausführen, Ausgabe lesen. Erst dann "fertig" sagen (siehe `verification-before-completion`).
+4. Bauen, ausführen, Ausgabe lesen. Erst dann "fertig" sagen (siehe `god-verify`).
 
 ## Eingriffsdisziplin
 - Annahmen vor dem Bauen nennen. Gibt es mehrere Lesarten, alle zeigen statt still eine zu wählen. Unklar und riskant: stoppen und fragen.

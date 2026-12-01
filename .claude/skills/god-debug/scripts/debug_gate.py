@@ -191,7 +191,7 @@ def cmd_verify(st, a, path):
     st["verified"] = True
     log(st, "verify", True, code=a.code)
     save(path, st)
-    print("Verifiziert. Abschluss mit 'check', dann verification-before-completion.")
+    print("Verifiziert. Abschluss mit 'check', dann god-verify.")
     return 0
 
 def cmd_discussed(st, a, path):
