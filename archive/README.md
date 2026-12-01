@@ -5,5 +5,6 @@ Stillgelegte Skills. Nicht aktiv: Claude lädt nur `.claude/skills/`. `sync-glob
 | Skill | Ersetzt durch | Grund | Stand |
 |---|---|---|---|
 | `test-driven-development` (obra/superpowers, MIT) | `god-tdd` | Kompilierte Fassung mit gleicher Funktion, 72 % weniger Dauerkontext, doppelte Trigger vermieden | 2026-12-01 |
+| `systematic-debugging` (obra/superpowers, MIT, mit 3 Zusatzdateien) | `god-debug` | Kompilierte Fassung mit gleicher Funktion, SKILL.md 283 auf 68 Zeilen, doppelte Trigger vermieden | 2026-12-01 |
 
 Wiederherstellen: Ordner aus `archive/skills/` zurück nach `.claude/skills/` und `god-tier-skills/` kopieren, den Ersatz archivieren.

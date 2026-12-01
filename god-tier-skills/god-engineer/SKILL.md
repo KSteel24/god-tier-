@@ -32,7 +32,7 @@ description: Software-Engineering auf Senior-Niveau: Architektur, Clean Code, De
 - Fehler nie verschlucken. Fehlermeldung nennt Ursache und Kontext.
 
 ## Debugging
-Nach `systematic-debugging`: Reproduktion, Hypothese, Messung, Ursache, Test, Fix. Nie raten, nie mehrere Änderungen gleichzeitig. Bisektion bei unklarer Ursache (Commit, Eingabe, Konfiguration).
+Nach `god-debug`: Reproduktion, Hypothese, Messung, Ursache, Test, Fix. Nie raten, nie mehrere Änderungen gleichzeitig. Bisektion bei unklarer Ursache (Commit, Eingabe, Konfiguration).
 
 ## Datenbanken
 - Schema: Schlüssel, Fremdschlüssel, NOT NULL und Constraints in der Datenbank, nicht nur im Code.

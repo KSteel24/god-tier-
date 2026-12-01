@@ -3,7 +3,7 @@
 Teile dieses Ordners stammen aus **obra/superpowers** (Jesse Vincent, MIT-Lizenz), Commit `22f0b463e7a5e579904dd6211a520321035526f7`. Lizenztext: `THIRD-PARTY-LICENSE-superpowers.txt`.
 
 Übernommen (nur Markdown):
-`test-driven-development` (archiviert unter `archive/skills/`, ersetzt durch `god-tdd`), `systematic-debugging`, `verification-before-completion`, `writing-plans`, `requesting-code-review`, `receiving-code-review`, `finishing-a-development-branch`, `dispatching-parallel-agents`, `using-git-worktrees`.
+`test-driven-development` (archiviert unter `archive/skills/`, ersetzt durch `god-tdd`), `systematic-debugging` (archiviert unter `archive/skills/`, ersetzt durch `god-debug`), `verification-before-completion`, `writing-plans`, `requesting-code-review`, `receiving-code-review`, `finishing-a-development-branch`, `dispatching-parallel-agents`, `using-git-worktrees`.
 
 Geändert gegenüber dem Original:
 - Alle Skripte, `.ts`-Beispiele, der Sitzungsstart-Hook und der Visual-Companion (enthält Versions-Ping an primeradiant.com) entfernt.
@@ -69,4 +69,18 @@ aaa63f7f2441f7317b7cca431d2da64d4d1d77e7d1779f1dce0854f360ed9e32  references/rat
 1081320bfdf2501caa07a0a7f116c254f18bf885741197a1a9eb5eb878bbce50  references/writing-good-tests.md
 fccd0314af7eca274ec5fa623d2b2387ac23ba6b048ac1a85b6522c411a13834  scripts/tdd_gate.py
 07521625f67e604e72bc7dd87a19267e121c45d9abd4a6f8eaf276eb7513d68f  scripts/test_tdd_gate.py
+```
+
+Kompiliert 2026-12-01 mit `god-skill-assimilator`: `god-debug` aus `systematic-debugging` (SKILL.md 283 Zeilen plus root-cause-tracing.md, defense-in-depth.md, condition-based-waiting.md, zusammen 683 Zeilen, obra/superpowers, MIT, Commit 22f0b463e7a5e579904dd6211a520321035526f7). Übersetzt und verdichtet, Lizenztext liegt im Skill-Ordner. SKILL.md 68 Zeilen, Parity 84 von 84 Zeilen belegt (`references/parity.md`), Prüfskript `scripts/debug_gate.py` (Hypothesen-Protokoll) mit 49 Tests und 40 Mutationen (alle gefangen). Unabhängige Abnahme durch red-team-guardian: Bedeutung ohne Verlust (1 kleiner Befund behoben), 5 Skriptbefunde behoben (no-cause umging Architekturgespräch und Verifikation, reset verwarf die Sperre, dritter gescheiterter verify ohne STOPP-Hinweis, veraltete Sperre, reset auf Verzeichnis), 1 dokumentiert (Text mit führendem Minus). SHA-256 (sha256sum, relativ zu `god-debug/`):
+```
+439819b311d5b905f383311e35660048ce689eb59d5ff629119c2c2a80f62439  SKILL.md
+a37e0e9697144819e1d965176ac4ae5bc3fa02d11e7812036bbcadf6dafe2400  THIRD-PARTY-LICENSE-superpowers.txt
+1341a982dc7bb6240efc00a653367242f5cd437ca39f8ec2fde8825437631bc5  references/condition-based-waiting.md
+53323837f580a6d8e51b2893323c29befdba66748a01613a58bec2614302a295  references/defense-in-depth.md
+46ed6b12d559c35a1124632a7e6213c2e1d74d6015a4b3b05669a3c37c1dfbb0  references/parity.md
+74000891e71027ce6f71a4798b2ba0669aea2bc2e2330c4f697140f50f4fdde3  references/phases.md
+f55030e5154bdabc589c9ebaee0803fe32ed6409e44644ff9adf212ed59d481b  references/rationalizations.md
+28fe12e764370fb01e1b9a9efe7d29bf1852f2f5a638b053a726a5c624a9ce25  references/root-cause-tracing.md
+7c25253a049a9c1e9b676343fd2ecdcb73a17d797536a1d3077523de23c112c2  scripts/debug_gate.py
+dd1f59cf0d73907dd98a41c7ed03bf61d3caeec3064781a18c2e72e7e60cf9ae  scripts/test_debug_gate.py
 ```

@@ -19,3 +19,4 @@ MEMORY.bak.md
 
 # TDD-Zustandsdatei und Sperre (lokal)
 .tdd-state.json*
+.debug-state.json*
