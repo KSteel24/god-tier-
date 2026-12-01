@@ -44,11 +44,44 @@ class Gate(unittest.TestCase):
     def test_full_cycle_passes_check(self):
         self.full_cycle()
         self.assertEqual(self.run_cmd("check")[0], 0)
-    def test_failed_suite_names_are_reported(self):
+    def failed_in_state(self):
+        return json.loads(Path(self.state).read_text(encoding="utf-8"))["failed"]
+    def red_green(self):
         self.run_cmd("red", "1", "--kind", "fail", "--label", "t"); self.run_cmd("green", "0")
-        self.run_cmd("suite", "1", "--failed", "test_a,test_b")
+    def test_failed_suite_names_are_reported(self):
+        self.red_green()
+        self.run_cmd("suite", "1", "--failed", "test_a", "test_b")
         rc, out = self.run_cmd("check")
         self.assertEqual(rc, 1); self.assertIn("test_a", out); self.assertIn("test_b", out)
+        self.assertEqual(self.failed_in_state(), ["test_a", "test_b"])
+    def test_failed_names_with_commas_stay_whole(self):
+        self.red_green()
+        self.run_cmd("suite", "1", "--failed", "test_x[1,2]", "test_y")
+        self.assertEqual(self.failed_in_state(), ["test_x[1,2]", "test_y"])
+    def test_repeated_failed_flag_accumulates(self):
+        self.red_green()
+        self.run_cmd("suite", "1", "--failed", "a", "--failed", "b")
+        self.assertEqual(self.failed_in_state(), ["a", "b"])
+    def test_leading_dash_name_works_with_equals_form(self):
+        self.red_green()
+        self.run_cmd("suite", "1", "--failed=-odd", "--failed", "b")
+        self.assertEqual(self.failed_in_state(), ["-odd", "b"])
+    def test_empty_failed_names_are_dropped(self):
+        self.red_green()
+        self.run_cmd("suite", "1", "--failed", "", "a", "  ")
+        self.assertEqual(self.failed_in_state(), ["a"])
+    def test_failed_names_are_trimmed(self):
+        self.red_green()
+        self.run_cmd("suite", "1", "--failed", "  test_a  ")
+        self.assertEqual(self.failed_in_state(), ["test_a"])
+    def test_comma_list_is_one_name_not_split(self):
+        self.red_green()
+        self.run_cmd("suite", "1", "--failed", "a,b")
+        self.assertEqual(self.failed_in_state(), ["a,b"])
+    def test_red_suite_without_names_asks_for_names(self):
+        self.red_green()
+        rc, out = self.run_cmd("suite", "1")
+        self.assertEqual(rc, 1); self.assertIn("--failed", out)
     def test_open_red_fails_check(self):
         self.run_cmd("red", "1", "--kind", "fail", "--label", "t")
         self.assertEqual(self.run_cmd("check")[0], 1)

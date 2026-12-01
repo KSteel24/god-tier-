@@ -39,7 +39,7 @@ Einfachster Code, der den Test besteht. Keine Zusatzfunktionen, kein Umbau fremd
 Bestätigen: Test besteht, andere Tests bestehen, Ausgabe sauber (keine Fehler, keine Warnungen).
 Test scheitert: Code korrigieren, nie den Test. Andere Tests scheitern: sofort beheben.
 "Andere Tests" heißt die Suite des Projekts, nicht nur die eigene Datei. Vor "fertig" den Projekt-Testbefehl uneingeschränkt ausführen (`pytest`, `npm test`, `cargo test`, was das Repo nutzt), auch wenn der Auftrag nur eine Testdatei nannte. Der Auftragsumfang begrenzt die Lieferung, nicht die Prüfung. Jeder Fehlschlag, auch ein fremd verursachter, steht namentlich im Bericht. Ein roter Test, der vorbeilief und nicht erwähnt wurde, macht den Bericht durch Auslassung falsch.
-`tdd_gate.py green <Exit>`, danach `tdd_gate.py suite <Exit> [--failed a,b]`
+`tdd_gate.py green <Exit>`, danach `tdd_gate.py suite <Exit> [--failed Name1 Name2 ...]`
 
 ### REFACTOR
 Nur nach Grün: Duplikate entfernen, Namen verbessern, Hilfen herausziehen. Tests grün halten, kein neues Verhalten. `tdd_gate.py refactor <Exit>`, dann Suite erneut.
@@ -90,4 +90,4 @@ Produktionscode, dann existiert ein Test, der zuerst scheiterte. Sonst: nicht TD
 - Fertigmeldung: `verification-before-completion`. Mutations- und Gegenprobe: `qa-perfectionist`. Testbefehl und Suite finden: `omniscient-scout`.
 - Kein Testrahmen im Projekt: Sir fragen oder minimalen Rahmen mit Bordmitteln vorschlagen, nie ohne Test weitermachen. Testbefehl unbekannt: Scout fragen, nicht raten.
 - Zustandsdatei `.tdd-state.json` defekt: `tdd_gate.py reset`. Datei nicht committen.
-- Grenze: `tdd_gate.py` protokolliert gemeldete Exit-Codes, es führt keine Tests aus und beweist nicht, dass sie liefen. Exit 126, 127 und negative Codes gelten nie als ROT. Namen in `--failed` ohne Komma. Gleichzeitige Aufrufe serialisiert eine Sperrdatei.
+- Grenze: `tdd_gate.py` protokolliert gemeldete Exit-Codes, es führt keine Tests aus und beweist nicht, dass sie liefen. Exit 126, 127 und negative Codes gelten nie als ROT. Mehrere Namen in `--failed` mit Leerzeichen trennen (Kommas bleiben im Namen), Namen mit führendem Minus als `--failed=-name`. Gleichzeitige Aufrufe serialisiert eine Sperrdatei.

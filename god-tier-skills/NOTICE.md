@@ -72,3 +72,15 @@ aaa63f7f2441f7317b7cca431d2da64d4d1d77e7d1779f1dce0854f360ed9e32  references/rat
 13a7b45fc13784d999227802748f8a318a0a6b4f58fbcf3f6810b607b092541b  scripts/tdd_gate.py
 50c1135b0f02322d63de0aea7a18c88f9ff01d50e4ab02d2d04665761d76578c  scripts/test_tdd_gate.py
 ```
+
+Update `god-tdd` 2026-12-01 (Schritt 2): `tdd_gate.py suite --failed` nimmt Namen als Liste (`nargs="+"`, `extend`), Kommas bleiben im Namen, Leerwerte entfallen, Namen werden gekürzt. Behebt Audit-Befund 4. 33 Tests, 23 Mutationen geprüft (2 äquivalent). Breaking: `--failed a,b` ist jetzt EIN Name. Neue SHA-256 (ersetzen die oben genannten):
+```
+e5c63ef36a0fec250adbea2146f192d3fc8ac5720d0bf33a253e190a58b9f333  SKILL.md
+a37e0e9697144819e1d965176ac4ae5bc3fa02d11e7812036bbcadf6dafe2400  THIRD-PARTY-LICENSE-superpowers.txt
+b5d4056058d340ec2a8d5775d56a902d19d830072036d83c0f96c457ecc32166  references/examples.md
+233a3eecf322d537429c60bd12530f13a14da2d194056fcbd79d8ac031e4c6b2  references/parity.md
+aaa63f7f2441f7317b7cca431d2da64d4d1d77e7d1779f1dce0854f360ed9e32  references/rationalizations.md
+1081320bfdf2501caa07a0a7f116c254f18bf885741197a1a9eb5eb878bbce50  references/writing-good-tests.md
+fbb6715ae28f5418000fbb7ded584997cb9f1d943850d43611ca292c02f9c7db  scripts/tdd_gate.py
+d04af69eb71e792cc2105193a3af1f4cfbbecf7286783bf1844f71c1ef7f38e5  scripts/test_tdd_gate.py
+```

@@ -116,7 +116,7 @@ def cmd_refactor(st, a, path):
 def cmd_suite(st, a, path):
     if st["phase"] not in ("green", "refactor"):
         return reject(st, path, "suite", a.code, "Suite erst nach GRUEN oder REFACTOR aufzeichnen.")
-    failed = [clean(x).strip() for x in (a.failed or "").split(",") if clean(x).strip()]
+    failed = [n for n in (clean(x).strip() for x in a.failed) if n]
     st["suite_ok"] = a.code == 0
     st["failed"] = [] if a.code == 0 else failed
     log(st, "suite", a.code, a.code == 0, note=",".join(st["failed"]))
@@ -157,7 +157,7 @@ def build_parser():
     r.add_argument("--kind", choices=["fail", "error"], required=True); r.add_argument("--label", default="")
     for name in ("green", "refactor"):
         sub.add_parser(name).add_argument("code", type=int)
-    s = sub.add_parser("suite"); s.add_argument("code", type=int); s.add_argument("--failed", default="")
+    s = sub.add_parser("suite"); s.add_argument("code", type=int); s.add_argument("--failed", nargs="+", action="extend", default=[])
     for name in ("check", "status", "reset"):
         sub.add_parser(name)
     return ap
