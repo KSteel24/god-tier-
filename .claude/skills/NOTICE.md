@@ -32,3 +32,5 @@ Assimiliert aus Instagram-Liste "15 GitHub-Repos" (quantacortex-Kommentar, Klone
 | danielgatis/rembg | 61fca30 | MIT | Kein Skill; lokal nutzbar, Modelle werden zur Laufzeit von GitHub geladen (Hash prüfen) |
 | xinntao/Real-ESRGAN | a4abfb2 | BSD-3 | Kein Skill; lokal nutzbar, Modellgewichte extern |
 | mrdoob/three.js, excalidraw/excalidraw, airbnb/lottie-web | a4066d0, 30a4c63, bede03d | MIT | Kein Skill; Bibliotheken, bei Bedarf als npm-Abhängigkeit mit festem Stand und lokal gebündelt |
+
+Eigenentwicklung 2026-12-01: `god-skill-assimilator` (Skill-Kompiler, 7 Stufen, `scripts/validate_skill.py` als zweite Skript-Ausnahme neben `vet-scan.sh`). Aus Nutzer-Direktive APEX-ZERO v4.0; Validator übernommen und gehärtet (alle Funde statt erstem Fund, Namensprüfung, `__pycache__` übersprungen, Exit-Code 1, 20 Negativtests grün). Überschneidung mit CLAUDE.md-Protokoll und `skill-vetting` bewusst aufgelöst: Skill erzeugt, jene prüfen und registrieren.
