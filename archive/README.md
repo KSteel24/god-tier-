@@ -8,5 +8,6 @@ Stillgelegte Skills. Nicht aktiv: Claude lädt nur `.claude/skills/`. `sync-glob
 | `systematic-debugging` (obra/superpowers, MIT, mit 3 Zusatzdateien) | `god-debug` | Kompilierte Fassung mit gleicher Funktion, SKILL.md 283 auf 68 Zeilen, doppelte Trigger vermieden | 2026-12-01 |
 | `verification-before-completion` (obra/superpowers, MIT) | `god-verify` | Kompilierte Fassung mit gleicher Funktion, SKILL.md 120 auf 64 Zeilen, Gate bindet Evidenz an den Arbeitsbaum, doppelte Trigger vermieden | 2026-12-01 |
 | `writing-plans` (obra/superpowers, MIT) | `god-plan` | Kompilierte Fassung mit gleicher Funktion, SKILL.md 204 auf 64 Zeilen, Gate prüft Vollständigkeit und Atomarität, doppelte Trigger vermieden | 2026-12-02 |
+| `using-git-worktrees` (obra/superpowers, MIT) | `god-worktree` | Kompilierte Fassung mit gleicher Funktion, SKILL.md 167 auf 53 Zeilen, Gate erzwingt Reihenfolge und Regeln der Einrichtung, doppelte Trigger vermieden | 2026-12-02 |
 
 Wiederherstellen: Ordner aus `archive/skills/` zurück nach `.claude/skills/` und `god-tier-skills/` kopieren, den Ersatz archivieren.

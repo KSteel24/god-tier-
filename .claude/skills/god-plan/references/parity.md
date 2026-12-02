@@ -10,7 +10,7 @@ Ersetzt: Speicherort `docs/superpowers/plans/` durch `docs/plans/`; "your human 
 | F03 | S10 | Was dokumentiert werden muss | SKILL.md | `welche Tests jede Aufgabe beweisen` |
 | F04 | S10 | Mundgerechte Aufgaben, DRY, YAGNI, TDD, Commits | SKILL.md | `DRY. YAGNI. TDD. Häufige Commits.` |
 | F05 | S12 | Ansage zu Beginn | SKILL.md | `Ich nutze den Skill god-plan` |
-| F06 | S14 | Kontext Worktree | SKILL.md | `using-git-worktrees` |
+| F06 | S14 | Kontext Worktree (in der Quelle using-git-worktrees, jetzt god-worktree) | SKILL.md | `god-worktree` |
 | F07 | S16-17 | Speicherort, Nutzerwunsch geht vor | SKILL.md | `docs/plans/JJJJ-MM-TT-<name>.md` |
 | F08 | S19-21 | Umfangsprüfung: getrennte Pläne je Teilsystem | SKILL.md | `getrennte Pläne zu schreiben, einen je Teilsystem` |
 | F09 | S21 | Jeder Plan liefert lauffähige testbare Software | SKILL.md | `für sich lauffähige, testbare Software` |

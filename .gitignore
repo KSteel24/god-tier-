@@ -25,3 +25,4 @@ MEMORY.bak.md
 # Python-Bytecode (Tests laufen mit python3 -B -I)
 __pycache__/
 *.pyc
+.worktree-state.json*

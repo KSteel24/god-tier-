@@ -11,7 +11,7 @@ Quelle: obra/superpowers (MIT), kompiliert, siehe NOTICE.md. Vollständigkeitsli
 Pläne für einen Entwickler schreiben, der diese Codebasis und diese Spezifikation nicht gesehen hat. Er schreibt idiomatischen Code in der Projektsprache, sobald er die exakte Schnittstelle und den exakten Test kennt, und trifft eine vernünftige Wahl, wo der Plan etwas offenlässt. Er kann nicht wissen, was entschieden wurde: welche Dateien, welche Namen und Signaturen, welche Werte aus der Spezifikation, welche Tests jede Aufgabe beweisen. Das dokumentieren. Den ganzen Plan als mundgerechte Aufgaben liefern. DRY. YAGNI. TDD. Häufige Commits.
 
 **Zu Beginn ansagen:** "Ich nutze den Skill god-plan, um den Umsetzungsplan zu erstellen."
-Kontext: Arbeitet man in einem isolierten Worktree, sollte er zur Ausführungszeit über `using-git-worktrees` angelegt worden sein.
+Kontext: Arbeitet man in einem isolierten Worktree, sollte er zur Ausführungszeit über `god-worktree` angelegt worden sein.
 **Speichern unter:** `docs/plans/JJJJ-MM-TT-<name>.md` (Wunsch von Sir zum Ablageort geht vor).
 
 ## Umfangsprüfung
