@@ -60,6 +60,10 @@ class Robust:
     def test_robust_events_must_be_a_list(self):
         self.simple(); s = json.loads(Path(self.state).read_text(encoding="utf-8")); s["events"] = "x"
         Path(self.state).write_text(json.dumps(s), encoding="utf-8"); self.assertEqual(self.run_cmd(*self.read_cmd)[0], 2)
+    def test_robust_simple_text_reaches_the_event_log(self):
+        rc, out = self.simple("MARKER-7"); self.assertEqual(rc, 0)
+        events = json.loads(Path(self.state).read_text(encoding="utf-8"))["events"]
+        self.assertIn("MARKER-7", events[-1]["text"], "simple() muss Text bis ins Ereignisprotokoll tragen (siehe scripts/kit/README.md)")
 
 
 class Worktree(Robust, unittest.TestCase):
