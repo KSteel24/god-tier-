@@ -6,15 +6,16 @@ KINDS = ("normal-repo", "worktree-branch", "worktree-detached")
 OPTIONS = ("merge", "pr", "keep", "discard")
 SHA_RE = re.compile(r"[0-9a-f]{7,64}")
 REF_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,99}")
-URL_RE = re.compile(r"https?://[^\s/][^\s]{0,500}")
+URL_RE = re.compile(r"https?://[^\s/@?#]+(?:[/?#][^\s]{0,500})?")
+DISCARD_RE = re.compile(r"(?<!\w)discard(?!\w)")
 ABS_RE = re.compile(r"(/|[A-Za-z]:/)")
 
 def pnorm(text):
-    t = posixpath.normpath(str(text).replace("\\", "/").strip() or ".")
+    t = posixpath.normpath(str(text).strip() or ".")
     return t.rstrip("/") if len(t) > 1 else t
 
 def is_abs(text):
-    return bool(ABS_RE.match(pnorm(text)))
+    return "\\" not in str(text) and bool(ABS_RE.match(pnorm(text)))
 
 def valid_ref(name):
     return bool(REF_RE.fullmatch(name)) and ".." not in name and "//" not in name and not name.endswith(("/", ".", ".lock"))
@@ -27,25 +28,37 @@ def empty():
     return {"detect": None, "tests": None, "base": None, "menu": None, "choice": None, "merged": None, "pushed": None,
             "files": None, "cleanup": None, "outcome": None, "events": []}
 
+def counts_ok(x):
+    e, n, f = x.get("exit"), x.get("tests"), x.get("failures")
+    return (all(isint(v) for v in (e, n, f)) and n >= 0 and f >= 0 and e >= 0 and e not in NOT_RUN and (n > 0 or e != 0)
+            and x.get("ok") == (e == 0 and f == 0) and bool(SHA_RE.fullmatch(x.get("head", ""))))
+
 def valid(st):
     if not isinstance(st, dict) or not set(empty()) <= set(st):
         return False
     d, t, m, c, mg, p, f, cl = (st[k] for k in ("detect", "tests", "menu", "choice", "merged", "pushed", "files", "cleanup"))
-    ok = d is None or (isinstance(d, dict) and d.get("kind") in KINDS and all(isinstance(d.get(k), str) for k in ("branch", "wt", "root"))
-                       and isinstance(d.get("owned"), bool))
-    ok = ok and (t is None or (isinstance(t, dict) and isinstance(t.get("ok"), bool) and isinstance(t.get("head"), str)
-                               and all(isint(t.get(k)) for k in ("exit", "tests", "failures"))))
-    ok = ok and (st["base"] is None or isinstance(st["base"], str))
-    ok = ok and (m is None or (isinstance(m, dict) and isinstance(m.get("options"), list) and all(o in OPTIONS for o in m["options"])))
-    ok = ok and (c is None or (isinstance(c, dict) and c.get("option") in OPTIONS and isinstance(c.get("quote"), str)))
-    ok = ok and (mg is None or (isinstance(mg, dict) and isinstance(mg.get("ok"), bool) and isinstance(mg.get("head"), str)
-                                and all(isint(mg.get(k)) for k in ("exit", "tests", "failures"))))
-    ok = ok and (p is None or (isinstance(p, dict) and all(isinstance(p.get(k), str) for k in ("remote_branch", "url")) and isinstance(p.get("force"), bool)))
+    ok = d is None or (isinstance(d, dict) and d.get("kind") in KINDS and isinstance(d.get("branch"), str) and isinstance(d.get("owned"), bool)
+                       and all(isinstance(d.get(k), str) and clean(d[k]) == d[k] and is_abs(d[k]) for k in ("wt", "root"))
+                       and (d["branch"] == "") == (d["kind"] == "worktree-detached") and (d["branch"] == "" or valid_ref(d["branch"]))
+                       and d["owned"] == (d["kind"] == "worktree-branch" and owned_path(d["wt"], d["root"])))
+    ok = ok and (t is None or (isinstance(t, dict) and isinstance(t.get("ok"), bool) and isinstance(t.get("head"), str) and counts_ok(t)))
+    ok = ok and (st["base"] is None or (isinstance(st["base"], str) and valid_ref(st["base"])))
+    ok = ok and (m is None or (isinstance(m, dict) and isinstance(m.get("options"), list) and d is not None
+                               and m["options"] == (["pr", "keep"] if d["kind"] == "worktree-detached" else ["merge", "pr", "keep"])))
+    ok = ok and (c is None or (isinstance(c, dict) and c.get("option") in OPTIONS and isinstance(c.get("quote"), str) and c["quote"] != ""
+                               and clean(c["quote"]) == c["quote"] and (c["option"] != "discard" or bool(DISCARD_RE.search(c["quote"])))))
+    ok = ok and (mg is None or (isinstance(mg, dict) and isinstance(mg.get("ok"), bool) and isinstance(mg.get("head"), str) and counts_ok(mg)))
+    ok = ok and (p is None or (isinstance(p, dict) and all(isinstance(p.get(k), str) for k in ("remote_branch", "url")) and isinstance(p.get("force"), bool)
+                               and bool(URL_RE.fullmatch(p["url"])) and valid_ref(p["remote_branch"])))
     ok = ok and (f is None or (isinstance(f, dict) and f.get("decision") in (None, "commit", "move", "delete")))
     ok = ok and (cl is None or (isinstance(cl, dict) and cl.get("worktree") in ("none", "removed", "left", "refused")
                                 and cl.get("branch") in ("none", "d", "D") and isinstance(cl.get("done"), bool)))
     ok = ok and st["outcome"] in (None, "reported", "aborted")
     return ok and consistent(st)
+
+def push_target_ok(st, rb):
+    d, base = st["detect"], st["base"]
+    return rb != base and (d["kind"] == "worktree-detached" or rb == d["branch"])
 
 def consistent(st):
     d, t, m, c, mg, p, f, cl = (st[k] for k in ("detect", "tests", "menu", "choice", "merged", "pushed", "files", "cleanup"))
@@ -57,7 +70,7 @@ def consistent(st):
         return False
     if mg is not None and (c is None or c["option"] != "merge"):
         return False
-    if p is not None and (c is None or c["option"] != "pr"):
+    if p is not None and (c is None or c["option"] != "pr" or not push_target_ok(st, p["remote_branch"])):
         return False
     if cl is not None and (c is None or c["option"] not in ("merge", "discard") or (c["option"] == "merge" and (mg is None or not mg["ok"]))):
         return False
@@ -193,8 +206,8 @@ def cmd_choose(st, a, path):
     if o == "discard":
         if st["detect"]["kind"] == "worktree-detached":
             return reject(st, path, "choose", "Detached HEAD: kein Branch zum Loeschen, der Arbeitsbereich wird extern verwaltet.")
-        if a.confirm != "discard":
-            return reject(st, path, "choose", "Verwerfen nur auf ausdruecklichen Wunsch von Sir und mit dem getippten Wort 'discard' (--confirm discard). Zeigen: Branch, Commits, Worktree.")
+        if a.confirm != "discard" or not DISCARD_RE.search(quote):
+            return reject(st, path, "choose", "Verwerfen nur auf ausdruecklichen Wunsch von Sir und mit dem getippten Wort 'discard' im Wortlaut (--confirm discard, --quote muss es enthalten). Zeigen: Branch, Commits, Worktree.")
     else:
         if a.confirm is not None:
             return reject(st, path, "choose", "--confirm gilt nur fuer discard.")
@@ -225,6 +238,9 @@ def cmd_merged(st, a, path):
         return reject(st, path, "merged", f"Zusammengefuehrt wird in {st['base']}, aktuell ausgecheckt: {clean(a.on_branch)[:100]}.")
     if a.contains != "yes":
         return reject(st, path, "merged", "Branch-Spitze ist nicht im Ergebnis enthalten (git merge-base --is-ancestor): kein Merge.")
+    old = st["merged"]
+    if old is not None and not old["ok"] and a.head == old["head"]:
+        return reject(st, path, "merged", "Nach rotem Ergebnis zaehlt nur ein Lauf auf neuem Stand: Fix committen, neue Commit-ID (--head).")
     ok = a.exit == 0 and a.failures == 0
     st["merged"] = {"ok": ok, "head": a.head, "exit": a.exit, "tests": a.tests, "failures": a.failures}
     log(st, "merged", ok, f"Exit={a.exit} {a.tests} Tests {a.failures} Fehlschlaege")
@@ -250,6 +266,8 @@ def cmd_pushed(st, a, path):
         rb = st["detect"]["branch"]
     if not valid_ref(rb):
         return reject(st, path, "pushed", "Remote-Branchname unzulaessig.")
+    if not push_target_ok(st, rb):
+        return reject(st, path, "pushed", f"Push nur auf den eigenen Branch ({st['detect']['branch'] or 'neuer Branch'}), nie auf die Basis {st['base']}.")
     url = clean(a.url)
     if not URL_RE.fullmatch(url):
         return reject(st, path, "pushed", "PR-Adresse fehlt oder ist keine http(s)-Adresse (--url): Sir bekommt die Adresse genannt.")
@@ -326,11 +344,11 @@ def cmd_report(st, a, path):
     st["outcome"] = "reported"
     log(st, "report", True, summary)
     save(path, st)
-    d = st["detect"]
+    d = dict(st["detect"], wt=clean(st["detect"]["wt"]))
     if o == "keep":
         print(f"Branch {d['branch'] or '(detached)'} bleibt unveraendert. Worktree erhalten: {d['wt']}. {summary}")
     elif o == "pr":
-        print(f"PR gegen {st['base']}: {st['pushed']['url']}. Worktree erhalten: {d['wt']}. {summary}")
+        print(f"PR gegen {st['base']}: {clean(st['pushed']['url'])}. Worktree erhalten: {d['wt']}. {summary}")
     elif o == "merge":
         print(f"In {st['base']} zusammengefuehrt ({st['merged']['tests']} Tests gruen), Worktree {st['cleanup']['worktree']}, Branch-Loeschung {st['cleanup']['branch']}. {summary}")
     else:
@@ -420,8 +438,13 @@ HANDLERS = {"detect": cmd_detect, "tests": cmd_tests, "base": cmd_base, "menu": 
             "pushed": cmd_pushed, "decide-files": cmd_decide_files, "cleanup": cmd_cleanup, "report": cmd_report, "abort": cmd_abort,
             "check": cmd_check, "status": cmd_status}
 
+def reset_guard(cur):
+    if cur["outcome"] is None and cur["choice"] is not None:
+        return "Ablauf laeuft (Entscheidung " + cur["choice"]["option"] + "): reset wuerde sie verwerfen, nur mit 'reset --force'."
+    return None
+
 def main(argv=None):
-    return run_gate(argv, "branchfinish_gate.py", DEFAULT_STATE, commands, HANDLERS, empty, valid, before=before)
+    return run_gate(argv, "branchfinish_gate.py", DEFAULT_STATE, commands, HANDLERS, empty, valid, before=before, reset_guard=reset_guard)
 
 if __name__ == "__main__":
     sys.exit(main())

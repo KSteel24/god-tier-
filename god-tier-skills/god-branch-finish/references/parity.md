@@ -71,6 +71,6 @@ Quelle: obra/superpowers, Commit 22f0b463e7a5e579904dd6211a520321035526f7, MIT. 
 | N07 | neu | Gate: Detached HEAD im normalen Repo erst Branch anlegen; Detached ohne Verwerfen und Merge | SKILL.md | `Jeder Abschlusspfad (merge, pr, keep, discard, rotes Merge-Ergebnis, verweigerte Entfernung, Abbruch) hat eigene Regeln.` |
 | N08 | neu | Gate: Namen und Adressen validiert, kein Einsetzen von Optionen in git-Befehle | references/vorlagen.md | `Bei `refused` ist `--branch-delete none`, bis die Entfernung gelungen ist.` |
 | N09 | neu | git pull ist Netzzugriff: nur mit Freigabe von Sir | SKILL.md | `Netzzugriff: nur mit Freigabe von Sir` |
-| N10 | neu | Push nur auf den zugewiesenen Branch | SKILL.md | `Push nur auf den zugewiesenen Branch.` |
+| N10 | neu | Push nur auf den zugewiesenen Branch | SKILL.md | `Push nur auf den zugewiesenen Branch (` |
 | N11 | neu | Grenzen des Gates ehrlich benannt | SKILL.md | `Das Gate beweist weder, dass Git lief` |
 | N12 | neu | Verdrahtung: god-verify, god-debug, god-worktree | SKILL.md | `Isolierter Arbeitsbereich zuvor: `god-worktree`.` |

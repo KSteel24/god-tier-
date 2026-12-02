@@ -38,7 +38,8 @@ class BranchFinish(Robust, unittest.TestCase):
         return self.run_cmd("base", name, "--confirmed", ok)
     def menu(self, head=H1, dirty="no"):
         return self.run_cmd("menu", "--head", head, "--dirty", dirty)
-    def choose(self, option, quote="Option so gewaehlt", confirm=None):
+    def choose(self, option, quote=None, confirm=None):
+        quote = quote or ("discard" if option == "discard" else "Option so gewaehlt")
         a = ["choose", "--option", option, "--quote", quote]
         if confirm is not None: a += ["--confirm", confirm]
         return self.run_cmd(*a)
@@ -190,7 +191,7 @@ class BranchFinish(Robust, unittest.TestCase):
         self.assertEqual(self.run_cmd("choose", "--option", "merge")[0], 2)
     def test_choose_merge_pr_keep(self):
         for o in ("merge", "pr", "keep"):
-            self.run_cmd("reset"); rc, out = self.to_choice(o); self.assertEqual(rc, 0, o); self.assertEqual(self.st()["choice"]["option"], o)
+            self.run_cmd("reset", "--force"); rc, out = self.to_choice(o); self.assertEqual(rc, 0, o); self.assertEqual(self.st()["choice"]["option"], o)
     def test_choose_detached_merge_rejected(self):
         self.to_menu(self.detached); rc, out = self.choose("merge"); self.assertEqual(rc, 1); self.assertIn("nicht zur Wahl", out)
     def test_choose_detached_discard_rejected(self):
@@ -201,7 +202,7 @@ class BranchFinish(Robust, unittest.TestCase):
             self.assertEqual(self.choose("discard", confirm=c)[0], 1, repr(c))
         self.assertIsNone(self.st()["choice"])
     def test_choose_discard_with_typed_word(self):
-        self.to_menu(); rc, out = self.choose("discard", quote="Weg damit", confirm="discard"); self.assertEqual(rc, 0); self.assertEqual(self.st()["choice"]["option"], "discard")
+        self.to_menu(); rc, out = self.choose("discard", quote="Weg damit: discard", confirm="discard"); self.assertEqual(rc, 0); self.assertEqual(self.st()["choice"]["option"], "discard")
     def test_choose_confirm_only_for_discard(self):
         self.to_menu(); self.assertEqual(self.choose("merge", confirm="discard")[0], 1)
     def test_choose_unknown_option_is_usage_error(self):
@@ -212,7 +213,7 @@ class BranchFinish(Robust, unittest.TestCase):
     # Pfad merge
     def test_merged_only_after_merge_choice(self):
         self.to_choice("pr"); self.assertEqual(self.merged()[0], 1)
-        self.run_cmd("reset"); self.assertEqual(self.merged()[0], 1)
+        self.run_cmd("reset", "--force"); self.assertEqual(self.merged()[0], 1)
     def test_merged_green(self):
         self.to_choice("merge"); rc, out = self.merged(); self.assertEqual(rc, 0); self.assertTrue(self.st()["merged"]["ok"])
     def test_merged_red_blocks_cleanup_and_report(self):
@@ -221,7 +222,7 @@ class BranchFinish(Robust, unittest.TestCase):
     def test_merged_red_by_exit(self):
         self.to_choice("merge"); self.assertEqual(self.merged(exit_=1)[0], 1); self.assertFalse(self.st()["merged"]["ok"])
     def test_merged_red_then_fixed_unlocks(self):
-        self.to_choice("merge"); self.merged(f=1); self.assertEqual(self.merged()[0], 0); self.assertEqual(self.cleanup()[0], 0)
+        self.to_choice("merge"); self.merged(f=1); self.assertEqual(self.merged(head="9999999")[0], 0); self.assertEqual(self.cleanup()[0], 0)
     def test_merged_not_run_codes_rejected(self):
         self.to_choice("merge")
         for code in (126, 127, -1): self.assertEqual(self.merged(exit_=code)[0], 1, code)
@@ -299,7 +300,7 @@ class BranchFinish(Robust, unittest.TestCase):
 
     # Pfad discard
     def test_discard_full_path_normal(self):
-        self.to_choice("discard", confirm="discard", quote="weg"); rc, out = self.cleanup("none", "D"); self.assertEqual(rc, 0)
+        self.to_choice("discard", confirm="discard", quote="discard, weg"); rc, out = self.cleanup("none", "D"); self.assertEqual(rc, 0)
         rc, out = self.report(); self.assertEqual(rc, 0); self.assertIn("Verworfen", out); self.assertEqual(self.run_cmd("check")[0], 0)
     def test_discard_uses_uppercase_D(self):
         self.to_choice("discard", confirm="discard"); self.assertEqual(self.cleanup("none", "d")[0], 1); self.assertEqual(self.cleanup("none", "none")[0], 1)
@@ -367,10 +368,10 @@ class BranchFinish(Robust, unittest.TestCase):
     def test_abort_during_refused_files(self):
         self.refused(); self.assertEqual(self.run_cmd("abort", "--reason", "x")[0], 0); self.assertEqual(self.st()["outcome"], "aborted")
     def test_reset_midway_requires_fresh_start(self):
-        self.to_choice("merge"); self.merged(); self.run_cmd("reset"); self.assertFalse(Path(self.state).exists())
+        self.to_choice("merge"); self.merged(); self.run_cmd("reset", "--force"); self.assertFalse(Path(self.state).exists())
         self.assertEqual(self.cleanup()[0], 1); self.assertEqual(self.report()[0], 1); self.assertEqual(self.merged()[0], 1)
     def test_reset_after_discard_choice_cannot_skip_confirmation(self):
-        self.to_choice("discard", confirm="discard"); self.run_cmd("reset"); self.normal(); self.runtests(); self.base(); self.menu()
+        self.to_choice("discard", confirm="discard"); self.run_cmd("reset", "--force"); self.normal(); self.runtests(); self.base(); self.menu()
         self.assertEqual(self.choose("discard")[0], 1)
     def test_reset_after_report_allows_new_run(self):
         self.to_choice("keep"); self.report(); self.assertEqual(self.run_cmd("reset")[0], 0); self.assertEqual(self.normal()[0], 0)
@@ -387,8 +388,10 @@ class BranchFinish(Robust, unittest.TestCase):
         self.to_choice("keep"); rc, out = self.run_cmd("status"); self.assertEqual(rc, 0); self.assertIn("choice=keep", out); self.assertIn("kind=normal-repo", out)
 
     # Zustandspruefung
-    def mutate_state(self, fn):
-        self.to_choice("keep"); s = self.st(); fn(s); Path(self.state).write_text(json.dumps(s), encoding="utf-8")
+    def mutate_state(self, fn, opt="keep", **kw):
+        self.to_choice(opt, **kw); s = self.st(); fn(s); Path(self.state).write_text(json.dumps(s), encoding="utf-8")
+    def put(self, fn):
+        s = self.st(); fn(s); Path(self.state).write_text(json.dumps(s), encoding="utf-8")
     def test_state_unknown_kind_invalid(self):
         self.mutate_state(lambda s: s["detect"].__setitem__("kind", "x")); self.assertEqual(self.run_cmd("status")[0], 2)
     def test_state_choice_without_menu_invalid(self):
@@ -400,21 +403,171 @@ class BranchFinish(Robust, unittest.TestCase):
     def test_state_reported_without_choice_invalid(self):
         self.mutate_state(lambda s: (s.__setitem__("outcome", "reported"), s.__setitem__("choice", None))); self.assertEqual(self.run_cmd("status")[0], 2)
     def test_state_reported_merge_without_cleanup_invalid(self):
-        self.mutate_state(lambda s: (s.__setitem__("outcome", "reported"), s["choice"].__setitem__("option", "merge"), s["menu"].__setitem__("options", ["merge"]))); self.assertEqual(self.run_cmd("status")[0], 2)
+        self.to_choice("merge"); self.merged(); self.put(lambda s: s.__setitem__("outcome", "reported")); self.assertEqual(self.run_cmd("status")[0], 2)
+        self.run_cmd("reset", "--force"); self.to_choice("discard", confirm="discard"); self.put(lambda s: s.__setitem__("outcome", "reported")); self.assertEqual(self.run_cmd("status")[0], 2)
     def test_state_reported_pr_without_push_invalid(self):
         self.mutate_state(lambda s: (s.__setitem__("outcome", "reported"), s["choice"].__setitem__("option", "pr"))); self.assertEqual(self.run_cmd("status")[0], 2)
     def test_state_cleanup_after_red_merge_invalid(self):
-        def f(s):
-            s["choice"]["option"] = "merge"; s["menu"]["options"] = ["merge"]
-            s["merged"] = {"ok": False, "head": H2, "exit": 1, "tests": 3, "failures": 1}; s["cleanup"] = {"worktree": "none", "branch": "d", "done": True}
-        self.mutate_state(f); self.assertEqual(self.run_cmd("status")[0], 2)
+        self.to_choice("merge"); self.merged(f=1); self.put(lambda s: s.__setitem__("cleanup", {"worktree": "none", "branch": "d", "done": True})); self.assertEqual(self.run_cmd("status")[0], 2)
+    def test_state_cleanup_without_merge_result_invalid(self):
+        self.to_choice("merge"); self.put(lambda s: s.__setitem__("cleanup", {"worktree": "none", "branch": "d", "done": True})); self.assertEqual(self.run_cmd("status")[0], 2)
     def test_state_bool_is_not_an_int(self):
         self.mutate_state(lambda s: s["tests"].__setitem__("exit", True)); self.assertEqual(self.run_cmd("status")[0], 2)
     def test_state_done_cleanup_cannot_be_refused(self):
-        def f(s):
-            s["choice"]["option"] = "merge"; s["menu"]["options"] = ["merge"]
-            s["merged"] = {"ok": True, "head": H2, "exit": 0, "tests": 3, "failures": 0}; s["cleanup"] = {"worktree": "refused", "branch": "none", "done": True}
-        self.mutate_state(f); self.assertEqual(self.run_cmd("status")[0], 2)
+        self.to_choice("merge", det=self.owned); self.merged(); self.put(lambda s: s.__setitem__("cleanup", {"worktree": "refused", "branch": "none", "done": True})); self.assertEqual(self.run_cmd("status")[0], 2)
+
+    # Zustandsfaelschung, jede Pruefung einzeln
+    def bad_state(self, fn, build=None, **kw):
+        self.run_cmd("reset", "--force"); (build or (lambda: self.to_choice("keep")))(); self.put(fn); self.assertEqual(self.run_cmd("status")[0], 2)
+    def test_state_forgery_each_check_alone(self):
+        self.bad_state(lambda s: s.__setitem__("detect", None), lambda: (self.normal(), self.runtests()))
+        self.bad_state(lambda s: s["tests"].update(exit=1, failures=2, ok=False), lambda: self.to_menu())
+        self.bad_state(lambda s: s.__setitem__("base", None), lambda: self.to_menu())
+        self.bad_state(lambda s: s["choice"].__setitem__("option", "merge"), lambda: self.to_choice("pr", det=self.detached))
+        self.bad_state(lambda s: s.__setitem__("merged", {"ok": True, "head": H2, "exit": 0, "tests": 3, "failures": 0}), lambda: self.to_choice("pr"))
+        self.bad_state(lambda s: s.__setitem__("cleanup", {"worktree": "none", "branch": "d", "done": True}), lambda: self.to_choice("keep"))
+        self.bad_state(lambda s: s.__setitem__("cleanup", {"worktree": "none", "branch": "d", "done": True}), lambda: self.to_menu())
+        self.bad_state(lambda s: s.__setitem__("files", {"decision": "commit"}), lambda: self.to_choice("keep"))
+        self.bad_state(lambda s: s["choice"].__setitem__("option", "x"), lambda: self.to_choice("keep"))
+        self.bad_state(lambda s: s.__setitem__("files", {"decision": "force"}), lambda: self.refused_build())
+        self.bad_state(lambda s: s["cleanup"].__setitem__("worktree", "x"), lambda: self.refused_build())
+        self.bad_state(lambda s: s.__setitem__("outcome", "x"), lambda: self.to_choice("keep"))
+        self.bad_state(lambda s: s.__setitem__("outcome", "reported"), lambda: self.to_choice("merge").__class__ and self.merged())
+        self.bad_state(lambda s: s.__setitem__("outcome", "reported"), lambda: self.to_choice("pr"))
+        self.bad_state(lambda s: s.__setitem__("outcome", "reported"), lambda: self.to_menu())
+    def refused_build(self):
+        self.to_choice("merge", det=self.owned); self.merged(); self.cleanup("refused", "none"); self.decide("commit")
+    def test_state_counts_forgery_each_check_alone(self):
+        red = lambda: (self.normal(), self.runtests(f=1))
+        self.bad_state(lambda s: s["tests"].update(exit=True), red)
+        self.bad_state(lambda s: s["tests"].update(tests=-5, exit=0, failures=1), red)
+        self.bad_state(lambda s: s["tests"].update(exit=127), red)
+        self.bad_state(lambda s: s["tests"].update(exit=-1), red)
+        self.bad_state(lambda s: s["tests"].update(tests=0, exit=0, failures=1), red)
+        self.bad_state(lambda s: s["tests"].update(failures=-1, exit=1), red)
+        self.bad_state(lambda s: s["tests"].update(ok=True), red)
+        self.bad_state(lambda s: s["tests"].update(head="zzz"), red)
+    def test_state_detect_forgery_each_check_alone(self):
+        self.bad_state(lambda s: s["detect"].update(kind="worktree-detached", branch="x", owned=False), self.owned)
+        self.bad_state(lambda s: s["detect"].update(branch=""), self.normal)
+        self.bad_state(lambda s: s["detect"].update(branch="a b"), self.normal)
+        self.bad_state(lambda s: s["detect"].update(branch="-D"), self.normal)
+        self.bad_state(lambda s: s["detect"].update(wt="/a\nb"), self.normal)
+        self.bad_state(lambda s: s["detect"].update(wt="rel"), self.normal)
+    def test_state_choice_and_push_forgery_each_check_alone(self):
+        self.bad_state(lambda s: s["choice"].__setitem__("quote", ""))
+        self.bad_state(lambda s: s["choice"].__setitem__("quote", "a\nb"))
+        self.bad_state(lambda s: s["pushed"].__setitem__("remote_branch", "-D"), lambda: (self.to_choice("pr", det=self.detached), self.pushed(rb="neu")))
+        self.bad_state(lambda s: s["pushed"].__setitem__("url", "ftp://h/x"), lambda: (self.to_choice("pr"), self.pushed()))
+        self.bad_state(lambda s: s.__setitem__("base", "-D"), lambda: self.to_menu())
+
+    def test_check_names_each_open_step(self):
+        self.to_choice("merge"); rc, out = self.run_cmd("check"); self.assertIn("Merge-Ergebnis", out)
+        self.merged(f=1); rc, out = self.run_cmd("check"); self.assertIn("Merge-Ergebnis", out)
+        self.merged(head="1234567"); rc, out = self.run_cmd("check"); self.assertIn("Bereinigung", out); self.assertIn("Bericht", out)
+        self.cleanup(); rc, out = self.run_cmd("check"); self.assertNotIn("Bereinigung", out); self.assertIn("Bericht", out)
+        self.run_cmd("reset", "--force"); self.to_choice("pr"); rc, out = self.run_cmd("check"); self.assertIn("Push", out); self.assertIn("Bericht", out)
+        self.pushed(); rc, out = self.run_cmd("check"); self.assertNotIn("Push", out)
+        self.run_cmd("reset", "--force"); self.to_choice("keep"); rc, out = self.run_cmd("check"); self.assertEqual(rc, 1); self.assertIn("Bericht", out); self.assertNotIn("Push", out); self.assertNotIn("Bereinigung", out); self.assertNotIn("abgebrochen", out)
+        self.run_cmd("abort", "--reason", "x"); rc, out = self.run_cmd("check"); self.assertIn("abgebrochen", out)
+    def test_check_discard_cleanup_open(self):
+        self.to_choice("discard", confirm="discard"); rc, out = self.run_cmd("check"); self.assertIn("Bereinigung", out)
+
+    # weitere Lueckenschluesse
+    def test_tests_head_is_stored_and_compared(self):
+        self.normal(); self.runtests(head=H2); self.base(); self.assertEqual(self.menu(head=H1)[0], 1); self.assertEqual(self.menu(head=H2)[0], 0)
+    def test_menu_needs_detect_message(self):
+        rc, out = self.menu(); self.assertEqual(rc, 1); self.assertIn("detect", out)
+    def test_cleanup_rejected_after_keep_or_pr_whatever_the_arguments(self):
+        for o in ("pr", "keep"):
+            for wt in ("none", "removed", "left", "refused"):
+                for br in ("none", "d", "D"):
+                    self.run_cmd("reset", "--force"); self.to_choice(o); self.assertEqual(self.cleanup(wt, br)[0], 1, (o, wt, br))
+    def test_cleanup_owned_worktree_rejects_none_and_left_whatever_branch(self):
+        self.to_choice("merge", det=self.owned); self.merged()
+        for wt in ("left", "none"):
+            for br in ("none", "d", "D"):
+                rc, out = self.cleanup(wt, br); self.assertEqual(rc, 1, (wt, br)); self.assertIn("passt nicht", out); self.assertIsNone(self.st()["cleanup"])
+    def test_cleanup_foreign_worktree_rejects_everything_but_left(self):
+        self.to_choice("merge", det=self.foreign); self.merged()
+        for wt in ("removed", "refused", "none"):
+            for br in ("none", "d", "D"):
+                rc, out = self.cleanup(wt, br); self.assertEqual(rc, 1, (wt, br)); self.assertIn("passt nicht", out); self.assertIsNone(self.st()["cleanup"])
+    def test_force_with_refused_state_rejected_even_after_delete(self):
+        self.to_choice("merge", det=self.owned); self.merged(); self.cleanup("refused", "none"); self.decide("delete")
+        rc, out = self.cleanup("refused", "none", force="yes"); self.assertEqual(rc, 1); self.assertIn("--force nie", out); self.assertEqual(self.st()["cleanup"]["worktree"], "refused")
+    def test_url_length_limit_and_query_only(self):
+        self.to_choice("pr"); self.assertEqual(self.pushed(url="https://h/" + "a" * 600)[0], 1)
+        self.assertEqual(self.pushed(url="https://forge.example?pr=1")[0], 0)
+    def test_merged_green_twice_with_same_head_is_fine(self):
+        self.to_choice("merge"); self.assertEqual(self.merged(head=H2)[0], 0); self.assertEqual(self.merged(head=H2)[0], 0)
+    # Audit-Befunde (red-team-guardian)
+    def test_push_to_base_branch_rejected(self):
+        self.to_choice("pr"); rc, out = self.pushed(rb="main"); self.assertEqual(rc, 1); self.assertIn("nie auf die Basis", out); self.assertIsNone(self.st()["pushed"])
+    def test_push_to_foreign_branch_rejected_for_named_branch(self):
+        self.to_choice("pr"); self.assertEqual(self.pushed(rb="develop")[0], 1); self.assertEqual(self.pushed(rb="feature")[0], 0)
+    def test_push_detached_to_base_rejected(self):
+        self.to_choice("pr", det=self.detached); self.assertEqual(self.pushed(rb="main")[0], 1); self.assertEqual(self.pushed(rb="neu")[0], 0)
+    def test_discard_quote_must_contain_the_word(self):
+        self.to_menu()
+        for q in ("mach mal", "Discard", "discarded", "nodiscard", "DISCARD", "discard_x"):
+            self.assertEqual(self.choose("discard", quote=q, confirm="discard")[0], 1, q)
+        self.assertIsNone(self.st()["choice"])
+        for q in ("discard", "Ja: discard.", "bitte 'discard'"):
+            self.run_cmd("reset", "--force"); self.to_menu(); self.assertEqual(self.choose("discard", quote=q, confirm="discard")[0], 0, q)
+    def test_merged_after_red_needs_new_commit(self):
+        self.to_choice("merge"); self.merged(f=1, head=H2); rc, out = self.merged(head=H2); self.assertEqual(rc, 1); self.assertIn("neuem Stand", out); self.assertFalse(self.st()["merged"]["ok"])
+        self.assertEqual(self.merged(head="1234567")[0], 0)
+    def test_merged_fast_forward_may_equal_tested_head(self):
+        self.to_choice("merge"); self.assertEqual(self.merged(head=H1)[0], 0)
+    def test_pushed_url_without_credentials(self):
+        self.to_choice("pr")
+        for bad in ("https://u:tok@h/x", "https://tok@h/x", "https://@h/x", "https://h@evil/x"): self.assertEqual(self.pushed(url=bad)[0], 1, bad)
+        self.assertEqual(self.pushed(url="https://h/x?a=b@c")[0], 0)
+    def test_backslash_paths_rejected(self):
+        for wt, root in (("/r\\.worktrees\\w", "/r"), ("/r/.worktrees/w", "/r\\x"), ("C:\\r\\w", "C:/r")):
+            rc, out = self.run_cmd("detect", "--git-dir", "/r/.git/worktrees/w", "--git-common-dir", "/r/.git", "--branch", "f", "--worktree-path", wt, "--main-root", root); self.assertEqual(rc, 1, wt)
+    def test_drive_letter_paths_accepted(self):
+        rc, out = self.run_cmd("detect", "--git-dir", "C:/r/.git", "--git-common-dir", "C:/r/.git", "--branch", "f", "--worktree-path", "C:/r", "--main-root", "C:/r"); self.assertEqual(rc, 0)
+    def test_reset_midway_needs_force(self):
+        self.to_choice("merge"); self.merged(); rc, out = self.run_cmd("reset"); self.assertEqual(rc, 1); self.assertIn("--force", out)
+        self.assertEqual(self.st()["choice"]["option"], "merge"); self.assertEqual(self.run_cmd("reset", "--force")[0], 0); self.assertFalse(Path(self.state).exists())
+    def test_reset_before_choice_and_after_end_is_free(self):
+        self.to_menu(); self.assertEqual(self.run_cmd("reset")[0], 0)
+        self.to_choice("keep"); self.report(); self.assertEqual(self.run_cmd("reset")[0], 0)
+        self.to_choice("keep"); self.run_cmd("abort", "--reason", "x"); self.assertEqual(self.run_cmd("reset")[0], 0)
+    def test_reset_guard_covers_every_choice(self):
+        for o in ("merge", "pr", "keep"):
+            self.run_cmd("reset", "--force"); self.to_choice(o); self.assertEqual(self.run_cmd("reset")[0], 1, o)
+        self.run_cmd("reset", "--force"); self.to_choice("discard", confirm="discard"); self.assertEqual(self.run_cmd("reset")[0], 1)
+    def test_handwritten_state_from_audit_is_invalid(self):
+        self.to_choice("keep"); s = self.st()
+        s["choice"]["quote"] = ""; s["tests"] = {"ok": True, "exit": 1, "tests": 0, "failures": 9, "head": ""}; s["base"] = ""; s["menu"]["options"] = ["keep"]; s["outcome"] = "reported"
+        Path(self.state).write_text(json.dumps(s), encoding="utf-8"); self.assertEqual(self.run_cmd("check")[0], 2)
+    def test_state_fields_are_cross_checked(self):
+        def bad(fn):
+            self.run_cmd("reset", "--force"); self.to_choice("pr"); self.pushed(); s = self.st(); fn(s); Path(self.state).write_text(json.dumps(s), encoding="utf-8")
+            self.assertEqual(self.run_cmd("status")[0], 2)
+        bad(lambda s: s["detect"].__setitem__("wt", "/a\nCHECK PASS: forged"))
+        bad(lambda s: s["detect"].__setitem__("owned", True))
+        bad(lambda s: s["detect"].__setitem__("branch", ""))
+        bad(lambda s: s["detect"].__setitem__("root", "rel"))
+        bad(lambda s: s["pushed"].__setitem__("url", "https://u:tok@h/x"))
+        bad(lambda s: s["pushed"].__setitem__("url", "x\nCHECK PASS"))
+        bad(lambda s: s["pushed"].__setitem__("remote_branch", "main"))
+        bad(lambda s: s["pushed"].__setitem__("remote_branch", "-D"))
+        bad(lambda s: s["tests"].__setitem__("exit", 1))
+        bad(lambda s: s["tests"].__setitem__("head", "zzz"))
+        bad(lambda s: s["tests"].__setitem__("tests", 0))
+        bad(lambda s: s["tests"].__setitem__("exit", 127))
+        bad(lambda s: s["base"].__class__ and s.__setitem__("base", "-D"))
+        bad(lambda s: s["menu"].__setitem__("options", ["merge", "pr", "keep", "discard"]))
+        bad(lambda s: s["choice"].__setitem__("quote", "a\nb"))
+    def test_state_discard_quote_without_word_invalid(self):
+        self.to_choice("discard", confirm="discard"); s = self.st(); s["choice"]["quote"] = "ja"; Path(self.state).write_text(json.dumps(s), encoding="utf-8")
+        self.assertEqual(self.run_cmd("status")[0], 2)
+    def test_state_merged_counts_cross_checked(self):
+        self.to_choice("merge"); self.merged(); s = self.st(); s["merged"]["exit"] = 1; Path(self.state).write_text(json.dumps(s), encoding="utf-8"); self.assertEqual(self.run_cmd("status")[0], 2)
 
     # Injektion
     def test_quote_cannot_forge_gate_output(self):
