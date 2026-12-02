@@ -1,0 +1,47 @@
+"""Mutations-Runner fuer Gate-Skripte.
+Aufruf: python3 mutate.py <Skillordner> <Skript> <Testdatei> <Mutantendatei|-> [--no-kit] [--timeout N]
+Je Mutant wird ein Textmuster im Skript ersetzt und die Testdatei per python3 -B -I ausgefuehrt. Scheitert sie, ist der
+Mutant gefangen. Ein Muster, das im Skript nicht (mehr) vorkommt, zaehlt als Problem, nie als gefangen.
+Exit 0 nur, wenn alles gefangen ist; sonst 1. Die Mutantendatei definiert M = {Name: (alt, neu)}, '-' heisst keine."""
+import shutil, subprocess, sys, tempfile
+from pathlib import Path
+
+def main(argv):
+    args = [a for a in argv if not a.startswith("--")]
+    timeout = 180
+    if "--timeout" in argv:
+        timeout = int(argv[argv.index("--timeout") + 1]); args = [a for a in args if a != str(timeout)]
+    if len(args) != 4:
+        print("Aufruf: mutate.py <Skillordner> <Skript> <Testdatei> <Mutantendatei|-> [--no-kit] [--timeout N]", file=sys.stderr)
+        return 2
+    G, script, tests, mfile = Path(args[0]), args[1], args[2], args[3]
+    src = (G / "scripts" / script).read_text(encoding="utf-8")
+    M = {}
+    if mfile != "-":
+        ns = {}; exec(Path(mfile).read_text(encoding="utf-8"), ns); M.update(ns["M"])
+    if "--no-kit" not in argv:
+        kn = {}; exec((Path(__file__).parent / "kit_mutants.py").read_text(encoding="utf-8"), kn); M.update(kn["KIT_M"])
+    problems = []
+    for name, (old, new) in M.items():
+        if src.count(old) < 1:
+            print("MUSTER FEHLT:", name); problems.append(name + " (Muster fehlt)"); continue
+        work = Path(tempfile.mkdtemp(prefix="mut-"))
+        try:
+            shutil.copy(G / "scripts" / tests, work)
+            (work / script).write_text(src.replace(old, new, 1), encoding="utf-8")
+            try:
+                caught = subprocess.run([sys.executable, "-B", "-I", str(work / tests)], cwd="/tmp", capture_output=True,
+                                        text=True, timeout=timeout).returncode != 0
+            except subprocess.TimeoutExpired:
+                caught = True
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+        if not caught:
+            problems.append(name)
+        print(("GEFANGEN  " if caught else "ÜBERLEBT  ") + name)
+    ok = len(M) - len(problems)
+    print(f"\n{ok}/{len(M)} gefangen" + ("" if not problems else "  PROBLEM: " + "; ".join(problems)))
+    return 1 if problems else 0
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

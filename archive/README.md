@@ -1,0 +1,16 @@
+# Archiv
+
+Stillgelegte Skills. Nicht aktiv: Claude lädt nur `.claude/skills/`. `sync-global.ps1` kopiert dieses Verzeichnis nicht, entfernt aber jeden hier archivierten Skill aus `~/.claude/skills/` (mit Backup).
+
+| Skill | Ersetzt durch | Grund | Stand |
+|---|---|---|---|
+| `test-driven-development` (obra/superpowers, MIT) | `god-tdd` | Kompilierte Fassung mit gleicher Funktion, 72 % weniger Dauerkontext, doppelte Trigger vermieden | 2026-12-01 |
+| `systematic-debugging` (obra/superpowers, MIT, mit 3 Zusatzdateien) | `god-debug` | Kompilierte Fassung mit gleicher Funktion, SKILL.md 283 auf 68 Zeilen, doppelte Trigger vermieden | 2026-12-01 |
+| `verification-before-completion` (obra/superpowers, MIT) | `god-verify` | Kompilierte Fassung mit gleicher Funktion, SKILL.md 120 auf 64 Zeilen, Gate bindet Evidenz an den Arbeitsbaum, doppelte Trigger vermieden | 2026-12-01 |
+| `writing-plans` (obra/superpowers, MIT) | `god-plan` | Kompilierte Fassung mit gleicher Funktion, SKILL.md 204 auf 64 Zeilen, Gate prüft Vollständigkeit und Atomarität, doppelte Trigger vermieden | 2026-12-02 |
+| `using-git-worktrees` (obra/superpowers, MIT) | `god-worktree` | Kompilierte Fassung mit gleicher Funktion, SKILL.md 167 auf 53 Zeilen, Gate erzwingt Reihenfolge und Regeln der Einrichtung, doppelte Trigger vermieden | 2026-12-02 |
+
+Wiederherstellen: Ordner aus `archive/skills/` zurück nach `.claude/skills/` und `god-tier-skills/` kopieren, den Ersatz archivieren.
+| `dispatching-parallel-agents` (obra/superpowers, MIT) | `god-dispatch` | Kompilierte Fassung mit gleicher Funktion, SKILL.md 167 auf 47 Zeilen, Gate erzwingt Reihenfolge und Regeln der Beauftragung, doppelte Trigger vermieden | 2026-12-02 |
+| `receiving-code-review` (obra/superpowers, MIT) | `god-review-receive` | Kompilierte Fassung mit gleicher Funktion, SKILL.md 205 auf 62 Zeilen, Gate erzwingt Prüfen vor Umsetzen, Reihenfolge, Testbelege und Floskel-Filter, doppelte Trigger vermieden | 2026-12-02 |
+| `finishing-a-development-branch` (obra/superpowers, MIT) | `god-branch-finish` | Kompilierte Fassung mit gleicher Funktion, SKILL.md 225 auf 68 Zeilen, Gate erzwingt Tests, Basis, Wahl von Sir und Bereinigung nach Herkunft, doppelte Trigger vermieden | 2026-12-02 |

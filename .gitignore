@@ -16,3 +16,14 @@ id_ed25519*
 .claude/settings.local.json
 OBSERVATIONS.md
 MEMORY.bak.md
+
+# TDD-Zustandsdatei und Sperre (lokal)
+.tdd-state.json*
+.debug-state.json*
+.verify-state.json*
+
+# Python-Bytecode (Tests laufen mit python3 -B -I)
+__pycache__/
+*.pyc
+.worktree-state.json*
+.branchfinish-state.json*

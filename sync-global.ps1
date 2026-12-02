@@ -7,16 +7,23 @@
   - Lokal, ohne Netzwerkzugriff, ohne Telemetrie.
   - Sichert vor jeder Aenderung ueberschriebene Dateien nach ~\.claude\backups\sync-<Zeitstempel>\.
   - Fremde globale Skills (z. B. "synced") und Agents bleiben unberuehrt.
+  - Skills, die im Repo unter archive\skills\ liegen (stillgelegt), werden aus ~\.claude\skills\ entfernt,
+    vorher mit Backup. Nur Ordnernamen aus dem Repo-Archiv, nie andere.
+  - Danach Verifikation per SHA-256: jede Skill- und Agent-Datei des Repos muss global identisch vorliegen,
+    stillgelegte Skills duerfen nicht mehr aktiv sein. Bei Abweichung Exit-Code 1. Im DryRun uebersprungen.
   - settings.json wird gemerged: permissions.deny/ask (Vereinigung), defaultMode und env
     kommen aus dem Repo, alle uebrigen globalen Einstellungen (model, theme, ...) bleiben.
   - Mit -DryRun wird nur angezeigt, was passieren wuerde.
+  - Dateien, die nur global in einem Skill-Ordner des Repos liegen (das Repo hat sie entfernt oder umbenannt),
+    werden gemeldet (UEBRIG). Mit -Prune werden genau diese Dateien nach Backup entfernt, nie andere.
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File .\sync-global.ps1 -DryRun
   powershell -ExecutionPolicy Bypass -File .\sync-global.ps1
+  powershell -ExecutionPolicy Bypass -File .\sync-global.ps1 -Prune
 #>
 [CmdletBinding()]
-param([switch]$DryRun)
+param([switch]$DryRun, [switch]$Prune)
 
 Set-StrictMode -Version 2
 $ErrorActionPreference = 'Stop'
@@ -53,6 +60,35 @@ function Sync-File($src, $dst) {
     }
 }
 
+function Verify-Dir($src, $dst) {
+    $bad = 0
+    $n = 0
+    foreach ($f in Get-ChildItem -LiteralPath $src -Recurse -File) {
+        $rel = $f.FullName.Substring($src.Length).TrimStart('\')
+        $d = Join-Path $dst $rel
+        $n++
+        if (-not (Test-Path -LiteralPath $d) -or (Get-FileHash -LiteralPath $f.FullName).Hash -ne (Get-FileHash -LiteralPath $d).Hash) {
+            $bad++
+            Say "  ABWEICHUNG: $rel"
+        }
+    }
+    Say "  $n Dateien geprueft, $bad Abweichungen: $dst"
+    return $bad
+}
+
+function Find-Extra($src, $dst) {
+    $extra = @()
+    foreach ($d in Get-ChildItem -LiteralPath $src -Directory) {
+        $g = Join-Path $dst $d.Name
+        if (-not (Test-Path -LiteralPath $g)) { continue }
+        foreach ($f in Get-ChildItem -LiteralPath $g -Recurse -File) {
+            $rel = $f.FullName.Substring($g.Length).TrimStart('\')
+            if (-not (Test-Path -LiteralPath (Join-Path $d.FullName $rel))) { $extra += $f.FullName }
+        }
+    }
+    return $extra
+}
+
 function Sync-Dir($src, $dst) {
     if (-not (Test-Path -LiteralPath $src)) { throw "Quelle fehlt: $src" }
     foreach ($f in Get-ChildItem -LiteralPath $src -Recurse -File) {
@@ -78,6 +114,22 @@ Sync-Dir (Join-Path $repo '.claude\agents') (Join-Path $global 'agents')
 
 Say "`n[3/4] Skills (inkl. Lizenzdateien)"
 Sync-Dir (Join-Path $repo '.claude\skills') (Join-Path $global 'skills')
+
+Say "`n[3b] Stillgelegte Skills (archive\skills)"
+$archDir = Join-Path $repo 'archive\skills'
+if (Test-Path -LiteralPath $archDir) {
+    foreach ($d in Get-ChildItem -LiteralPath $archDir -Directory) {
+        if ($d.Name -notmatch '^[a-z0-9][a-z0-9-]*$') { Say "  uebersprungen (Name): $($d.Name)"; continue }
+        $target = Join-Path (Join-Path $global 'skills') $d.Name
+        if (Test-Path -LiteralPath $target) {
+            Save-Backup $target
+            Say "  entferne stillgelegten Skill: $($d.Name)"
+            if (-not $DryRun) { Remove-Item -LiteralPath $target -Recurse -Force }
+        } else {
+            Say "  bereits entfernt: $($d.Name)"
+        }
+    }
+}
 
 Say "`n[4/4] settings.json (Merge)"
 $repoSet = Get-Content -LiteralPath (Join-Path $repo '.claude\settings.json') -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -120,5 +172,37 @@ if ($json) {
     if (-not $DryRun) { [System.IO.File]::WriteAllText($gPath, $json + "`n", $utf8) }
 }
 
+Say "`n[5/5] Verifikation (SHA-256, Repo gegen global)"
+$failed = 0
+if ($DryRun) {
+    Say "  uebersprungen (DryRun kopiert nichts)"
+} else {
+    $failed += Verify-Dir (Join-Path $repo '.claude\skills') (Join-Path $global 'skills')
+    $failed += Verify-Dir (Join-Path $repo '.claude\agents') (Join-Path $global 'agents')
+    $archDir2 = Join-Path $repo 'archive\skills'
+    if (Test-Path -LiteralPath $archDir2) {
+        foreach ($d in Get-ChildItem -LiteralPath $archDir2 -Directory) {
+            if (Test-Path -LiteralPath (Join-Path (Join-Path $global 'skills') $d.Name)) {
+                $failed++
+                Say "  NOCH AKTIV (stillgelegt): $($d.Name)"
+            }
+        }
+    }
+}
+
+Say "`n[5b] Dateien nur global (Skill-Ordner des Repos)"
+$extras = @(Find-Extra (Join-Path $repo '.claude\skills') (Join-Path $global 'skills'))
+if ($extras.Count -eq 0) { Say "  keine" }
+foreach ($x in $extras) {
+    if ($Prune) {
+        Save-Backup $x
+        Say "  entferne (nur global): $x"
+        if (-not $DryRun) { Remove-Item -LiteralPath $x -Force }
+    } else {
+        Say "  UEBRIG (nur global, mit -Prune entfernen): $x"
+    }
+}
+
 Say "`nFertig. Backup (falls etwas ersetzt wurde): $backup"
 if ($DryRun) { Write-Host '[DRY] Nichts wurde veraendert.' }
+if ($failed -gt 0) { Write-Host "VERIFIKATION FEHLGESCHLAGEN: $failed Abweichungen (siehe oben)."; exit 1 }

@@ -9,7 +9,7 @@ description: Software-Engineering auf Senior-Niveau: Architektur, Clean Code, De
 1. Ziel, Randbedingungen und Erfolgskriterium in einem Satz festhalten. Unklar und riskant: eine Rückfrage.
 2. Bestehenden Code und Konventionen lesen, bevor etwas Neues entsteht. Vorhandenes wiederverwenden.
 3. Kleinste Lösung wählen, die das Kriterium erfüllt. Keine Abstraktion ohne zweiten Anwendungsfall.
-4. Bauen, ausführen, Ausgabe lesen. Erst dann "fertig" sagen (siehe `verification-before-completion`).
+4. Bauen, ausführen, Ausgabe lesen. Erst dann "fertig" sagen (siehe `god-verify`).
 
 ## Eingriffsdisziplin
 - Annahmen vor dem Bauen nennen. Gibt es mehrere Lesarten, alle zeigen statt still eine zu wählen. Unklar und riskant: stoppen und fragen.
@@ -32,7 +32,7 @@ description: Software-Engineering auf Senior-Niveau: Architektur, Clean Code, De
 - Fehler nie verschlucken. Fehlermeldung nennt Ursache und Kontext.
 
 ## Debugging
-Nach `systematic-debugging`: Reproduktion, Hypothese, Messung, Ursache, Test, Fix. Nie raten, nie mehrere Änderungen gleichzeitig. Bisektion bei unklarer Ursache (Commit, Eingabe, Konfiguration).
+Nach `god-debug`: Reproduktion, Hypothese, Messung, Ursache, Test, Fix. Nie raten, nie mehrere Änderungen gleichzeitig. Bisektion bei unklarer Ursache (Commit, Eingabe, Konfiguration).
 
 ## Datenbanken
 - Schema: Schlüssel, Fremdschlüssel, NOT NULL und Constraints in der Datenbank, nicht nur im Code.
@@ -49,7 +49,7 @@ Messen vor Optimieren: Profil, nicht Bauchgefühl. Größten Anteil zuerst. Zeit
 - Pyramide: viele schnelle Einheitstests, wenige Integrationstests, wenige End-to-End-Tests.
 - Test beschreibt Verhalten, nicht Implementierung. Ein Grund zum Scheitern pro Test.
 - Randfälle: leer, null, Grenzwert, riesig, Unicode, Zeitzone, Nebenläufigkeit.
-- Fehler zuerst als scheiternder Test festnageln (`test-driven-development`).
+- Fehler zuerst als scheiternder Test festnageln (`god-tdd`).
 
 ## Abgabe
 Änderung, Beleg (Befehl und Ergebnis), Restrisiko, ein nächster Schritt.

@@ -73,6 +73,15 @@ Gewohnheitsmuster, bei denen man nicht entschieden, sondern abgekürzt hat. Erke
 - Hover-Effekt auf jeder Karte und Einblenden mit Hochgleiten bei jedem Abschnitt. Bewegung, die nicht auf eine Handlung antwortet, nur als ein gezielter Moment.
 Texte im Bedienelement: Knopf nennt die Aktion ("Änderungen speichern", nicht "Absenden"), dieselbe Aktion heißt im ganzen Ablauf gleich, Fehler entschuldigen sich nicht und nennen Problem und Ausweg, leere Flächen laden zur Handlung ein, Satzschreibung, kein Fachjargon des Systems.
 
+## Politur in Schichten
+Bestehende Oberfläche überarbeiten wie ein Redline-Durchgang: eine Schicht über den ganzen Schirm, dann die nächste, in dieser Reihenfolge: Abstand, Farbe, Icons, Text, Schrift, Layout, Details, Bilder, Bewegung. Inhalt und Reihenfolge der Abschnitte bleiben, nur Größen, Farben, Wörter und Bilder werden bewusst gewählt.
+- Schablonentest zum Schluss: Passt der Bildschirm unverändert zu einem anderen Produkt, Richtung in Text, Bild und einem Detail schärfen.
+- Reichtum an einer Stelle: Ein Inhaltsmoment trägt Farbe und Handwerk (gerendertes Objekt, gutes Diagramm, Bild aus der Welt des Produkts), das Gerüst bleibt ruhig. Ein Hero braucht echten Inhalt, nie Platzhalter oder leeres Band.
+- Verschachtelte Radien addieren sich (innen = außen minus Abstand). Tabellenzeilen: Kopf, aktiver Wert, Auswahl und Tastaturfokus unterscheidbar. Zahlen in einem Format, tabellarisch.
+- Bewegung: eine Kurve für alles, keine Endlosschleifen oder Wippen, keine animierten Layout-Eigenschaften (nur `transform` und `opacity`).
+- Rechts-nach-links-Sprachen: `dir` und `lang` setzen, logische CSS-Eigenschaften, Layout spiegeln, Richtungs-Icons drehen, Fremdtext isolieren, eine Ziffernart, Arabisch ohne Buchstabenabstand.
+- Regel mit Ausnahme: Verbote aus "Vermeiden" sind Standard, nicht Dogma. Wer eine bricht, nennt Grund und Beleg in einer Zeile im Ergebnis. Zugänglichkeit und Ehrlichkeit der Inhalte sind nie verhandelbar.
+
 ## Abnahme
 Auf 375 px und 1440 px ansehen, mit Tastatur durchklicken, Kontrast prüfen, leere und fehlerhafte Zustände erzwingen.
 - Am gerenderten Ergebnis prüfen, nicht an der Absicht. Alles in einem Durchgang: Kontrast, Abstände (berechnete Werte lesen), Zustände, echte Texte in jeder Breite.

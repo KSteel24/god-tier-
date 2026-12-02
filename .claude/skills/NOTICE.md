@@ -3,7 +3,7 @@
 Teile dieses Ordners stammen aus **obra/superpowers** (Jesse Vincent, MIT-Lizenz), Commit `22f0b463e7a5e579904dd6211a520321035526f7`. Lizenztext: `THIRD-PARTY-LICENSE-superpowers.txt`.
 
 Übernommen (nur Markdown):
-`test-driven-development`, `systematic-debugging`, `verification-before-completion`, `writing-plans`, `requesting-code-review`, `receiving-code-review`, `finishing-a-development-branch`, `dispatching-parallel-agents`, `using-git-worktrees`.
+`test-driven-development` (archiviert unter `archive/skills/`, ersetzt durch `god-tdd`), `systematic-debugging` (archiviert unter `archive/skills/`, ersetzt durch `god-debug`), `verification-before-completion` (archiviert unter `archive/skills/`, ersetzt durch `god-verify`), `writing-plans` (archiviert unter `archive/skills/`, ersetzt durch `god-plan`), `requesting-code-review`, `receiving-code-review` (archiviert unter `archive/skills/`, ersetzt durch `god-review-receive`), `finishing-a-development-branch` (archiviert unter `archive/skills/`, ersetzt durch `god-branch-finish`), `dispatching-parallel-agents` (archiviert unter `archive/skills/`, ersetzt durch `god-dispatch`), `using-git-worktrees` (archiviert unter `archive/skills/`, ersetzt durch `god-worktree`).
 
 Geändert gegenüber dem Original:
 - Alle Skripte, `.ts`-Beispiele, der Sitzungsstart-Hook und der Visual-Companion (enthält Versions-Ping an primeradiant.com) entfernt.
@@ -14,3 +14,125 @@ Eigenentwicklungen: `stop-slop`, `local-memory`, `observer-lite`, `ui-ux-core`, 
 Abgelehnt: context7 (entfernter Dienst, Telemetrie), Claude-Mem (Konto, Bezahl-Observer, Telemetrie).
 
 Ideen ohne Textübernahme, eigene Formulierung, nichts installiert: JuliusBrussee/caveman (Apache-2.0, 47c61be) in `token-surgeon`; trailofbits/skills (CC BY-SA 4.0, nur Konzepte, 149d7b2) in `god-secops`; anthropics/skills frontend-design und webapp-testing (Apache-2.0, e4bb5d9) in `ui-ux-core` und `app-builder`; blader/humanizer (MIT, a32f244) in `god-creator`. Einzelheiten: `god-tier-skills/NOTICE.md`.
+
+Assimiliert aus Instagram-Liste "15 GitHub-Repos" (quantacortex-Kommentar, Klone nur gelesen, nie ausgeführt, `scripts/vet-scan.sh` plus Handprüfung; Treffer waren Codekommentare, Lockfile-Hashes und Beispiel-URLs, keine versteckten Anweisungen):
+- `ui-ux-core` (Politur in Schichten): heydamir/unslop (CC BY 4.0, 620163e) und Nutlope/hallmark (MIT, 04977e1). Nur Konzepte in eigener Formulierung, kein Satz kopiert, daher keine Namensnennungspflicht; Quelle trotzdem hier genannt.
+| Quelle | Commit | Lizenz | Urteil / Grund |
+|---|---|---|---|
+| heydamir/unslop | 620163e | CC BY 4.0 | Verbessert übernommen (Konzepte) |
+| Nutlope/hallmark | 04977e1 | MIT | Verbessert übernommen (Regel mit Ausnahme, Konzepte); sloplint.mjs nicht übernommen (Skript, Together-API-Aufruf in Hilfsskript) |
+| xikhar/papercraft | 30e9aaf | MIT | Abgelehnt: Nischenstil (Papier-Optik), `ui-ux-core` deckt Kern |
+| alexgreensh/anidoodle | 4ae27d2 | Apache-2.0 | Abgelehnt: Nischenbedarf, Engine mit npm-Abhängigkeiten, Beispiele laden Google Fonts und Fremd-Assets (Zero-Data-Leak) |
+| Vincentwei1021/mg-styles-15 | 51703de | MIT | Abgelehnt: Demo-Galerie mit 86 Medien, kein Skill |
+| nexu-io/open-design | 829d4c6 | Apache-2.0 | Abgelehnt: 562 SKILL.md, Browser-Erweiterung mit Datenschutztext, Analytics-Verweise, Lieferkettenrisiko |
+| heygen-com/hyperframes | 5d05e16 | Apache-2.0 | Weiter abgelehnt (siehe oben) |
+| remotion-dev/remotion | 9d64310 | Remotion License | Abgelehnt: keine Open-Source-Lizenz, Firmenlizenz kostenpflichtig |
+| ahujasid/mcp-for-blender | 76da658 | GPL-3.0 | Abgelehnt: Telemetrie-Modul, Consent-Dialog, Premium-Hinweise, MCP führt Code aus |
+| Comfy-Org/ComfyUI | 1271d36 | GPL-3.0 | Kein Skill, Werkzeug; Custom Nodes führen Fremdcode aus. Nur Docker ohne Netz, falls je gebraucht |
+| danielgatis/rembg | 61fca30 | MIT | Kein Skill; lokal nutzbar, Modelle werden zur Laufzeit von GitHub geladen (Hash prüfen) |
+| xinntao/Real-ESRGAN | a4abfb2 | BSD-3 | Kein Skill; lokal nutzbar, Modellgewichte extern |
+| mrdoob/three.js, excalidraw/excalidraw, airbnb/lottie-web | a4066d0, 30a4c63, bede03d | MIT | Kein Skill; Bibliotheken, bei Bedarf als npm-Abhängigkeit mit festem Stand und lokal gebündelt |
+
+Eigenentwicklung 2026-12-01: `god-skill-assimilator` (Skill-Kompiler, 7 Stufen, `scripts/validate_skill.py` als zweite Skript-Ausnahme neben `vet-scan.sh`). Aus Nutzer-Direktive APEX-ZERO v4.0; Validator übernommen und gehärtet (alle Funde statt erstem Fund, Namensprüfung, `__pycache__` übersprungen, Exit-Code 1, 20 Negativtests grün). Überschneidung mit CLAUDE.md-Protokoll und `skill-vetting` bewusst aufgelöst: Skill erzeugt, jene prüfen und registrieren.
+
+Kompiliert 2026-12-01 mit `god-skill-assimilator`: `god-tdd` aus `test-driven-development` (SKILL.md 330 Zeilen und writing-good-tests.md 198 Zeilen, obra/superpowers, MIT, Commit 22f0b463e7a5e579904dd6211a520321035526f7). Übersetzt und verdichtet, Lizenztext liegt im Skill-Ordner. SKILL.md 93 Zeilen, Parity 66 von 66 Zeilen belegt (`references/parity.md`), Prüfskript `scripts/tdd_gate.py` mit 26 Tests, 17 Mutationen (2 äquivalent). Unabhängige Abnahme durch red-team-guardian: Bedeutung ohne Abweichung, 7 Skriptbefunde behoben. SHA-256 (sha256sum, relativ zu `god-tdd/`):
+```
+edeaee6ee222a99e8d7cec10251f0c934803b019c76e0e5e0f144f56dbdd5833  SKILL.md
+a37e0e9697144819e1d965176ac4ae5bc3fa02d11e7812036bbcadf6dafe2400  THIRD-PARTY-LICENSE-superpowers.txt
+b5d4056058d340ec2a8d5775d56a902d19d830072036d83c0f96c457ecc32166  references/examples.md
+233a3eecf322d537429c60bd12530f13a14da2d194056fcbd79d8ac031e4c6b2  references/parity.md
+aaa63f7f2441f7317b7cca431d2da64d4d1d77e7d1779f1dce0854f360ed9e32  references/rationalizations.md
+1081320bfdf2501caa07a0a7f116c254f18bf885741197a1a9eb5eb878bbce50  references/writing-good-tests.md
+fccd0314af7eca274ec5fa623d2b2387ac23ba6b048ac1a85b6522c411a13834  scripts/tdd_gate.py
+bda8cf484f39ba2f2b381e47f186a44defc500fe60cbdc6b056009644354a697  scripts/test_tdd_gate.py
+```
+
+Update `god-tdd` 2026-12-01 (Schritt 2): `tdd_gate.py suite --failed` nimmt Namen als Liste (`nargs="+"`, `extend`), Kommas bleiben im Namen, Leerwerte entfallen, Namen werden gekürzt. Behebt Audit-Befund 4. 33 Tests, 23 Mutationen geprüft (2 äquivalent). Breaking: `--failed a,b` ist jetzt EIN Name. Neue SHA-256 (ersetzen die oben genannten):
+```
+e5c63ef36a0fec250adbea2146f192d3fc8ac5720d0bf33a253e190a58b9f333  SKILL.md
+a37e0e9697144819e1d965176ac4ae5bc3fa02d11e7812036bbcadf6dafe2400  THIRD-PARTY-LICENSE-superpowers.txt
+b5d4056058d340ec2a8d5775d56a902d19d830072036d83c0f96c457ecc32166  references/examples.md
+233a3eecf322d537429c60bd12530f13a14da2d194056fcbd79d8ac031e4c6b2  references/parity.md
+aaa63f7f2441f7317b7cca431d2da64d4d1d77e7d1779f1dce0854f360ed9e32  references/rationalizations.md
+1081320bfdf2501caa07a0a7f116c254f18bf885741197a1a9eb5eb878bbce50  references/writing-good-tests.md
+fbb6715ae28f5418000fbb7ded584997cb9f1d943850d43611ca292c02f9c7db  scripts/tdd_gate.py
+d04af69eb71e792cc2105193a3af1f4cfbbecf7286783bf1844f71c1ef7f38e5  scripts/test_tdd_gate.py
+```
+
+Update `god-tdd` 2026-12-01 (Härtung): Sperrdatei gilt nach 5 s als veraltet (vorher 30 s, Aussperrung länger als Timeout), `reset` auf ein Verzeichnis meldet Fehler statt Traceback, Verweis auf `god-debug`. 35 Tests. Neue SHA-256 (ersetzen die vorigen):
+```
+edeaee6ee222a99e8d7cec10251f0c934803b019c76e0e5e0f144f56dbdd5833  SKILL.md
+a37e0e9697144819e1d965176ac4ae5bc3fa02d11e7812036bbcadf6dafe2400  THIRD-PARTY-LICENSE-superpowers.txt
+b5d4056058d340ec2a8d5775d56a902d19d830072036d83c0f96c457ecc32166  references/examples.md
+233a3eecf322d537429c60bd12530f13a14da2d194056fcbd79d8ac031e4c6b2  references/parity.md
+aaa63f7f2441f7317b7cca431d2da64d4d1d77e7d1779f1dce0854f360ed9e32  references/rationalizations.md
+1081320bfdf2501caa07a0a7f116c254f18bf885741197a1a9eb5eb878bbce50  references/writing-good-tests.md
+fccd0314af7eca274ec5fa623d2b2387ac23ba6b048ac1a85b6522c411a13834  scripts/tdd_gate.py
+bda8cf484f39ba2f2b381e47f186a44defc500fe60cbdc6b056009644354a697  scripts/test_tdd_gate.py
+```
+
+Kompiliert 2026-12-01 mit `god-skill-assimilator`: `god-debug` aus `systematic-debugging` (SKILL.md 283 Zeilen plus root-cause-tracing.md, defense-in-depth.md, condition-based-waiting.md, zusammen 683 Zeilen, obra/superpowers, MIT, Commit 22f0b463e7a5e579904dd6211a520321035526f7). Übersetzt und verdichtet, Lizenztext liegt im Skill-Ordner. SKILL.md 68 Zeilen, Parity 84 von 84 Zeilen belegt (`references/parity.md`), Prüfskript `scripts/debug_gate.py` (Hypothesen-Protokoll) mit 49 Tests und 40 Mutationen (alle gefangen). Unabhängige Abnahme durch red-team-guardian: Bedeutung ohne Verlust (1 kleiner Befund behoben), 5 Skriptbefunde behoben (no-cause umging Architekturgespräch und Verifikation, reset verwarf die Sperre, dritter gescheiterter verify ohne STOPP-Hinweis, veraltete Sperre, reset auf Verzeichnis), 1 dokumentiert (Text mit führendem Minus). SHA-256 (sha256sum, relativ zu `god-debug/`):
+```
+d1d10e61cbf8d50485ac818d15ea67c3f06c478097b9aab23a7ef765754397c8  SKILL.md
+a37e0e9697144819e1d965176ac4ae5bc3fa02d11e7812036bbcadf6dafe2400  THIRD-PARTY-LICENSE-superpowers.txt
+1341a982dc7bb6240efc00a653367242f5cd437ca39f8ec2fde8825437631bc5  references/condition-based-waiting.md
+53323837f580a6d8e51b2893323c29befdba66748a01613a58bec2614302a295  references/defense-in-depth.md
+3db85a6c2f38317e26a53744ffdffa90a8228f72f67be491ba72b2bfcb345b65  references/parity.md
+0deee3ec51e0e25dc2ded6129ca93d1c9071ce14307a2ed12ad76afca7ae961f  references/phases.md
+f55030e5154bdabc589c9ebaee0803fe32ed6409e44644ff9adf212ed59d481b  references/rationalizations.md
+28fe12e764370fb01e1b9a9efe7d29bf1852f2f5a638b053a726a5c624a9ce25  references/root-cause-tracing.md
+538906abc9f6f6c82dc8983ae45a9d47e4547626826b4ac28a31de9230235f6b  scripts/debug_gate.py
+b9fee8a2519dcadbdb7892ea46e5304de76dd4694be1beb25fd1d54345bcc8dc  scripts/test_debug_gate.py
+```
+
+Kompiliert 2026-12-01 mit `god-skill-assimilator`: `god-verify` aus `verification-before-completion` (SKILL.md 120 Zeilen, obra/superpowers, MIT, Commit 22f0b463e7a5e579904dd6211a520321035526f7). Übersetzt und verdichtet, Lizenztext liegt im Skill-Ordner. SKILL.md 64 Zeilen, Parity 37 von 37 Zeilen belegt (`references/parity.md`). Prüfskript `scripts/verify_gate.py`: bindet Evidenz an einen SHA-256-Hash des Arbeitsbaums (Messpunkt `begin` vor dem Prüfbefehl), prüft Rot-Grün samt byteidentischer Wiederherstellung und Dateiliste, Agent-Diffs, Anforderungen und Vermutungswörter; 101 Tests, 84 Mutationen (alle gefangen). Unabhängige Abnahme durch red-team-guardian: Bedeutung ohne Verlust, 9 Skriptbefunde, davon 7 behoben (Evidenz an den Eintragezeitpunkt gebunden, Agent-Evidenz überlebte neue Delegation, Plan konnte schrumpfen, Zustandsdateien per Präfix statt exakt, Rot-Grün ohne Dateiliste, Formulierungslücken, Robustheit: ungültiges UTF-8, FIFO, Heartbeat der Sperre, verschachtelter Zustand), 2 als Grenze dokumentiert und in jeder Freigabe als Umfang ausgewiesen (Symlink-Ziele und Ordner außerhalb von `--root`, ausgeblendete Ordner, Rechte, Zeitstempel). Aktualisierte Prüfsummen von `god-tdd` und `god-debug` (Verweis auf `god-verify`) oben an Ort und Stelle ersetzt. SHA-256 (sha256sum, relativ zu `god-verify/`):
+```
+e654a8622554f7679092ec4fc6c4db401b3f41c5e42074163a9dcad2dd8a14d2  SKILL.md
+a37e0e9697144819e1d965176ac4ae5bc3fa02d11e7812036bbcadf6dafe2400  THIRD-PARTY-LICENSE-superpowers.txt
+c7b9d4eeff91cd50ad8f520d9559e63b5ca424aa6489ca8e3e9715e5d2aebeea  references/parity.md
+d50540bdcfc79fcabebf33d95143305d831f27a43370e312a89a3edc843a358a  references/patterns.md
+635b1b32a0d8a46cd3f71a8796a172f1827b17610aaef5d38482eb75ec36e5cc  scripts/test_verify_gate.py
+b8f79ef19fa98c8671f3806ec823e8d3c2269c928f242e53da4cef9f1a436c53  scripts/verify_gate.py
+```
+
+Kompiliert 2026-12-02 mit `god-skill-assimilator`: `god-plan` aus `writing-plans` (SKILL.md 204 Zeilen, obra/superpowers, MIT, Commit 22f0b463e7a5e579904dd6211a520321035526f7). Übersetzt und verdichtet, Lizenztext liegt im Skill-Ordner; Speicherort `docs/plans/` statt `docs/superpowers/plans/`. SKILL.md 64 Zeilen, Parity 53 von 53 Zeilen belegt (exakte Schreibung, `references/parity.md`). Zustandsloses Prüfskript `scripts/plan_gate.py` (Kopf, Aufgaben, Pfade, Schnittstellen, Schritte mit TDD-Reihenfolge, Platzhalter, Namenskonsistenz, Spec-Abdeckung, Verhältnis zur Spec) mit 140 Tests und 102 Mutationen (alle gefangen). Unabhängige Abnahme durch red-team-guardian: Bedeutung ohne Verlust, alle reproduzierbaren Befunde behoben: Falsch-Positive (BOM, `TODO-App`, Ordner `path` und `exact`, `run(` im Titel, `Ein- und Ausgabe`, Bibliothekstypen, Namen in verschiedenen Codesprachen), fehlende Ergebniswörter (Fehler, AssertionError, OK, 0 failed), Hintertür `keine` in der Nutzt-Zeile, fehlende Positionsprüfung (Implementierung vor dem roten Lauf), Commit nur als Befehl, Schreibvarianten bei Platzhaltern, Spec-IDs nur in Aufgaben zählend, Doku-Versprechen zu `keine: <Begründung>`, Laufzeit (200000 IDs von 16,9 s auf 0,24 s, Ausgabe auf 200 Befunde begrenzt), Steuerzeichen C1 und Bidi. Bewusst bleibende Grenzen stehen in SKILL.md. SHA-256 (sha256sum, relativ zu `god-plan/`):
+```
+b51157122b9996787ad0ca9cf747caf83ce50e26ce0c2ff074441d3a45d6b5af  SKILL.md
+a37e0e9697144819e1d965176ac4ae5bc3fa02d11e7812036bbcadf6dafe2400  THIRD-PARTY-LICENSE-superpowers.txt
+1a1d52850a34616a7d16298b354dee8d81c342c875d471855cbf05e9b4cff89b  references/handoff.md
+ce8146cb1c0dcf1052e63df6e36827aeccbb5c4a5667a11791eb9ea3c7c31bd4  references/parity.md
+4d0380e8ee81612acf4e6e24de06d907a04e15e23157c2c8d42eb9f52eca3cc2  references/plan-format.md
+8e455178d2bfd55325f7767c71a80433d1fef44ff4b663f80fa939f504e39c84  scripts/plan_gate.py
+907b7b99040ad9b0a65831ffd585f699b80423e07c6302c4ca67703d13e9151e  scripts/test_plan_gate.py
+```
+
+Kompiliert 2026-12-02 mit `god-skill-assimilator`: `god-worktree` aus `using-git-worktrees` (SKILL.md 167 Zeilen, obra/superpowers, MIT, Commit 22f0b463e7a5e579904dd6211a520321035526f7). Übersetzt und verdichtet, Lizenztext liegt im Skill-Ordner. SKILL.md 53 Zeilen, Parity 52 von 52 Zeilen belegt (exakte Schreibung, `references/parity.md`). Zustandsautomat `scripts/worktree_gate.py` (auf dem gemeinsamen Baukasten aus Sperre, Validierung und sauberem Schreiben) mit 114 Tests und 120 Mutationen (108 Domäne, 12 Baukasten, alle gefangen). Das Gate führt kein Git aus, es verlangt Befehlsergebnisse als Angaben. Unabhängige Abnahme durch red-team-guardian: Bedeutung ohne Verlust, Befunde behoben: Build-Fehler mit null Tests umging die rote Baseline (jetzt rot, `--none` danach verboten), erneutes `detect` erlaubte einen zweiten Worktree, Branchname `..` lenkte den Worktree aus dem geprüften Verzeichnis (eigener Fund, jetzt Branchnamen-Prüfung), `--outside-repo` mit relativem Pfad umging die Ignorier-Prüfung, fehlende Zustandsschlüssel erzeugten einen Traceback, Pfad fehlte in der Meldung. Verweis in `god-plan` auf `god-worktree` umgestellt. Bleibende Grenzen (Selbstauskunft) stehen in SKILL.md. SHA-256 (sha256sum, relativ zu `god-worktree/`):
+```
+024e48df7ad4ac56d8982d92a7eba425e3d089fa431fe9ccb168f03b4ef0ec80  SKILL.md
+a37e0e9697144819e1d965176ac4ae5bc3fa02d11e7812036bbcadf6dafe2400  THIRD-PARTY-LICENSE-superpowers.txt
+c7810f47fd611e67f9de25f4bfc919358a3ea396342fce93764e87708626bc60  references/commands.md
+39d40d0fe721dcecceb9e9fe08ee0415a8c3664c61f76db72cf70022e94223d0  references/parity.md
+f69e5b67af0fd4b8da797c81fd1a3193b249fbc43cbcad280605fccadc9a9db8  references/quick-reference.md
+bed5d7e12479d70b4e1d43d35f8dcad3e5aa58f99aa960311bc9f9d769f47dcc  scripts/test_worktree_gate.py
+7c5f13707e28391477fa6d420bdc5c93949209cd00d252783b11191cd23ed3e5  scripts/worktree_gate.py
+```
+
+Kompiliert 2026-12-02 mit `god-skill-assimilator`: `god-dispatch` aus `dispatching-parallel-agents` (SKILL.md 167 Zeilen, obra/superpowers, MIT, Commit 22f0b463e7a5e579904dd6211a520321035526f7). Übersetzt und verdichtet, Lizenztext liegt im Skill-Ordner. SKILL.md 47 Zeilen, Parity 46 von 46 Zeilen belegt (exakte Schreibung, `references/parity.md`). Zustandsautomat `scripts/dispatch_gate.py` (auf dem gemeinsamen Baukasten) mit 118 Tests und 108 Mutationen (87 Domäne, 21 Baukasten, alle gefangen). Das Gate startet keine Agents und führt keine Tests aus, es verlangt Angaben. Unabhängige Abnahme durch red-team-guardian: keine kritischen Befunde; sechs Befunde reproduziert und behoben (`reset` löschte fremde Dateien: jetzt nur mit `--force`; Steuer- und Bidi-Zeichen sowie Längenbegrenzung im Baukasten; Zustandskonsistenz in `valid()` statt Traceback oder Umgehung; Zahlen nur als kurze ASCII-Ziffern; Pfadformen im Überschneidungsvergleich; Wortlaut auf Heuristik gemildert). Der Reset-Schutz wurde nach dem Audit des Folgeskills verschärft (nur Dateien mit gültigem Zustand lassen sich ohne `--force` löschen) und `god-dispatch` neu gebaut. Die Baukasten-Korrekturen gelten für neu gebaute Gates; ältere Gates übernehmen sie beim Neubau. Verweis in `god-plan` auf `god-dispatch` umgestellt. SHA-256 (sha256sum, relativ zu `god-dispatch/`):
+```
+39f9c77b2f10d780aa612c773705d6ae6a456507c273b973556f6c998b0369c5  SKILL.md
+a37e0e9697144819e1d965176ac4ae5bc3fa02d11e7812036bbcadf6dafe2400  THIRD-PARTY-LICENSE-superpowers.txt
+dd7e9ececa510723ca27a6223f4c204c02f60b142611e41466076f99de4411d0  references/parity.md
+fccc4208d669d734d56fa78fbd9211030d6d0cdcc0786dcde3028bdf3f424fd6  references/prompt-muster.md
+62d64ae0f0509762c71de4a7b922beff63723ef232710e0f65a712511817ac70  scripts/dispatch_gate.py
+5fedd0b35798b591f591315cb7480831ece4e26222132ea03a8f3986f5fd8f71  scripts/test_dispatch_gate.py
+```
+
+Kompiliert 2026-12-02 mit `god-skill-assimilator`: `god-review-receive` aus `receiving-code-review` (SKILL.md 205 Zeilen, obra/superpowers, MIT, Commit 22f0b463e7a5e579904dd6211a520321035526f7). Übersetzt und verdichtet, Lizenztext liegt im Skill-Ordner. SKILL.md 62 Zeilen, Parity 65 von 65 Zeilen belegt (exakte Schreibung, `references/parity.md`). Zustandsautomat `scripts/review_gate.py` (auf dem gemeinsamen Baukasten) mit 159 Tests und 185 Mutationen (164 Domäne, 21 Baukasten, alle gefangen). Das Gate bewertet keinen Code, es verlangt Angaben. Unabhängige Abnahme durch red-team-guardian: nicht bestanden im ersten Durchlauf (keine kritischen Befunde, 3 mittlere, 4 niedrige); alle mit Tests reproduziert und behoben: gespeicherter, nicht mehr ladbarer Zustand nach `answer` oder `reverse` nach dem Regressionslauf (Regression wird verworfen), umgehbare Reihenfolge blockierend, einfach, komplex über spätere Antworten, `reset` löschte fremde Dateien mit dem Wort events (Baukasten: nur gültiges JSON mit events-Liste ohne `--force`, `god-dispatch` neu gebaut), Floskel-Filter um Combining Marks und weitere Wendungen erweitert und seine Grenzen in SKILL.md benannt, fehlende Befehle `answer` und `report` in SKILL.md ergänzt, Regression-Flag auf Konsistenz geprüft. Offen und dokumentiert: `reset` ist nach Abschluss erlaubt und löscht das Ereignisprotokoll. SHA-256 (sha256sum, relativ zu `god-review-receive/`):
+```
+0b3c90ea6be3726ac68ed6a521953bac9ff5dce5d0ef660fe5b7b988151df62c  SKILL.md
+a37e0e9697144819e1d965176ac4ae5bc3fa02d11e7812036bbcadf6dafe2400  THIRD-PARTY-LICENSE-superpowers.txt
+3ad911b8a970d9963a3d455a746d1553e211512c4ae49997ab97f6158e1c8842  references/muster.md
+d1a669d462cc34c315f65cc147c559725f9527020739279115d6409b9aea23ce  references/parity.md
+4c299817bf719cd54c06f34de2f94e2b6fe0218a41720fe02dd58a96447c4c8c  scripts/review_gate.py
+323fbb352393317ce11305e8dda203859faac011c3d35f4ea1b41e07091490e1  scripts/test_review_gate.py
+```

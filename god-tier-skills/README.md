@@ -14,10 +14,10 @@ Skills ohne Code (Prüfskript `scripts/vet-scan.sh` außerhalb der Skills), kost
 | `pre-mortem-oracle` | eigene | Scheiterns-Simulation vor Entscheidungen, fünf kostenlose Gegenmittel |
 | `workshop-dispatcher` | eigene | `TASKS.md` als Brücke zwischen iPhone-Ideen und PC-Abarbeitung |
 | `god-engineer`, `god-secops`, `god-researcher`, `god-strategist`, `god-creator`, `god-automator`, `god-polymath`, `token-surgeon` | eigene | Acht universelle Fachskills und Token-Disziplin |
-| `test-driven-development`, `systematic-debugging`, `verification-before-completion`, `writing-plans`, `requesting-code-review`, `receiving-code-review`, `finishing-a-development-branch`, `dispatching-parallel-agents`, `using-git-worktrees` | superpowers (MIT) | Entwicklungsdisziplin, nur Markdown |
+| `test-driven-development` (archiviert, ersetzt durch `god-tdd`), `systematic-debugging` (archiviert, ersetzt durch `god-debug`), `verification-before-completion` (archiviert, ersetzt durch `god-verify`), `writing-plans` (archiviert, ersetzt durch `god-plan`), `requesting-code-review`, `receiving-code-review` (archiviert, ersetzt durch `god-review-receive`), `finishing-a-development-branch` (archiviert, ersetzt durch `god-branch-finish`), `dispatching-parallel-agents` (archiviert, ersetzt durch `god-dispatch`), `using-git-worktrees` (archiviert, ersetzt durch `god-worktree`) | superpowers (MIT) | Entwicklungsdisziplin, nur Markdown |
 
 ## Sicherheitsprinzipien
-- Skills sind nur Markdown. Keine Hooks, keine Binärdateien. Einzige Ausnahme im Repo: `scripts/vet-scan.sh` (nur `grep`, lesend, kein Netz, mit Selbsttest), ein Werkzeug für `skill-vetting`, kein Teil eines Skills.
+- Skills sind nur Markdown. Keine Hooks, keine Binärdateien. Ausnahmen im Repo, jeweils lokal, ohne Netz und kein Teil eines Skills: (1) `scripts/vet-scan.sh` (nur `grep`, lesend, Selbsttest) und `god-skill-assimilator/scripts/validate_skill.py`; (2) die Bauwerkzeuge `scripts/kit/` (Baukasten, Mutationsläufer, Selbsttest) und `scripts/parity_check.py` (Parity-Beleg). Sie werden nicht synchronisiert und führen nie Fremdcode aus.
 - Kein Netzwerk, keine Telemetrie, kein Konto, keine Zahlung.
 - Nichts wird ohne Zustimmung gespeichert. Secrets sind ausdrücklich ausgeschlossen.
 - Kein Skill ändert andere Skills, Settings oder `CLAUDE.md`.
