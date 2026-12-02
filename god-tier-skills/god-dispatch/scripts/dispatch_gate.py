@@ -26,13 +26,11 @@ def looks_like_state(path):
         text = Path(path).read_text(encoding="utf-8", errors="replace")
     except OSError:
         return True
-    if '"events"' in text:
-        return True
     try:
-        json.loads(text)
-        return False
+        data = json.loads(text)
     except (ValueError, RecursionError):
-        return text.lstrip()[:1] in ("{", "[")
+        return False
+    return isinstance(data, dict) and isinstance(data.get("events"), list)
 
 def join(parts):
     return clean(" ".join(parts))
