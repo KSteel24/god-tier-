@@ -1,6 +1,12 @@
 KIT_M = {
  "kit: Sperre fehlt":('with locked(path):\n            if a.command == "reset":','if True:\n            if a.command == "reset":'),
- "kit: Zeichenbereinigung":('return "".join(" " if ord(c) < 32 or ord(c) == 127 else c for c in safe).strip()','return safe.strip()'),
+ "kit: Zeichenbereinigung":('return "".join(" " if unicodedata.category(c) in ("Cc", "Cf", "Zl", "Zp") else c for c in safe).strip()[:MAX_TEXT]','return safe.strip()[:MAX_TEXT]'),
+ "kit: Bidi nicht entfernt":('in ("Cc", "Cf", "Zl", "Zp")','in ("Cc",)'),
+ "kit: Laengengrenze":('.strip()[:MAX_TEXT]\n\ndef num','.strip()\n\ndef num'),
+ "kit: Zahl Unicode-Ziffern":('r"-?[0-9]{1,9}"','r"-?\\d{1,9}"'),
+ "kit: Zahl ohne Laengengrenze":('[0-9]{1,9}','[0-9]+'),
+ "kit: fremde Datei loeschbar":('not looks_like_state(path) and not a.force','False'),
+ "kit: fremdes JSON als Zustand":('        json.loads(text)\n        return False','        json.loads(text)\n        return True'),
  "kit: UTF-8-Ersatz":('safe = str(text).encode("utf-8", "replace").decode("utf-8")','safe = str(text)'),
  "kit: Sperre 30 s":('STALE_SECONDS = 5','STALE_SECONDS = 30'),
  "kit: Rekursion":('except (ValueError, OSError, RecursionError) as e:','except (ValueError, OSError) as e:'),

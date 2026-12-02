@@ -19,3 +19,6 @@ Bereitzustellen: `mod, tmp, state, read_cmd, run_cmd, simple_args(text), simple(
 
 ## Parity
 `python3 -B -I scripts/parity_check.py <skill>/references/parity.md <original>`: exakte Schreibung, Exit 1 bei fehlendem Token, Exit 2 bei falscher Nutzung. Zeilen im Format `| F01 | S3 | Beschreibung | Ort | `token` |`; per Python schreiben, nie per Shell (Backticks).
+
+## Stand der Härtung
+Gates, die nach 2026-12-02 gebaut werden, tragen die Härtung des Baukastens (Reset nur mit `--force` für fremde Dateien, Steuer- und Bidi-Filter, Längengrenze, `num`-Parser). Frühere Gates (tdd, debug, verify, plan, worktree) übernehmen sie erst beim Neubau; ihre Testdateien passen bis dahin nicht zum aktuellen `kittests.txt`.

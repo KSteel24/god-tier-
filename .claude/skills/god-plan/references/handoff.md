@@ -17,7 +17,7 @@ Hat Sir bereits ausdrücklich eine Ausführungsmethode vorgegeben: ihn bitten, d
 **"Plan fertig und gespeichert unter `docs/plans/<Dateiname>.md`. Bitte den Plan prüfen. Hält er fest, was Sie wollen?"**
 
 **Wurde Subagenten-getrieben gewählt:**
-- Einen Subagenten je Aufgabe starten (siehe `dispatching-parallel-agents`), zwischen den Aufgaben prüfen.
+- Einen Subagenten je Aufgabe starten (siehe `god-dispatch`), zwischen den Aufgaben prüfen.
 
 **Wurde Nativ gewählt:**
 - Aufgaben der Reihe nach in dieser Sitzung ausführen, nach jeder verifizieren (`god-verify`).

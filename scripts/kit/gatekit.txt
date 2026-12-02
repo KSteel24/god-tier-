@@ -1,17 +1,36 @@
-import argparse, json, os, sys, threading, time
+import argparse, json, os, re, sys, threading, time, unicodedata
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
 LOCK_TRIES = 400
 STALE_SECONDS = 5
+MAX_TEXT = 2000
 
 class StateError(Exception):
     pass
 
 def clean(text):
     safe = str(text).encode("utf-8", "replace").decode("utf-8")
-    return "".join(" " if ord(c) < 32 or ord(c) == 127 else c for c in safe).strip()
+    return "".join(" " if unicodedata.category(c) in ("Cc", "Cf", "Zl", "Zp") else c for c in safe).strip()[:MAX_TEXT]
+
+def num(text):
+    if not re.fullmatch(r"-?[0-9]{1,9}", text):
+        raise argparse.ArgumentTypeError("ganze Zahl aus ASCII-Ziffern erwartet (hoechstens 9 Stellen): " + clean(text)[:40])
+    return int(text)
+
+def looks_like_state(path):
+    try:
+        text = Path(path).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return True
+    if '"events"' in text:
+        return True
+    try:
+        json.loads(text)
+        return False
+    except (ValueError, RecursionError):
+        return text.lstrip()[:1] in ("{", "[")
 
 def join(parts):
     return clean(" ".join(parts))
@@ -97,6 +116,9 @@ def run_gate(argv, prog, default_state, commands, handlers, empty, valid, before
                     cur = load(path, empty, valid)
                 except StateError:
                     cur = None
+                if cur is None and Path(path).is_file() and not looks_like_state(path) and not a.force:
+                    print("REGELVERSTOSS: " + path + " sieht nicht wie eine Zustandsdatei aus: nur mit 'reset --force' loeschen.")
+                    return 1
                 msg = reset_guard(cur) if (reset_guard and cur is not None) else None
                 if msg and not a.force:
                     return reject(cur, path, "reset", msg)

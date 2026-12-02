@@ -59,6 +59,6 @@ Tests: `python3 -I scripts/test_plan_gate.py`.
 
 ## Übergabe, Verdrahtung, Fallbacks
 - Nach Speichern und Selbstprüfung den Plan für Sir verlinken, Rückmeldung abwarten, nie ohne sie umsetzen. Texte, Optionen und Empfehlung: `references/handoff.md`.
-- Umsetzung: `god-tdd` je Aufgabe, `god-debug` bei Fehlern, `god-verify` vor jeder Fertigmeldung, `dispatching-parallel-agents` bei Subagenten-Ausführung, `chief-architect` bei unklarer Struktur, `omniscient-scout` für Dateien und Muster.
+- Umsetzung: `god-tdd` je Aufgabe, `god-debug` bei Fehlern, `god-verify` vor jeder Fertigmeldung, `god-dispatch` bei Subagenten-Ausführung, `chief-architect` bei unklarer Struktur, `omniscient-scout` für Dateien und Muster.
 - Keine Spezifikation vorhanden: erst eine Spezifikation von Sir erfragen oder vorschlagen und bestätigen lassen, nie Anforderungen erfinden. Spezifikation ohne IDs: Gate warnt, Abdeckung dann von Hand prüfen.
 - Grenzen: Das Gate prüft Form, Namen und Zahlen, nicht ob eine Entscheidung richtig ist. Platzhalter erkennt es als Wörter und Muster (auch einige Schreibvarianten), nicht jede Umschreibung. Namen in Prosa oder ohne Klammern prüft es nicht, Pfade nur auf Form, Ergebniswörter nur als Wörter. Schreibweisenkonflikte gelten je Codesprache, `Parse` und `parse` ergeben nur eine Warnung. Eine Spezifikationsdatei über 2 MB wird abgelehnt, über 200 Befunde werden gezählt, aber nicht alle gedruckt. Ob ein Schritt genau eine vernünftige Sache bestimmt, bleibt Urteil.

@@ -58,3 +58,24 @@ class Robust:
         rc, out = self.simple("MARKER-7"); self.assertEqual(rc, 0)
         events = json.loads(Path(self.state).read_text(encoding="utf-8"))["events"]
         self.assertIn("MARKER-7", events[-1]["text"], "simple() muss Text bis ins Ereignisprotokoll tragen (siehe scripts/kit/README.md)")
+    def test_robust_reset_refuses_foreign_file_without_force(self):
+        Path(self.state).parent.mkdir(parents=True, exist_ok=True); Path(self.state).write_text("meine wichtige Datei", encoding="utf-8")
+        rc, out = self.run_cmd("reset"); self.assertEqual(rc, 1); self.assertTrue(Path(self.state).exists())
+        rc, out = self.run_cmd("reset", "--force"); self.assertEqual(rc, 0); self.assertFalse(Path(self.state).exists())
+    def test_robust_reset_refuses_foreign_json_without_force(self):
+        Path(self.state).parent.mkdir(parents=True, exist_ok=True); Path(self.state).write_text('{"name": "fremd"}', encoding="utf-8")
+        self.assertEqual(self.run_cmd("reset")[0], 1); self.assertTrue(Path(self.state).exists())
+    def test_robust_bidi_and_c1_characters_removed(self):
+        rc, out = self.simple("a\u202eb\u2028c\u0085d\u200be"); self.assertEqual(rc, 0)
+        text = json.loads(Path(self.state).read_text(encoding="utf-8"))["events"][-1]["text"]
+        for ch in ("\u202e", "\u2028", "\u0085", "\u200b"):
+            self.assertNotIn(ch, text); self.assertNotIn(ch, out)
+    def test_robust_long_text_is_truncated(self):
+        rc, out = self.simple("x" * 10000); self.assertEqual(rc, 0)
+        self.assertLess(len(json.loads(Path(self.state).read_text(encoding="utf-8"))["events"][-1]["text"]), 3000)
+    def test_robust_num_accepts_only_short_ascii_integers(self):
+        import argparse
+        self.assertEqual(self.mod.num("-12"), -12); self.assertEqual(self.mod.num("007"), 7)
+        for bad in ("\u0663", "1_0", "+3", "3.0", "", "1" * 10, " 3"):
+            with self.assertRaises(argparse.ArgumentTypeError): self.mod.num(bad)
+

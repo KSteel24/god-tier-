@@ -52,7 +52,7 @@ Ersetzt: Speicherort `docs/superpowers/plans/` durch `docs/plans/`; "your human 
 | F45 | S187-194 | Zwei Optionen und Empfehlung mit Begründung | references/handoff.md | `Subagenten-getrieben:` |
 | F46 | S192 | Option Nativ | references/handoff.md | `Läuft gut mit einem Sitzungsmodell der mittleren Klasse` |
 | F47 | S196-198 | Methode bereits vorgegeben: Text | references/handoff.md | `Wenn eine Ausführungsmethode bereits vorgegeben wurde` |
-| F48 | S200-204 | Subagenten: je Aufgabe einer, Nativ: der Reihe nach | references/handoff.md | `dispatching-parallel-agents` |
+| F48 | S200-204 | Subagenten: je Aufgabe einer, Nativ: der Reihe nach | references/handoff.md | `god-dispatch` |
 | N01 | neu | Gate prüft Plan-Vollständigkeit und Atomarität | scripts/plan_gate.py | `Plan-Gate` |
 | N02 | neu | Tests für das Gate | scripts/test_plan_gate.py | `test_good_plan_passes` |
 | N03 | neu | Vorlage per template-Befehl | scripts/plan_gate.py | `TEMPLATE` |
