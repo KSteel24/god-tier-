@@ -71,7 +71,7 @@ M = {
  'args: sandbox Bestaetigung':('    if c == "sandbox-denied" and not a.no_native_tool:','    if False:'),
  'args: baseline Angaben':('    if c == "baseline" and a.none is None and (a.exit is None or a.tests is None or a.failures is None):','    if False:'),
  'valid: dir-Typen':('and isinstance(dr.get("reason"), str) and isinstance(dr.get("outside"), bool)))','))'),
- 'detect: detached Hinweis':('f"Bereits isoliert{where} (Detached HEAD, extern verwaltet): kein weiterer Worktree, Branch-Erstellung beim Abschluss noetig (finishing-a-development-branch)."','"Bereits isoliert."'),
+ 'detect: detached Hinweis':('f"Bereits isoliert{where} (Detached HEAD, extern verwaltet): kein weiterer Worktree, Branch-Erstellung beim Abschluss noetig (god-branch-finish)."','"Bereits isoliert."'),
  'detect: Branch genannt':('f"Bereits isoliert{where} auf Branch {branch}: kein weiterer Worktree, weiter mit Setup."','f"Bereits isoliert{where}: kein weiterer Worktree, weiter mit Setup."'),
  'detect: Pfad in Meldung':('    where = f" unter {wtpath}" if wtpath else ""','    where = ""'),
  'detect: nach Entscheidung offen':('    if st["isolation"] is not None:\n        return reject(st, path, "detect"','    if False:\n        return reject(st, path, "detect"'),

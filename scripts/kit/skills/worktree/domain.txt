@@ -58,7 +58,7 @@ def cmd_detect(st, a, path):
     if kind == "linked-worktree":
         st["isolation"] = "existing"
         msg = (f"Bereits isoliert{where} auf Branch {branch}: kein weiterer Worktree, weiter mit Setup." if branch else
-               f"Bereits isoliert{where} (Detached HEAD, extern verwaltet): kein weiterer Worktree, Branch-Erstellung beim Abschluss noetig (finishing-a-development-branch).")
+               f"Bereits isoliert{where} (Detached HEAD, extern verwaltet): kein weiterer Worktree, Branch-Erstellung beim Abschluss noetig (god-branch-finish).")
     elif kind == "submodule":
         msg = "Submodul erkannt: wie ein normales Repository behandeln, Einwilligung fuer einen Worktree einholen (consent)."
     else:
@@ -268,7 +268,7 @@ def cmd_report(st, a, path):
         lines.append(f"Tests scheitern ({bl['tests']} Tests, {bl['failures']} Fehlschlaege), Sir entschied: weiter")
     det = st["detect"]
     if det["kind"] == "linked-worktree" and not det["branch"]:
-        lines.append("Detached HEAD (extern verwaltet): Branch-Erstellung beim Abschluss noetig (finishing-a-development-branch).")
+        lines.append("Detached HEAD (extern verwaltet): Branch-Erstellung beim Abschluss noetig (god-branch-finish).")
     lines.append(f"Bereit, {feature} umzusetzen")
     st["ready"] = True
     log(st, "report", True, feature)
