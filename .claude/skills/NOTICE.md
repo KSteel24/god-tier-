@@ -3,7 +3,7 @@
 Teile dieses Ordners stammen aus **obra/superpowers** (Jesse Vincent, MIT-Lizenz), Commit `22f0b463e7a5e579904dd6211a520321035526f7`. Lizenztext: `THIRD-PARTY-LICENSE-superpowers.txt`.
 
 Übernommen (nur Markdown):
-`test-driven-development` (archiviert unter `archive/skills/`, ersetzt durch `god-tdd`), `systematic-debugging` (archiviert unter `archive/skills/`, ersetzt durch `god-debug`), `verification-before-completion` (archiviert unter `archive/skills/`, ersetzt durch `god-verify`), `writing-plans`, `requesting-code-review`, `receiving-code-review`, `finishing-a-development-branch`, `dispatching-parallel-agents`, `using-git-worktrees`.
+`test-driven-development` (archiviert unter `archive/skills/`, ersetzt durch `god-tdd`), `systematic-debugging` (archiviert unter `archive/skills/`, ersetzt durch `god-debug`), `verification-before-completion` (archiviert unter `archive/skills/`, ersetzt durch `god-verify`), `writing-plans` (archiviert unter `archive/skills/`, ersetzt durch `god-plan`), `requesting-code-review`, `receiving-code-review`, `finishing-a-development-branch`, `dispatching-parallel-agents`, `using-git-worktrees`.
 
 Geändert gegenüber dem Original:
 - Alle Skripte, `.ts`-Beispiele, der Sitzungsstart-Hook und der Visual-Companion (enthält Versions-Ping an primeradiant.com) entfernt.
@@ -93,4 +93,15 @@ c7b9d4eeff91cd50ad8f520d9559e63b5ca424aa6489ca8e3e9715e5d2aebeea  references/par
 d50540bdcfc79fcabebf33d95143305d831f27a43370e312a89a3edc843a358a  references/patterns.md
 635b1b32a0d8a46cd3f71a8796a172f1827b17610aaef5d38482eb75ec36e5cc  scripts/test_verify_gate.py
 b8f79ef19fa98c8671f3806ec823e8d3c2269c928f242e53da4cef9f1a436c53  scripts/verify_gate.py
+```
+
+Kompiliert 2026-12-02 mit `god-skill-assimilator`: `god-plan` aus `writing-plans` (SKILL.md 204 Zeilen, obra/superpowers, MIT, Commit 22f0b463e7a5e579904dd6211a520321035526f7). Übersetzt und verdichtet, Lizenztext liegt im Skill-Ordner; Speicherort `docs/plans/` statt `docs/superpowers/plans/`. SKILL.md 64 Zeilen, Parity 53 von 53 Zeilen belegt (exakte Schreibung, `references/parity.md`). Zustandsloses Prüfskript `scripts/plan_gate.py` (Kopf, Aufgaben, Pfade, Schnittstellen, Schritte mit TDD-Reihenfolge, Platzhalter, Namenskonsistenz, Spec-Abdeckung, Verhältnis zur Spec) mit 140 Tests und 102 Mutationen (alle gefangen). Unabhängige Abnahme durch red-team-guardian: Bedeutung ohne Verlust, alle reproduzierbaren Befunde behoben: Falsch-Positive (BOM, `TODO-App`, Ordner `path` und `exact`, `run(` im Titel, `Ein- und Ausgabe`, Bibliothekstypen, Namen in verschiedenen Codesprachen), fehlende Ergebniswörter (Fehler, AssertionError, OK, 0 failed), Hintertür `keine` in der Nutzt-Zeile, fehlende Positionsprüfung (Implementierung vor dem roten Lauf), Commit nur als Befehl, Schreibvarianten bei Platzhaltern, Spec-IDs nur in Aufgaben zählend, Doku-Versprechen zu `keine: <Begründung>`, Laufzeit (200000 IDs von 16,9 s auf 0,24 s, Ausgabe auf 200 Befunde begrenzt), Steuerzeichen C1 und Bidi. Bewusst bleibende Grenzen stehen in SKILL.md. SHA-256 (sha256sum, relativ zu `god-plan/`):
+```
+e1863237fa785d1041676e1d79f8cb83ec69b76a2e93830d13e75ee115a620b8  SKILL.md
+a37e0e9697144819e1d965176ac4ae5bc3fa02d11e7812036bbcadf6dafe2400  THIRD-PARTY-LICENSE-superpowers.txt
+c90982e81c311cc9ed98daf867c883820d3acc1609a8be3b0deafcf163399ccd  references/handoff.md
+dc021663b580d26427aa0e8f789f63c6787f28f17878e59a2fe4388688f33260  references/parity.md
+4d0380e8ee81612acf4e6e24de06d907a04e15e23157c2c8d42eb9f52eca3cc2  references/plan-format.md
+8e455178d2bfd55325f7767c71a80433d1fef44ff4b663f80fa939f504e39c84  scripts/plan_gate.py
+907b7b99040ad9b0a65831ffd585f699b80423e07c6302c4ca67703d13e9151e  scripts/test_plan_gate.py
 ```

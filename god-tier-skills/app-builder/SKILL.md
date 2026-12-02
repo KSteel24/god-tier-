@@ -15,7 +15,7 @@ Eine App entsteht in verifizierten Scheiben, nie in einem Wurf. Ein Prompt für 
 5. Entwurf in 10 Zeilen festhalten. Große Vorhaben vorher an `chief-architect`.
 
 ## 2. Zerlegung
-Features nach Nutzerwert ordnen: Skelett (Navigation, leere Zustände), Kernfeature, Persistenz, Sync, Feinschliff. Jedes Feature ist ein Auftrag mit Erfolgskriterium (`writing-plans`).
+Features nach Nutzerwert ordnen: Skelett (Navigation, leere Zustände), Kernfeature, Persistenz, Sync, Feinschliff. Jedes Feature ist ein Auftrag mit Erfolgskriterium (`god-plan`).
 
 ## 3. Schleife pro Feature
 1. Kriterium und scheiternder Test (`god-tdd`).
