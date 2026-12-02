@@ -30,3 +30,11 @@ Im Zielordner: `sha256sum SKILL.md scripts/* references/*`. Die Prüfsummen mit 
 
 ## Trigger-Kollision
 Beschreibungen aller Skills in `.claude/skills/*/SKILL.md` gegen die neue description halten. Überschneidung bei Auslösewörtern: Auslöser schärfen oder zusammenführen.
+
+## Tests mit -I
+`python3 -I` entfernt Arbeits- und Skriptverzeichnis aus dem Importpfad, `-m unittest <Modul>` findet dann weder Testmodul noch Prüfskript. Darum beginnt jede Testdatei vor dem Import des Prüfskripts mit:
+```python
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+```
+Aufruf: `python3 -I scripts/test_<name>.py`. Zustandslose Gate-Skripte (nur Datei lesen, Ergebnis ausgeben) brauchen weder Sperre noch Zustandsdatei.

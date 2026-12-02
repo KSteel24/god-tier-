@@ -1,5 +1,7 @@
 import contextlib, io, json, os, tempfile, threading, time, unittest
 from pathlib import Path
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
 import verify_gate
 
 class Gate(unittest.TestCase):

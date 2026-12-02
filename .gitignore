@@ -21,3 +21,7 @@ MEMORY.bak.md
 .tdd-state.json*
 .debug-state.json*
 .verify-state.json*
+
+# Python-Bytecode (Tests laufen mit python3 -B -I)
+__pycache__/
+*.pyc

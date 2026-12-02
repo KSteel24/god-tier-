@@ -14,13 +14,16 @@
   - settings.json wird gemerged: permissions.deny/ask (Vereinigung), defaultMode und env
     kommen aus dem Repo, alle uebrigen globalen Einstellungen (model, theme, ...) bleiben.
   - Mit -DryRun wird nur angezeigt, was passieren wuerde.
+  - Dateien, die nur global in einem Skill-Ordner des Repos liegen (das Repo hat sie entfernt oder umbenannt),
+    werden gemeldet (UEBRIG). Mit -Prune werden genau diese Dateien nach Backup entfernt, nie andere.
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File .\sync-global.ps1 -DryRun
   powershell -ExecutionPolicy Bypass -File .\sync-global.ps1
+  powershell -ExecutionPolicy Bypass -File .\sync-global.ps1 -Prune
 #>
 [CmdletBinding()]
-param([switch]$DryRun)
+param([switch]$DryRun, [switch]$Prune)
 
 Set-StrictMode -Version 2
 $ErrorActionPreference = 'Stop'
@@ -71,6 +74,19 @@ function Verify-Dir($src, $dst) {
     }
     Say "  $n Dateien geprueft, $bad Abweichungen: $dst"
     return $bad
+}
+
+function Find-Extra($src, $dst) {
+    $extra = @()
+    foreach ($d in Get-ChildItem -LiteralPath $src -Directory) {
+        $g = Join-Path $dst $d.Name
+        if (-not (Test-Path -LiteralPath $g)) { continue }
+        foreach ($f in Get-ChildItem -LiteralPath $g -Recurse -File) {
+            $rel = $f.FullName.Substring($g.Length).TrimStart('\')
+            if (-not (Test-Path -LiteralPath (Join-Path $d.FullName $rel))) { $extra += $f.FullName }
+        }
+    }
+    return $extra
 }
 
 function Sync-Dir($src, $dst) {
@@ -171,6 +187,19 @@ if ($DryRun) {
                 Say "  NOCH AKTIV (stillgelegt): $($d.Name)"
             }
         }
+    }
+}
+
+Say "`n[5b] Dateien nur global (Skill-Ordner des Repos)"
+$extras = @(Find-Extra (Join-Path $repo '.claude\skills') (Join-Path $global 'skills'))
+if ($extras.Count -eq 0) { Say "  keine" }
+foreach ($x in $extras) {
+    if ($Prune) {
+        Save-Backup $x
+        Say "  entferne (nur global): $x"
+        if (-not $DryRun) { Remove-Item -LiteralPath $x -Force }
+    } else {
+        Say "  UEBRIG (nur global, mit -Prune entfernen): $x"
     }
 }
 

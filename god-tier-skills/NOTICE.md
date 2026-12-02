@@ -94,7 +94,7 @@ b5d4056058d340ec2a8d5775d56a902d19d830072036d83c0f96c457ecc32166  references/exa
 aaa63f7f2441f7317b7cca431d2da64d4d1d77e7d1779f1dce0854f360ed9e32  references/rationalizations.md
 1081320bfdf2501caa07a0a7f116c254f18bf885741197a1a9eb5eb878bbce50  references/writing-good-tests.md
 fccd0314af7eca274ec5fa623d2b2387ac23ba6b048ac1a85b6522c411a13834  scripts/tdd_gate.py
-07521625f67e604e72bc7dd87a19267e121c45d9abd4a6f8eaf276eb7513d68f  scripts/test_tdd_gate.py
+bda8cf484f39ba2f2b381e47f186a44defc500fe60cbdc6b056009644354a697  scripts/test_tdd_gate.py
 ```
 
 Kompiliert 2026-12-01 mit `god-skill-assimilator`: `god-debug` aus `systematic-debugging` (SKILL.md 283 Zeilen plus root-cause-tracing.md, defense-in-depth.md, condition-based-waiting.md, zusammen 683 Zeilen, obra/superpowers, MIT, Commit 22f0b463e7a5e579904dd6211a520321035526f7). Übersetzt und verdichtet, Lizenztext liegt im Skill-Ordner. SKILL.md 68 Zeilen, Parity 84 von 84 Zeilen belegt (`references/parity.md`), Prüfskript `scripts/debug_gate.py` (Hypothesen-Protokoll) mit 49 Tests und 40 Mutationen (alle gefangen). Unabhängige Abnahme durch red-team-guardian: Bedeutung ohne Verlust (1 kleiner Befund behoben), 5 Skriptbefunde behoben (no-cause umging Architekturgespräch und Verifikation, reset verwarf die Sperre, dritter gescheiterter verify ohne STOPP-Hinweis, veraltete Sperre, reset auf Verzeichnis), 1 dokumentiert (Text mit führendem Minus). SHA-256 (sha256sum, relativ zu `god-debug/`):
@@ -108,7 +108,7 @@ a37e0e9697144819e1d965176ac4ae5bc3fa02d11e7812036bbcadf6dafe2400  THIRD-PARTY-LI
 f55030e5154bdabc589c9ebaee0803fe32ed6409e44644ff9adf212ed59d481b  references/rationalizations.md
 28fe12e764370fb01e1b9a9efe7d29bf1852f2f5a638b053a726a5c624a9ce25  references/root-cause-tracing.md
 538906abc9f6f6c82dc8983ae45a9d47e4547626826b4ac28a31de9230235f6b  scripts/debug_gate.py
-dd1f59cf0d73907dd98a41c7ed03bf61d3caeec3064781a18c2e72e7e60cf9ae  scripts/test_debug_gate.py
+b9fee8a2519dcadbdb7892ea46e5304de76dd4694be1beb25fd1d54345bcc8dc  scripts/test_debug_gate.py
 ```
 
 Kompiliert 2026-12-01 mit `god-skill-assimilator`: `god-verify` aus `verification-before-completion` (SKILL.md 120 Zeilen, obra/superpowers, MIT, Commit 22f0b463e7a5e579904dd6211a520321035526f7). Übersetzt und verdichtet, Lizenztext liegt im Skill-Ordner. SKILL.md 64 Zeilen, Parity 37 von 37 Zeilen belegt (`references/parity.md`). Prüfskript `scripts/verify_gate.py`: bindet Evidenz an einen SHA-256-Hash des Arbeitsbaums (Messpunkt `begin` vor dem Prüfbefehl), prüft Rot-Grün samt byteidentischer Wiederherstellung und Dateiliste, Agent-Diffs, Anforderungen und Vermutungswörter; 101 Tests, 84 Mutationen (alle gefangen). Unabhängige Abnahme durch red-team-guardian: Bedeutung ohne Verlust, 9 Skriptbefunde, davon 7 behoben (Evidenz an den Eintragezeitpunkt gebunden, Agent-Evidenz überlebte neue Delegation, Plan konnte schrumpfen, Zustandsdateien per Präfix statt exakt, Rot-Grün ohne Dateiliste, Formulierungslücken, Robustheit: ungültiges UTF-8, FIFO, Heartbeat der Sperre, verschachtelter Zustand), 2 als Grenze dokumentiert und in jeder Freigabe als Umfang ausgewiesen (Symlink-Ziele und Ordner außerhalb von `--root`, ausgeblendete Ordner, Rechte, Zeitstempel). Aktualisierte Prüfsummen von `god-tdd` und `god-debug` (Verweis auf `god-verify`) oben an Ort und Stelle ersetzt. SHA-256 (sha256sum, relativ zu `god-verify/`):
@@ -117,6 +117,6 @@ e654a8622554f7679092ec4fc6c4db401b3f41c5e42074163a9dcad2dd8a14d2  SKILL.md
 a37e0e9697144819e1d965176ac4ae5bc3fa02d11e7812036bbcadf6dafe2400  THIRD-PARTY-LICENSE-superpowers.txt
 c7b9d4eeff91cd50ad8f520d9559e63b5ca424aa6489ca8e3e9715e5d2aebeea  references/parity.md
 d50540bdcfc79fcabebf33d95143305d831f27a43370e312a89a3edc843a358a  references/patterns.md
-a10a3c891fe603d751caf20fc2aefd9825ac6914f1446e6f74207e0fc4434eda  scripts/test_verify_gate.py
+635b1b32a0d8a46cd3f71a8796a172f1827b17610aaef5d38482eb75ec36e5cc  scripts/test_verify_gate.py
 b8f79ef19fa98c8671f3806ec823e8d3c2269c928f242e53da4cef9f1a436c53  scripts/verify_gate.py
 ```

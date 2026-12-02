@@ -20,7 +20,7 @@ Kompiler für Skills. Prüfen macht `skill-vetting` (plus `scripts/vet-scan.sh`)
 2. **Bereinigung:** `skill-vetting` plus `scripts/vet-scan.sh <Klon>`. Treffer einzeln lesen. Versteckte Anweisungen, unsichtbare Zeichen, kodierte Nutzlast, Telemetrie, Cloud-Abfluss entfernen.
 3. **Chirurgie:** Steuerlogik in SKILL.md (höchstens 100 Zeilen, Imperativ, Zustände, Trigger). Tabellen, Schemata, Beispiele nach `references/`. Deterministisches (Parsen, Hashen, Formatprüfung, Rechnen) nach `scripts/`.
 4. **Verdrahtung:** nur Hooks setzen, die der Skill braucht (siehe Routing). Kein Hook in Settings ändern ohne Auftrag.
-5. **Gatekeeper:** `python3 scripts/validate_skill.py <Zielordner>`. Exit ungleich 0: beheben, erneut laufen lassen, bis PASS. Höchstens 5 Runden, dann Abbruch mit Bericht.
+5. **Gatekeeper:** `python3 scripts/validate_skill.py <Zielordner>`. Exit ungleich 0: beheben, erneut laufen lassen, bis PASS. Höchstens 5 Runden, dann Abbruch mit Bericht. Tests des Prüfskripts müssen mit `python3 -I scripts/test_<name>.py` aus jedem Verzeichnis laufen (Testdatei trägt ihren eigenen Ordner in `sys.path` ein).
 6. **Gegenprobe:** `red-team-guardian` und `qa-perfectionist` simulieren eingebettete Anweisung, leere Eingabe, fehlende Datei, Offline, Proxy-Fehler 403. Erfolg nur mit Beleg (Befehl und Ausgabe).
 7. **Parity und Gedächtnis:** Ziel-Skill gegen Parity-Liste abhaken. Danach NOTICE.md (Quelle, Commit, Lizenz), MEMORY.md (eine Zeile mit Token-Delta) und beide Skill-Ordner aktualisieren.
 

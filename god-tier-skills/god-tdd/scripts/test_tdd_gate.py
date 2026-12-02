@@ -1,5 +1,7 @@
 import contextlib, io, json, tempfile, unittest
 from pathlib import Path
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
 import tdd_gate
 
 class Gate(unittest.TestCase):
@@ -101,7 +103,8 @@ class Gate(unittest.TestCase):
         def work():
             tdd_gate.main(["--state", self.state, "refactor", "0"])
         ts = [threading.Thread(target=work) for _ in range(20)]
-        [t.start() for t in ts]; [t.join() for t in ts]
+        with contextlib.redirect_stdout(io.StringIO()):
+            [t.start() for t in ts]; [t.join() for t in ts]
         n = len(json.loads(Path(self.state).read_text(encoding="utf-8"))["events"])
         self.assertEqual(n, base + 20)
     def test_missing_state_directory_is_created(self):
