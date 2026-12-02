@@ -3,7 +3,7 @@
 Teile dieses Ordners stammen aus **obra/superpowers** (Jesse Vincent, MIT-Lizenz), Commit `22f0b463e7a5e579904dd6211a520321035526f7`. Lizenztext: `THIRD-PARTY-LICENSE-superpowers.txt`.
 
 Übernommen (nur Markdown):
-`test-driven-development` (archiviert unter `archive/skills/`, ersetzt durch `god-tdd`), `systematic-debugging` (archiviert unter `archive/skills/`, ersetzt durch `god-debug`), `verification-before-completion` (archiviert unter `archive/skills/`, ersetzt durch `god-verify`), `writing-plans` (archiviert unter `archive/skills/`, ersetzt durch `god-plan`), `requesting-code-review`, `receiving-code-review`, `finishing-a-development-branch`, `dispatching-parallel-agents` (archiviert unter `archive/skills/`, ersetzt durch `god-dispatch`), `using-git-worktrees` (archiviert unter `archive/skills/`, ersetzt durch `god-worktree`).
+`test-driven-development` (archiviert unter `archive/skills/`, ersetzt durch `god-tdd`), `systematic-debugging` (archiviert unter `archive/skills/`, ersetzt durch `god-debug`), `verification-before-completion` (archiviert unter `archive/skills/`, ersetzt durch `god-verify`), `writing-plans` (archiviert unter `archive/skills/`, ersetzt durch `god-plan`), `requesting-code-review`, `receiving-code-review` (archiviert unter `archive/skills/`, ersetzt durch `god-review-receive`), `finishing-a-development-branch`, `dispatching-parallel-agents` (archiviert unter `archive/skills/`, ersetzt durch `god-dispatch`), `using-git-worktrees` (archiviert unter `archive/skills/`, ersetzt durch `god-worktree`).
 
 Geändert gegenüber dem Original:
 - Alle Skripte, `.ts`-Beispiele, der Sitzungsstart-Hook und der Visual-Companion (enthält Versions-Ping an primeradiant.com) entfernt.
@@ -125,4 +125,14 @@ dd7e9ececa510723ca27a6223f4c204c02f60b142611e41466076f99de4411d0  references/par
 fccc4208d669d734d56fa78fbd9211030d6d0cdcc0786dcde3028bdf3f424fd6  references/prompt-muster.md
 62d64ae0f0509762c71de4a7b922beff63723ef232710e0f65a712511817ac70  scripts/dispatch_gate.py
 5fedd0b35798b591f591315cb7480831ece4e26222132ea03a8f3986f5fd8f71  scripts/test_dispatch_gate.py
+```
+
+Kompiliert 2026-12-02 mit `god-skill-assimilator`: `god-review-receive` aus `receiving-code-review` (SKILL.md 205 Zeilen, obra/superpowers, MIT, Commit 22f0b463e7a5e579904dd6211a520321035526f7). Übersetzt und verdichtet, Lizenztext liegt im Skill-Ordner. SKILL.md 62 Zeilen, Parity 65 von 65 Zeilen belegt (exakte Schreibung, `references/parity.md`). Zustandsautomat `scripts/review_gate.py` (auf dem gemeinsamen Baukasten) mit 159 Tests und 185 Mutationen (164 Domäne, 21 Baukasten, alle gefangen). Das Gate bewertet keinen Code, es verlangt Angaben. Unabhängige Abnahme durch red-team-guardian: nicht bestanden im ersten Durchlauf (keine kritischen Befunde, 3 mittlere, 4 niedrige); alle mit Tests reproduziert und behoben: gespeicherter, nicht mehr ladbarer Zustand nach `answer` oder `reverse` nach dem Regressionslauf (Regression wird verworfen), umgehbare Reihenfolge blockierend, einfach, komplex über spätere Antworten, `reset` löschte fremde Dateien mit dem Wort events (Baukasten: nur gültiges JSON mit events-Liste ohne `--force`, `god-dispatch` neu gebaut), Floskel-Filter um Combining Marks und weitere Wendungen erweitert und seine Grenzen in SKILL.md benannt, fehlende Befehle `answer` und `report` in SKILL.md ergänzt, Regression-Flag auf Konsistenz geprüft. Offen und dokumentiert: `reset` ist nach Abschluss erlaubt und löscht das Ereignisprotokoll. SHA-256 (sha256sum, relativ zu `god-review-receive/`):
+```
+0b3c90ea6be3726ac68ed6a521953bac9ff5dce5d0ef660fe5b7b988151df62c  SKILL.md
+a37e0e9697144819e1d965176ac4ae5bc3fa02d11e7812036bbcadf6dafe2400  THIRD-PARTY-LICENSE-superpowers.txt
+3ad911b8a970d9963a3d455a746d1553e211512c4ae49997ab97f6158e1c8842  references/muster.md
+d1a669d462cc34c315f65cc147c559725f9527020739279115d6409b9aea23ce  references/parity.md
+4c299817bf719cd54c06f34de2f94e2b6fe0218a41720fe02dd58a96447c4c8c  scripts/review_gate.py
+323fbb352393317ce11305e8dda203859faac011c3d35f4ea1b41e07091490e1  scripts/test_review_gate.py
 ```

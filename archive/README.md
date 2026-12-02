@@ -12,3 +12,4 @@ Stillgelegte Skills. Nicht aktiv: Claude lädt nur `.claude/skills/`. `sync-glob
 
 Wiederherstellen: Ordner aus `archive/skills/` zurück nach `.claude/skills/` und `god-tier-skills/` kopieren, den Ersatz archivieren.
 | `dispatching-parallel-agents` (obra/superpowers, MIT) | `god-dispatch` | Kompilierte Fassung mit gleicher Funktion, SKILL.md 167 auf 47 Zeilen, Gate erzwingt Reihenfolge und Regeln der Beauftragung, doppelte Trigger vermieden | 2026-12-02 |
+| `receiving-code-review` (obra/superpowers, MIT) | `god-review-receive` | Kompilierte Fassung mit gleicher Funktion, SKILL.md 205 auf 62 Zeilen, Gate erzwingt Prüfen vor Umsetzen, Reihenfolge, Testbelege und Floskel-Filter, doppelte Trigger vermieden | 2026-12-02 |
