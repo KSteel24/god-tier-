@@ -1,0 +1,8 @@
+node_modules
+dist
+dev-dist
+*.local
+.shots
+.verify-state.json
+.tdd-state.json
+*.tsbuildinfo

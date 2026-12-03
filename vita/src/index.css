@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+:root {
+  --font: ui-rounded, "SF Pro Rounded", "SF Pro Display", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --accent: #9be37a;
+  --accent-2: #5fd0ff;
+}
+html, body, #root { height: 100%; margin: 0; }
+html { background: #0b1226; -webkit-text-size-adjust: 100%; }
+body { font-family: var(--font); overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 12px; }
+
+/* Theme tokens live on the shell so a scene can force dark (sleep). */
+[data-mode="dark"] {
+  --fg: #ffffff; --fg2: rgba(255,255,255,.80); --fg3: rgba(255,255,255,.62);
+  --glass: rgba(12,20,42,.56); --glass-strong: rgba(12,20,42,.72);
+  --glass-border: rgba(255,255,255,.22); --field: rgba(255,255,255,.12);
+  --on-accent: #04121f; --danger: #ff8a7a; --ok: #7ef0b0;
+  --veil: rgba(4,8,22,.22); color-scheme: dark;
+}
+[data-mode="light"] {
+  --fg: #0b1630; --fg2: rgba(11,22,48,.80); --fg3: rgba(11,22,48,.64);
+  --glass: rgba(255,255,255,.66); --glass-strong: rgba(255,255,255,.84);
+  --glass-border: rgba(255,255,255,.85); --field: rgba(11,22,48,.08);
+  --on-accent: #04121f; --danger: #b3261e; --ok: #0b6b3a;
+  --veil: rgba(255,255,255,.10); color-scheme: light;
+}
+
+.shell { color: var(--fg); font-family: var(--font); }
+.glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%);
+  border: 1px solid var(--glass-border); border-radius: 28px;
+  box-shadow: 0 14px 34px rgba(4,8,24,.28), inset 0 1px 0 rgba(255,255,255,.28);
+}
+.glass-sm { border-radius: 20px; }
+.field {
+  background: var(--field); border: 1px solid var(--glass-border); border-radius: 16px;
+  min-height: 44px; padding: 0 14px; width: 100%; box-sizing: border-box;
+}
+.label { font-size: 13px; color: var(--fg2); font-weight: 600; letter-spacing: .01em; }
+.muted { color: var(--fg2); }
+.tabnum { font-variant-numeric: tabular-nums; }
+.btn {
+  min-height: 48px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--glass-border);
+  background: var(--glass-strong); color: var(--fg); font-weight: 700; display: inline-flex;
+  align-items: center; justify-content: center; gap: 8px; transition: transform .12s ease, filter .2s;
+}
+.btn:active { transform: scale(.97); }
+.btn-primary { background: var(--accent); color: var(--on-accent); border-color: transparent; box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 55%, transparent); }
+.btn-danger { color: var(--danger); }
+.btn:disabled { opacity: .5; }
+.iconbtn { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; }
+.glow { filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 70%, transparent)); }
+
+.scroll { overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.scroll::-webkit-scrollbar { display: none; }
+
+@keyframes twinkle { 0%,100% { opacity: .25; transform: scale(.8) } 50% { opacity: 1; transform: scale(1.15) } }
+@keyframes drift { from { transform: translateX(-6%) } to { transform: translateX(6%) } }
+@keyframes flicker { 0%,100% { transform: scale(1) rotate(0) } 25% { transform: scale(1.06,.96) rotate(-1.5deg) } 60% { transform: scale(.97,1.05) rotate(1.5deg) } }
+@keyframes wave { from { transform: translateX(0) } to { transform: translateX(-50%) } }
+@keyframes floaty { 0%,100% { transform: translateY(0) rotate(var(--r,0deg)) } 50% { transform: translateY(-8px) rotate(var(--r,0deg)) } }
+.star { animation: twinkle 3.2s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+.mist { animation: drift 22s ease-in-out infinite alternate; }
+.flame { animation: flicker 1.6s ease-in-out infinite; transform-origin: 50% 90%; transform-box: fill-box; }
+.wave { animation: wave 5s linear infinite; }
+.floaty { animation: floaty 5s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+}
