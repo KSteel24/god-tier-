@@ -200,6 +200,7 @@ function renderTrace(checkins) {
   const s = chartPaths(sleep, 342, 150);
   const t = chartPaths(stress, 342, 150);
   $('trace-area').setAttribute('d', s.area);
+  $('trace-area-stress').setAttribute('d', t.area);
   $('trace-sleep').setAttribute('d', s.line);
   $('trace-stress').setAttribute('d', t.line);
   const points = $('trace-points');

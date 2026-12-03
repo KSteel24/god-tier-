@@ -40,22 +40,29 @@
         <div id="circle" class="orb">
           <svg viewBox="-100 -100 200 200">
             <defs>
-              <linearGradient id="petal-a" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#f6c58a" stop-opacity="0.2"/><stop offset="1" stop-color="#f0a259" stop-opacity="0.72"/></linearGradient>
-              <linearGradient id="petal-b" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#bcd1e6" stop-opacity="0.2"/><stop offset="1" stop-color="#8aa8c4" stop-opacity="0.68"/></linearGradient>
-              <radialGradient id="lens" cx="40%" cy="32%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity="0.55"/><stop offset="1" stop-color="#fff" stop-opacity="0.08"/></radialGradient>
+              <linearGradient id="petal-a" x1="0" y1="1" x2="0" y2="0"><stop offset="0"/><stop offset="1"/></linearGradient>
+              <linearGradient id="petal-b" x1="0" y1="1" x2="0" y2="0"><stop offset="0"/><stop offset="1"/></linearGradient>
+              <radialGradient id="sphere" cx="50%" cy="58%" r="55%"><stop offset="0"/><stop offset="1"/></radialGradient>
             </defs>
-            <g class="petals">
-            <path class="petal a" d="M0 0C32 -26 34 -74 0 -94C-34 -74 -32 -26 0 0Z" transform="rotate(270)"/>
-            <path class="petal a" d="M0 0C32 -26 34 -74 0 -94C-34 -74 -32 -26 0 0Z" transform="rotate(315)"/>
-            <path class="petal a" d="M0 0C32 -26 34 -74 0 -94C-34 -74 -32 -26 0 0Z" transform="rotate(0)"/>
-            <path class="petal b" d="M0 0C32 -26 34 -74 0 -94C-34 -74 -32 -26 0 0Z" transform="rotate(45)"/>
-            <path class="petal b" d="M0 0C32 -26 34 -74 0 -94C-34 -74 -32 -26 0 0Z" transform="rotate(90)"/>
-            <path class="petal b" d="M0 0C32 -26 34 -74 0 -94C-34 -74 -32 -26 0 0Z" transform="rotate(135)"/>
-            <path class="petal b" d="M0 0C32 -26 34 -74 0 -94C-34 -74 -32 -26 0 0Z" transform="rotate(180)"/>
-            <path class="petal a" d="M0 0C32 -26 34 -74 0 -94C-34 -74 -32 -26 0 0Z" transform="rotate(225)"/>
+            <circle class="sphere" r="96"/>
+            <g class="lotus">
+              <path class="petal back" d="M0 40C22.400000000000002 15.36 26.880000000000003 -18.24000000000001 0 -45.120000000000005C-26.880000000000003 -18.24000000000001 -22.400000000000002 15.36 0 40Z" transform="rotate(-74 0 40)"/>
+              <path class="petal back" d="M0 40C22.400000000000002 15.36 26.880000000000003 -18.24000000000001 0 -45.120000000000005C-26.880000000000003 -18.24000000000001 -22.400000000000002 15.36 0 40Z" transform="rotate(-50 0 40)"/>
+              <path class="petal back" d="M0 40C22.400000000000002 15.36 26.880000000000003 -18.24000000000001 0 -45.120000000000005C-26.880000000000003 -18.24000000000001 -22.400000000000002 15.36 0 40Z" transform="rotate(-25 0 40)"/>
+              <path class="petal back" d="M0 40C22.400000000000002 15.36 26.880000000000003 -18.24000000000001 0 -45.120000000000005C-26.880000000000003 -18.24000000000001 -22.400000000000002 15.36 0 40Z" transform="rotate(0 0 40)"/>
+              <path class="petal back" d="M0 40C22.400000000000002 15.36 26.880000000000003 -18.24000000000001 0 -45.120000000000005C-26.880000000000003 -18.24000000000001 -22.400000000000002 15.36 0 40Z" transform="rotate(25 0 40)"/>
+              <path class="petal back" d="M0 40C22.400000000000002 15.36 26.880000000000003 -18.24000000000001 0 -45.120000000000005C-26.880000000000003 -18.24000000000001 -22.400000000000002 15.36 0 40Z" transform="rotate(50 0 40)"/>
+              <path class="petal back" d="M0 40C22.400000000000002 15.36 26.880000000000003 -18.24000000000001 0 -45.120000000000005C-26.880000000000003 -18.24000000000001 -22.400000000000002 15.36 0 40Z" transform="rotate(74 0 40)"/>
+              <path class="petal mid" d="M0 40C18.0 20.2 21.6 -6.800000000000004 0 -28.400000000000006C-21.6 -6.800000000000004 -18.0 20.2 0 40Z" transform="rotate(-56 0 40)"/>
+              <path class="petal mid" d="M0 40C18.0 20.2 21.6 -6.800000000000004 0 -28.400000000000006C-21.6 -6.800000000000004 -18.0 20.2 0 40Z" transform="rotate(-28 0 40)"/>
+              <path class="petal mid" d="M0 40C18.0 20.2 21.6 -6.800000000000004 0 -28.400000000000006C-21.6 -6.800000000000004 -18.0 20.2 0 40Z" transform="rotate(0 0 40)"/>
+              <path class="petal mid" d="M0 40C18.0 20.2 21.6 -6.800000000000004 0 -28.400000000000006C-21.6 -6.800000000000004 -18.0 20.2 0 40Z" transform="rotate(28 0 40)"/>
+              <path class="petal mid" d="M0 40C18.0 20.2 21.6 -6.800000000000004 0 -28.400000000000006C-21.6 -6.800000000000004 -18.0 20.2 0 40Z" transform="rotate(56 0 40)"/>
+              <path class="petal front" d="M0 40C13.200000000000001 25.479999999999997 15.84 5.68 0 -10.160000000000004C-15.84 5.68 -13.200000000000001 25.479999999999997 0 40Z" transform="rotate(-32 0 40)"/>
+              <path class="petal front" d="M0 40C13.200000000000001 25.479999999999997 15.84 5.68 0 -10.160000000000004C-15.84 5.68 -13.200000000000001 25.479999999999997 0 40Z" transform="rotate(0 0 40)"/>
+              <path class="petal front" d="M0 40C13.200000000000001 25.479999999999997 15.84 5.68 0 -10.160000000000004C-15.84 5.68 -13.200000000000001 25.479999999999997 0 40Z" transform="rotate(32 0 40)"/>
             </g>
-            <circle class="lens" r="62"/>
-            <circle class="lens inner" r="50"/>
+            <ellipse class="sheen" cx="-42" cy="-62" rx="34" ry="13" transform="rotate(-32 -42 -62)"/>
           </svg>
         </div>
         <i class="mote m1"></i><i class="mote m2"></i><i class="mote m3"></i><i class="mote m4"></i><i class="mote m5"></i><i class="mote m6"></i><i class="mote m7"></i>
@@ -98,7 +105,7 @@
         <div class="ends" aria-hidden="true"><span>unruhig</span><span>tief</span></div>
       </fieldset>
 
-      <fieldset class="q">
+      <fieldset class="q stress">
         <legend>Dein Stress heute</legend>
         <div class="thread">
           <label class="chip bead"><input type="radio" name="stress" value="1"><span>1</span></label>
@@ -127,11 +134,16 @@
         <svg id="trace" viewBox="0 0 342 150" role="img" aria-label="Noch keine Daten">
           <defs>
             <linearGradient id="trace-fade" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-opacity="0.32"/>
+              <stop offset="1" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="trace-fade-b" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" stop-opacity="0.28"/>
               <stop offset="1" stop-opacity="0"/>
             </linearGradient>
           </defs>
           <path class="grid" d="M0 12H342M0 75H342M0 138H342"/>
+          <path id="trace-area-stress" class="area b"/>
           <path id="trace-area" class="area"/>
           <path id="trace-stress" class="stress"/>
           <path id="trace-sleep" class="sleep"/>
@@ -143,7 +155,7 @@
 
       <ul id="trend" class="plain soft"></ul>
       <h2>Hinweise</h2>
-      <ul id="hints" class="plain soft"></ul>
+      <ul id="hints" class="plain soft card"></ul>
 
       <h2>Notizen</h2>
       <p id="notes-empty" class="muted">Keine aufbewahrten Notizen.</p>
@@ -165,13 +177,13 @@
 
   <nav aria-label="Hauptnavigation">
     <button type="button" data-view="abend" aria-current="page">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>Abend
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 4v5h-5"/></svg>Abend
     </button>
     <button type="button" data-view="checkin">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>Check-in
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>Check-in
     </button>
     <button type="button" data-view="muster">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 8-9"/><path d="M3 21h18"/></svg>Muster
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20v-8M12 20V5M18 20v-10"/></svg>Muster
     </button>
   </nav>
 
