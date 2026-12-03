@@ -140,7 +140,12 @@ async function renderPatterns() {
       li.append(el('p', n.text), el('p', n.day, { class: 'muted' }));
       const del = el('button', 'Löschen', { type: 'button', class: 'btn', 'aria-label': `Notiz vom ${n.day} löschen` });
       del.addEventListener('click', async () => {
-        await store.deleteNote(n.id);
+        try {
+          await store.deleteNote(n.id);
+        } catch (e) {
+          $('data-status').textContent = `Nicht gelöscht: ${e.message}`;
+          return;
+        }
         renderPatterns();
       });
       li.append(del);
@@ -163,7 +168,12 @@ $('export').addEventListener('click', async () => {
 $('wipe').addEventListener('click', async () => {
   const [c, n] = [(await store.listCheckins()).length, (await store.listNotes()).length];
   if (!confirm(`Alles löschen? ${c} Check-ins und ${n} Notizen werden unwiderruflich entfernt.`)) return;
-  await store.wipe();
+  try {
+    await store.wipe();
+  } catch (e) {
+    $('data-status').textContent = `Nicht gelöscht: ${e.message}`;
+    return;
+  }
   $('data-status').textContent = 'Alles gelöscht.';
   renderPatterns();
 });

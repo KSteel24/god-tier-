@@ -53,3 +53,18 @@ test('Manifest, CSP, keine Fremdadressen und README-Hinweise', async () => {
   }
   assert.match(await readme(), /verlassen das Gerät nie[\s\S]*ärztliche/);
 });
+
+test('srcDir mit abschließendem Schrägstrich liefert dieselbe Version', async () => {
+  const a = await build(SRC, await tmp());
+  const b = await build(`${SRC}/`, await tmp());
+  assert.equal(b.version, a.version);
+  await access(join(b.out, 'app.js'));
+});
+
+test('Datenschutzhinweis nennt unverschlüsselte Ablage, Speicherdauer und Klartext-Export', async () => {
+  for (const text of [await read('index.html'), await readme()]) {
+    assert.match(text, /unverschlüsselt/);
+    assert.match(text, /bis du sie löschst/);
+    assert.match(text, /Klartext/);
+  }
+});
