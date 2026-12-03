@@ -1,17 +1,17 @@
 import { PATTERNS, phaseAt } from './lib/breathing.js';
 import { FACTORS, validateCheckin } from './lib/checkin.js';
 import { analyze, hints } from './lib/analysis.js';
+import { chartPaths } from './lib/chart.js';
 import { openStore } from './lib/store.js';
 
 const $ = (id) => document.getElementById(id);
 const pad = (n) => String(n).padStart(2, '0');
-const todayKey = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-};
+const keyOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const todayKey = () => keyOf(new Date());
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const el = (tag, text, attrs = {}) => {
-  const node = document.createElement(tag);
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, text, attrs = {}, ns) => {
+  const node = ns ? document.createElementNS(ns, tag) : document.createElement(tag);
   if (text !== undefined) node.textContent = text;
   for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
   return node;
@@ -23,6 +23,13 @@ const { store, persistent } = await openStore('calmpulse');
 if (!persistent) $('storage-warning').hidden = false;
 navigator.storage?.persist?.().catch(() => {});
 
+/* Lichtstimmung: nachts dimmt das Licht der App */
+const setNight = () => {
+  const h = new Date().getHours();
+  document.body.dataset.night = h >= 22 || h < 5 ? 'late' : 'day';
+};
+setNight();
+
 /* Navigation */
 function show(view) {
   for (const id of ['abend', 'checkin', 'muster']) $(`view-${id}`).hidden = id !== view;
@@ -30,6 +37,7 @@ function show(view) {
     if (b.dataset.view === view) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   }
+  setNight();
   if (view === 'abend') stopBreathing();
   if (view === 'checkin') loadCheckinForm();
   if (view === 'muster') renderPatterns();
@@ -37,24 +45,35 @@ function show(view) {
 }
 for (const b of document.querySelectorAll('nav button')) b.addEventListener('click', () => show(b.dataset.view));
 
-/* Atem-Timer */
+/* Atem-Timer: der Orb folgt der Phase, das Licht zieht beim Einatmen ein und verteilt sich beim Ausatmen */
+const IDLE_SCALE = 0.62;
+const PHASE_KEY = { Einatmen: 'in', Nachatmen: 'in2', Halten: 'hold', Ausatmen: 'out' };
+const deep = document.querySelector('.deep');
 let timer = null;
 const patternId = () => document.querySelector('input[name="pattern"]:checked').value;
+
+function setOrb(scale, phase) {
+  if (deep.dataset.phase !== phase) deep.dataset.phase = phase;
+  deep.style.setProperty('--s', String(scale));
+  if (!reduceMotion()) $('circle').style.transform = `scale(${scale})`;
+}
 
 function stopBreathing() {
   if (timer !== null) cancelAnimationFrame(timer.raf);
   timer = null;
   $('toggle').textContent = 'Start';
   $('phase').textContent = 'Bereit';
+  $('num').textContent = '';
   $('remaining').textContent = '';
-  $('circle').style.transform = 'scale(0.4)';
+  setOrb(IDLE_SCALE, 'idle');
 }
 
 function tick() {
   const r = phaseAt(PATTERNS[timer.id], performance.now() - timer.start);
   $('phase').textContent = r.label;
-  $('remaining').textContent = `${Math.ceil(r.remainingMs / 1000)} s · Zyklus ${r.cycle + 1}`;
-  if (!reduceMotion()) $('circle').style.transform = `scale(${r.scale})`;
+  $('num').textContent = String(Math.ceil(r.remainingMs / 1000));
+  $('remaining').textContent = `Zyklus ${r.cycle + 1}`;
+  setOrb(r.scale, PHASE_KEY[r.label]);
   timer.raf = requestAnimationFrame(tick);
 }
 
@@ -65,16 +84,57 @@ $('toggle').addEventListener('click', () => {
   tick();
 });
 for (const r of document.querySelectorAll('input[name="pattern"]')) r.addEventListener('change', stopBreathing);
+stopBreathing();
 
-/* Brain-Dump */
+/* Gute Nacht: Anzeige verlischt bis auf einen Lichtpunkt */
+function nightOn() {
+  stopBreathing();
+  $('night').hidden = false;
+  $('night-off').focus();
+}
+function nightOff() {
+  $('night').hidden = true;
+  $('night-on').focus();
+}
+$('night-on').addEventListener('click', nightOn);
+$('night-off').addEventListener('click', nightOff);
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('night').hidden) nightOff();
+});
+
+/* Brain-Dump: Worte lösen sich auf oder sinken in die Tiefe */
+let fxTimer = 0;
+function release(text, mode) {
+  const fx = $('fx');
+  clearTimeout(fxTimer);
+  fx.replaceChildren();
+  $('dump').classList.remove('quiet');
+  if (reduceMotion()) return;
+  fx.dataset.mode = mode;
+  const dump = $('dump');
+  fx.style.top = `${dump.offsetTop}px`;
+  dump.classList.add('quiet');
+  text.trim().split(/\s+/).slice(0, 30).forEach((word, i) => {
+    const span = el('span', word, { class: 'w' });
+    span.style.setProperty('--i', String(i));
+    span.style.setProperty('--dx', `${Math.round(Math.random() * 120 - 60)}px`);
+    fx.append(span);
+  });
+  fxTimer = setTimeout(() => (fx.replaceChildren(), dump.classList.remove('quiet')), 3500);
+}
+
 $('burn').addEventListener('click', () => {
+  const text = $('dump').value;
   $('dump').value = '';
-  $('dump-status').textContent = 'Verbrannt. Nichts wurde gespeichert.';
+  if (text.trim()) release(text, 'dissolve');
+  $('dump-status').textContent = text.trim() ? 'Verbrannt. Nichts wurde gespeichert.' : 'Nichts zu verbrennen.';
 });
 $('keep').addEventListener('click', async () => {
+  const text = $('dump').value;
   try {
-    await store.addNote({ day: todayKey(), text: $('dump').value });
+    await store.addNote({ day: todayKey(), text });
     $('dump').value = '';
+    release(text, 'sink');
     $('dump-status').textContent = 'Aufbewahrt. Du findest die Notiz unter Muster.';
   } catch (e) {
     $('dump-status').textContent = `Nicht gespeichert: ${e.message}`;
@@ -86,7 +146,7 @@ for (const f of FACTORS) {
   const input = el('input', undefined, { type: 'checkbox', name: 'factor', value: f.id });
   const label = el('label', undefined, { class: 'chip' });
   label.append(input, el('span', f.label));
-  $('factors').append(label);
+  $('factor-list').append(label);
 }
 const checked = (name) => document.querySelector(`input[name="${name}"]:checked`);
 
@@ -105,24 +165,62 @@ $('save-checkin').addEventListener('click', async () => {
   if (checked('stress')) part.stress = Number(checked('stress').value);
   const factors = [...document.querySelectorAll('input[name="factor"]:checked')].map((c) => c.value);
   if (part.stress !== undefined || factors.length > 0) part.factors = factors;
-  const errors = validateCheckin(part);
-  if (errors.length) {
+  if (validateCheckin(part).length) {
     $('checkin-status').textContent = 'Wähle mindestens ein Feld.';
     return;
   }
   try {
     await store.saveCheckin(part);
     $('checkin-status').textContent = 'Gespeichert.';
+    for (const chip of document.querySelectorAll('.q .chip')) {
+      if (!chip.querySelector('input:checked')) continue;
+      chip.classList.add('pulse');
+      setTimeout(() => chip.classList.remove('pulse'), 950);
+    }
   } catch (e) {
     $('checkin-status').textContent = `Nicht gespeichert: ${e.message}`;
   }
 });
 
-/* Muster */
+/* Muster: Leuchtspur der letzten 7 Tage */
+const weekday = (d) => d.toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '');
+
+function renderTrace(checkins) {
+  const now = new Date();
+  const days = Array.from({ length: 7 }, (_, k) => {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (6 - k));
+    return { key: keyOf(d), label: weekday(d) };
+  });
+  const byDay = new Map(checkins.map((c) => [c.day, c]));
+  const sleep = days.map((d) => byDay.get(d.key)?.sleep ?? null);
+  const stress = days.map((d) => byDay.get(d.key)?.stress ?? null);
+  const s = chartPaths(sleep, 342, 150);
+  const t = chartPaths(stress, 342, 150);
+  $('trace-area').setAttribute('d', s.area);
+  $('trace-sleep').setAttribute('d', s.line);
+  $('trace-stress').setAttribute('d', t.line);
+  const points = $('trace-points');
+  points.replaceChildren();
+  t.points.forEach((p) => points.append(el('circle', undefined, { class: 'pt st', cx: p.x, cy: p.y, r: 2.5 }, NS)));
+  s.points.forEach((p, k) => {
+    const now = k === s.points.length - 1;
+    points.append(el('circle', undefined, { class: now ? 'pt now' : 'pt', cx: p.x, cy: p.y, r: now ? 6 : 3.5 }, NS));
+  });
+  $('trace-days').replaceChildren(...days.map((d) => el('span', d.label)));
+  const any = sleep.some((v) => v !== null) || stress.some((v) => v !== null);
+  $('trace').setAttribute(
+    'aria-label',
+    any
+      ? `Schlaf und Stress der letzten 7 Tage, je Tag Schlaf und in Klammern Stress: ${days.map((d, i) => `${d.label} ${sleep[i] ?? '–'} (${stress[i] ?? '–'})`).join(', ')}`
+      : 'Noch keine Daten',
+  );
+}
+
 async function renderPatterns() {
   const [checkins, notes] = await Promise.all([store.listCheckins(), store.listNotes()]);
   const a = analyze(checkins, todayKey());
   $('count').textContent = `Check-ins: ${a.count}`;
+  renderTrace(checkins);
   const trend = $('trend');
   trend.replaceChildren();
   for (const [label, avg, delta] of [
@@ -138,7 +236,7 @@ async function renderPatterns() {
     ...notes.map((n) => {
       const li = el('li');
       li.append(el('p', n.text), el('p', n.day, { class: 'muted' }));
-      const del = el('button', 'Löschen', { type: 'button', class: 'btn', 'aria-label': `Notiz vom ${n.day} löschen` });
+      const del = el('button', 'Löschen', { type: 'button', class: 'link', 'aria-label': `Notiz vom ${n.day} löschen` });
       del.addEventListener('click', async () => {
         try {
           await store.deleteNote(n.id);

@@ -3,6 +3,8 @@
 Format iPhone 390x844, drei Ansichten je Konzept (Abend, Check-in, Muster), gerendert mit Playwright bei Faktor 2.
 Übersicht: `overview.png`. Einzelbilder: `shots/`. Lauffähige Vorschauen: `concept-a-ember.html`, `concept-b-lunar.html`, `concept-c-deep.html` (Reiterwechsel über die untere Leiste, Atem-Animation läuft als 19-s-Schleife). Neu rendern: `node design/render.mjs`.
 
+**Gewählt: C am 2026-12-03, umgesetzt mit Zusatzideen (siehe unten). Endbilder der echten App: `final/overview.png` und `final/`.**
+
 Nutzungsszene für alle drei: abends im abgedunkelten Zimmer, iPhone in der Hand, Augen müde. Modus der Fläche: Bedienen, mit einem einzigen Reichtums-Moment je Konzept.
 
 ## A. Circadian Ember
@@ -48,3 +50,11 @@ Empfehlung: **A**. Sie ist am wärmsten und dunkelsten, braucht kaum neue Bedien
 - Automatisch geprüft in allen 9 Ansichten: Tippflächen mindestens 44 px, Textkontrast mindestens 4,5:1 (nur gegen Vollflächen messbar, Verlaufsflächen sind von Hand geprüft), kein Überlauf in die Tab-Leiste, keine Konsolenfehler.
 - Nicht geprüft: Aussehen auf echter Hardware, Dynamic Type bei größter Stufe, VoiceOver, Safari-Verhalten von `backdrop-filter`.
 - Haptik: Safari bietet keine Vibration. Die "Rastung" in B wäre auf dem iPhone nur visuell.
+
+## Umgesetzt in der App (Konzept C, kreativ erweitert)
+- Orb mit Phasenverhalten: Einatmen zieht die Lichtpunkte ein und sendet eine Welle (Seufzer: zweite, kürzere Welle beim Nachatmen), Halten lässt die Oberfläche schimmern, Ausatmen verteilt das Licht wieder.
+- Gute Nacht (Mond oben rechts): Anzeige verlischt in 2,4 s bis auf einen Lichtpunkt, Antippen oder Escape holt die App zurück.
+- Brain-Dump: "Verbrennen" löst die Worte in Licht auf (nichts wird gespeichert), "Aufbewahren" lässt sie in die Tiefe sinken (lokal gespeichert).
+- Muster: echte Leuchtspur aus den Check-ins, Schlaf als leuchtende Kurve, Stress gestrichelt, Beschriftung für Screenreader.
+- Lichtstimmung: zwischen 22 und 5 Uhr sinkt die Lichtstärke auf 60 Prozent.
+- Reduzierte Bewegung: Orb, Wellen, Worteffekte und Überblendung entfallen, Phase und Sekunden stehen als Text.

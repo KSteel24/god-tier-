@@ -7,6 +7,8 @@ Ruhige, offlinefähige PWA für besseren Schlaf und weniger Stress. Gebaut für 
 - **Check-in:** Schlafqualität, Stress (1 bis 5) und Einflussfaktoren in unter 10 Sekunden.
 - **Muster:** Trend der letzten 7 Tage und persönliche Hebel, berechnet auf dem Gerät.
 - **Backup:** Export als JSON, "Alles löschen" mit Bestätigung.
+- **Gute Nacht:** blendet die Anzeige auf OLED-Schwarz mit einem Lichtpunkt aus.
+- **Leuchtspur:** Schlaf und Stress der letzten 7 Tage als Kurve.
 
 ## Datenschutz
 Alle Einträge liegen in IndexedDB auf deinem Gerät und verlassen das Gerät nie. Es gibt kein Konto, keine Analyse, keine Fremdressourcen und keine Netzwerkanfragen außer dem Laden der App von deinem eigenen Host. Die Auswertung läuft vollständig im Browser.

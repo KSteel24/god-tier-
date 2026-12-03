@@ -91,8 +91,8 @@ const clickAndWait = async (page, button, statusId) => {
   await page.click(button);
   await page.waitForFunction(([id, prev]) => document.querySelector(id).textContent !== prev, [statusId, before]);
 };
-const until = (page, fn, arg) =>
-  page.waitForFunction(fn, arg, { timeout: 3000 }).then(() => true, () => false);
+const until = (page, fn, arg, timeout = 3000) =>
+  page.waitForFunction(fn, arg, { timeout }).then(() => true, () => false);
 const tab = (page, name) => page.locator('nav button', { hasText: name }).click();
 const chip = (page, name, value) => page.locator('label.chip', { has: page.locator(`input[name="${name}"][value="${value}"]`) }).click();
 
@@ -109,9 +109,15 @@ try {
   await page.click('#toggle');
   await page.waitForTimeout(300);
   check('Atem 4-7-8 startet mit Einatmen', (await page.textContent('#phase')) === 'Einatmen');
+  check('Orb-Phase "in" beim Einatmen', (await page.getAttribute('.deep', 'data-phase')) === 'in');
+  check('Sekundenzahl sichtbar', /^[1-4]$/.test(await page.textContent('#num')));
+  if (SHOTS) {
+    await page.waitForTimeout(1700);
+    await page.screenshot({ path: join(SHOTS, 'abend-einatmen.png') });
+  }
   check('Kreis bewegt sich', (await page.evaluate(() => getComputedStyle(document.getElementById('circle')).transform)) !== 'none');
   await page.click('#toggle');
-  check('Stopp setzt auf Bereit', (await page.textContent('#phase')) === 'Bereit');
+  check('Stopp setzt auf Bereit und Orb-Phase idle', (await page.textContent('#phase')) === 'Bereit' && (await page.getAttribute('.deep', 'data-phase')) === 'idle');
   await page.locator('label.chip', { hasText: 'Seufzer' }).click();
   await page.click('#toggle');
   await page.waitForTimeout(250);
@@ -121,14 +127,31 @@ try {
   await page.fill('#dump', 'Mail an Chef');
   await page.click('#burn');
   check('Verbrennen leert das Feld', (await page.inputValue('#dump')) === '');
+  check('Verbrennen löst Worte auf', (await page.locator('.fx .w').count()) === 3 && (await page.getAttribute('#fx', 'data-mode')) === 'dissolve');
+  if (SHOTS) {
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: join(SHOTS, 'abend-verbrennen.png') });
+  }
+  check('Wortspuren verschwinden wieder', await until(page, () => !document.querySelector('.fx .w'), null, 6000));
   check('Verbrennen hinterlässt keine Notiz', (await count(page, 'notes')) === 0);
   await page.fill('#dump', 'Wichtig morgen');
   await clickAndWait(page, '#keep', '#dump-status');
   check('Aufbewahren speichert eine Notiz', (await count(page, 'notes')) === 1);
+  check('Aufbewahren lässt Worte sinken', (await page.getAttribute('#fx', 'data-mode')) === 'sink');
   await clickAndWait(page, '#keep', '#dump-status');
   check('Leere Notiz wird abgelehnt', (await count(page, 'notes')) === 1);
   check('Abend ohne Befunde', (await audit(page)).length === 0, (await audit(page)).join('; '));
   if (SHOTS) await page.screenshot({ path: join(SHOTS, 'abend.png') });
+
+  await page.click('#night-on');
+  check('Gute Nacht: Overlay wird schwarz', await until(page, () => getComputedStyle(document.getElementById('night')).opacity === '1', null, 5000));
+  check('Gute Nacht verdeckt die Navigation', await page.evaluate(() => document.elementFromPoint(190, 800)?.closest('#night') !== null));
+  if (SHOTS) await page.screenshot({ path: join(SHOTS, 'gute-nacht.png') });
+  await page.click('#night-off');
+  check('Aufwachen blendet die App wieder ein', await page.locator('#night').isHidden());
+  await page.click('#night-on');
+  await page.keyboard.press('Escape');
+  check('Escape beendet Gute Nacht', await page.locator('#night').isHidden());
 
   await tab(page, 'Check-in');
   await page.click('#save-checkin');
@@ -173,6 +196,45 @@ try {
   check('Keine Konsolenfehler', log.errors.length === 0, log.errors.join('; '));
   check('Keine externen Anfragen', log.external.length === 0, log.external.join('; '));
   await context.close();
+
+  /* Leuchtspur und Hebel mit 10 gesäten Tagen */
+  const seeded = await session({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  await seeded.page.goto(base, { waitUntil: 'networkidle' });
+  await seeded.page.waitForSelector('body[data-ready]');
+  await seeded.page.evaluate(
+    () =>
+      new Promise((resolve, reject) => {
+        const open = indexedDB.open('calmpulse');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const tx = open.result.transaction('checkins', 'readwrite');
+          for (let i = 0; i < 10; i++) {
+            const d = new Date();
+            d.setDate(d.getDate() - (9 - i));
+            const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            const row = { day, stress: i < 7 ? 2 : 4, factors: i % 2 === 0 ? ['caffeine'] : [] };
+            if (i > 0) row.sleep = i % 2 === 1 ? 2 : 4;
+            tx.objectStore('checkins').put(row, day);
+          }
+          tx.oncomplete = () => (open.result.close(), resolve());
+        };
+      }),
+  );
+  await seeded.page.reload({ waitUntil: 'networkidle' });
+  await seeded.page.waitForSelector('body[data-ready]');
+  await tab(seeded.page, 'Muster');
+  check('Muster nennt den Koffein-Hebel', await until(seeded.page, () => /Koffein nach 14 Uhr[\s\S]*Korrelation/.test(document.getElementById('hints').textContent)));
+  check('Leuchtspur hat Kurve und 14 Punkte', (await seeded.page.getAttribute('#trace-sleep', 'd')).startsWith('M') && (await seeded.page.locator('#trace-points circle').count()) === 14);
+  check('Leuchtspur ist beschriftet', (await seeded.page.getAttribute('#trace', 'aria-label')).includes('Schlaf und Stress der letzten 7 Tage'));
+  check('Muster mit Daten ohne Befunde', (await audit(seeded.page)).length === 0, (await audit(seeded.page)).join('; '));
+  if (SHOTS) await seeded.page.screenshot({ path: join(SHOTS, 'muster.png') });
+  await tab(seeded.page, 'Check-in');
+  await chip(seeded.page, 'sleep', 4);
+  await chip(seeded.page, 'stress', 2);
+  await seeded.page.locator('label.chip', { hasText: 'Bewegung' }).click();
+  if (SHOTS) await seeded.page.screenshot({ path: join(SHOTS, 'checkin.png') });
+  check('Seed-Sitzung ohne Konsolenfehler', seeded.log.errors.length === 0, seeded.log.errors.join('; '));
+  await seeded.context.close();
 
   /* Desktop-Ansicht */
   const desktop = await session({ viewport: { width: 1440, height: 900 } });

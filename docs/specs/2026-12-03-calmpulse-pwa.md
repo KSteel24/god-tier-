@@ -44,8 +44,9 @@ Stack: HTML, CSS, Vanilla-JS (ES-Module), IndexedDB, Service Worker. Keine Abhä
 - Import des Backups, Push-Erinnerungen (iOS verlangt einen Server), Cloud-Sync, Konten, Hellmodus, Klang und Haptik, Wearable-Anbindung.
 
 ## Gestaltung
-- Farben: Hintergrund `#000000`, Flächen `#111113`, Text `#E8E8EC`, Nebentext `#9A9AA2`, Akzent `#7AA2F7`, Warnung `#E0AF68`. Alle Textfarben erreichen auf Schwarz mindestens 4,5:1.
-- Systemschrift, Grundgröße 17 px, skaliert mit der Systemschrift-Einstellung. Der Kreis nutzt keine Schatten und kein Leuchten.
+- Designrichtung: Konzept C "Bioluminescent Deep" (Sir wählte es am 2026-12-03, Entwürfe in `apps/calmpulse/design/`). Farben: Hintergrund `#000000`, Licht `#3FDCA8`, Text `#E2EBDC`, Nebentext `#93AA9B`, Warnung `#E0AF68`. Alle Textfarben erreichen auf Schwarz mindestens 4,5:1.
+  - Der Orb zieht beim Einatmen Licht ein und verteilt es beim Ausatmen, "Gute Nacht" dunkelt die Anzeige auf Schwarz mit einem Lichtpunkt ab, "Verbrennen" und "Aufbewahren" zeigen die Worte als Auflösen oder Sinken, die Muster-Ansicht zeigt eine Leuchtspur der letzten 7 Tage, nachts (22 bis 5 Uhr) dimmt das Licht.
+- Runde Systemschrift (SF Rounded auf iOS), Grundgröße 16 px, skaliert mit der Systemschrift-Einstellung. Glas nur für das Brain-Dump-Blatt.
 - Reiterleiste unten mit mindestens 56 px Höhe, Abstand zur Home-Anzeige über `env(safe-area-inset-bottom)`.
 - Texte in Du-Form, ruhig und ohne Ausrufezeichen.
 
