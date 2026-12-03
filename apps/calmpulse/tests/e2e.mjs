@@ -200,6 +200,24 @@ try {
   check('Keine externen Anfragen', log.external.length === 0, log.external.join('; '));
   await context.close();
 
+  /* Service Worker: Dateien alter Versionen dürfen nie zwischen neue gemischt werden */
+  const mixed = await session({ viewport: { width: 402, height: 874 } });
+  await mixed.page.goto(base, { waitUntil: 'networkidle' });
+  await mixed.page.waitForSelector('body[data-ready]');
+  await mixed.page.evaluate(() => navigator.serviceWorker.ready);
+  await mixed.page.evaluate(async () => {
+    const html = await (await fetch('index.html')).text();
+    for (const k of await caches.keys()) await caches.delete(k);
+    const stale = await caches.open('calmpulse-0stale');
+    await stale.put(new Request('index.html'), new Response(html, { headers: { 'content-type': 'text/html' } }));
+    await stale.put(new Request('./'), new Response(html, { headers: { 'content-type': 'text/html' } }));
+    await stale.put(new Request('styles.css'), new Response('body { display: none }', { headers: { 'content-type': 'text/css' } }));
+  });
+  await mixed.page.reload({ waitUntil: 'networkidle' });
+  await mixed.page.waitForSelector('body[data-ready]', { state: 'attached' });
+  check('Service Worker mischt keine Dateien alter Versionen ein', (await mixed.page.evaluate(() => getComputedStyle(document.body).display)) !== 'none');
+  await mixed.context.close();
+
   /* Abends (21:30) wechselt die App ohne iOS-Dunkelmodus auf die Nacht-Palette */
   const eve = await session({ viewport: { width: 390, height: 844 }, colorScheme: 'light' });
   await eve.page.clock.setFixedTime(new Date('2026-12-03T21:30:00'));

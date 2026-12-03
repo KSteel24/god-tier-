@@ -291,5 +291,15 @@ $('wipe').addEventListener('click', async () => {
   renderPatterns();
 });
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  // Übernimmt ein neuer Worker eine schon geöffnete App, einmal neu laden: so läuft nie alter Code mit neuem Aussehen.
+  const hadWorker = Boolean(navigator.serviceWorker.controller);
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadWorker || reloaded) return;
+    reloaded = true;
+    location.reload();
+  });
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
 document.body.dataset.ready = '1';

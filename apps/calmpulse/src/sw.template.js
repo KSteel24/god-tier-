@@ -19,10 +19,20 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((hit) => {
+    (async () => {
+      // Nur der Speicher der eigenen Version: ältere Stände dürfen nie in die neue App einlaufen.
+      const cache = await caches.open(CACHE);
+      const hit = await cache.match(req, { ignoreSearch: true });
       if (hit) return hit;
-      if (req.mode === 'navigate') return caches.match('./index.html');
-      return fetch(req);
-    }),
+      try {
+        return await fetch(req);
+      } catch (err) {
+        if (req.mode === 'navigate') {
+          const home = await cache.match('./index.html');
+          if (home) return home;
+        }
+        throw err;
+      }
+    })(),
   );
 });

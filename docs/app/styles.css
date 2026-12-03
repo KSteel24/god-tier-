@@ -95,7 +95,7 @@
 body[data-night="late"] { --lum: 0.6; }
 
 * { box-sizing: border-box; }
-html { background: var(--bg); -webkit-text-size-adjust: 100%; }
+html { background: var(--bg); -webkit-text-size-adjust: 100%; overflow-x: clip; }
 body {
   margin: 0;
   background-color: var(--bg);
@@ -107,7 +107,7 @@ body {
 }
 @supports (font: -apple-system-body) { body { font: -apple-system-body; font-family: var(--font); } }
 
-main { max-width: 560px; margin: 0 auto; padding: 24px 24px 24px; }
+main { max-width: 560px; margin: 0 auto; padding: 24px 24px 24px; overflow-x: clip; }
 [hidden] { display: none !important; }
 h1 { font: 600 1.5rem/1.2 var(--font); letter-spacing: -0.015em; margin: 0; }
 h2 { font: 600 1.2rem/1.2 var(--font); letter-spacing: -0.01em; margin: 32px 0 8px; }
@@ -126,14 +126,14 @@ p { margin: 8px 0; }
 
 /* Orb: das Liquid-Glass-Artwork atmet mit: --o (0 bis 1) steuert Größe, Drehung, Wärme */
 .orb { position: absolute; left: 20px; top: 0; width: 260px; height: 260px; transform: scale(calc(0.96 + 0.12 * var(--o, 0.25))) rotate(calc(3deg * var(--o, 0.25))); will-change: transform; contain: layout paint; }
-.orb img { display: block; width: 100%; height: 100%; clip-path: var(--orb-clip); }
+.orb img { display: block; width: 260px; height: 260px; max-width: none; clip-path: var(--orb-clip); }
 .orb .warm, .orb .cool { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; mix-blend-mode: soft-light; }
 .orb .warm { background: radial-gradient(circle at 50% 62%, rgba(232, 155, 72, 0.95), rgba(232, 155, 72, 0) 62%); opacity: calc(0.12 + 0.8 * var(--o, 0.25)); }
 .orb .cool { background: radial-gradient(circle at 50% 55%, rgba(110, 136, 164, 0.95), rgba(110, 136, 164, 0) 70%); opacity: calc(0.75 * (1 - var(--o, 0.25))); }
 .deep[data-phase="hold"] .orb { animation: float 3.4s var(--ease) infinite alternate; }
 @keyframes float { from { translate: 0 -3px; } to { translate: 0 3px; } }
 
-.deep { --s: 0.4; position: relative; width: 300px; height: 380px; margin: 6px auto 0; max-width: 100%; }
+.deep { overflow: clip; overflow-clip-margin: 24px; --s: 0.4; position: relative; width: 300px; height: 380px; margin: 6px auto 0; max-width: 100%; }
 .halo { position: absolute; left: 0; top: -20px; width: 300px; height: 300px; border-radius: 50%; background: radial-gradient(circle, rgba(var(--glow-rgb), 0.3), rgba(var(--glow-rgb), 0) 62%); transform: scale(var(--s)); opacity: calc(var(--lum) * (0.3 + var(--s) * 0.7)); }
 .ripple { position: absolute; left: 36px; top: 16px; width: 228px; height: 228px; border-radius: 50%; border: 1px solid rgba(var(--glow-rgb), 0.7); opacity: 0; }
 .deep[data-phase="in"] .ripple { animation: ripple 2.8s var(--ease) both; }
