@@ -1,0 +1,13 @@
+{
+  "name": "calmpulse",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CalmPulse: lokale PWA für Schlaf und Stressabbau",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "build": "node scripts/build.mjs",
+    "serve": "node scripts/serve.mjs",
+    "e2e": "node tests/e2e.mjs"
+  }
+}
