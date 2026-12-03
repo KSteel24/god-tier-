@@ -37,7 +37,7 @@ Eigenentwicklung 2026-12-01: `god-skill-assimilator` (Skill-Kompiler, 7 Stufen, 
 
 Kompiliert 2026-12-01 mit `god-skill-assimilator`: `god-tdd` aus `test-driven-development` (SKILL.md 330 Zeilen und writing-good-tests.md 198 Zeilen, obra/superpowers, MIT, Commit 22f0b463e7a5e579904dd6211a520321035526f7). Übersetzt und verdichtet, Lizenztext liegt im Skill-Ordner. SKILL.md 93 Zeilen, Parity 66 von 66 Zeilen belegt (`references/parity.md`), Prüfskript `scripts/tdd_gate.py` mit 26 Tests, 17 Mutationen (2 äquivalent). Unabhängige Abnahme durch red-team-guardian: Bedeutung ohne Abweichung, 7 Skriptbefunde behoben. SHA-256 (sha256sum, relativ zu `god-tdd/`):
 ```
-edeaee6ee222a99e8d7cec10251f0c934803b019c76e0e5e0f144f56dbdd5833  SKILL.md
+5777b37aeeb0c557153683f8eba08f45cde06430fbd477608c8fb21a1c0cba7c  SKILL.md
 a37e0e9697144819e1d965176ac4ae5bc3fa02d11e7812036bbcadf6dafe2400  THIRD-PARTY-LICENSE-superpowers.txt
 b5d4056058d340ec2a8d5775d56a902d19d830072036d83c0f96c457ecc32166  references/examples.md
 233a3eecf322d537429c60bd12530f13a14da2d194056fcbd79d8ac031e4c6b2  references/parity.md
@@ -61,7 +61,7 @@ d04af69eb71e792cc2105193a3af1f4cfbbecf7286783bf1844f71c1ef7f38e5  scripts/test_t
 
 Update `god-tdd` 2026-12-01 (Härtung): Sperrdatei gilt nach 5 s als veraltet (vorher 30 s, Aussperrung länger als Timeout), `reset` auf ein Verzeichnis meldet Fehler statt Traceback, Verweis auf `god-debug`. 35 Tests. Neue SHA-256 (ersetzen die vorigen):
 ```
-edeaee6ee222a99e8d7cec10251f0c934803b019c76e0e5e0f144f56dbdd5833  SKILL.md
+5777b37aeeb0c557153683f8eba08f45cde06430fbd477608c8fb21a1c0cba7c  SKILL.md
 a37e0e9697144819e1d965176ac4ae5bc3fa02d11e7812036bbcadf6dafe2400  THIRD-PARTY-LICENSE-superpowers.txt
 b5d4056058d340ec2a8d5775d56a902d19d830072036d83c0f96c457ecc32166  references/examples.md
 233a3eecf322d537429c60bd12530f13a14da2d194056fcbd79d8ac031e4c6b2  references/parity.md
@@ -87,7 +87,7 @@ b9fee8a2519dcadbdb7892ea46e5304de76dd4694be1beb25fd1d54345bcc8dc  scripts/test_d
 
 Kompiliert 2026-12-01 mit `god-skill-assimilator`: `god-verify` aus `verification-before-completion` (SKILL.md 120 Zeilen, obra/superpowers, MIT, Commit 22f0b463e7a5e579904dd6211a520321035526f7). Übersetzt und verdichtet, Lizenztext liegt im Skill-Ordner. SKILL.md 64 Zeilen, Parity 37 von 37 Zeilen belegt (`references/parity.md`). Prüfskript `scripts/verify_gate.py`: bindet Evidenz an einen SHA-256-Hash des Arbeitsbaums (Messpunkt `begin` vor dem Prüfbefehl), prüft Rot-Grün samt byteidentischer Wiederherstellung und Dateiliste, Agent-Diffs, Anforderungen und Vermutungswörter; 101 Tests, 84 Mutationen (alle gefangen). Unabhängige Abnahme durch red-team-guardian: Bedeutung ohne Verlust, 9 Skriptbefunde, davon 7 behoben (Evidenz an den Eintragezeitpunkt gebunden, Agent-Evidenz überlebte neue Delegation, Plan konnte schrumpfen, Zustandsdateien per Präfix statt exakt, Rot-Grün ohne Dateiliste, Formulierungslücken, Robustheit: ungültiges UTF-8, FIFO, Heartbeat der Sperre, verschachtelter Zustand), 2 als Grenze dokumentiert und in jeder Freigabe als Umfang ausgewiesen (Symlink-Ziele und Ordner außerhalb von `--root`, ausgeblendete Ordner, Rechte, Zeitstempel). Aktualisierte Prüfsummen von `god-tdd` und `god-debug` (Verweis auf `god-verify`) oben an Ort und Stelle ersetzt. SHA-256 (sha256sum, relativ zu `god-verify/`):
 ```
-e654a8622554f7679092ec4fc6c4db401b3f41c5e42074163a9dcad2dd8a14d2  SKILL.md
+ce1994231322c2390f3cc9af29ef093426366bfa4b8dfc7c8bdf367b37657de1  SKILL.md
 a37e0e9697144819e1d965176ac4ae5bc3fa02d11e7812036bbcadf6dafe2400  THIRD-PARTY-LICENSE-superpowers.txt
 c7b9d4eeff91cd50ad8f520d9559e63b5ca424aa6489ca8e3e9715e5d2aebeea  references/parity.md
 d50540bdcfc79fcabebf33d95143305d831f27a43370e312a89a3edc843a358a  references/patterns.md
@@ -136,3 +136,5 @@ d1a669d462cc34c315f65cc147c559725f9527020739279115d6409b9aea23ce  references/par
 4c299817bf719cd54c06f34de2f94e2b6fe0218a41720fe02dd58a96447c4c8c  scripts/review_gate.py
 323fbb352393317ce11305e8dda203859faac011c3d35f4ea1b41e07091490e1  scripts/test_review_gate.py
 ```
+
+Update 2026-12-03 (Live-Funktionstest): `god-tdd` und `god-verify` je eine Zeile in SKILL.md (Python-Aufruf: `python3 -B -m unittest`, nie `-I`; `--cmd` als ein String in Anführungszeichen). SKILL.md-Prüfsummen oben an Ort und Stelle ersetzt, übrige Dateien unverändert. SKILL.md god-tdd 94, god-verify 65 Zeilen, Parity 66/66 und 37/37, validate_skill.py PASS. Neu: `scripts/install-hooks.sh` (dritte Skript-Ausnahme, Git-pre-commit-Hook: blockiert Commits, solange `.verify-state.json` aktiv ist und `verify_gate.py check` scheitert; fehlendes Gate oder python3 bei aktivem Zustand blockiert ebenfalls) und optional `sync-global.ps1 -InstallHooks` (ruft das Skript über bash auf, PowerShell-Teil ungetestet, erst `-DryRun`). Grenzen: `git commit --no-verify` und das Löschen der Zustandsdatei umgehen den Hook, ohne Zustandsdatei lässt er alles durch, fremde pre-commit-Hooks werden nur mit `--force` nach Backup ersetzt. Im Wegwerf-Repo getestet: kein Zustand erlaubt, Plan ohne Evidenz blockiert, frische Evidenz erlaubt, Änderung nach Evidenz blockiert, Gate fehlt blockiert, fremder Hook, idempotent, uninstall.

@@ -21,9 +21,13 @@
   powershell -ExecutionPolicy Bypass -File .\sync-global.ps1 -DryRun
   powershell -ExecutionPolicy Bypass -File .\sync-global.ps1
   powershell -ExecutionPolicy Bypass -File .\sync-global.ps1 -Prune
+  powershell -ExecutionPolicy Bypass -File .\sync-global.ps1 -InstallHooks
+
+  -InstallHooks (optional): installiert im Repo einen Git-pre-commit-Hook, der `verify_gate.py check`
+  erzwingt, sobald .verify-state.json aktiv ist. Ruft scripts/install-hooks.sh ueber bash auf (Git for Windows).
 #>
 [CmdletBinding()]
-param([switch]$DryRun, [switch]$Prune)
+param([switch]$DryRun, [switch]$Prune, [switch]$InstallHooks)
 
 Set-StrictMode -Version 2
 $ErrorActionPreference = 'Stop'
@@ -200,6 +204,22 @@ foreach ($x in $extras) {
         if (-not $DryRun) { Remove-Item -LiteralPath $x -Force }
     } else {
         Say "  UEBRIG (nur global, mit -Prune entfernen): $x"
+    }
+}
+
+if ($InstallHooks) {
+    Say "`n[6] Git-pre-commit-Hook (god-verify) im Repo"
+    $hookScript = Join-Path $repo 'scripts\install-hooks.sh'
+    $bash = Get-Command bash -ErrorAction SilentlyContinue
+    if ($DryRun) {
+        Say "  wuerde ausfuehren: bash scripts/install-hooks.sh (im Repo $repo)"
+    } elseif (-not $bash) {
+        Write-Host "  FEHLER: bash nicht gefunden (Git for Windows liefert es)."; $failed++
+    } elseif (-not (Test-Path -LiteralPath $hookScript)) {
+        Write-Host "  FEHLER: $hookScript fehlt."; $failed++
+    } else {
+        Push-Location $repo
+        try { & $bash.Source 'scripts/install-hooks.sh'; if ($LASTEXITCODE -ne 0) { $failed++ } } finally { Pop-Location }
     }
 }
 
