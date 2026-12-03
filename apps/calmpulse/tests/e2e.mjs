@@ -99,6 +99,7 @@ const chip = (page, name, value) => page.locator('label.chip', { has: page.locat
 try {
   /* iPhone-Ansicht */
   const { context, page, log } = await session({ viewport: { width: 375, height: 812 } });
+  await page.clock.setFixedTime(new Date('2026-12-03T12:00:00'));
   await page.goto(base, { waitUntil: 'networkidle' });
   await page.waitForSelector('body[data-ready]');
   await page.evaluate(() => navigator.serviceWorker.ready);
@@ -197,6 +198,27 @@ try {
   check('Keine Konsolenfehler', log.errors.length === 0, log.errors.join('; '));
   check('Keine externen Anfragen', log.external.length === 0, log.external.join('; '));
   await context.close();
+
+  /* Abends (21:30) wechselt die App ohne iOS-Dunkelmodus auf die Nacht-Palette */
+  const eve = await session({ viewport: { width: 390, height: 844 }, colorScheme: 'light' });
+  await eve.page.clock.setFixedTime(new Date('2026-12-03T21:30:00'));
+  await eve.page.goto(base, { waitUntil: 'networkidle' });
+  await eve.page.waitForSelector('body[data-ready]');
+  check('Abends gilt die Nacht-Palette', (await eve.page.getAttribute('html', 'data-theme')) === 'night' && (await eve.page.evaluate(() => getComputedStyle(document.body).backgroundColor)) === 'rgb(0, 0, 0)');
+  check('Nacht-Palette ohne Befunde', (await audit(eve.page)).length === 0, (await audit(eve.page)).join('; '));
+  if (SHOTS) {
+    await eve.page.click('#toggle');
+    await eve.page.waitForTimeout(3200);
+    await eve.page.screenshot({ path: join(SHOTS, 'nacht-abend.png') });
+    await eve.page.click('#toggle');
+    await eve.page.locator('nav button', { hasText: 'Check-in' }).click();
+    await eve.page.locator('label.chip', { has: eve.page.locator('input[name="sleep"][value="4"]') }).click();
+    await eve.page.locator('label.chip', { has: eve.page.locator('input[name="stress"][value="2"]') }).click();
+    await eve.page.locator('label.chip', { hasText: 'Bewegung' }).click();
+    await eve.page.waitForTimeout(400);
+    await eve.page.screenshot({ path: join(SHOTS, 'nacht-checkin.png') });
+  }
+  await eve.context.close();
 
   /* Dunkler iOS-Modus: echtes OLED-Schwarz */
   const dark = await session({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' });

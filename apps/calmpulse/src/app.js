@@ -27,8 +27,11 @@ navigator.storage?.persist?.().catch(() => {});
 const setNight = () => {
   const h = new Date().getHours();
   document.body.dataset.night = h >= 22 || h < 5 ? 'late' : 'day';
+  if (h >= 20 || h < 6) document.documentElement.dataset.theme = 'night';
+  else delete document.documentElement.dataset.theme;
 };
 setNight();
+document.addEventListener('visibilitychange', setNight);
 
 /* Navigation */
 function show(view) {
