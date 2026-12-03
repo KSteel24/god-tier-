@@ -37,7 +37,22 @@
         <div class="halo"></div>
         <div class="ripple"></div>
         <div class="ripple late"></div>
-        <div id="circle" class="orb"><img src="lotus.jpg" alt="" width="520" height="520"></div>
+        <div id="circle" class="orb">
+          <svg id="bloom" viewBox="-100 -100 200 200">
+            <defs>
+              <radialGradient id="g-amber" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="scale(95)"><stop offset="0"/><stop offset="1"/></radialGradient>
+              <radialGradient id="g-slate" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="scale(100)"><stop offset="0"/><stop offset="1"/></radialGradient>
+              <radialGradient id="g-glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(0 28) scale(70)"><stop offset="0"/><stop offset="1"/></radialGradient>
+              <radialGradient id="g-glass" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(-18 -26) scale(130)"><stop offset="0"/><stop offset="1"/></radialGradient>
+              <linearGradient id="g-rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0"/><stop offset="0.55"/><stop offset="1"/></linearGradient>
+            </defs>
+            <circle class="glass" r="96"/>
+            <circle class="glow" cx="0" cy="26" r="62"/>
+            <g transform="translate(0 50)"><g class="layers"></g></g>
+            <circle class="rim" r="96"/>
+            <ellipse class="sheen" cx="-42" cy="-64" rx="30" ry="11" transform="rotate(-34 -42 -64)"/>
+          </svg>
+        </div>
         <i class="mote m1"></i><i class="mote m2"></i><i class="mote m3"></i><i class="mote m4"></i><i class="mote m5"></i><i class="mote m6"></i><i class="mote m7"></i>
         <div class="say"><div id="num" class="num"></div><div id="phase" class="phase">Bereit</div></div>
       </div>
@@ -150,13 +165,13 @@
 
   <nav aria-label="Hauptnavigation">
     <button type="button" data-view="abend" aria-current="page">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 4v5h-5"/></svg>Abend
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 4v5h-5"/></svg><span class="sr">Reset</span>
     </button>
     <button type="button" data-view="checkin">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>Check-in
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><span class="sr">Check-in</span>
     </button>
     <button type="button" data-view="muster">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20v-8M12 20V5M18 20v-10"/></svg>Muster
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="1.5"/><circle cx="17.3" cy="6.7" r="1.5"/><circle cx="19.5" cy="12" r="1.5"/><circle cx="17.3" cy="17.3" r="1.5"/><circle cx="12" cy="19.5" r="1.5"/><circle cx="6.7" cy="17.3" r="1.5"/><circle cx="4.5" cy="12" r="1.5"/><circle cx="6.7" cy="6.7" r="1.5"/></svg><span class="sr">Muster</span>
     </button>
   </nav>
 

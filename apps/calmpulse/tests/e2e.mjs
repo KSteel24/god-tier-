@@ -105,7 +105,7 @@ try {
   await page.evaluate(() => navigator.serviceWorker.ready);
   check('Titel', (await page.title()) === 'CalmPulse');
   check('Helles Perlmutt als Standard', (await page.evaluate(() => getComputedStyle(document.body).backgroundColor)) === 'rgb(238, 236, 232)');
-  check('Orb zeigt die Lotus-Grafik', await page.evaluate(() => { const i = document.querySelector('#circle img'); return i.complete && i.naturalWidth === 520; }));
+  check('Lotus ist eine Vektor-Blüte mit 24 Blättern', (await page.locator('#bloom .petal').count()) === 24 && (await page.locator('#circle img').count()) === 0);
   check('Speicherwarnung versteckt', await page.locator('#storage-warning').isHidden());
 
   await page.click('#toggle');
@@ -220,6 +220,37 @@ try {
   }
   await eve.context.close();
 
+  /* iPhone 17 Pro (402x874): Blüte folgt dem Atem, Haptik, Sicherheitsabstände, kein Überlauf */
+  const pro = await session({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, colorScheme: 'dark' });
+  await pro.page.addInitScript(() => {
+    window.__buzz = [];
+    navigator.vibrate = (p) => (window.__buzz.push(JSON.stringify(p)), true);
+  });
+  await pro.page.goto(base, { waitUntil: 'networkidle' });
+  await pro.page.waitForSelector('body[data-ready]');
+  const css = await pro.page.evaluate(() => fetch('styles.css').then((r) => r.text()));
+  check('Sicherheitsabstände für Dynamic Island und Home-Indikator', css.includes('env(safe-area-inset-top)') && css.includes('env(safe-area-inset-bottom)') && (await pro.page.getAttribute('meta[name=viewport]', 'content')).includes('viewport-fit=cover'));
+  check('iPhone 17 Pro ohne Überlauf und Befunde', (await audit(pro.page)).length === 0, (await audit(pro.page)).join('; '));
+  const openAt = () => pro.page.evaluate(() => Number(document.querySelector('.deep').style.getPropertyValue('--o')));
+  await pro.page.tap('#toggle');
+  await pro.page.waitForTimeout(400);
+  const early = await openAt();
+  await pro.page.waitForTimeout(2800);
+  const late = await openAt();
+  check('Blüte öffnet sich beim Einatmen', late > early && late > 0.6, `${early} -> ${late}`);
+  await pro.page.waitForTimeout(1500);
+  check('Blüte ist beim Halten ganz offen', (await openAt()) === 1 && (await pro.page.getAttribute('.deep', 'data-phase')) === 'hold');
+  const buzz = await pro.page.evaluate(() => window.__buzz);
+  check('Haptik: Einatmen und Halten pulsieren', buzz.includes('[14]') && buzz.includes('[8,70,8]'), buzz.join(' '));
+  if (SHOTS) {
+    await pro.page.screenshot({ path: join(SHOTS, 'pro-abend-halten.png') });
+    await pro.page.tap('#toggle');
+    await pro.page.locator('nav button', { hasText: 'Check-in' }).tap();
+    await pro.page.screenshot({ path: join(SHOTS, 'pro-checkin.png') });
+  }
+  check('iPhone 17 Pro ohne Konsolenfehler', pro.log.errors.length === 0, pro.log.errors.join('; '));
+  await pro.context.close();
+
   /* Dunkler iOS-Modus: echtes OLED-Schwarz */
   const dark = await session({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' });
   await dark.page.goto(base, { waitUntil: 'networkidle' });
@@ -270,7 +301,7 @@ try {
   /* Desktop-Ansicht */
   const desktop = await session({ viewport: { width: 1440, height: 900 } });
   await desktop.page.goto(base, { waitUntil: 'networkidle' });
-  for (const name of ['Abend', 'Check-in', 'Muster']) {
+  for (const name of ['Reset', 'Check-in', 'Muster']) {
     await tab(desktop.page, name);
     const problems = await audit(desktop.page);
     check(`1440 px ${name} ohne Befunde`, problems.length === 0, problems.join('; '));

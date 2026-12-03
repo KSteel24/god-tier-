@@ -3,6 +3,7 @@ import { FACTORS, validateCheckin } from './lib/checkin.js';
 import { analyze, hints } from './lib/analysis.js';
 import { chartPaths } from './lib/chart.js';
 import { openStore } from './lib/store.js';
+import { openness, hapticFor, layers, petalPath } from './lib/bloom.js';
 
 const $ = (id) => document.getElementById(id);
 const pad = (n) => String(n).padStart(2, '0');
@@ -49,16 +50,33 @@ function show(view) {
 for (const b of document.querySelectorAll('nav button')) b.addEventListener('click', () => show(b.dataset.view));
 
 /* Atem-Timer: der Orb folgt der Phase, das Licht zieht beim Einatmen ein und verteilt sich beim Ausatmen */
-const IDLE_SCALE = 0.62;
+const IDLE_SCALE = 0.55;
 const PHASE_KEY = { Einatmen: 'in', Nachatmen: 'in2', Halten: 'hold', Ausatmen: 'out' };
 const deep = document.querySelector('.deep');
 let timer = null;
 const patternId = () => document.querySelector('input[name="pattern"]:checked').value;
 
+function buildBloom() {
+  const base = document.querySelector('#bloom .layers');
+  for (const layer of layers()) {
+    const g = el('g', undefined, { class: `layer ${layer.cls}` }, NS);
+    const d = petalPath(layer.len, layer.width);
+    for (const angle of layer.angles) {
+      const petal = el('path', undefined, { class: 'petal', d }, NS);
+      petal.style.setProperty('--a', String(angle));
+      g.append(petal);
+    }
+    base.append(g);
+  }
+}
+buildBloom();
+
 function setOrb(scale, phase) {
   if (deep.dataset.phase !== phase) deep.dataset.phase = phase;
   deep.style.setProperty('--s', String(scale));
-  if (!reduceMotion()) $('circle').style.transform = `scale(${scale})`;
+  const o = reduceMotion() ? 0.6 : openness(scale);
+  deep.style.setProperty('--o', o.toFixed(3));
+  if (!reduceMotion()) $('circle').style.transform = `scale(${(0.86 + 0.14 * o).toFixed(3)})`;
 }
 
 function stopBreathing() {
@@ -76,13 +94,18 @@ function tick() {
   $('phase').textContent = r.label;
   $('num').textContent = String(Math.ceil(r.remainingMs / 1000));
   $('remaining').textContent = `Zyklus ${r.cycle + 1}`;
+  if (timer.last !== r.label) {
+    timer.last = r.label;
+    const pulse = hapticFor(r.label);
+    if (pulse && !reduceMotion()) navigator.vibrate?.(pulse);
+  }
   setOrb(r.scale, PHASE_KEY[r.label]);
   timer.raf = requestAnimationFrame(tick);
 }
 
 $('toggle').addEventListener('click', () => {
   if (timer !== null) return stopBreathing();
-  timer = { id: patternId(), start: performance.now(), raf: 0 };
+  timer = { id: patternId(), start: performance.now(), raf: 0, last: '' };
   $('toggle').textContent = 'Stopp';
   tick();
 });
@@ -112,7 +135,9 @@ function release(text, mode) {
   clearTimeout(fxTimer);
   fx.replaceChildren();
   $('dump').classList.remove('quiet');
+  document.querySelector('.sheet').classList.remove('burning');
   if (reduceMotion()) return;
+  if (mode === 'dissolve') document.querySelector('.sheet').classList.add('burning');
   fx.dataset.mode = mode;
   const dump = $('dump');
   fx.style.top = `${dump.offsetTop}px`;
@@ -123,7 +148,7 @@ function release(text, mode) {
     span.style.setProperty('--dx', `${Math.round(Math.random() * 120 - 60)}px`);
     fx.append(span);
   });
-  fxTimer = setTimeout(() => (fx.replaceChildren(), dump.classList.remove('quiet')), 3500);
+  fxTimer = setTimeout(() => (fx.replaceChildren(), dump.classList.remove('quiet'), document.querySelector('.sheet').classList.remove('burning')), 3500);
 }
 
 $('burn').addEventListener('click', () => {
@@ -234,7 +259,7 @@ async function renderPatterns() {
     if (avg === null) continue;
     trend.append(el('li', `${label}: Ø ${fmt(avg)}${delta === null ? '' : ` (${signed(delta)} zur Vorwoche)`}`));
   }
-  $('hints').replaceChildren(...hints(a).map((h) => el('li', h)));
+  $('hints').replaceChildren(...hints(a).slice(0, 1).map((h) => el('li', h)));
   $('notes-empty').hidden = notes.length > 0;
   $('notes').replaceChildren(
     ...notes.map((n) => {
