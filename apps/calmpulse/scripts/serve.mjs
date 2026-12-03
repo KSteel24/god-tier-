@@ -16,7 +16,7 @@ export function startServer(root, port = 0) {
   const server = createServer(async (req, res) => {
     try {
       const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-      const file = normalize(join(root, path === '/' ? 'index.html' : path));
+      const file = normalize(join(root, path.endsWith('/') ? path + 'index.html' : path));
       if (!file.startsWith(base)) throw Object.assign(new Error('außerhalb'), { code: 'ENOENT' });
       const body = await readFile(file);
       res.writeHead(200, {
