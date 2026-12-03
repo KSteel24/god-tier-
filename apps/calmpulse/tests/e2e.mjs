@@ -103,7 +103,8 @@ try {
   await page.waitForSelector('body[data-ready]');
   await page.evaluate(() => navigator.serviceWorker.ready);
   check('Titel', (await page.title()) === 'CalmPulse');
-  check('OLED-Schwarz', (await page.evaluate(() => getComputedStyle(document.body).backgroundColor)) === 'rgb(0, 0, 0)');
+  check('Helles Perlmutt als Standard', (await page.evaluate(() => getComputedStyle(document.body).backgroundColor)) === 'rgb(238, 236, 232)');
+  check('Orb zeigt acht Blütenblätter', (await page.locator('#circle .petal').count()) === 8);
   check('Speicherwarnung versteckt', await page.locator('#storage-warning').isHidden());
 
   await page.click('#toggle');
@@ -196,6 +197,14 @@ try {
   check('Keine Konsolenfehler', log.errors.length === 0, log.errors.join('; '));
   check('Keine externen Anfragen', log.external.length === 0, log.external.join('; '));
   await context.close();
+
+  /* Dunkler iOS-Modus: echtes OLED-Schwarz */
+  const dark = await session({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' });
+  await dark.page.goto(base, { waitUntil: 'networkidle' });
+  await dark.page.waitForSelector('body[data-ready]');
+  check('Dunkler Modus nutzt OLED-Schwarz', (await dark.page.evaluate(() => getComputedStyle(document.body).backgroundColor)) === 'rgb(0, 0, 0)');
+  check('Dunkler Modus ohne Befunde', (await audit(dark.page)).length === 0, (await audit(dark.page)).join('; '));
+  await dark.context.close();
 
   /* Leuchtspur und Hebel mit 10 gesäten Tagen */
   const seeded = await session({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });

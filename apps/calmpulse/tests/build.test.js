@@ -44,7 +44,7 @@ test('Build enthält alle Dateien, aber nicht die Vorlage', async () => {
 
 test('Manifest, CSP, keine Fremdadressen und README-Hinweise', async () => {
   const m = JSON.parse(await read('manifest.json'));
-  assert.deepEqual([m.display, m.background_color, m.icons.length], ['standalone', '#000000', 3]);
+  assert.deepEqual([m.display, m.background_color, m.icons.length], ['standalone', '#eeece8', 3]);
   const html = await read('index.html');
   assert.match(html, /default-src 'self'/);
   assert.doesNotMatch(html, /unsafe-inline|unsafe-eval/);

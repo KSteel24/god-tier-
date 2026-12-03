@@ -4,10 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <meta name="theme-color" content="#000000">
-  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#eeece8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="CalmPulse">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -36,7 +37,27 @@
         <div class="halo"></div>
         <div class="ripple"></div>
         <div class="ripple late"></div>
-        <div id="circle" class="orb"></div>
+        <div id="circle" class="orb">
+          <svg viewBox="-100 -100 200 200">
+            <defs>
+              <linearGradient id="petal-a" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#f6c58a" stop-opacity="0.2"/><stop offset="1" stop-color="#f0a259" stop-opacity="0.72"/></linearGradient>
+              <linearGradient id="petal-b" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#bcd1e6" stop-opacity="0.2"/><stop offset="1" stop-color="#8aa8c4" stop-opacity="0.68"/></linearGradient>
+              <radialGradient id="lens" cx="40%" cy="32%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity="0.55"/><stop offset="1" stop-color="#fff" stop-opacity="0.08"/></radialGradient>
+            </defs>
+            <g class="petals">
+            <path class="petal a" d="M0 0C32 -26 34 -74 0 -94C-34 -74 -32 -26 0 0Z" transform="rotate(270)"/>
+            <path class="petal a" d="M0 0C32 -26 34 -74 0 -94C-34 -74 -32 -26 0 0Z" transform="rotate(315)"/>
+            <path class="petal a" d="M0 0C32 -26 34 -74 0 -94C-34 -74 -32 -26 0 0Z" transform="rotate(0)"/>
+            <path class="petal b" d="M0 0C32 -26 34 -74 0 -94C-34 -74 -32 -26 0 0Z" transform="rotate(45)"/>
+            <path class="petal b" d="M0 0C32 -26 34 -74 0 -94C-34 -74 -32 -26 0 0Z" transform="rotate(90)"/>
+            <path class="petal b" d="M0 0C32 -26 34 -74 0 -94C-34 -74 -32 -26 0 0Z" transform="rotate(135)"/>
+            <path class="petal b" d="M0 0C32 -26 34 -74 0 -94C-34 -74 -32 -26 0 0Z" transform="rotate(180)"/>
+            <path class="petal a" d="M0 0C32 -26 34 -74 0 -94C-34 -74 -32 -26 0 0Z" transform="rotate(225)"/>
+            </g>
+            <circle class="lens" r="62"/>
+            <circle class="lens inner" r="50"/>
+          </svg>
+        </div>
         <i class="mote m1"></i><i class="mote m2"></i><i class="mote m3"></i><i class="mote m4"></i><i class="mote m5"></i><i class="mote m6"></i><i class="mote m7"></i>
         <div class="say"><div id="num" class="num"></div><div id="phase" class="phase">Bereit</div></div>
       </div>
@@ -54,8 +75,8 @@
         <textarea id="dump" rows="2" autocomplete="off" autocapitalize="sentences" placeholder="Was beschäftigt dich noch?"></textarea>
         <div id="fx" class="fx" aria-hidden="true"></div>
         <div class="acts">
-          <button id="burn" class="link" type="button">Verbrennen</button>
-          <button id="keep" class="link glow" type="button">Aufbewahren</button>
+          <button id="burn" class="link fill" type="button">Verbrennen</button>
+          <button id="keep" class="link" type="button">Aufbewahren</button>
         </div>
       </div>
       <p id="dump-status" class="muted status" role="status"></p>
