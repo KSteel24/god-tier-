@@ -21,7 +21,7 @@
   --shadow: rgba(70, 54, 36, 0.16);
   --petal-edge: rgba(255, 255, 255, 0.85);
   --btn-solid: #e9a665; --btn-a: #f3bb82; --btn-b: #e39a50; --bead-hi: #ffffff;
-  --pa-lo: #f6c58a; --pa-hi: #f0a259; --pb-lo: #bcd1e6; --pb-hi: #8aa8c4; --pa-o: 0.72; --pb-o: 0.68;
+  --lens-hi: #ffffff; --lens-o: 0.55; --pa-lo: #f6c58a; --pa-hi: #f0a259; --pb-lo: #bcd1e6; --pb-hi: #8aa8c4; --pa-o: 0.72; --pb-o: 0.68;
   --font: -apple-system, "SF Pro Display", "SF Pro Text", system-ui, Inter, "Helvetica Neue", Arial, sans-serif;
   --ease: cubic-bezier(0.45, 0, 0.25, 1);
   --lum: 1;
@@ -31,49 +31,49 @@
   :root {
     --bg: #000000;
     --wash-a: rgba(214, 120, 52, 0.15);
-    --wash-b: rgba(150, 62, 70, 0.14);
+    --wash-b: rgba(58, 92, 150, 0.2);
     --wash-top: #000000;
     --text: #e8d6c0;
     --muted: #a4927e;
     --glow: #e8a060;
     --glow-rgb: 232, 150, 80;
     --accent: #eea66a;
-    --blue-rgb: 170, 84, 84;
+    --blue-rgb: 70, 104, 168;
     --on-amber: #231103;
     --warn: #e88a78;
     --glass: rgba(255, 190, 130, 0.06);
     --glass-edge: rgba(255, 200, 150, 0.16);
-    --field: rgba(255, 190, 130, 0.07);
+    --field: rgba(0, 0, 0, 0.55);
     --active: rgba(255, 190, 130, 0.14);
     --line: rgba(255, 200, 150, 0.16);
     --shadow: rgba(0, 0, 0, 0.7);
     --petal-edge: rgba(255, 215, 175, 0.4);
     --btn-solid: #d8955a; --btn-a: #e2a468; --btn-b: #c9843f; --bead-hi: #ffe2c2;
-    --pa-lo: #f0b070; --pa-hi: #e88a3c; --pb-lo: #c4707a; --pb-hi: #8e3a48; --pa-o: 0.6; --pb-o: 0.6;
+    --pa-lo: #f0b070; --pa-hi: #e88a3c; --pb-lo: #7d9cc8; --pb-hi: #3f629c; --pa-o: 0.62; --pb-o: 0.62; --lens-hi: #e8a060; --lens-o: 0.42;
   }
 }
 :root[data-theme="night"] {
     --bg: #000000;
     --wash-a: rgba(214, 120, 52, 0.15);
-    --wash-b: rgba(150, 62, 70, 0.14);
+    --wash-b: rgba(58, 92, 150, 0.2);
     --wash-top: #000000;
     --text: #e8d6c0;
     --muted: #a4927e;
     --glow: #e8a060;
     --glow-rgb: 232, 150, 80;
     --accent: #eea66a;
-    --blue-rgb: 170, 84, 84;
+    --blue-rgb: 70, 104, 168;
     --on-amber: #231103;
     --warn: #e88a78;
     --glass: rgba(255, 190, 130, 0.06);
     --glass-edge: rgba(255, 200, 150, 0.16);
-    --field: rgba(255, 190, 130, 0.07);
+    --field: rgba(0, 0, 0, 0.55);
     --active: rgba(255, 190, 130, 0.14);
     --line: rgba(255, 200, 150, 0.16);
     --shadow: rgba(0, 0, 0, 0.7);
     --petal-edge: rgba(255, 215, 175, 0.4);
     --btn-solid: #d8955a; --btn-a: #e2a468; --btn-b: #c9843f; --bead-hi: #ffe2c2;
-    --pa-lo: #f0b070; --pa-hi: #e88a3c; --pb-lo: #c4707a; --pb-hi: #8e3a48; --pa-o: 0.6; --pb-o: 0.6;
+    --pa-lo: #f0b070; --pa-hi: #e88a3c; --pb-lo: #7d9cc8; --pb-hi: #3f629c; --pa-o: 0.62; --pb-o: 0.62; --lens-hi: #e8a060; --lens-o: 0.42;
 }
 body[data-night="late"] { --lum: 0.6; }
 
@@ -116,6 +116,7 @@ p { margin: 8px 0; }
 .petal.b { fill: url(#petal-b); }
 #petal-a stop:first-child { stop-color: var(--pa-lo); } #petal-a stop:last-child { stop-color: var(--pa-hi); stop-opacity: var(--pa-o); }
 #petal-b stop:first-child { stop-color: var(--pb-lo); } #petal-b stop:last-child { stop-color: var(--pb-hi); stop-opacity: var(--pb-o); }
+#lens stop:first-child { stop-color: var(--lens-hi); stop-opacity: var(--lens-o); }
 .lens { fill: url(#lens); stroke: var(--petal-edge); stroke-width: 1.6; }
 .lens.inner { fill: none; stroke-width: 1; opacity: 0.7; }
 .deep[data-phase="in"] .petals, .deep[data-phase="in2"] .petals, .deep[data-phase="hold"] .petals { transform: rotate(22.5deg); }
