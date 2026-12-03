@@ -21,7 +21,7 @@
   --shadow: rgba(70, 54, 36, 0.16);
   --petal-edge: rgba(255, 255, 255, 0.85);
   --blue-line: #5f86b8; --blue-solid: #a9c2e2; --blue-deep: #6f90c0;
-  --orb-fx: drop-shadow(0 10px 24px rgba(70, 54, 36, 0.18));
+  --orb-clip: circle(44.6% at 50% 50%); --orb-mask: none;
   --btn-solid: #e9a665; --btn-a: #f3bb82; --btn-b: #e39a50; --bead-hi: #ffffff;
   --pa-lo: #f6c58a; --pa-hi: #f0a259; --pb-lo: #bcd1e6; --pb-hi: #8aa8c4; --pa-o: 0.72; --pb-o: 0.68;
   --font: -apple-system, "SF Pro Display", "SF Pro Text", system-ui, Inter, "Helvetica Neue", Arial, sans-serif;
@@ -55,7 +55,7 @@
     --petal-edge: rgba(255, 225, 190, 0.5);
     --btn-solid: #e99645; --btn-a: #ee9f4c; --btn-b: #e38f3a; --bead-hi: #ffe2c2;
     --pa-lo: #f6c58a; --pa-hi: #f08a30; --pb-lo: #c9d8f0; --pb-hi: #8fa8d0; --pa-o: 0.78; --pb-o: 0.42;
-    --orb-fx: drop-shadow(0 0 26px rgba(240, 150, 70, 0.5));
+    --orb-clip: none; --orb-mask: radial-gradient(circle closest-side, #000 78%, transparent 100%);
   }
 }
 :root[data-theme="night"] {
@@ -83,7 +83,7 @@
     --petal-edge: rgba(255, 225, 190, 0.5);
     --btn-solid: #e99645; --btn-a: #ee9f4c; --btn-b: #e38f3a; --bead-hi: #ffe2c2;
     --pa-lo: #f6c58a; --pa-hi: #f08a30; --pb-lo: #c9d8f0; --pb-hi: #8fa8d0; --pa-o: 0.78; --pb-o: 0.42;
-    --orb-fx: drop-shadow(0 0 26px rgba(240, 150, 70, 0.5));
+    --orb-clip: none; --orb-mask: radial-gradient(circle closest-side, #000 78%, transparent 100%);
 }
 body[data-night="late"] { --lum: 0.6; }
 
@@ -116,34 +116,22 @@ p { margin: 8px 0; }
 .icon svg, nav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Orb: Lotus in einer Glaskugel, die Blüte öffnet sich mit dem Atem */
-.deep { --s: 0.4; position: relative; width: 300px; height: 340px; margin: 6px auto 0; max-width: 100%; }
-.halo { position: absolute; left: 10px; top: -20px; width: 280px; height: 280px; border-radius: 50%; background: radial-gradient(circle, rgba(var(--glow-rgb), 0.3), rgba(var(--glow-rgb), 0) 62%); transform: scale(var(--s)); opacity: calc(var(--lum) * (0.3 + var(--s) * 0.7)); }
-.orb { position: absolute; left: 40px; top: 0; width: 220px; height: 220px; transform: scale(0.4); filter: var(--orb-fx); opacity: calc(0.6 + 0.4 * var(--lum)); }
-.orb svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.lotus { transform-origin: 0 40px; transform: scale(1.12); transition: transform 4s var(--ease); }
-.deep[data-phase="in"] .lotus, .deep[data-phase="in2"] .lotus, .deep[data-phase="hold"] .lotus { transform: scale(1.3); }
-.deep[data-phase="out"] .lotus { transform: scale(1.12); transition-duration: 8s; }
-.petal { stroke: var(--petal-edge); stroke-width: 1; }
-.petal.back { fill: url(#petal-b); }
-.petal.mid, .petal.front { fill: url(#petal-a); }
-.petal.front { fill-opacity: 0.9; }
-#petal-a stop:first-child { stop-color: var(--pa-lo); stop-opacity: 0.18; } #petal-a stop:last-child { stop-color: var(--pa-hi); stop-opacity: var(--pa-o); }
-#petal-b stop:first-child { stop-color: var(--pb-lo); stop-opacity: 0.1; } #petal-b stop:last-child { stop-color: var(--pb-hi); stop-opacity: var(--pb-o); }
-#sphere stop:first-child { stop-color: rgb(var(--glow-rgb)); stop-opacity: 0.32; } #sphere stop:last-child { stop-color: #fff; stop-opacity: 0.1; }
-.sphere { fill: url(#sphere); stroke: var(--petal-edge); stroke-width: 1.5; }
-.sheen { fill: #fff; opacity: 0.22; }
-.ripple { position: absolute; left: 40px; top: 0; width: 220px; height: 220px; border-radius: 50%; border: 1px solid rgba(var(--glow-rgb), 0.7); opacity: 0; }
+.deep { --s: 0.4; position: relative; width: 300px; height: 380px; margin: 6px auto 0; max-width: 100%; }
+.halo { position: absolute; left: 0; top: -20px; width: 300px; height: 300px; border-radius: 50%; background: radial-gradient(circle, rgba(var(--glow-rgb), 0.3), rgba(var(--glow-rgb), 0) 62%); transform: scale(var(--s)); opacity: calc(var(--lum) * (0.3 + var(--s) * 0.7)); }
+.orb { filter: drop-shadow(0 8px 20px var(--shadow)); position: absolute; left: 20px; top: 0; width: 260px; height: 260px; transform: scale(0.4); opacity: calc(0.6 + 0.4 * var(--lum)); }
+.orb img { display: block; width: 100%; height: 100%; clip-path: var(--orb-clip); mask-image: var(--orb-mask); -webkit-mask-image: var(--orb-mask); }
+.ripple { position: absolute; left: 36px; top: 16px; width: 228px; height: 228px; border-radius: 50%; border: 1px solid rgba(var(--glow-rgb), 0.7); opacity: 0; }
 .deep[data-phase="in"] .ripple { animation: ripple 2.8s var(--ease) both; }
 .deep[data-phase="in2"] .ripple.late { animation: ripple 1.4s var(--ease) both; }
 @keyframes ripple { from { transform: scale(0.6); opacity: 0.55; } to { transform: scale(1.3); opacity: 0; } }
 
-.mote { position: absolute; left: 50%; top: 110px; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: rgba(var(--glow-rgb), 0.9); box-shadow: 0 0 10px rgba(var(--glow-rgb), 0.6); opacity: calc(0.35 * var(--lum)); transform: translate(calc(var(--mx) * 1px), calc(var(--my) * 1px)); transition: transform 6s var(--ease), opacity 2s var(--ease); }
+.mote { position: absolute; left: 50%; top: 130px; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: rgba(var(--glow-rgb), 0.9); box-shadow: 0 0 10px rgba(var(--glow-rgb), 0.6); opacity: calc(0.35 * var(--lum)); transform: translate(calc(var(--mx) * 1px), calc(var(--my) * 1px)); transition: transform 6s var(--ease), opacity 2s var(--ease); }
 .m1 { --mx: -128; --my: -64; } .m2 { --mx: 104; --my: -104; } .m3 { --mx: 142; --my: 26; } .m4 { --mx: 64; --my: 134; }
 .m5 { --mx: -42; --my: 148; } .m6 { --mx: -138; --my: 76; } .m7 { --mx: 8; --my: -156; }
 .deep[data-phase="in"] .mote, .deep[data-phase="in2"] .mote, .deep[data-phase="hold"] .mote { transform: translate(calc(var(--mx) * 0.6px), calc(var(--my) * 0.6px)); opacity: calc(0.8 * var(--lum)); transition-duration: 4s, 1.5s; }
 .deep[data-phase="out"] .mote { transform: translate(calc(var(--mx) * 1.2px), calc(var(--my) * 1.2px)); opacity: calc(0.25 * var(--lum)); transition-duration: 8s, 4s; }
 
-.say { position: absolute; left: 0; right: 0; top: 240px; display: flex; justify-content: center; align-items: baseline; gap: 12px; text-align: center; }
+.say { position: absolute; left: 0; right: 0; top: 284px; display: flex; justify-content: center; align-items: baseline; gap: 12px; text-align: center; }
 .num { font: 300 2.5rem/1 var(--font); font-variant-numeric: tabular-nums; min-height: 1em; }
 .phase { font: 500 1.25rem/1.3 var(--font); }
 .cycle { position: relative; text-align: center; color: var(--muted); min-height: 1.5em; margin: 0; }
@@ -244,7 +232,6 @@ nav button[aria-current="page"]::after { content: ""; position: absolute; bottom
 @media (prefers-reduced-motion: reduce) {
   .orb { transform: none !important; }
   .halo { transform: none; }
-  .lotus { transition: none; }
   .deep .ripple, .fx .w, #night, #night .wake, .chip.pulse { animation: none !important; }
   .mote, .chip.bead { transition: none; }
 }

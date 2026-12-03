@@ -105,7 +105,7 @@ try {
   await page.evaluate(() => navigator.serviceWorker.ready);
   check('Titel', (await page.title()) === 'CalmPulse');
   check('Helles Perlmutt als Standard', (await page.evaluate(() => getComputedStyle(document.body).backgroundColor)) === 'rgb(238, 236, 232)');
-  check('Orb zeigt den Lotus in drei Lagen', (await page.locator('#circle .petal').count()) === 15);
+  check('Orb zeigt die Lotus-Grafik', await page.evaluate(() => { const i = document.querySelector('#circle img'); return i.complete && i.naturalWidth === 520; }));
   check('Speicherwarnung versteckt', await page.locator('#storage-warning').isHidden());
 
   await page.click('#toggle');
