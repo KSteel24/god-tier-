@@ -5,6 +5,11 @@ import { chartPaths } from './lib/chart.js';
 import { openStore } from './lib/store.js';
 import { openness, hapticFor } from './lib/bloom.js';
 import { statusLine } from './lib/greeting.js';
+import { parseMode, pickView } from './lib/modes.js';
+import { dimLevel } from './lib/dimmer.js';
+import { vaultUnlock, isLocked } from './lib/vault.js';
+import { spawnSparks, stepSparks } from './lib/sparks.js';
+import { brownNoise, rainNoise, soundGain } from './lib/noise.js';
 
 const $ = (id) => document.getElementById(id);
 const pad = (n) => String(n).padStart(2, '0');
@@ -37,12 +42,14 @@ setNight();
 document.addEventListener('visibilitychange', setNight);
 
 /* Navigation */
+const VIEWS = ['abend', 'checkin', 'muster'];
 function show(view) {
-  for (const id of ['abend', 'checkin', 'muster']) $(`view-${id}`).hidden = id !== view;
+  for (const id of VIEWS) $(`view-${id}`).hidden = id !== view;
   for (const b of document.querySelectorAll('nav button')) {
     if (b.dataset.view === view) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   }
+  $('nav').style.setProperty('--i', String(VIEWS.indexOf(view)));
   setNight();
   if (view === 'abend') stopBreathing();
   if (view === 'checkin') loadCheckinForm();
@@ -76,7 +83,13 @@ function stopBreathing() {
 }
 
 function tick() {
-  const r = phaseAt(PATTERNS[timer.id], performance.now() - timer.start);
+  const elapsed = performance.now() - timer.start;
+  if (timer.limit && elapsed >= timer.limit) {
+    stopBreathing();
+    $('phase').textContent = 'Geschafft';
+    return;
+  }
+  const r = phaseAt(PATTERNS[timer.id], elapsed);
   $('phase').textContent = r.label;
   $('num').textContent = String(Math.ceil(r.remainingMs / 1000));
   $('remaining').textContent = `Zyklus ${r.cycle + 1}`;
@@ -84,17 +97,26 @@ function tick() {
     timer.last = r.label;
     const pulse = hapticFor(r.label);
     if (pulse && !reduceMotion()) navigator.vibrate?.(pulse);
+    if (!reduceMotion()) {
+      deep.classList.remove('wave-go');
+      void deep.offsetWidth;
+      deep.classList.add('wave-go');
+    }
+    if (r.label === 'Ausatmen' && $('cue').checked) playCue();
   }
   setOrb(r.scale, PHASE_KEY[r.label]);
   timer.raf = requestAnimationFrame(tick);
 }
 
-$('toggle').addEventListener('click', () => {
-  if (timer !== null) return stopBreathing();
-  timer = { id: patternId(), start: performance.now(), raf: 0, last: '' };
+function startBreathing(limit = 0) {
+  if (timer !== null) return;
+  if ($('cue').checked) audio();
+  timer = { id: patternId(), start: performance.now(), raf: 0, last: '', limit };
+  touch();
   $('toggle').textContent = 'Stopp';
   tick();
-});
+}
+$('toggle').addEventListener('click', () => (timer !== null ? stopBreathing() : startBreathing()));
 for (const r of document.querySelectorAll('input[name="pattern"]')) r.addEventListener('change', stopBreathing);
 stopBreathing();
 
@@ -134,6 +156,7 @@ function release(text, mode) {
     span.style.setProperty('--dx', `${Math.round(Math.random() * 120 - 60)}px`);
     fx.append(span);
   });
+  if (mode === 'dissolve') burst([...fx.children].map((w) => w.getBoundingClientRect()).map((r) => ({ x: r.left, y: r.top, w: r.width, h: r.height })));
   fxTimer = setTimeout(() => (fx.replaceChildren(), dump.classList.remove('quiet'), document.querySelector('.sheet').classList.remove('burning')), 3500);
 }
 
@@ -146,10 +169,12 @@ $('burn').addEventListener('click', () => {
 $('keep').addEventListener('click', async () => {
   const text = $('dump').value;
   try {
-    await store.addNote({ day: todayKey(), text });
+    const now = new Date();
+    const unlock = vaultUnlock(now);
+    await store.addNote({ day: todayKey(), text, unlockAt: unlock.toISOString() });
     $('dump').value = '';
     release(text, 'sink');
-    $('dump-status').textContent = 'Aufbewahrt. Du findest die Notiz unter Muster.';
+    $('dump-status').textContent = `Aufbewahrt im Tresor bis ${unlock.getDate() === now.getDate() ? 'heute' : 'morgen'} 9:00 Uhr. Die Notiz steht unter Muster.`;
   } catch (e) {
     $('dump-status').textContent = `Nicht gespeichert: ${e.message}`;
   }
@@ -250,7 +275,9 @@ async function renderPatterns() {
   $('notes').replaceChildren(
     ...notes.map((n) => {
       const li = el('li');
-      li.append(el('p', n.text), el('p', n.day, { class: 'muted' }));
+      const locked = isLocked(n, new Date());
+      const when = new Date(n.unlockAt ?? 0);
+      li.append(el('p', locked ? `Im Tresor bis ${when.toLocaleDateString('de-DE', { weekday: 'long' })} 9:00 Uhr` : n.text, locked ? { class: 'muted' } : {}), el('p', n.day, { class: 'muted' }));
       const del = el('button', 'Löschen', { type: 'button', class: 'link', 'aria-label': `Notiz vom ${n.day} löschen` });
       del.addEventListener('click', async () => {
         try {
@@ -290,6 +317,142 @@ $('wipe').addEventListener('click', async () => {
   $('data-status').textContent = 'Alles gelöscht.';
   renderPatterns();
 });
+
+/* Schlaf-Dimmer: ohne Berührung dunkelt der Atem-Modus nach 3 Minuten stufenlos ab */
+let lastTouch = performance.now();
+function touch() {
+  lastTouch = performance.now();
+  $('dimmer').style.opacity = '0';
+}
+for (const type of ['pointerdown', 'keydown', 'touchstart']) addEventListener(type, touch, { passive: true });
+setInterval(() => {
+  $('dimmer').style.opacity = timer === null ? '0' : String(dimLevel(performance.now() - lastTouch));
+}, 1000);
+
+/* Funken: Worte des verbrannten Gedankens steigen als Bernstein-Glut auf */
+const canvas = $('sparks');
+const paint = canvas.getContext('2d');
+let sparks = [];
+let sparkRaf = 0;
+let sparkLast = 0;
+function burst(rects) {
+  const d = devicePixelRatio || 1;
+  canvas.width = Math.round(innerWidth * d);
+  canvas.height = Math.round(innerHeight * d);
+  paint.setTransform(d, 0, 0, d, 0, 0);
+  sparks = sparks.concat(spawnSparks(rects, Math.random)).slice(-400);
+  if (!sparkRaf) {
+    sparkLast = performance.now();
+    sparkRaf = requestAnimationFrame(sparkFrame);
+  }
+}
+function sparkFrame(now) {
+  sparks = stepSparks(sparks, Math.min(50, now - sparkLast));
+  sparkLast = now;
+  paint.clearRect(0, 0, innerWidth, innerHeight);
+  paint.globalCompositeOperation = 'lighter';
+  for (const s of sparks) {
+    const k = s.life / s.max;
+    paint.fillStyle = `rgba(255, ${Math.round(140 + 90 * k)}, ${Math.round(50 + 50 * k)}, ${(0.95 * k).toFixed(2)})`;
+    paint.beginPath();
+    paint.arc(s.x, s.y, s.size * (0.5 + 0.7 * k), 0, Math.PI * 2);
+    paint.fill();
+  }
+  sparkRaf = sparks.length ? requestAnimationFrame(sparkFrame) : 0;
+}
+
+/* Klang: Rauschen wird im Gerät berechnet, 20 Minuten, dann blendet es aus */
+const SOUND_MS = 1200000;
+const SOUND_NAMES = { brown: 'Braunes Rauschen', rain: 'Regenrauschen' };
+let ctx = null;
+let sound = null;
+function audio() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) throw new Error('Web Audio fehlt in diesem Browser.');
+  ctx ??= new AC();
+  if (ctx.state === 'suspended') ctx.resume();
+  return ctx;
+}
+function stopSound(message) {
+  if (sound) {
+    clearInterval(sound.timer);
+    try {
+      sound.src.stop();
+    } catch {
+      /* schon beendet */
+    }
+    sound = null;
+  }
+  $('sound-status').textContent = message;
+}
+function startSound(mode) {
+  stopSound('Aus');
+  if (mode === 'off') return;
+  try {
+    const c = audio();
+    const n = Math.round(c.sampleRate * 8);
+    const buffer = c.createBuffer(1, n, c.sampleRate);
+    buffer.copyToChannel((mode === 'brown' ? brownNoise : rainNoise)(n, Math.random, c.sampleRate), 0);
+    const src = c.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
+    const gain = c.createGain();
+    gain.gain.value = 0.35;
+    src.connect(gain).connect(c.destination);
+    src.start();
+    const begin = performance.now();
+    const update = () => {
+      const elapsed = performance.now() - begin;
+      if (elapsed >= SOUND_MS) {
+        stopSound('Klang beendet. Gute Nacht.');
+        document.querySelector('input[name="sound"][value="off"]').checked = true;
+        return;
+      }
+      gain.gain.setTargetAtTime(0.35 * soundGain(elapsed), c.currentTime, 0.6);
+      $('sound-status').textContent = `${SOUND_NAMES[mode]} · noch ${Math.ceil((SOUND_MS - elapsed) / 60000)} min`;
+    };
+    sound = { src, timer: setInterval(update, 1000) };
+    update();
+  } catch (e) {
+    stopSound(`Klang nicht verfügbar: ${e.message}`);
+  }
+}
+for (const r of document.querySelectorAll('input[name="sound"]')) r.addEventListener('change', () => startSound(r.value));
+function playCue() {
+  try {
+    const c = audio();
+    const t = c.currentTime;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = 110;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.14, t + 0.4);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 3.6);
+    osc.connect(gain).connect(c.destination);
+    osc.start(t);
+    osc.stop(t + 3.8);
+  } catch {
+    /* ohne Web Audio bleibt der Impuls stumm, die Haptik und das Licht bleiben */
+  }
+}
+$('cue').addEventListener('change', () => {
+  if ($('cue').checked) {
+    try {
+      audio();
+    } catch (e) {
+      $('sound-status').textContent = `Klang nicht verfügbar: ${e.message}`;
+    }
+  }
+});
+
+/* Einstieg: Deep-Link oder Tageszeit */
+const mode = parseMode(location.search);
+show(pickView(new Date(), mode));
+if (mode === 'panic') {
+  document.querySelector('input[name="pattern"][value="sigh"]').checked = true;
+  startBreathing(60000);
+}
 
 if ('serviceWorker' in navigator) {
   // Übernimmt ein neuer Worker eine schon geöffnete App, einmal neu laden: so läuft nie alter Code mit neuem Aussehen.

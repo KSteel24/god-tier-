@@ -1,6 +1,6 @@
-const VERSION = '87d49a210b51';
+const VERSION = 'ba1620d20bb2';
 const CACHE = `calmpulse-${VERSION}`;
-const FILES = ["./","./app.js","./assets/lotus-orb.webp","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./index.html","./lib/analysis.js","./lib/bloom.js","./lib/breathing.js","./lib/chart.js","./lib/checkin.js","./lib/greeting.js","./lib/store.js","./manifest.json","./styles.css"];
+const FILES = ["./","./app.js","./assets/lotus-orb.webp","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./index.html","./lib/analysis.js","./lib/bloom.js","./lib/breathing.js","./lib/chart.js","./lib/checkin.js","./lib/dimmer.js","./lib/greeting.js","./lib/modes.js","./lib/noise.js","./lib/sparks.js","./lib/store.js","./lib/vault.js","./manifest.json","./styles.css"];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));

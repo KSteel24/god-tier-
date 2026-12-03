@@ -34,3 +34,14 @@ test('exportAll trägt App-Name und Version, wipe leert, ohne IndexedDB persiste
   assert.deepEqual([y.checkins.length, y.notes.length], [0, 0]);
   assert.equal((await openStore('t')).persistent, false);
 });
+
+test('Notiz mit unlockAt behält die Freigabezeit, ungültige Zeit wird abgelehnt', async () => {
+  const s = createStore(memoryBackend());
+  const when = new Date(2026, 11, 4, 9).toISOString();
+  await s.addNote({ day: '2026-12-03', text: 'Tresor', unlockAt: when });
+  await s.addNote({ day: '2026-12-03', text: 'offen' });
+  const notes = await s.listNotes();
+  assert.equal(notes.find((n) => n.text === 'Tresor').unlockAt, when);
+  assert.equal('unlockAt' in notes.find((n) => n.text === 'offen'), false);
+  await assert.rejects(s.addNote({ day: '2026-12-03', text: 'x', unlockAt: 'morgen' }), /Freigabezeit/);
+});

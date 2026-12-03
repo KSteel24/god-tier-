@@ -15,6 +15,14 @@ Alle Einträge liegen in IndexedDB auf deinem Gerät und verlassen das Gerät ni
 
 Check-ins und Notizen sind Gesundheitsdaten. Sie liegen unverschlüsselt in der lokalen Datenbank des Geräts und bleiben, bis du sie löschst. Der Export ist eine Klartext-Datei, bewahre sie sicher auf. Wer die App an Dritte weitergibt, braucht einen eigenen Datenschutzhinweis.
 
+## Schnellstart, Klang und Tresor
+
+- **Deep-Links:** `.../app/?mode=panic` startet sofort den 60-Sekunden-Notfall-Seufzer, `.../app/?mode=checkin` öffnet den Check-in. Ohne Parameter öffnet die App zwischen 6:00 und 10:59 Uhr den Check-in, sonst den Abend-Reset.
+- **Action-Taste (iPhone 15 Pro und neuer):** Kurzbefehle-App, neuer Kurzbefehl, Aktion "URL öffnen" mit der Adresse samt `?mode=panic`, dann unter Einstellungen, Action-Taste, "Kurzbefehl" wählen.
+- **Schlaf-Dimmer:** Nach 3 Minuten ohne Berührung dunkelt der Atem-Modus stufenlos bis auf 85 Prozent ab. Jede Berührung hellt wieder auf.
+- **Morgen-Tresor:** "Aufbewahren" sperrt den Gedanken bis 9:00 Uhr. Das ist ein Verhaltensschutz, keine Verschlüsselung: Export und Datenbank enthalten den Text.
+- **Klang:** Braunes Rauschen oder Regen werden im Gerät berechnet (keine Audiodateien), laufen 20 Minuten und blenden ab Minute 15 aus. Der Atem-Klang gibt beim Ausatmen einen tiefen Ton. Der Ringschalter am iPhone und die Bildschirmsperre können Web Audio stummschalten oder beenden.
+
 ## Hinweis
 CalmPulse ersetzt keine ärztliche Beratung. Bei anhaltenden Schlafproblemen oder starker Belastung such dir ärztliche Hilfe. Die Hebel sind Korrelationen, keine Beweise.
 

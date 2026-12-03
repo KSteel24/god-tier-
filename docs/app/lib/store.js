@@ -65,11 +65,14 @@ export function createStore(backend) {
     async listCheckins() {
       return (await backend.all('checkins')).sort((a, b) => a.day.localeCompare(b.day));
     },
-    async addNote({ day, text }) {
+    async addNote({ day, text, unlockAt }) {
       if (typeof day !== 'string' || !DAY.test(day)) throw new Error('Datum muss JJJJ-MM-TT sein.');
       if (typeof text !== 'string' || text.trim() === '') throw new Error('Text darf nicht leer sein.');
+      if (unlockAt !== undefined && (typeof unlockAt !== 'string' || Number.isNaN(Date.parse(unlockAt)))) throw new Error('Freigabezeit muss ein ISO-Zeitpunkt sein.');
       const id = crypto.randomUUID();
-      await backend.put('notes', id, { id, day, text: text.trim(), ts: new Date().toISOString() });
+      const note = { id, day, text: text.trim(), ts: new Date().toISOString() };
+      if (unlockAt !== undefined) note.unlockAt = unlockAt;
+      await backend.put('notes', id, note);
       return id;
     },
     async listNotes() {

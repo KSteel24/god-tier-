@@ -78,6 +78,7 @@ const audit = (page) =>
 async function session(options) {
   const context = await browser.newContext({ acceptDownloads: true, ...options });
   const page = await context.newPage();
+  await page.clock.setFixedTime(new Date('2026-12-03T12:00:00'));
   const log = { errors: [], external: [] };
   page.on('console', (m) => m.type() === 'error' && log.errors.push(m.text()));
   page.on('pageerror', (e) => log.errors.push(String(e)));
@@ -176,7 +177,7 @@ try {
   await tab(page, 'Muster');
   check('Muster zeigt 1 Check-in', await until(page, () => document.getElementById('count').textContent === 'Check-ins: 1'));
   check('Muster zeigt Datenhinweis', await until(page, () => document.getElementById('hints').textContent.includes('Daten')));
-  check('Notiz nach Reload erhalten', await until(page, () => document.getElementById('notes').textContent.includes('Wichtig morgen')));
+  check('Notiz nach Reload erhalten, bis 9 Uhr im Tresor', await until(page, () => { const n = document.getElementById('notes').textContent; return n.includes('Im Tresor bis') && !n.includes('Wichtig morgen'); }));
   check('Muster ohne Befunde', (await audit(page)).length === 0, (await audit(page)).join('; '));
   if (SHOTS) await page.screenshot({ path: join(SHOTS, 'muster.png'), fullPage: true });
 
@@ -217,6 +218,111 @@ try {
   await mixed.page.waitForSelector('body[data-ready]', { state: 'attached' });
   check('Service Worker mischt keine Dateien alter Versionen ein', (await mixed.page.evaluate(() => getComputedStyle(document.body).display)) !== 'none');
   await mixed.context.close();
+
+  /* Upgrade: Deep-Links und Tageszeit-Einstieg */
+  const dl = await session({ viewport: { width: 402, height: 874 } });
+  await dl.page.goto(`${base}?mode=checkin`, { waitUntil: 'networkidle' });
+  await dl.page.waitForSelector('body[data-ready]');
+  check('Deep-Link checkin öffnet den Check-in', (await dl.page.locator('#view-checkin').isVisible()) && (await dl.page.locator('#view-abend').isHidden()));
+  await dl.page.goto(`${base}?mode=unbekannt`, { waitUntil: 'networkidle' });
+  await dl.page.waitForSelector('body[data-ready]');
+  check('Unbekannter Modus öffnet den Abend-Reset', await dl.page.locator('#view-abend').isVisible());
+  await dl.page.clock.setFixedTime(new Date('2026-12-03T08:00:00'));
+  await dl.page.goto(base, { waitUntil: 'networkidle' });
+  await dl.page.waitForSelector('body[data-ready]');
+  check('Morgens um 8 öffnet der Check-in', await dl.page.locator('#view-checkin').isVisible());
+  await dl.page.clock.setFixedTime(new Date('2026-12-03T19:30:00'));
+  await dl.page.goto(base, { waitUntil: 'networkidle' });
+  await dl.page.waitForSelector('body[data-ready]');
+  check('Abends ab 19 Uhr öffnet der Abend-Reset', await dl.page.locator('#view-abend').isVisible());
+  await dl.context.close();
+
+  /* Upgrade: Notfall-Seufzer per Deep-Link, 60 Sekunden */
+  const pn = await session({ viewport: { width: 402, height: 874 } });
+  await pn.page.clock.install({ time: new Date('2026-12-03T21:00:00') });
+  await pn.page.goto(`${base}?mode=panic`, { waitUntil: 'load' });
+  await pn.page.waitForSelector('body[data-ready]');
+  await pn.page.clock.runFor(600);
+  check('Panic startet sofort den Seufzer', (await pn.page.textContent('#toggle')) === 'Stopp' && (await pn.page.locator('input[name=pattern][value=sigh]').isChecked()) && (await pn.page.textContent('#phase')) === 'Einatmen');
+  check('Phasenwechsel sendet eine Lichtwelle', await pn.page.evaluate(() => { const w = document.querySelector('.deep .wave'); return Boolean(w) && getComputedStyle(w).animationName !== 'none'; }));
+  await pn.page.clock.runFor(60000);
+  check('Panic endet nach 60 Sekunden mit Geschafft', (await pn.page.textContent('#phase')) === 'Geschafft' && (await pn.page.textContent('#toggle')) === 'Start');
+  await pn.context.close();
+
+  /* Upgrade: Schlaf-Dimmer */
+  const dm = await session({ viewport: { width: 402, height: 874 } });
+  await dm.page.clock.install({ time: new Date('2026-12-03T22:00:00') });
+  await dm.page.goto(base, { waitUntil: 'load' });
+  await dm.page.waitForSelector('body[data-ready]');
+  const dim = () => dm.page.evaluate(() => Number(getComputedStyle(document.getElementById('dimmer')).opacity));
+  await dm.page.click('#toggle');
+  await dm.page.clock.runFor(120000);
+  check('Dimmer ist in den ersten 3 Minuten aus', (await dim()) === 0);
+  await dm.page.clock.runFor(180000);
+  const dimmed = await dim();
+  check('Dimmer dunkelt nach 5 Minuten stufenlos ab', dimmed > 0.25 && dimmed < 0.45, String(dimmed));
+  await dm.page.mouse.click(30, 300);
+  await dm.page.clock.runFor(1500);
+  await dm.page.waitForTimeout(1300);
+  check('Berührung setzt den Dimmer zurück', (await dim()) === 0);
+  await dm.context.close();
+
+  /* Upgrade: Funken, Tresor, Klang, Leiste */
+  const up = await session({ viewport: { width: 402, height: 874 } });
+  await up.page.goto(base, { waitUntil: 'networkidle' });
+  await up.page.waitForSelector('body[data-ready]');
+  await up.page.fill('#dump', 'Sorgen weg jetzt');
+  await up.page.click('#burn');
+  await up.page.waitForTimeout(500);
+  check('Verbrennen zeichnet Funken auf den Canvas', await up.page.evaluate(() => { const c = document.getElementById('sparks'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) return true; return false; }));
+  check('Verbrannter Text ist weg', (await up.page.inputValue('#dump')) === '' && (await count(up.page, 'notes')) === 0);
+  await up.page.fill('#dump', 'Geheimer Gedanke');
+  await up.page.click('#keep');
+  await up.page.waitForFunction(() => document.getElementById('dump-status').textContent.includes('Aufbewahrt'));
+  await tab(up.page, 'Muster');
+  await up.page.waitForFunction(() => document.getElementById('notes').children.length > 0);
+  const vault = await up.page.textContent('#notes');
+  check('Aufbewahrte Notiz liegt im Tresor ohne Text', vault.includes('Tresor') && vault.includes('9:00') && !vault.includes('Geheimer'), vault);
+  await up.page.evaluate(() => new Promise((resolve, reject) => {
+    const open = indexedDB.open('calmpulse');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const tx = open.result.transaction('notes', 'readwrite');
+      tx.objectStore('notes').put({ id: 'u1', day: '2026-12-03', text: 'Offen lesbar', ts: '2026-12-03T10:00:00.000Z', unlockAt: '2020-01-01T09:00:00.000Z' }, 'u1');
+      tx.oncomplete = () => (open.result.close(), resolve());
+    };
+  }));
+  await up.page.reload({ waitUntil: 'networkidle' });
+  await up.page.waitForSelector('body[data-ready]');
+  await tab(up.page, 'Muster');
+  await up.page.waitForFunction(() => document.getElementById('notes').children.length > 0);
+  check('Freigegebene Notiz zeigt ihren Text', (await up.page.textContent('#notes')).includes('Offen lesbar'));
+  const navStyle = await up.page.evaluate(() => { const s = getComputedStyle(document.querySelector('nav')); return [s.backgroundColor, s.backdropFilter || s.webkitBackdropFilter]; });
+  check('Leiste ist dunkles Rauchglas', navStyle[0] === 'rgba(18, 20, 26, 0.78)' && navStyle[1].includes('blur(28px)'), navStyle.join(' | '));
+  const pillAt = () => up.page.evaluate(() => getComputedStyle(document.querySelector('nav .pill')).transform);
+  await up.page.waitForTimeout(700);
+  const pillMuster = await pillAt();
+  await tab(up.page, 'Reset');
+  await up.page.waitForTimeout(700);
+  check('Glas-Pill gleitet unter den aktiven Tab', (await pillAt()) !== pillMuster);
+  const css2 = await up.page.evaluate(() => fetch('styles.css').then((r) => r.text()));
+  check('Karten haben umlaufenden Specular-Rim', css2.includes('conic-gradient') && css2.includes('@property --rim'));
+  check('Klang-Karte bietet Aus, Braun, Regen und Atem-Klang', (await up.page.locator('input[name=sound]').count()) === 3 && (await up.page.locator('#cue').count()) === 1);
+  await up.context.close();
+
+  /* Upgrade: Klang mit 20-Minuten-Ende */
+  const sd = await session({ viewport: { width: 402, height: 874 } });
+  await sd.page.clock.install({ time: new Date('2026-12-03T22:00:00') });
+  await sd.page.goto(base, { waitUntil: 'load' });
+  await sd.page.waitForSelector('body[data-ready]');
+  await sd.page.locator('label.chip', { has: sd.page.locator('input[name=sound][value=brown]') }).click();
+  await sd.page.clock.runFor(1000);
+  const on = await sd.page.textContent('#sound-status');
+  check('Braunes Rauschen läuft mit Restzeit', on.includes('Braunes Rauschen') && on.includes('20 min'), on);
+  await sd.page.clock.runFor(1260000);
+  check('Klang endet nach 20 Minuten', (await sd.page.textContent('#sound-status')).includes('beendet'), await sd.page.textContent('#sound-status'));
+  check('Klang ohne Konsolenfehler', sd.log.errors.length === 0, sd.log.errors.join('; '));
+  await sd.context.close();
 
   /* Abends (21:30) wechselt die App ohne iOS-Dunkelmodus auf die Nacht-Palette */
   const eve = await session({ viewport: { width: 390, height: 844 }, colorScheme: 'light' });
