@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#eeece8" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#06080d" media="(prefers-color-scheme: dark)">
   <meta name="color-scheme" content="light dark">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -24,10 +24,7 @@
   <main>
     <section id="view-abend" aria-labelledby="h-abend">
       <header class="top">
-        <div>
-          <h1 id="h-abend">Ruhig werden</h1>
-          <p class="lede">Folge dem Licht, bis die Gedanken leiser sind.</p>
-        </div>
+        <h1 id="h-abend" class="status-line">Bereit zur Ruhe</h1>
         <button id="night-on" class="icon" type="button" aria-label="Gute Nacht: Anzeige abdunkeln">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
         </button>
@@ -38,20 +35,8 @@
         <div class="ripple"></div>
         <div class="ripple late"></div>
         <div id="circle" class="orb">
-          <svg id="bloom" viewBox="-100 -100 200 200">
-            <defs>
-              <radialGradient id="g-amber" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="scale(95)"><stop offset="0"/><stop offset="1"/></radialGradient>
-              <radialGradient id="g-slate" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="scale(100)"><stop offset="0"/><stop offset="1"/></radialGradient>
-              <radialGradient id="g-glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(0 28) scale(70)"><stop offset="0"/><stop offset="1"/></radialGradient>
-              <radialGradient id="g-glass" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(-18 -26) scale(130)"><stop offset="0"/><stop offset="1"/></radialGradient>
-              <linearGradient id="g-rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0"/><stop offset="0.55"/><stop offset="1"/></linearGradient>
-            </defs>
-            <circle class="glass" r="96"/>
-            <circle class="glow" cx="0" cy="26" r="62"/>
-            <g transform="translate(0 50)"><g class="layers"></g></g>
-            <circle class="rim" r="96"/>
-            <ellipse class="sheen" cx="-42" cy="-64" rx="30" ry="11" transform="rotate(-34 -42 -64)"/>
-          </svg>
+          <img src="assets/lotus-orb.webp" alt="" width="520" height="520" decoding="async">
+          <i class="warm"></i><i class="cool"></i>
         </div>
         <i class="mote m1"></i><i class="mote m2"></i><i class="mote m3"></i><i class="mote m4"></i><i class="mote m5"></i><i class="mote m6"></i><i class="mote m7"></i>
         <div class="say"><div id="num" class="num"></div><div id="phase" class="phase">Bereit</div></div>
@@ -66,8 +51,8 @@
 
       <div class="sheet">
         <h2>Brain-Dump</h2>
-        <label for="dump" class="sr">Was beschäftigt dich noch?</label>
-        <textarea id="dump" rows="2" autocomplete="off" autocapitalize="sentences" placeholder="Was beschäftigt dich noch?"></textarea>
+        <label for="dump" class="sr">Sorgen loslassen</label>
+        <textarea id="dump" rows="2" autocomplete="off" autocapitalize="sentences" placeholder="Sorgen loslassen…"></textarea>
         <div id="fx" class="fx" aria-hidden="true"></div>
         <div class="acts">
           <button id="burn" class="link fill" type="button">Verbrennen</button>

@@ -3,7 +3,8 @@ import { FACTORS, validateCheckin } from './lib/checkin.js';
 import { analyze, hints } from './lib/analysis.js';
 import { chartPaths } from './lib/chart.js';
 import { openStore } from './lib/store.js';
-import { openness, hapticFor, layers, petalPath } from './lib/bloom.js';
+import { openness, hapticFor } from './lib/bloom.js';
+import { statusLine } from './lib/greeting.js';
 
 const $ = (id) => document.getElementById(id);
 const pad = (n) => String(n).padStart(2, '0');
@@ -27,6 +28,7 @@ navigator.storage?.persist?.().catch(() => {});
 /* Lichtstimmung: nachts dimmt das Licht der App */
 const setNight = () => {
   const h = new Date().getHours();
+  $('h-abend').textContent = statusLine(new Date());
   document.body.dataset.night = h >= 22 || h < 5 ? 'late' : 'day';
   if (h >= 20 || h < 6) document.documentElement.dataset.theme = 'night';
   else delete document.documentElement.dataset.theme;
@@ -56,27 +58,11 @@ const deep = document.querySelector('.deep');
 let timer = null;
 const patternId = () => document.querySelector('input[name="pattern"]:checked').value;
 
-function buildBloom() {
-  const base = document.querySelector('#bloom .layers');
-  for (const layer of layers()) {
-    const g = el('g', undefined, { class: `layer ${layer.cls}` }, NS);
-    const d = petalPath(layer.len, layer.width);
-    for (const angle of layer.angles) {
-      const petal = el('path', undefined, { class: 'petal', d }, NS);
-      petal.style.setProperty('--a', String(angle));
-      g.append(petal);
-    }
-    base.append(g);
-  }
-}
-buildBloom();
-
 function setOrb(scale, phase) {
   if (deep.dataset.phase !== phase) deep.dataset.phase = phase;
   deep.style.setProperty('--s', String(scale));
   const o = reduceMotion() ? 0.6 : openness(scale);
   deep.style.setProperty('--o', o.toFixed(3));
-  if (!reduceMotion()) $('circle').style.transform = `scale(${(0.86 + 0.14 * o).toFixed(3)})`;
 }
 
 function stopBreathing() {

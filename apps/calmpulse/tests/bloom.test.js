@@ -27,16 +27,3 @@ test('Haptik: jede Phase hat ein kurzes Muster, Halten pulsiert, Unbekanntes ble
   assert.ok(hapticFor('Halten').length >= 3);
   assert.equal(hapticFor('Bereit'), null);
 });
-
-test('Blütenlagen: vier Lagen von hinten nach vorn, kürzer werdend, symmetrisch, 24 Blätter', async () => {
-  const { layers, petalPath } = await import('../src/lib/bloom.js');
-  const ls = layers();
-  assert.deepEqual(ls.map((l) => l.cls), ['back', 'mid', 'front', 'core']);
-  assert.equal(ls.reduce((n, l) => n + l.angles.length, 0), 24);
-  for (const l of ls) {
-    assert.equal(l.angles.reduce((a, b) => a + b, 0), 0, l.cls);
-    assert.ok(l.angles.every((a) => Math.abs(a) <= 80));
-  }
-  assert.ok(ls.every((l, i) => i === 0 || l.len < ls[i - 1].len));
-  assert.match(petalPath(80, 20), /^M0 0C.*Z$/);
-});

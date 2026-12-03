@@ -19,11 +19,12 @@
   --active: rgba(255, 255, 255, 0.92);
   --line: rgba(40, 34, 28, 0.16);
   --shadow: rgba(70, 54, 36, 0.16);
+  --nav-bg: rgba(255, 255, 255, 0.72);
   --petal-edge: rgba(255, 255, 255, 0.85);
   --lotus-amber: #e89b48; --lotus-slate: #6e88a4;
   --sweep: linear-gradient(transparent, transparent);
   --blue-line: #5f86b8; --blue-solid: #a9c2e2; --blue-deep: #6f90c0;
-  --orb-clip: circle(44.6% at 50% 50%); --orb-mask: none;
+  --orb-clip: circle(44.6% at 50% 50%);
   --btn-solid: #e9a665; --btn-a: #f3bb82; --btn-b: #e39a50; --bead-hi: #ffffff;
   --pa-lo: #f6c58a; --pa-hi: #f0a259; --pb-lo: #bcd1e6; --pb-hi: #8aa8c4; --pa-o: 0.72; --pb-o: 0.68;
   --font: -apple-system, "SF Pro Display", "SF Pro Text", system-ui, Inter, "Helvetica Neue", Arial, sans-serif;
@@ -33,11 +34,11 @@
 /* Nacht: iOS dunkel oder 20 bis 6 Uhr. Zwei Selektoren, ein Satz Werte (CSS kennt kein ODER aus Media und Attribut). */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #060a10;
+    --bg: #06080d;
     --sweep: linear-gradient(118deg, transparent 26%, rgba(232, 155, 72, 0.1) 42%, rgba(110, 136, 164, 0.15) 58%, transparent 74%);
     --wash-a: rgba(224, 140, 60, 0.07);
     --wash-b: rgba(70, 104, 168, 0.1);
-    --wash-top: #060a10;
+    --wash-top: #06080d;
     --text: #e6e9ee;
     --muted: #9aa5b4;
     --glow: #f0a050;
@@ -55,18 +56,19 @@
     --active: rgba(255, 255, 255, 0.1);
     --line: rgba(255, 255, 255, 0.14);
     --shadow: rgba(0, 0, 0, 0.6);
+    --nav-bg: rgba(12, 16, 24, 0.78);
     --petal-edge: rgba(255, 225, 190, 0.5);
     --btn-solid: #e99645; --btn-a: #ee9f4c; --btn-b: #e38f3a; --bead-hi: #ffe2c2;
     --pa-lo: #f6c58a; --pa-hi: #f08a30; --pb-lo: #c9d8f0; --pb-hi: #8fa8d0; --pa-o: 0.78; --pb-o: 0.42;
-    --orb-clip: none; --orb-mask: radial-gradient(circle closest-side, #000 78%, transparent 100%);
+    --orb-clip: none;
   }
 }
 :root[data-theme="night"] {
-    --bg: #060a10;
+    --bg: #06080d;
     --sweep: linear-gradient(118deg, transparent 26%, rgba(232, 155, 72, 0.1) 42%, rgba(110, 136, 164, 0.15) 58%, transparent 74%);
     --wash-a: rgba(224, 140, 60, 0.07);
     --wash-b: rgba(70, 104, 168, 0.1);
-    --wash-top: #060a10;
+    --wash-top: #06080d;
     --text: #e6e9ee;
     --muted: #9aa5b4;
     --glow: #f0a050;
@@ -84,10 +86,11 @@
     --active: rgba(255, 255, 255, 0.1);
     --line: rgba(255, 255, 255, 0.14);
     --shadow: rgba(0, 0, 0, 0.6);
+    --nav-bg: rgba(12, 16, 24, 0.78);
     --petal-edge: rgba(255, 225, 190, 0.5);
     --btn-solid: #e99645; --btn-a: #ee9f4c; --btn-b: #e38f3a; --bead-hi: #ffe2c2;
     --pa-lo: #f6c58a; --pa-hi: #f08a30; --pb-lo: #c9d8f0; --pb-hi: #8fa8d0; --pa-o: 0.78; --pb-o: 0.42;
-    --orb-clip: none; --orb-mask: radial-gradient(circle closest-side, #000 78%, transparent 100%);
+    --orb-clip: none;
 }
 body[data-night="late"] { --lum: 0.6; }
 
@@ -115,33 +118,22 @@ p { margin: 8px 0; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 
-.top { position: relative; text-align: center; padding: 0 52px; }
+.top { position: relative; text-align: center; padding: 0 46px; min-height: 44px; display: grid; align-items: center; }
+.status-line { font: 500 0.9375rem/1.3 var(--font); white-space: nowrap; letter-spacing: 0; color: var(--text); }
 .icon { position: absolute; right: -8px; top: -8px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 22px; border: 1px solid var(--glass-edge); background: var(--glass); color: var(--muted); cursor: pointer; }
 .icon svg, nav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
 
-/* Liquid-Glass-Lotus: --o (0 bis 1) steuert Öffnung, Wärme und Leuchten */
-#g-amber stop:first-child { stop-color: var(--lotus-amber); stop-opacity: 0.95; } #g-amber stop:last-child { stop-color: var(--lotus-amber); stop-opacity: 0.12; }
-#g-slate stop:first-child { stop-color: var(--lotus-slate); stop-opacity: 0.55; } #g-slate stop:last-child { stop-color: var(--lotus-slate); stop-opacity: 0.1; }
-#g-glow stop:first-child { stop-color: var(--lotus-amber); stop-opacity: 0.95; } #g-glow stop:last-child { stop-color: var(--lotus-amber); stop-opacity: 0; }
-#g-glass stop:first-child { stop-color: #fff; stop-opacity: 0.2; } #g-glass stop:last-child { stop-color: var(--lotus-slate); stop-opacity: 0.1; }
-#g-rim stop:nth-child(1) { stop-color: #fff; stop-opacity: 0.75; } #g-rim stop:nth-child(2) { stop-color: #fff; stop-opacity: 0.08; } #g-rim stop:nth-child(3) { stop-color: var(--lotus-slate); stop-opacity: 0.8; }
-.glass { fill: url(#g-glass); }
-.glow { fill: url(#g-glow); opacity: calc(0.22 + 0.7 * var(--o, 0.3)); }
-.rim { fill: none; stroke: url(#g-rim); stroke-width: 1.6; }
-.sheen { fill: #fff; opacity: 0.2; }
-.petal { --k: 0.42; transform: rotate(calc(var(--a) * 1deg * (var(--k) + (1 - var(--k)) * var(--o, 0.3)))); stroke: rgba(255, 255, 255, 0.6); stroke-width: 0.8; vector-effect: non-scaling-stroke; }
-.back .petal { fill: url(#g-slate); }
-.mid .petal, .front .petal { fill: url(#g-amber); }
-.core .petal { fill: url(#g-amber); fill-opacity: 1; }
-.layer.front .petal { fill-opacity: 0.92; }
-.deep[data-phase="hold"] .glow { animation: hold-pulse 1.7s var(--ease) infinite alternate; }
-@keyframes hold-pulse { from { opacity: 0.78; } to { opacity: 1; } }
+/* Orb: das Liquid-Glass-Artwork atmet mit: --o (0 bis 1) steuert Größe, Drehung, Wärme */
+.orb { position: absolute; left: 20px; top: 0; width: 260px; height: 260px; transform: scale(calc(0.96 + 0.12 * var(--o, 0.25))) rotate(calc(3deg * var(--o, 0.25))); will-change: transform; contain: layout paint; }
+.orb img { display: block; width: 100%; height: 100%; clip-path: var(--orb-clip); }
+.orb .warm, .orb .cool { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; mix-blend-mode: soft-light; }
+.orb .warm { background: radial-gradient(circle at 50% 62%, rgba(232, 155, 72, 0.95), rgba(232, 155, 72, 0) 62%); opacity: calc(0.12 + 0.8 * var(--o, 0.25)); }
+.orb .cool { background: radial-gradient(circle at 50% 55%, rgba(110, 136, 164, 0.95), rgba(110, 136, 164, 0) 70%); opacity: calc(0.75 * (1 - var(--o, 0.25))); }
+.deep[data-phase="hold"] .orb { animation: float 3.4s var(--ease) infinite alternate; }
+@keyframes float { from { translate: 0 -3px; } to { translate: 0 3px; } }
 
-/* Orb: Lotus in einer Glaskugel, die Blüte öffnet sich mit dem Atem */
 .deep { --s: 0.4; position: relative; width: 300px; height: 380px; margin: 6px auto 0; max-width: 100%; }
-.orb { position: absolute; left: 20px; top: 0; width: 260px; height: 260px; transform: scale(0.88); will-change: transform; }
-.orb svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .halo { position: absolute; left: 0; top: -20px; width: 300px; height: 300px; border-radius: 50%; background: radial-gradient(circle, rgba(var(--glow-rgb), 0.3), rgba(var(--glow-rgb), 0) 62%); transform: scale(var(--s)); opacity: calc(var(--lum) * (0.3 + var(--s) * 0.7)); }
 .ripple { position: absolute; left: 36px; top: 16px; width: 228px; height: 228px; border-radius: 50%; border: 1px solid rgba(var(--glow-rgb), 0.7); opacity: 0; }
 .deep[data-phase="in"] .ripple { animation: ripple 2.8s var(--ease) both; }
@@ -188,7 +180,7 @@ p { margin: 8px 0; }
 @keyframes burn-glow { 35% { box-shadow: 0 0 52px rgba(var(--glow-rgb), 0.55), 0 14px 34px var(--shadow), inset 0 0 36px rgba(var(--glow-rgb), 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.3); border-color: rgba(var(--glow-rgb), 0.8); } }
 .acts { display: flex; gap: 10px; margin-top: 12px; }
 .link { flex: 1; min-height: 48px; min-width: 44px; padding: 0 16px; border-radius: 24px; border: 1px solid var(--glass-edge); background: var(--glass); color: var(--text); font: 500 1rem/1 var(--font); cursor: pointer; }
-.link.fill { color: var(--on-amber); background: var(--btn-solid) linear-gradient(180deg, var(--btn-a), var(--btn-b)); border-color: rgba(255, 255, 255, 0.7); font-weight: 600; }
+.link.fill { box-shadow: 0 0 22px rgba(var(--glow-rgb), 0.45), inset 0 -6px 12px rgba(255, 170, 70, 0.35); color: var(--on-amber); background: var(--btn-solid) linear-gradient(180deg, var(--btn-a), var(--btn-b)); border-color: rgba(255, 255, 255, 0.7); font-weight: 600; }
 
 .fx { position: absolute; left: 31px; right: 31px; top: 50px; margin-top: 12px; display: flex; flex-wrap: wrap; column-gap: 0.3em; font: 400 1rem/1.45 var(--font); pointer-events: none; }
 .fx .w { display: inline-block; color: var(--text); animation: dissolve 1.8s var(--ease) both; animation-delay: calc(var(--i) * 45ms); }
@@ -241,10 +233,13 @@ p { margin: 8px 0; }
 
 .banner { background: var(--glass); color: var(--warn); border-bottom: 1px solid var(--warn); padding: 12px 24px; }
 
-nav { position: fixed; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); width: min(calc(100% - 24px), 536px); transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 6px; border-radius: 34px; background: var(--glass); border: 1px solid var(--glass-edge); backdrop-filter: blur(24px) saturate(1.35); -webkit-backdrop-filter: blur(24px) saturate(1.35); box-shadow: 0 12px 30px var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+nav { position: fixed; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); width: min(calc(100% - 24px), 536px); transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 6px; border-radius: 34px; background: var(--nav-bg); border: 1px solid var(--glass-edge); backdrop-filter: blur(24px) saturate(1.35); -webkit-backdrop-filter: blur(24px) saturate(1.35); box-shadow: 0 12px 30px var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
 nav button { position: relative; flex: 1; min-height: 56px; min-width: 56px; display: grid; place-items: center; border-radius: 28px; background: none; border: 1px solid transparent; color: var(--muted); cursor: pointer; }
-nav button[aria-current="page"] { flex: 1.7; color: var(--accent); background: rgba(var(--glow-rgb), 0.12); border-color: rgba(var(--glow-rgb), 0.85); box-shadow: 0 0 22px rgba(var(--glow-rgb), 0.28), inset 0 0 14px rgba(var(--glow-rgb), 0.1); }
+nav button[aria-current="page"] { flex: 1.7; color: var(--accent); background: rgba(var(--glow-rgb), 0.05); border: 1.5px solid rgba(var(--glow-rgb), 0.9); box-shadow: 0 0 14px rgba(var(--glow-rgb), 0.22); }
 nav svg { width: 26px; height: 26px; }
+
+body::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: calc(110px + env(safe-area-inset-bottom)); background: linear-gradient(to bottom, transparent, var(--bg) 70%); pointer-events: none; z-index: 4; }
+nav { z-index: 5; }
 
 /* Gute Nacht: alles verlischt bis auf einen Lichtpunkt */
 #night { position: fixed; inset: 0; z-index: 10; background: #000; animation: dim 2.4s var(--ease) both; }
@@ -255,7 +250,7 @@ nav svg { width: 26px; height: 26px; }
 @keyframes fade-out { to { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .orb { transform: none !important; }
+  .orb { transform: none !important; animation: none !important; }
   .halo { transform: none; }
   .deep .ripple, .fx .w, #night, #night .wake, .chip.pulse { animation: none !important; }
   .mote, .chip.bead { transition: none; }

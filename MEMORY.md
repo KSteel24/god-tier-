@@ -49,3 +49,4 @@
 2026-12-03 [entscheidung] CalmPulse Nacht-Palette Glutnacht (OLED-Schwarz, gedimmtes Bernstein plus Dunkelrose, kein Blau): automatisch 20 bis 6 Uhr oder bei iOS dunkel; Tag bleibt Perlmutt.
 2026-12-03 [entscheidung] CalmPulse Design 1:1 nach Sir-Referenz 3: Lotus in Glaskugel, Glaskarten mit Lichtkante, Schlaf=Bernstein/Stress=Nebelblau, Nacht-Grund #060a10, Lotus-Icon. Tag bleibt Perlmutt.
 2026-12-03 [entscheidung] CalmPulse Liquid-Glass: Vektor-Lotus (24 Blaetter, --o steuert Oeffnung/Waerme), Haptik per navigator.vibrate, Tabs Reset/Check-in/Muster nur Icons, Abnahme 402x874. Design-Gate durch Sir-Referenzen ersetzt, god-plan uebersprungen (Aufgabe 5 schon geplant).
+2026-12-03 [entscheidung] CalmPulse: echtes Lotus-Artwork (assets/lotus-orb.webp, aus Sir-Referenz, Quelle nur 704px breit) ersetzt SVG-Bluete; --o steuert scale 0.96-1.08, rotate 3deg, Warm/Kuehl-Overlays; Statuszeile Wochentag+Tageszeit; Nav dunkles Rauchglas; Nacht-BG #06080d.

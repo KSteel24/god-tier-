@@ -105,7 +105,8 @@ try {
   await page.evaluate(() => navigator.serviceWorker.ready);
   check('Titel', (await page.title()) === 'CalmPulse');
   check('Helles Perlmutt als Standard', (await page.evaluate(() => getComputedStyle(document.body).backgroundColor)) === 'rgb(238, 236, 232)');
-  check('Lotus ist eine Vektor-Blüte mit 24 Blättern', (await page.locator('#bloom .petal').count()) === 24 && (await page.locator('#circle img').count()) === 0);
+  check('Orb zeigt das Liquid-Glass-Artwork', await page.evaluate(() => { const i = document.querySelector('#circle img'); return i.complete && i.naturalWidth === 520 && !document.querySelector('#bloom'); }));
+  check('Statuszeile nennt Wochentag und Tageszeit', /^(Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag) (Morgen|Mittag|Nachmittag|Abend|Nacht) · (Bereit zur|Zeit für) Ruhe$/.test(await page.textContent('#h-abend')));
   check('Speicherwarnung versteckt', await page.locator('#storage-warning').isHidden());
 
   await page.click('#toggle');
@@ -204,7 +205,7 @@ try {
   await eve.page.clock.setFixedTime(new Date('2026-12-03T21:30:00'));
   await eve.page.goto(base, { waitUntil: 'networkidle' });
   await eve.page.waitForSelector('body[data-ready]');
-  check('Abends gilt die Nacht-Palette', (await eve.page.getAttribute('html', 'data-theme')) === 'night' && (await eve.page.evaluate(() => getComputedStyle(document.body).backgroundColor)) === 'rgb(6, 10, 16)');
+  check('Abends gilt die Nacht-Palette', (await eve.page.getAttribute('html', 'data-theme')) === 'night' && (await eve.page.evaluate(() => getComputedStyle(document.body).backgroundColor)) === 'rgb(6, 8, 13)');
   check('Nacht-Palette ohne Befunde', (await audit(eve.page)).length === 0, (await audit(eve.page)).join('; '));
   if (SHOTS) {
     await eve.page.click('#toggle');
@@ -255,7 +256,7 @@ try {
   const dark = await session({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' });
   await dark.page.goto(base, { waitUntil: 'networkidle' });
   await dark.page.waitForSelector('body[data-ready]');
-  check('Dunkler Modus nutzt das Nacht-Marineschwarz', (await dark.page.evaluate(() => getComputedStyle(document.body).backgroundColor)) === 'rgb(6, 10, 16)');
+  check('Dunkler Modus nutzt das Nacht-Marineschwarz', (await dark.page.evaluate(() => getComputedStyle(document.body).backgroundColor)) === 'rgb(6, 8, 13)');
   check('Dunkler Modus ohne Befunde', (await audit(dark.page)).length === 0, (await audit(dark.page)).join('; '));
   await dark.context.close();
 
