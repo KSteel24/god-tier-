@@ -27,3 +27,6 @@ __pycache__/
 *.pyc
 .worktree-state.json*
 .branchfinish-state.json*
+
+# CalmPulse Build-Ausgabe
+apps/calmpulse/dist/

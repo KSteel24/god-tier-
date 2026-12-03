@@ -1,0 +1,216 @@
+// Browser-Abnahme: baut die App, startet einen lokalen Server und prüft sie in Chromium.
+import { createRequire } from 'node:module';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { build } from '../scripts/build.mjs';
+import { startServer } from '../scripts/serve.mjs';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const SRC = fileURLToPath(new URL('../src', import.meta.url));
+const SHOTS = process.env.E2E_SHOTS;
+const failures = [];
+let passed = 0;
+const check = (name, ok, detail = '') => {
+  if (ok) passed++;
+  else failures.push(`${name} ${detail}`.trim());
+};
+
+const out = await mkdtemp(join(tmpdir(), 'calmpulse-e2e-'));
+await build(SRC, out);
+const { server, port } = await startServer(out, 0);
+const base = `http://localhost:${port}`;
+const browser = await chromium.launch();
+
+const count = (page, area) =>
+  page.evaluate(
+    (a) =>
+      new Promise((resolve, reject) => {
+        const open = indexedDB.open('calmpulse');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const q = open.result.transaction(a).objectStore(a).count();
+          q.onsuccess = () => {
+            open.result.close();
+            resolve(q.result);
+          };
+        };
+      }),
+    area,
+  );
+
+const audit = (page) =>
+  page.evaluate(() => {
+    const problems = [];
+    const visible = (e) => {
+      const r = e.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden';
+    };
+    for (const e of document.querySelectorAll('button, label.chip, textarea')) {
+      if (!visible(e)) continue;
+      const r = e.getBoundingClientRect();
+      if (r.width < 44 || r.height < 44) problems.push(`Tippfläche ${e.id || e.textContent.trim().slice(0, 24)} ${Math.round(r.width)}x${Math.round(r.height)}`);
+    }
+    const nums = (c) => c.match(/[\d.]+/g).map(Number);
+    const lum = ([r, g, b]) => {
+      const f = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    };
+    const bgOf = (e) => {
+      for (let n = e; n; n = n.parentElement) {
+        const c = nums(getComputedStyle(n).backgroundColor);
+        if ((c[3] ?? 1) > 0.5) return c;
+      }
+      return [0, 0, 0];
+    };
+    for (const e of document.querySelectorAll('body *')) {
+      if (!visible(e) || ![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+      const a = lum(nums(getComputedStyle(e).color));
+      const b = lum(bgOf(e));
+      const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      if (ratio < 4.5) problems.push(`Kontrast ${ratio.toFixed(2)} bei ${e.tagName} "${e.textContent.trim().slice(0, 24)}"`);
+    }
+    if (document.documentElement.scrollWidth > window.innerWidth) problems.push('Horizontaler Überlauf');
+    return problems;
+  });
+
+async function session(options) {
+  const context = await browser.newContext({ acceptDownloads: true, ...options });
+  const page = await context.newPage();
+  const log = { errors: [], external: [] };
+  page.on('console', (m) => m.type() === 'error' && log.errors.push(m.text()));
+  page.on('pageerror', (e) => log.errors.push(String(e)));
+  page.on('request', (r) => {
+    if (!r.url().startsWith(base) && !/^(data|blob):/.test(r.url())) log.external.push(r.url());
+  });
+  return { context, page, log };
+}
+const clickAndWait = async (page, button, statusId) => {
+  const before = await page.textContent(statusId);
+  await page.click(button);
+  await page.waitForFunction(([id, prev]) => document.querySelector(id).textContent !== prev, [statusId, before]);
+};
+const until = (page, fn, arg) =>
+  page.waitForFunction(fn, arg, { timeout: 3000 }).then(() => true, () => false);
+const tab = (page, name) => page.locator('nav button', { hasText: name }).click();
+const chip = (page, name, value) => page.locator('label.chip', { has: page.locator(`input[name="${name}"][value="${value}"]`) }).click();
+
+try {
+  /* iPhone-Ansicht */
+  const { context, page, log } = await session({ viewport: { width: 375, height: 812 } });
+  await page.goto(base, { waitUntil: 'networkidle' });
+  await page.waitForSelector('body[data-ready]');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  check('Titel', (await page.title()) === 'CalmPulse');
+  check('OLED-Schwarz', (await page.evaluate(() => getComputedStyle(document.body).backgroundColor)) === 'rgb(0, 0, 0)');
+  check('Speicherwarnung versteckt', await page.locator('#storage-warning').isHidden());
+
+  await page.click('#toggle');
+  await page.waitForTimeout(300);
+  check('Atem 4-7-8 startet mit Einatmen', (await page.textContent('#phase')) === 'Einatmen');
+  check('Kreis bewegt sich', (await page.evaluate(() => getComputedStyle(document.getElementById('circle')).transform)) !== 'none');
+  await page.click('#toggle');
+  check('Stopp setzt auf Bereit', (await page.textContent('#phase')) === 'Bereit');
+  await page.locator('label.chip', { hasText: 'Seufzer' }).click();
+  await page.click('#toggle');
+  await page.waitForTimeout(250);
+  check('Seufzer startet', (await page.textContent('#phase')) === 'Einatmen');
+  await page.click('#toggle');
+
+  await page.fill('#dump', 'Mail an Chef');
+  await page.click('#burn');
+  check('Verbrennen leert das Feld', (await page.inputValue('#dump')) === '');
+  check('Verbrennen hinterlässt keine Notiz', (await count(page, 'notes')) === 0);
+  await page.fill('#dump', 'Wichtig morgen');
+  await clickAndWait(page, '#keep', '#dump-status');
+  check('Aufbewahren speichert eine Notiz', (await count(page, 'notes')) === 1);
+  await clickAndWait(page, '#keep', '#dump-status');
+  check('Leere Notiz wird abgelehnt', (await count(page, 'notes')) === 1);
+  check('Abend ohne Befunde', (await audit(page)).length === 0, (await audit(page)).join('; '));
+  if (SHOTS) await page.screenshot({ path: join(SHOTS, 'abend.png') });
+
+  await tab(page, 'Check-in');
+  await page.click('#save-checkin');
+  check('Leerer Check-in wird abgelehnt', (await page.textContent('#checkin-status')).includes('mindestens'));
+  await chip(page, 'sleep', 4);
+  await chip(page, 'stress', 2);
+  await page.locator('label.chip', { hasText: 'Koffein nach 14 Uhr' }).click();
+  await clickAndWait(page, '#save-checkin', '#checkin-status');
+  check('Check-in gespeichert', (await page.textContent('#checkin-status')) === 'Gespeichert.');
+  check('Check-in ohne Befunde', (await audit(page)).length === 0, (await audit(page)).join('; '));
+  if (SHOTS) await page.screenshot({ path: join(SHOTS, 'checkin.png') });
+
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForSelector('body[data-ready]');
+  await tab(page, 'Check-in');
+  check('Check-in nach Reload erhalten', await until(page, () => document.querySelector('input[name="sleep"][value="4"]').checked));
+  check('Faktor nach Reload erhalten', await until(page, () => document.querySelector('input[name="factor"][value="caffeine"]').checked));
+
+  await tab(page, 'Muster');
+  check('Muster zeigt 1 Check-in', await until(page, () => document.getElementById('count').textContent === 'Check-ins: 1'));
+  check('Muster zeigt Datenhinweis', await until(page, () => document.getElementById('hints').textContent.includes('Daten')));
+  check('Notiz nach Reload erhalten', await until(page, () => document.getElementById('notes').textContent.includes('Wichtig morgen')));
+  check('Muster ohne Befunde', (await audit(page)).length === 0, (await audit(page)).join('; '));
+  if (SHOTS) await page.screenshot({ path: join(SHOTS, 'muster.png'), fullPage: true });
+
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('#export')]);
+  const exported = JSON.parse(await (await import('node:fs/promises')).readFile(await download.path(), 'utf8'));
+  check('Export enthält App, Check-in und Notiz', exported.app === 'calmpulse' && exported.checkins.length === 1 && exported.notes.length === 1);
+
+  await context.setOffline(true);
+  await page.reload();
+  await page.waitForSelector('body[data-ready]');
+  check('Offline-Reload funktioniert', (await page.title()) === 'CalmPulse' && (await page.locator('#toggle').isVisible()));
+  await context.setOffline(false);
+
+  await tab(page, 'Muster');
+  page.once('dialog', (d) => d.accept());
+  await page.click('#wipe');
+  await page.waitForFunction(() => document.getElementById('data-status').textContent === 'Alles gelöscht.');
+  check('Alles löschen leert Check-ins und Notizen', (await count(page, 'checkins')) === 0 && (await count(page, 'notes')) === 0);
+
+  check('Keine Konsolenfehler', log.errors.length === 0, log.errors.join('; '));
+  check('Keine externen Anfragen', log.external.length === 0, log.external.join('; '));
+  await context.close();
+
+  /* Desktop-Ansicht */
+  const desktop = await session({ viewport: { width: 1440, height: 900 } });
+  await desktop.page.goto(base, { waitUntil: 'networkidle' });
+  for (const name of ['Abend', 'Check-in', 'Muster']) {
+    await tab(desktop.page, name);
+    const problems = await audit(desktop.page);
+    check(`1440 px ${name} ohne Befunde`, problems.length === 0, problems.join('; '));
+  }
+  check('1440 px ohne Konsolenfehler', desktop.log.errors.length === 0, desktop.log.errors.join('; '));
+  await desktop.context.close();
+
+  /* Reduzierte Bewegung */
+  const calm = await session({ viewport: { width: 375, height: 812 }, reducedMotion: 'reduce' });
+  await calm.page.goto(base, { waitUntil: 'networkidle' });
+  await calm.page.click('#toggle');
+  await calm.page.waitForTimeout(300);
+  check('Reduzierte Bewegung: Kreis steht still', (await calm.page.evaluate(() => getComputedStyle(document.getElementById('circle')).transform)) === 'none');
+  check('Reduzierte Bewegung: Phase als Text', (await calm.page.textContent('#phase')) === 'Einatmen');
+  await calm.context.close();
+
+  /* Ohne IndexedDB */
+  const noIdb = await session({ viewport: { width: 375, height: 812 } });
+  await noIdb.page.addInitScript(() => {
+    Object.defineProperty(window, 'indexedDB', { value: undefined, configurable: true });
+  });
+  await noIdb.page.goto(base, { waitUntil: 'networkidle' });
+  check('Ohne IndexedDB erscheint die Warnung', await noIdb.page.locator('#storage-warning').isVisible());
+  await noIdb.context.close();
+} finally {
+  await browser.close();
+  server.close();
+  await rm(out, { recursive: true, force: true });
+}
+
+if (failures.length) {
+  console.error(`E2E FAIL: ${failures.length} Fehler, ${passed} Prüfungen bestanden`);
+  for (const f of failures) console.error(` - ${f}`);
+  process.exit(1);
+}
+console.log(`E2E PASS: ${passed} Prüfungen bestanden`);

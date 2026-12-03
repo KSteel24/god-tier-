@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="CalmPulse">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="stylesheet" href="styles.css">
+  <title>CalmPulse</title>
+</head>
+<body>
+  <div id="storage-warning" class="banner" role="alert" hidden>
+    Speicherung nicht verfügbar: Deine Einträge gehen beim Schließen der App verloren. Exportiere sie vorher.
+  </div>
+
+  <main>
+    <section id="view-abend" aria-labelledby="h-abend">
+      <h1 id="h-abend">Abend-Reset</h1>
+      <p class="muted">Atme ruhig, dann lade deine Gedanken ab.</p>
+
+      <fieldset class="chips" aria-label="Atemmuster">
+        <label class="chip"><input type="radio" name="pattern" value="478" checked><span>4-7-8</span></label>
+        <label class="chip"><input type="radio" name="pattern" value="sigh"><span>Seufzer</span></label>
+      </fieldset>
+
+      <div class="stage">
+        <div id="circle" class="circle" aria-hidden="true"></div>
+      </div>
+      <p id="phase" class="phase" aria-live="off">Bereit</p>
+      <p id="remaining" class="muted center"></p>
+      <button id="toggle" class="btn primary" type="button">Start</button>
+
+      <h2>Brain-Dump</h2>
+      <label for="dump" class="muted">Was beschäftigt dich noch? Schreib es auf, dann kann es bis morgen warten.</label>
+      <textarea id="dump" rows="5" autocomplete="off" autocapitalize="sentences"></textarea>
+      <div class="row">
+        <button id="burn" class="btn" type="button">Verbrennen</button>
+        <button id="keep" class="btn primary" type="button">Aufbewahren</button>
+      </div>
+      <p id="dump-status" class="muted" role="status"></p>
+    </section>
+
+    <section id="view-checkin" aria-labelledby="h-checkin" hidden>
+      <h1 id="h-checkin">Check-in</h1>
+      <p class="muted">Morgens den Schlaf, abends Stress und Einflüsse. Dauert 10 Sekunden.</p>
+
+      <fieldset class="chips">
+        <legend>Schlaf letzte Nacht <span class="muted">(1 schlecht, 5 sehr gut)</span></legend>
+        <label class="chip"><input type="radio" name="sleep" value="1"><span>1</span></label>
+        <label class="chip"><input type="radio" name="sleep" value="2"><span>2</span></label>
+        <label class="chip"><input type="radio" name="sleep" value="3"><span>3</span></label>
+        <label class="chip"><input type="radio" name="sleep" value="4"><span>4</span></label>
+        <label class="chip"><input type="radio" name="sleep" value="5"><span>5</span></label>
+      </fieldset>
+
+      <fieldset class="chips">
+        <legend>Stress heute <span class="muted">(1 ruhig, 5 sehr gestresst)</span></legend>
+        <label class="chip"><input type="radio" name="stress" value="1"><span>1</span></label>
+        <label class="chip"><input type="radio" name="stress" value="2"><span>2</span></label>
+        <label class="chip"><input type="radio" name="stress" value="3"><span>3</span></label>
+        <label class="chip"><input type="radio" name="stress" value="4"><span>4</span></label>
+        <label class="chip"><input type="radio" name="stress" value="5"><span>5</span></label>
+      </fieldset>
+
+      <fieldset id="factors" class="chips">
+        <legend>Was traf heute zu?</legend>
+      </fieldset>
+
+      <button id="save-checkin" class="btn primary" type="button">Speichern</button>
+      <p id="checkin-status" class="muted" role="status"></p>
+    </section>
+
+    <section id="view-muster" aria-labelledby="h-muster" hidden>
+      <h1 id="h-muster">Muster</h1>
+      <p id="count" class="muted"></p>
+      <ul id="trend" class="plain"></ul>
+      <h2>Hinweise</h2>
+      <ul id="hints" class="plain"></ul>
+
+      <h2>Notizen</h2>
+      <p id="notes-empty" class="muted">Keine aufbewahrten Notizen.</p>
+      <ul id="notes" class="plain"></ul>
+
+      <h2>Daten</h2>
+      <div class="row">
+        <button id="export" class="btn" type="button">Export (JSON)</button>
+        <button id="wipe" class="btn danger" type="button">Alles löschen</button>
+      </div>
+      <p id="data-status" class="muted" role="status"></p>
+
+      <h2>Datenschutz</h2>
+      <p class="muted">Alle Einträge bleiben auf diesem Gerät. Es gibt kein Konto, keine Analyse und keine Netzwerkanfragen.</p>
+      <p class="muted">Hinweis: CalmPulse ersetzt keine ärztliche Beratung. Bei anhaltenden Schlafproblemen oder starker Belastung such dir ärztliche Hilfe.</p>
+    </section>
+  </main>
+
+  <nav aria-label="Hauptnavigation">
+    <button type="button" data-view="abend" aria-current="page">Abend</button>
+    <button type="button" data-view="checkin">Check-in</button>
+    <button type="button" data-view="muster">Muster</button>
+  </nav>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
