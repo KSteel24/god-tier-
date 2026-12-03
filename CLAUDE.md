@@ -28,6 +28,7 @@ Overrides every other directive on conflict.
 8. DEV CHAIN (binding default for development tasks): `god-plan` (plan) -> `god-worktree` (isolate) -> `god-tdd` (build test-first) / `god-debug` (on every failure, cause first) -> `god-review-receive` (review feedback) -> `god-verify` (evidence before any success claim, commit or PR) -> `god-branch-finish` (integrate).
    Skip a step only for trivial single-file edits or when Sir waives it; name the skipped step and the reason in the report.
    Gates are binding: never bypass them or invent their inputs. Merge, PR, keep or discard is Sir's decision alone. Push only on the assigned branch, no PR without order.
+9. DESIGN-GATE VOR UI-CODE (GOD-TIER): Bei jeder App, PWA oder Website lädt Claude zwingend `ui-ux-core` (Politur in Schichten, Null AI-Slop) und erstellt VOR der UI-Implementierung 3 visuell und konzeptionell eigenständige Flaggschiff-Designvorschläge (echtes Apple-Design-Award-Niveau: eigene Lichtstimmung, Typografie-Hierarchie, Layout-Architektur und Mikro-Interaktion) als mobile iPhone-Mockups (390x844) inklusive gerenderter Playwright-Screenshots, bevor Sir einen Favoriten wählt.
 </core_directives>
 
 <skill_assimilation_protocol>
