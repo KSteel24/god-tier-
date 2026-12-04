@@ -45,3 +45,4 @@
 2026-12-03 [projekt] Vita (vita/, React+Vite+Dexie, PWA offline, local-first) gebaut: Schritte/km, Kalorien, Wasser, Supplements, Schlaf; 61 Tests, Lighthouse 98/100/100/100, Branch claude/wonderful-feynman-sguct5. Offen: echte Gerätetests (iOS-Push, Sensor), Plan-Gate nicht gelaufen, Kalorienbudget zählt Aktivität ggf. doppelt (Schalter vorhanden).
 2026-12-04 [praeferenz] Vita Wasser-Eingabe (Ring halten): Füllrate langsam halten, 650 ms je 50 ml; 140 und 340 ms waren Sir zu schnell.
 2026-12-04 [entscheidung] Vita Wasser-Eingabe: Halten verworfen (zu schnell), Sir wählte Kreisen am Ring (1 Umdrehung = 1000 ml, 50-ml-Schritte, Haptik je Schritt).
+2026-12-04 [entscheidung] Vita Wasser-Eingabe: Kreisen/Halten verworfen; Sir will Lineal-Regler nach eigener Referenz (Punktzahl, Ticks, feste gelbe Linie) für Mengen-Eingabe.
