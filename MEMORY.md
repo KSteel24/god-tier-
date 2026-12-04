@@ -47,3 +47,4 @@
 2026-12-04 [entscheidung] Vita Wasser-Eingabe: Halten verworfen (zu schnell), Sir wählte Kreisen am Ring (1 Umdrehung = 1000 ml, 50-ml-Schritte, Haptik je Schritt).
 2026-12-04 [entscheidung] Vita Wasser-Eingabe: Kreisen/Halten verworfen; Sir will Lineal-Regler nach eigener Referenz (Punktzahl, Ticks, feste gelbe Linie) für Mengen-Eingabe.
 2026-12-04 [praeferenz] Vita Aura-Seiten clean halten: keine Wochenleiste, kein Titel über der Zahl, keine Pager-Punkte, keine Pille, kein Orbit/Halo. Nur Zahl, Caption, Eingabe.
+2026-12-04 [praeferenz] Vita-UI: Beschriftungen nur wo nicht selbsterklärend; keine Erklärsätze, Skalenzahlen, Dubletten-Überschriften.
