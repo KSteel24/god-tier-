@@ -67,7 +67,7 @@ export function createVault(dbName: string): Vault {
       } catch { return { ok: false, reason: 'quota' }; }
     },
     async addNote(tripId, title, text) {
-      const name = sanitizeName(title);
+      const name = title.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, MAX_NAME);
       if (!title.trim() || !text.trim()) return { ok: false, reason: 'empty' };
       const body = text.slice(0, MAX_NOTE);
       const id = await db.docs.add({ tripId, kind: 'note', name, mime: 'text/plain', size: body.length, text: body });

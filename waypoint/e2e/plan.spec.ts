@@ -40,3 +40,21 @@ test('Ab jetzt neu takten setzt den ersten offenen Stopp auf die Uhrzeit',async(
  await page.locator('[data-plan="start"]').fill('08:00');await page.locator('[data-plan="start"]').dispatchEvent('change');
  await expect(page.locator('.today-card')).toContainText('JETZT · 08:00');
 });
+
+test('Tempo-Wechsel und Neu-Takten sind rückgängig machbar',async({page})=>{
+ await setup(page);
+ const undo=page.getByRole('button',{name:'Rückgängig'});
+ const when=()=>page.locator('#plan .slot .when').nth(1);
+ const t0=await when().innerText();
+ await page.locator('[data-plan="pace"]').selectOption('zuegig');
+ await page.locator('[data-plan="lunch"]').uncheck();
+ await undo.click();
+ await expect(page.locator('[data-plan="lunch"]')).toBeChecked();
+ await expect(page.locator('[data-plan="pace"]')).toHaveValue('zuegig');
+ await undo.click();
+ await expect(page.locator('[data-plan="pace"]')).toHaveValue('normal');
+ await expect(when()).toHaveText(t0);
+ await page.getByRole('button',{name:/neu takten/i}).click();
+ await undo.click();
+ await expect(when()).toHaveText(t0);
+});

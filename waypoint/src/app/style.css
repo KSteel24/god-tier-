@@ -79,3 +79,9 @@ label.pin input{width:22px;min-height:22px}
 .confirm-row{display:flex;gap:8px;margin-top:12px;border-top:2px dashed var(--ink);padding-top:12px}
 .confirm-row button{flex:1;min-height:var(--tap);border:2px solid var(--ink);background:var(--paper);color:var(--ink)}
 .confirm-row button[data-ans="yes"]{background:var(--ink);color:var(--paper)}
+
+/* Dokumente */
+#docs ul{list-style:none;margin:0 0 8px;padding:0}
+.doc{display:flex;gap:8px;align-items:center;min-height:var(--tap);border-bottom:1px dashed var(--ink)}
+.doc .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#docnote{display:grid;gap:8px;margin:8px 0}

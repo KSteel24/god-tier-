@@ -13,7 +13,9 @@ import { DEFAULT_PLAN, computePlan, formatClock, localDateISO, localNowMin, pars
 import { getTodayState, renderTodayBanner, UndoHistory } from './today';
 import { applyUpdate, initUpdater } from './updater';
 import { ScreenWakeGuard } from './wake';
-import { MAX_BYTES, bundleFileName, exportBundle, mergeImported, parseBundle, shareOrDownload } from './tripFile';
+import { MAX_BYTES, bundleFileName, exportWithDocs, mergeImported, parseBundle, shareOrDownload } from './tripFile';
+import { createVault, requestPersistence, type DocRecord } from '../lib/documents';
+import { docsHtml, reasonText } from './docsView';
 import { T } from './texts';
 import { addStop, createTrip, loadTrips, optimize, parseCoords, removeStop, saveTrips, setCoords, setPlace, setPlan, setStopMeta, toggleDone, type Stop, type Trip } from './trips';
 
@@ -38,6 +40,7 @@ const putItem = (tripId: string, it: InboxItem) => {
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const city = (id: string): City => CITIES.find((c) => c.id === id) ?? CITIES[0]!;
 const placed = (t: Trip) => t.stops.filter((s): s is Stop & { lat: number; lng: number } => s.lat !== undefined && s.lng !== undefined);
+const vault = createVault('waypoint-docs');
 const histories = new Map<string, UndoHistory<Trip>>();
 const undoOf = (id: string) => { let h = histories.get(id); if (!h) { h = new UndoHistory<Trip>(); histories.set(id, h); } return h; };
 const update = (t: Trip, undoable = true) => {
@@ -86,8 +89,55 @@ async function importFile(input: HTMLInputElement): Promise<void> {
   trips = m.trips;
   saveTrips(localStorage, trips);
   const target = trips.find((x) => x.cityId === r.trip.cityId)!;
+  let kept = 0, lost = r.droppedDocs;
+  const have = await vault.list(target.id);
+  for (const d of r.docs) {
+    const size = d.kind === 'note' ? d.text.length : d.blob.size;
+    if (have.some((h) => h.kind === d.kind && h.name === d.name && h.size === size)) { kept++; continue; }
+    const res = d.kind === 'note' ? await vault.addNote(target.id, d.name, d.text) : await vault.addFile(target.id, new File([d.blob], d.name, { type: d.mime }));
+    if (res.ok) kept++; else lost++;
+  }
   go(`#/reise/${target.id}`);
-  setTimeout(() => { const el = document.getElementById('syncmsg'); if (el) el.textContent = T.sync.imported(m.added, m.skipped, r.dropped); }, 0);
+  setTimeout(() => { const el = document.getElementById('syncmsg'); if (el) el.textContent = T.sync.imported(m.added, m.skipped, r.dropped) + (r.docs.length || r.droppedDocs ? ' ' + T.docs.imported(kept, lost) : ''); }, 0);
+}
+
+async function refreshDocs(tripId: string, msg = ''): Promise<void> {
+  const box = app.querySelector<HTMLElement>('#docsbox');
+  if (!box) return;
+  const html = docsHtml(await vault.list(tripId), msg);
+  if (cur?.id !== tripId || !app.contains(box)) return;
+  box.innerHTML = html;
+  box.querySelector<HTMLInputElement>('#docfile')!.addEventListener('change', (e) => {
+    const input = e.target as HTMLInputElement;
+    const f = input.files?.[0];
+    input.value = '';
+    if (f) void addDoc(tripId, () => vault.addFile(tripId, f));
+  });
+  box.querySelector<HTMLFormElement>('#docnote')!.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target as HTMLFormElement);
+    void addDoc(tripId, () => vault.addNote(tripId, String(fd.get('title') ?? ''), String(fd.get('text') ?? '')));
+  });
+}
+async function addDoc(tripId: string, run: () => ReturnType<typeof vault.addNote>): Promise<void> {
+  const res = await run();
+  if (res.ok) void requestPersistence();
+  await refreshDocs(tripId, res.ok ? T.docs.added : reasonText(res.reason));
+}
+async function openDoc(id: number): Promise<void> {
+  const d = await vault.get(id);
+  if (!d) return;
+  const blob = d.kind === 'note' ? new Blob([d.text ?? ''], { type: 'text/plain;charset=utf-8' }) : d.blob!;
+  const u = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noreferrer noopener'; a.click();
+  setTimeout(() => URL.revokeObjectURL(u), 60_000);
+}
+async function delDoc(tripId: string, id: number): Promise<void> {
+  const d = await vault.get(id);
+  if (!d) return;
+  if (!(await ask({ title: T.docs.removeTitle, text: T.docs.removeAsk(d.name) }))) return;
+  await vault.remove(id);
+  await refreshDocs(tripId);
 }
 
 function tripView(t: Trip): void {
@@ -106,8 +156,10 @@ function tripView(t: Trip): void {
     <ul id="stops">${t.stops.length ? t.stops.map(stopHtml).join('') : `<li class="sub">${T.noStops}</li>`}</ul>
     <div class="row"><button data-act="opt" ${placed(t).length < 2 ? 'disabled' : ''}>${T.optimize}</button><button data-act="map">${T.loadMap}</button><button class="primary" data-act="pass" ${placed(t).length < 1 ? 'disabled' : ''}>${T.pass}</button><button data-act="undo" ${undoOf(t.id).canUndo() ? '' : 'disabled'}>${T.plan.undo}</button></div>
     ${planHtml(t)}
+    <div id="docsbox"></div>
     <div class="row"><button data-act="export">${T.sync.export}</button></div><p class="sub" id="syncmsg" role="status">${T.sync.exportHint}</p>`;
   cur = t;
+  void refreshDocs(t.id);
   app.querySelector('#add')!.addEventListener('submit', (e) => {
     e.preventDefault();
     const box = app.querySelector<HTMLTextAreaElement>('#in')!;
@@ -236,7 +288,7 @@ app.addEventListener('click', (e) => {
     void op.then(() => tripView(latest(t.id)!));
     return;
   }
-  if (b.dataset.action === 'shift-now') { update(setPlan(t, { anchorMin: localNowMin() }), false); return tripView(latest(t.id)!); }
+  if (b.dataset.action === 'shift-now') { update(setPlan(t, { anchorMin: localNowMin() })); return tripView(latest(t.id)!); }
 });
 app.addEventListener('change', (e) => {
   const el = e.target as HTMLInputElement;
@@ -245,7 +297,7 @@ app.addEventListener('change', (e) => {
   const q = (k: string) => app.querySelector<HTMLInputElement>(`[data-plan="${k}"]`)!;
   const start = parseClock(q('start').value);
   const date = /^\d{4}-\d{2}-\d{2}$/.test(q('date').value) ? q('date').value : undefined;
-  update(setPlan(t, { startMin: start ?? undefined, dateISO: date, pace: q('pace').value as Pace, lunch: q('lunch').checked, anchorMin: undefined }), false);
+  update(setPlan(t, { startMin: start ?? undefined, dateISO: date, pace: q('pace').value as Pace, lunch: q('lunch').checked, anchorMin: undefined }));
   tripView(latest(t.id)!);
 });
 
@@ -253,7 +305,7 @@ let cur: Trip | null = null;
 const redraw = (n: Trip) => { update(n); tripView(n); };
 
 // Ein einziger Handler für die Reiseansicht, damit nichts doppelt hängt.
-app.addEventListener('click', (e) => {
+app.addEventListener('click', async (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
   const t = cur;
   if (!b || !t || !location.hash.startsWith('#/reise/')) return;
@@ -263,16 +315,21 @@ app.addEventListener('click', (e) => {
     case 'del': return redraw(removeStop(t, id));
     case 'opt': return redraw(optimize(t));
     case 'pass': return go(`#/pass/${t.id}`);
+    case 'doc-open': return void openDoc(Number(b.dataset.doc));
+    case 'doc-del': return void delDoc(t.id, Number(b.dataset.doc));
     case 'export': {
       const name = city(t.cityId).name;
-      const file = new File([exportBundle(t)], bundleFileName(name), { type: 'application/json' });
+      const metas = await vault.list(t.id);
+      const records = (await Promise.all(metas.map((m) => vault.get(m.id)))).filter((d): d is DocRecord => d !== undefined);
+      const out = await exportWithDocs(t, records);
+      const file = new File([out.json], bundleFileName(name), { type: 'application/json' });
       const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
       const msg = app.querySelector<HTMLElement>('#syncmsg');
       return void shareOrDownload(file, {
         canShare: nav.canShare ? (d) => nav.canShare!(d) : undefined,
         share: nav.share ? (d) => nav.share(d) : undefined,
         download: (f) => { const u = URL.createObjectURL(f); const a = document.createElement('a'); a.href = u; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); },
-      }, name).then((r) => { if (msg) msg.textContent = T.sync[r]; });
+      }, name).then((r) => { if (msg) msg.textContent = T.sync[r] + (out.omitted ? ' ' + T.docs.omitted(out.omitted) : ''); });
     }
     case 'undo': { const prev = undoOf(t.id).undo(); if (!prev) return; update(prev, false); return tripView(prev); }
     case 'meta': {
