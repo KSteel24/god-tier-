@@ -2,3 +2,5 @@ node_modules
 dist
 tools/out
 *.pmtiles
+test-results
+playwright-report

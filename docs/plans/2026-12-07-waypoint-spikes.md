@@ -138,6 +138,7 @@ git commit -m "feat: QR-Encoder mit unabhängiger Decodierung"
 
 **Dateien:**
 - Neu: `waypoint/src/map/mapStore.ts`
+- Neu: `waypoint/index.html`, `waypoint/src/spike-map.ts`, `waypoint/vite.config.ts`, `waypoint/playwright.config.ts`
 - Neu: `waypoint/e2e/offline-map.spec.ts`
 - Neu: `docs/spikes/offline-map.md`
 - Test: `waypoint/src/map/map.test.ts`
@@ -183,7 +184,7 @@ Erwartet: 1 passed
 - [ ] **Schritt 6: Commit**
 
 ```bash
-git add waypoint/src/map waypoint/e2e/offline-map.spec.ts docs/spikes/offline-map.md
+git add waypoint/src/map waypoint/index.html waypoint/src/spike-map.ts waypoint/src/vite-env.d.ts waypoint/vite.config.ts waypoint/playwright.config.ts waypoint/e2e/offline-map.spec.ts docs/spikes/offline-map.md
 git commit -m "feat: Offline-Karte aus IndexedDB-Blob mit Befund"
 ```
 
