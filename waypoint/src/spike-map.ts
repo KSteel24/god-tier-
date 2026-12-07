@@ -3,6 +3,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import {Protocol} from 'pmtiles';
 import {createDetailGate} from './map/detailGate';
 import {regionForTrip} from './map/region';
+import {createConfirm, domConfirmView} from './app/confirmSheet';
 
 /** Spike R3: Stufe 1 ist die eingebaute Weltkarte (nichts geht nach außen), Stufe 2 lädt erst nach Bestätigung. */
 const DETAIL_HOST = 'tiles.openfreemap.org';
@@ -38,8 +39,9 @@ const map = new maplibregl.Map({ container: 'map', style: world, center: [20, 25
 window.__map = map;
 
 const status = document.getElementById('status')!;
-const gate = createDetailGate(async () =>
-  window.confirm(`Es werden jetzt Kartenkacheln von ${DETAIL_HOST} geladen.\nDer Anbieter sieht das Gebiet und Ihre IP-Adresse.\n\nVPN an?`));
+const askConfirm = createConfirm(domConfirmView(document));
+const gate = createDetailGate(() =>
+  askConfirm({ title: 'KARTENDETAILS', text: `Es werden jetzt Kartenkacheln von ${DETAIL_HOST} geladen.\nDer Anbieter sieht das Gebiet und Ihre IP-Adresse.\n\nVPN an?` }));
 
 document.getElementById('trip')!.addEventListener('click', async () => {
   if ((await gate.request()) !== 'detail') { status.textContent = 'Weltkarte'; return; }

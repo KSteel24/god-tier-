@@ -35,9 +35,11 @@ test('Weltkarte verrät nichts, Details laden erst nach Bestätigung', async ({p
   await page.screenshot({path: 'test-results/zweistufig-welt.png'});
 
   // Phase 2: Ablehnen. Weiterhin nichts nach außen, der Dialog nennt Host, Hinweis und VPN-Frage.
-  let dialog = '';
-  page.once('dialog', (d) => { dialog = d.message(); void d.dismiss(); });
   await page.click('#trip');
+  const sheet = page.locator('.confirm-sheet');
+  await expect(sheet).toBeVisible();
+  const dialog = await sheet.innerText();
+  await sheet.locator('[data-ans="no"]').click();
   await expect(page.locator('#status')).toHaveText('Weltkarte');
   expect(dialog).toContain(DETAIL_HOST);
   expect(dialog).toContain('IP-Adresse');
@@ -45,8 +47,8 @@ test('Weltkarte verrät nichts, Details laden erst nach Bestätigung', async ({p
   expect([...hosts]).toEqual([APP_HOST]);
 
   // Phase 3: Bestätigen. Jetzt gehen Anfragen an den Detailhost, ohne Referrer und ohne Cookies.
-  page.once('dialog', (d) => { void d.accept(); });
   await page.click('#trip');
+  await page.locator('.confirm-sheet [data-ans="yes"]').click();
   await expect(page.locator('#status')).toHaveText('Details geladen');
   // Erst wenn der Detail-Stil aktiv ist (Quelle vorhanden) und fertig geladen hat, nicht schon für die alte Weltkarte.
   await page.waitForFunction(() => window.__map!.getStyle().sources['openmaptiles'] !== undefined && window.__map!.loaded(), undefined, {timeout: 45_000});
