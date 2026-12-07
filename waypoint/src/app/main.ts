@@ -9,7 +9,7 @@ import { acceptFound, processItem, splitInput, type InboxItem } from './inbox';
 import { placeChoices, type PlaceChoice } from '../lib/resolver';
 import { checkAdd } from '../lib/guards';
 import { formatMinutes, summarizeDayPlan, type Pace, type PlannedStop } from '../lib/planner';
-import { DEFAULT_PLAN, computePlan, formatClock, localDateISO, localNowMin, parseClock } from './plan';
+import { DEFAULT_PLAN, computePlan, dayDate, formatClock, localDateISO, localNowMin, parseClock } from './plan';
 import { getTodayState, renderTodayBanner, UndoHistory } from './today';
 import { applyUpdate, initUpdater } from './updater';
 import { ScreenWakeGuard } from './wake';
@@ -17,7 +17,7 @@ import { MAX_BYTES, bundleFileName, exportWithDocs, mergeImported, parseBundle, 
 import { createVault, requestPersistence, type DocRecord } from '../lib/documents';
 import { docsHtml, reasonText } from './docsView';
 import { T } from './texts';
-import { addStop, createTrip, loadTrips, optimize, parseCoords, removeStop, saveTrips, setCoords, setPlace, setPlan, setStopMeta, toggleDone, type Stop, type Trip } from './trips';
+import { addStop, createTrip, daysOf, dayOf, distributeDays, moveStopDay, setDays, loadTrips, optimize, parseCoords, removeStop, saveTrips, setCoords, setPlace, setPlan, setStopMeta, toggleDone, type Stop, type Trip } from './trips';
 
 const app = document.getElementById('app')!;
 let trips: Trip[] = loadTrips(localStorage);
@@ -29,6 +29,8 @@ let wakeNote = '';
 const inboxItems = new Map<string, InboxItem[]>(); // nur für diese Sitzung
 let chain: Promise<void> = Promise.resolve();
 // Ortssuche je Stopp, nur für diese Sitzung: letzte Eingabe, Treffer, Meldung.
+const activeDay = new Map<string, number>();
+const dayFor = (t: Trip) => Math.min(activeDay.get(t.id) ?? 1, daysOf(t));
 const searches = new Map<string, { q: string; busy?: boolean; msg?: string; hits?: PlaceChoice[] }>();
 const itemsOf = (tripId: string) => inboxItems.get(tripId) ?? [];
 const putItem = (tripId: string, it: InboxItem) => {
@@ -146,6 +148,7 @@ function tripView(t: Trip): void {
   const stopHtml = (s: Stop) => `<li class="stop${s.done ? ' done' : ''}" data-stop="${s.id}">
       <div class="top"><button class="chk" data-act="done" aria-pressed="${s.done}" aria-label="${T.done}">${s.done ? '✓' : ''}</button>
       <span class="name">${esc(s.name)}</span><span class="tag">${T.categories[s.category]}</span>${s.url ? `<a class="src" data-src href="${esc(s.url)}" rel="noreferrer noopener" target="_blank">${T.inbox.source}</a>` : ''}
+      ${daysOf(t) > 1 ? `<select data-stop-day aria-label="${T.plan.stopDay}">${Array.from({ length: daysOf(t) }, (_, i) => `<option value="${i + 1}"${dayOf(s) === i + 1 ? ' selected' : ''}>${T.plan.tab(i + 1)}</option>`).join('')}</select>` : ''}
       <button data-act="del" aria-label="${T.remove}">×</button></div>
       ${s.lat === undefined ? placeSearchHtml(s) : stopMetaHtml(s)}
     </li>`;
@@ -190,13 +193,16 @@ function planHtml(t: Trip): string {
   const P = T.plan;
   const cfg = { ...DEFAULT_PLAN, ...t.plan };
   const today = localDateISO();
-  const plan = computePlan(t, today);
-  if (!plan.length) return `<section id="plan"><h2>${P.title}</h2><p class="sub">${P.empty}</p></section>`;
+  const n = daysOf(t), day = dayFor(t);
+  const plan = computePlan(t, today, day);
+  const daysCtl = `<div class="row"><label>${P.days}<select data-plan="days">${Array.from({ length: 7 }, (_, i) => `<option value="${i + 1}"${n === i + 1 ? ' selected' : ''}>${i + 1}</option>`).join('')}</select></label><button data-act="spread" ${n < 2 || placed(t).length < 2 ? 'disabled' : ''}>${P.spread}</button></div>${n > 1 ? `<p class="sub">${P.spreadHint}</p><div role="tablist" class="tabs">${Array.from({ length: n }, (_, i) => `<button role="tab" data-act="tab" data-day="${i + 1}" aria-selected="${i + 1 === day}">${P.tab(i + 1)}</button>`).join('')}</div>` : ''}`;
+  if (!plan.length) return `<section id="plan"><h2>${P.title}</h2>${daysCtl}<p class="sub">${P.empty}</p></section>`;
   const sum = summarizeDayPlan(plan, cfg.startMin);
   const item = (s: PlannedStop) => `<li class="slot${s.done ? ' done' : ''}${s.openWarning ? ' warned' : ''}"><span class="when">${formatMinutes(s.arrivalMin)}</span>
     <div><strong>${esc(s.name)}</strong><small>${esc(s.reason)}</small>${s.lunchBreakBeforeMin ? `<small>${P.lunchNote(s.lunchBreakBeforeMin)}</small>` : ''}${s.openWarning ? `<small class="warn">${esc(s.openWarning)}</small>` : ''}</div></li>`;
   return `<section id="plan"><h2>${P.title}</h2>
     <div class="row"><label>${P.start}<input data-plan="start" type="time" value="${formatClock(cfg.startMin)}"></label><label>${P.date}<input data-plan="date" type="date" value="${cfg.dateISO ?? today}"></label></div>
+    ${daysCtl}
     <div class="row"><label>${P.pace}<select data-plan="pace">${(Object.keys(P.paces) as Pace[]).map((k) => `<option value="${k}"${k === cfg.pace ? ' selected' : ''}>${P.paces[k]}</option>`).join('')}</select></label>
       <label class="pin"><input type="checkbox" data-plan="lunch" ${cfg.lunch ? 'checked' : ''}> ${P.lunch}</label></div>
     <ol class="slots">${plan.map(item).join('')}</ol>
@@ -204,7 +210,9 @@ function planHtml(t: Trip): string {
 }
 
 function todayHtml(t: Trip): string {
-  const plan = computePlan(t, localDateISO());
+  const today = localDateISO(), n = daysOf(t);
+  const dated = n > 1 ? Array.from({ length: n }, (_, i) => i + 1).find((d) => dayDate((t.plan?.dateISO ?? today), d) === today) : 1;
+  const plan = computePlan(t, today, dated ?? dayFor(t));
   return plan.length ? renderTodayBanner(getTodayState(plan), { wake: wake.supported ? wake.active : null, wakeNote }) : '';
 }
 
@@ -293,6 +301,11 @@ app.addEventListener('click', (e) => {
 app.addEventListener('change', (e) => {
   const el = e.target as HTMLInputElement;
   const t = cur;
+  if (t && el.matches?.('[data-stop-day]')) {
+    redraw(moveStopDay(t, el.closest<HTMLElement>('[data-stop]')?.dataset.stop ?? '', Number(el.value)));
+    return;
+  }
+  if (t && el.matches?.('[data-plan="days"]')) { redraw(setDays(t, Number(el.value))); return; }
   if (!t || !el.matches?.('[data-plan]')) return;
   const q = (k: string) => app.querySelector<HTMLInputElement>(`[data-plan="${k}"]`)!;
   const start = parseClock(q('start').value);
@@ -315,6 +328,8 @@ app.addEventListener('click', async (e) => {
     case 'del': return redraw(removeStop(t, id));
     case 'opt': return redraw(optimize(t));
     case 'pass': return go(`#/pass/${t.id}`);
+    case 'spread': return redraw(distributeDays(t));
+    case 'tab': activeDay.set(t.id, Number(b.dataset.day)); return tripView(t);
     case 'doc-open': return void openDoc(Number(b.dataset.doc));
     case 'doc-del': return void delDoc(t.id, Number(b.dataset.doc));
     case 'export': {

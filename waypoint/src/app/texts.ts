@@ -30,6 +30,7 @@ export const T = {
     lunchNote: (min: number) => `${min} Min. Mittagspause davor`,
     stopTimes: 'Zeit und Öffnung', duration: 'Dauer in Minuten', hours: 'Öffnung, zum Beispiel 09:00-18:00', pin: 'Fixiert', save: 'Speichern',
     undo: 'Rückgängig',
+    days: 'Tage', spread: 'Auf Tage verteilen', tab: (n: number) => `Tag ${n}`, stopDay: 'Tag', spreadHint: 'Verteilt nach Nähe. Danach bleibt jeder Stopp an seinem Tag, bis Sie ihn verschieben.',
   },
   docs: {
     title: 'Dokumente',

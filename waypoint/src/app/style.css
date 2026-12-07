@@ -90,3 +90,9 @@ label.pin input{width:22px;min-height:22px}
 input,select,textarea{font-size:16px}
 button,input,select,textarea{touch-action:manipulation}
 html{-webkit-text-size-adjust:100%}
+
+/* Tage */
+.tabs{display:flex;gap:6px;margin:8px 0;overflow-x:auto}
+.tabs button{min-height:var(--tap);border:2px solid var(--ink);background:var(--paper);white-space:nowrap}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--paper)}
+[data-stop-day]{min-height:var(--tap)}
