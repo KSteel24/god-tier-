@@ -1,6 +1,6 @@
 import {describe,it,expect,vi} from 'vitest';
 import {exportBundle,exportWithDocs,bundleFileName,parseBundle,mergeImported,shareOrDownload,MAX_BYTES} from './tripFile';
-import {createTrip,addPlace,setPlan,setStopMeta,type Trip} from './trips';
+import {setDays,moveStopDay,createTrip,addPlace,setPlan,setStopMeta,type Trip} from './trips';
 const known=(id:string)=>id==='kyoto'||id==='porto';
 const trip=():Trip=>{let t=createTrip('kyoto');t=addPlace(t,{name:'Aussicht',lat:35,lng:135,category:'view',url:'https://example.org/a'});t=addPlace(t,{name:'Café',lat:35.01,lng:135.01,category:'food'});t=setStopMeta(t,t.stops[0]!.id,{durationMin:30,openHours:'09:00-18:00',pinned:true});return setPlan(t,{pace:'zuegig',startMin:480,lunch:false,dateISO:'2026-12-07',anchorMin:700})};
 const file=(o:unknown)=>JSON.stringify(o);
@@ -97,4 +97,10 @@ describe('Dokumente im Import',()=>{
   if(!r.ok)throw new Error();expect(r.docs).toHaveLength(40);expect(r.droppedDocs).toBe(5);
  });
  it('ohne documents: leere Liste',()=>{const r=parseBundle(file(good()),known);if(!r.ok)throw new Error();expect(r.docs).toEqual([]);expect(r.droppedDocs).toBe(0)});
+});
+
+describe('Tage in der Sicherung',()=>{
+ it('Tage laufen durch Export und Import',()=>{let t=setDays(createTrip('kyoto'),2);t=addPlace(t,{name:'A',lat:35,lng:135});t=moveStopDay(t,t.stops[0]!.id,2);const r=parseBundle(exportBundle(t),known);if(!r.ok)throw new Error();expect(r.trip.plan.days).toBe(2);expect(r.trip.stops[0]!.day).toBe(2)});
+ it('ungültige Tage fallen auf Standard',()=>{for(const day of [0,1.5,'2',99]){const b=good();b.stops[0].day=day;b.plan.days=day;const r=parseBundle(file(b),known);if(!r.ok)throw new Error();expect(r.trip.stops[0]!.day).toBeUndefined();expect(r.trip.plan.days).toBeUndefined()}});
+ it('Import mit mehr Tagen erweitert die Reise',()=>{const base=addPlace(createTrip('kyoto'),{name:'Alt',lat:35,lng:135});const inc={cityId:'kyoto',stops:[{id:'n',name:'Neu',category:'other' as const,done:false,lat:35.2,lng:135.2,day:3}],plan:{days:3}};const m=mergeImported([base],inc);expect(m.trips[0]!.plan?.days).toBe(3)});
 });

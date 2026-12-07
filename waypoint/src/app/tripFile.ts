@@ -15,12 +15,15 @@ const PACES: Pace[] = ['gemuetlich', 'normal', 'zuegig'];
 const rec = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
+const validDay = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 14;
+
 function cleanPlan(p: unknown): Partial<PlanSettings> {
   const out: Partial<PlanSettings> = {};
   if (!rec(p)) return out;
   if (PACES.includes(p.pace as Pace)) out.pace = p.pace as Pace;
   if (num(p.startMin) && Number.isInteger(p.startMin) && p.startMin >= 0 && p.startMin < 1440) out.startMin = p.startMin;
   if (typeof p.lunch === 'boolean') out.lunch = p.lunch;
+  if (validDay(p.days)) out.days = p.days;
   if (typeof p.dateISO === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.dateISO)) out.dateISO = p.dateISO;
   return out;
 }
@@ -28,7 +31,7 @@ function cleanPlan(p: unknown): Partial<PlanSettings> {
 export function exportBundle(trip: Trip, now = new Date()): string {
   const stops = trip.stops.map((s) => ({
     name: s.name, category: s.category, lat: s.lat, lng: s.lng, url: s.url, done: s.done,
-    durationMin: s.durationMin, openHours: s.openHours, pinned: s.pinned,
+    durationMin: s.durationMin, openHours: s.openHours, pinned: s.pinned, day: s.day,
   }));
   return JSON.stringify({ format: 'waypoint-trip', version: 1, exportedAt: now.toISOString(), cityId: trip.cityId, stops, plan: cleanPlan(trip.plan) }, null, 2);
 }
@@ -83,6 +86,7 @@ function cleanStop(raw: unknown): Stop | null {
   if (num(raw.durationMin) && raw.durationMin > 0) s.durationMin = Math.min(600, Math.round(raw.durationMin));
   if (typeof raw.openHours === 'string' && raw.openHours.trim()) s.openHours = raw.openHours.trim().slice(0, 120);
   if (raw.pinned === true) s.pinned = true;
+  if (validDay(raw.day)) s.day = raw.day;
   return s;
 }
 
@@ -133,7 +137,9 @@ export function mergeImported(trips: Trip[], incoming: ImportedTrip, genId: () =
       : acc.some((x) => x.lat === undefined && x.name.toLowerCase() === s.name.toLowerCase());
     if (dup) skipped++; else { acc.push(s); added++; }
   }
-  const merged: Trip = existing ? { ...existing, stops: acc } : { id: genId(), cityId: incoming.cityId, stops: acc, plan: incoming.plan };
+  const need = Math.max(1, ...acc.map((x) => x.day ?? 1));
+  const grown = existing && need > (existing.plan?.days ?? 1) ? { ...existing, stops: acc, plan: { ...existing.plan, days: need } } : existing ? { ...existing, stops: acc } : undefined;
+  const merged: Trip = grown ?? { id: genId(), cityId: incoming.cityId, stops: acc, plan: incoming.plan };
   return { trips: existing ? trips.map((t) => (t === existing ? merged : t)) : [...trips, merged], added, skipped };
 }
 
