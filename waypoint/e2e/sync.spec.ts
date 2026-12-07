@@ -5,8 +5,8 @@ test('Update-Hinweis erscheint bei neuer Version und lädt auf Tipp neu',async({
  await page.addInitScript(()=>{(window as any).__WAYPOINT_BUILD_ID__='alt'});
  await page.route('**/version.json',r=>r.fulfill({json:{id:'neu'}}));
  await page.goto('/');
- const bar=page.locator('#update');await expect(bar).toContainText('Neue Version bereit.');
- await Promise.all([page.waitForEvent('load'),bar.getByRole('button',{name:'Neu laden'}).click()]);
+ const bar=page.locator('#update');await expect(bar).toContainText('Neue Version verfügbar');
+ await Promise.all([page.waitForEvent('load'),bar.getByRole('button',{name:'Jetzt laden'}).click()]);
 });
 test('kein Hinweis bei gleicher oder unlesbarer Version',async({page})=>{
  await page.addInitScript(()=>{(window as any).__WAYPOINT_BUILD_ID__='gleich'});

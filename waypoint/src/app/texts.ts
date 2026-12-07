@@ -59,7 +59,7 @@ export const T = {
     imported: (a: number, s: number, d: number) => `${a} Stopps übernommen, ${s} schon vorhanden${d ? `, ${d} ungültig` : ''}.`,
     tooBig: 'Datei zu groß.', unreadable: 'Datei nicht lesbar.',
     wakeDenied: 'Display-Sperre nicht möglich, zum Beispiel im Stromsparmodus.',
-    update: 'Neue Version bereit.', reload: 'Neu laden',
+    update: 'Neue Version verfügbar', reload: 'Jetzt laden',
   },
   remove: 'Entfernen',
   done: 'Erledigt',

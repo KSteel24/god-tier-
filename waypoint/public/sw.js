@@ -1,6 +1,6 @@
 // Cached nur den eigenen Ursprung. Fremdhosts gehen nie durch diesen Worker.
 const CACHE = 'waypoint-v2';
-const SHELL = ['/', '/manifest.webmanifest', '/icon.svg', '/world-z4.pmtiles'];
+const SHELL = ['/', '/manifest.webmanifest', '/icon.svg', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png', '/world-z4.pmtiles'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));

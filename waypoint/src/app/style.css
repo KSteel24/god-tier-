@@ -85,3 +85,8 @@ label.pin input{width:22px;min-height:22px}
 .doc{display:flex;gap:8px;align-items:center;min-height:var(--tap);border-bottom:1px dashed var(--ink)}
 .doc .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #docnote{display:grid;gap:8px;margin:8px 0}
+
+/* iOS Safari zoomt bei Feldern unter 16 px */
+input,select,textarea{font-size:16px}
+button,input,select,textarea{touch-action:manipulation}
+html{-webkit-text-size-adjust:100%}
