@@ -41,6 +41,7 @@ Zwei Wege bleiben, die Entscheidung liegt bei Sir:
 ```bash
 go install github.com/protomaps/go-pmtiles@latest   # Programm heißt dann go-pmtiles, die Release-Datei pmtiles
 go-pmtiles extract https://build.protomaps.com/20261207.pmtiles waypoint/tools/out/kyoto.pmtiles --bbox=135.7,34.95,135.82,35.05 --maxzoom=14
-cd waypoint && npx playwright test --trace off
+cd waypoint && WAYPOINT_OFFLINE=1 npx playwright test e2e/offline-map.spec.ts --trace off
 ```
+Die Kyoto-Datei wurde auf Wunsch von Sir gelöscht. Der Offline-Test läuft deshalb nur mit `WAYPOINT_OFFLINE=1` und der neu erzeugten Datei. Die Seite dazu ist `waypoint/offline.html`.
 Die Datei ist per `.gitignore` ausgeschlossen, der Test meldet bei fehlender Datei einen klaren Fehler.

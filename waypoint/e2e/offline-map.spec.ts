@@ -4,11 +4,12 @@ import {existsSync} from 'node:fs';
 const FIXTURE = 'tools/out/kyoto.pmtiles';
 
 test('Reisekarte rendert offline aus IndexedDB', async ({page, context}) => {
+  test.skip(!process.env.WAYPOINT_OFFLINE, 'optional (R5): WAYPOINT_OFFLINE=1 setzen und tools/out/kyoto.pmtiles bereitstellen');
   expect(existsSync(FIXTURE), `Fixture fehlt: ${FIXTURE} (siehe docs/spikes/offline-map.md)`).toBe(true);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
 
-  await page.goto('/');
+  await page.goto('/offline.html');
   await expect(page.locator('#status')).toContainText('Karte fehlt');
 
   await page.setInputFiles('#f', FIXTURE);

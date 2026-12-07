@@ -4,3 +4,4 @@ tools/out
 *.pmtiles
 test-results
 playwright-report
+public/world-z4.pmtiles

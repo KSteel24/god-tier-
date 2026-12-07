@@ -2,9 +2,9 @@
 
 > **Für ausführende Agenten:** Diesen Plan Aufgabe für Aufgabe umsetzen, jede vor der nächsten verifizieren. Schritte nutzen Checkboxen (`- [ ]`) zur Nachverfolgung.
 
-**Ziel:** Vier Annahmen (Importer, QR, Offline-Karte, Öffnungszeiten) mit Tests und Messungen belegen, bevor der Kernbau geplant wird.
+**Ziel:** Annahmen zu Importer, QR, zweistufiger Karte, Reisegebiet, Offline-Speicher und Öffnungszeiten mit Tests und Messungen belegen, bevor der Kernbau geplant wird.
 
-**Architektur:** Ein Vite-React-TypeScript-Projekt in `waypoint/` mit reinen Funktionen in `src/lib/` (Importer, QR) und `src/map/` (Blob-Quelle, Speicher). Die Karte liest eine `.pmtiles`-Datei über `FileSource` der Bibliothek aus einem IndexedDB-Blob statt über Service-Worker-Range-Anfragen. Messungen laufen als eigenständige Skripte in `waypoint/spikes/`.
+**Architektur:** Ein Vite-React-TypeScript-Projekt in `waypoint/` mit reinen Funktionen in `src/lib/` (Importer, QR) und `src/map/` (Blob-Quelle, Speicher). Die Karte hat zwei Stufen: Eine eigene Weltkarte (Zoom 0 bis 4) verrät nichts nach außen, Details von OpenFreeMap laden erst nach Bestätigung. Der Offline-Speicher aus einem IndexedDB-Blob bleibt als optionales Modul. Messungen laufen als eigenständige Skripte in `waypoint/spikes/`.
 
 **Technik:** TypeScript, Vite, React, vitest, fake-indexeddb, Dexie, MapLibre GL, pmtiles, Playwright, opencv-python-headless (nur zur Prüfung), Overpass-API.
 
@@ -15,7 +15,8 @@
 - Alle Daten bleiben auf dem Gerät, keine Telemetrie, keine Fremd-CDNs, keine Fremdschriften.
 - Installationen und Netzaufrufe nur nach ausdrücklicher Freigabe von Sir.
 - QR: Byte-Modus, Fehlerkorrektur L oder M, Version 1 bis 10.
-- Reisekarte: Ausschnitt je Reise, Datei höchstens 25 MB, Rand 5 km, Spike-Stil ohne Beschriftung.
+- Zweistufige Karte: Weltkarte Zoom 0 bis 4, vor der Bestätigung keine Anfrage an Fremdhosts, danach ohne Referrer und ohne Cookies.
+- Offline-Speicher (optional): Ausschnitt je Reise, Datei höchstens 25 MB, Rand 5 km.
 - Öffnungszeiten: Schwelle 0,6 bei Restaurants und Cafés, ein Ort ohne Tag gilt nie als geöffnet.
 - Vor jedem Commit `git diff --cached` auf Geheimnisse und persönliche Daten prüfen.
 - Vor Aufgabe 1: Gerüst `waypoint/` mit Vite, React und TypeScript sowie vitest und fake-indexeddb als Entwicklungsabhängigkeiten anlegen, Versionen in `package.json` festschreiben, Skript `"test": "vitest run"`.
@@ -25,7 +26,7 @@
 - Eingabe mit mehreren URLs oder Text plus URL: erste unterstützte URL gewinnt, Rest landet in `extraUrls` (Aufgabe 1)
 - Google-Maps-Kurzlink ohne Koordinaten: `needsResolve` statt geratenem Ort (Aufgabe 1)
 - Reise mit nur einem Stopp: nicht leere Box mit Rand statt Nullfläche (Aufgabe 5)
-- Karte nie heruntergeladen: klarer Fehler `MapMissingError` statt leerer Karte (Aufgabe 3)
+- Bestätigungsdialog wirft einen Fehler: Zustand zurück auf `world`, kein Laden (Aufgabe 6)
 - OSM-Element ohne `opening_hours`: Zustand `none`, nie geöffnet (Aufgabe 4)
 
 ---
@@ -134,11 +135,11 @@ git add waypoint/src/lib/qr.ts waypoint/src/lib/qr.test.ts waypoint/tools/qr-exp
 git commit -m "feat: QR-Encoder mit unabhängiger Decodierung"
 ```
 
-### Aufgabe 3: Reisekarte aus IndexedDB (R3)
+### Aufgabe 3: Offline-Speicher aus IndexedDB (R5, optional)
 
 **Dateien:**
 - Neu: `waypoint/src/map/mapStore.ts`
-- Neu: `waypoint/index.html`, `waypoint/src/spike-map.ts`, `waypoint/vite.config.ts`, `waypoint/playwright.config.ts`
+- Neu: `waypoint/offline.html`, `waypoint/src/spike-offline.ts`, `waypoint/vite.config.ts`, `waypoint/playwright.config.ts`
 - Neu: `waypoint/e2e/offline-map.spec.ts`
 - Neu: `docs/spikes/offline-map.md`
 - Test: `waypoint/src/map/map.test.ts`
@@ -167,7 +168,7 @@ Erwartet: FAIL mit "Failed to resolve import ./mapStore"
 
 - [ ] **Schritt 3: `openMapSource(id: string): Promise<Source>` in `waypoint/src/map/mapStore.ts` implementieren**
 
-Anforderung R3. `openMapSource` verpackt den Blob als `File` mit dem Namen `id` und gibt `new FileSource(file)` zurück, eine eigene Quellklasse entfällt, weil `FileSource` genau `slice(...).arrayBuffer()` liefert. `saveMap`, `loadMap` und `MapMissingError` liegen in derselben Datei. `mapStore` hält eine Dexie-Tabelle `maps` mit Schlüssel `id` und dem Blob als Wert.
+Anforderung R5. `openMapSource` verpackt den Blob als `File` mit dem Namen `id` und gibt `new FileSource(file)` zurück, eine eigene Quellklasse entfällt, weil `FileSource` genau `slice(...).arrayBuffer()` liefert. `saveMap`, `loadMap` und `MapMissingError` liegen in derselben Datei. `mapStore` hält eine Dexie-Tabelle `maps` mit Schlüssel `id` und dem Blob als Wert.
 
 - [ ] **Schritt 4: Tests ausführen, sie müssen bestehen**
 
@@ -178,13 +179,13 @@ Erwartet: PASS, 3 Tests
 
 Den Demo-Ausschnitt Kyoto (5,6 MB, bis Zoom 14, am 2026-12-07 mit `pmtiles extract` erzeugt) importiert die Seite über eine Dateiauswahl, ruft `saveMap` auf und zeigt die Karte mit einem Stil ohne Beschriftung. `offline-map.spec.ts` schaltet danach `context.setOffline(true)`, springt mit `map.jumpTo` an einen anderen Punkt im Ausschnitt und prüft, dass die Zeichenfläche nicht leer ist und die Resource-Liste nach dem Offline-Schalten keinen neuen Eintrag für die `.pmtiles`-Datei enthält. `docs/spikes/offline-map.md` hält Dateigröße, Ergebnis, Messwerte und die Entscheidung Blob-Weg oder Service-Worker-Weg fest, ausdrücklich auch den iOS-Speicherplatz als ungeprüft.
 
-Ausführen: `cd waypoint && npx playwright test e2e/offline-map.spec.ts --trace off`
+Ausführen: `cd waypoint && WAYPOINT_OFFLINE=1 npx playwright test e2e/offline-map.spec.ts --trace off`
 Erwartet: 1 passed
 
 - [ ] **Schritt 6: Commit**
 
 ```bash
-git add waypoint/src/map waypoint/index.html waypoint/src/spike-map.ts waypoint/src/vite-env.d.ts waypoint/vite.config.ts waypoint/playwright.config.ts waypoint/e2e/offline-map.spec.ts docs/spikes/offline-map.md
+git add waypoint/src/map waypoint/offline.html waypoint/src/spike-offline.ts waypoint/src/vite-env.d.ts waypoint/vite.config.ts waypoint/playwright.config.ts waypoint/e2e/offline-map.spec.ts docs/spikes/offline-map.md
 git commit -m "feat: Offline-Karte aus IndexedDB-Blob mit Befund"
 ```
 
@@ -287,4 +288,59 @@ Erwartet: PASS, 7 Tests
 ```bash
 git add waypoint/src/map/region.ts waypoint/src/map/region.test.ts
 git commit -m "feat: Reisegebiet aus Stopps und Extract-Befehl"
+```
+
+### Aufgabe 6: Zweistufige Karte (R3)
+
+**Dateien:**
+- Neu: `waypoint/src/map/detailGate.ts`, `waypoint/tools/make-world.sh`, `waypoint/e2e/two-stage-map.spec.ts`, `docs/spikes/two-stage-map.md`
+- Ändern: `waypoint/src/spike-map.ts`, `waypoint/index.html`
+- Test: `waypoint/src/map/detailGate.test.ts`
+
+**Schnittstellen:**
+- Nutzt: `regionForTrip(points: LatLng[], marginKm: number): Bbox` (Aufgabe 5)
+- Liefert: `createDetailGate(confirm: () => Promise<boolean>): DetailGate` mit `DetailGate = {readonly state: GateState; request(): Promise<GateState>}` und `GateState = 'world' | 'asking' | 'detail'`
+
+- [ ] **Schritt 1: Scheiternde Tests schreiben**
+
+```ts
+import {describe,it,expect,vi} from 'vitest';
+import {createDetailGate} from './detailGate';
+describe('Detail-Schranke',()=>{
+ it('startet in world',()=>{expect(createDetailGate(async()=>true).state).toBe('world')});
+ it('Bestätigen führt zu detail',async()=>{const g=createDetailGate(async()=>true);expect(await g.request()).toBe('detail');expect(g.state).toBe('detail')});
+ it('Ablehnen bleibt in world',async()=>{expect(await createDetailGate(async()=>false).request()).toBe('world')});
+ it('Fehler im Dialog führt zurück zu world',async()=>{const g=createDetailGate(async()=>{throw new Error('x')});expect(await g.request()).toBe('world');expect(g.state).toBe('world')});
+ it('zweiter Aufruf während asking öffnet keinen zweiten Dialog',async()=>{const c=vi.fn(()=>new Promise<boolean>((r)=>setTimeout(()=>r(true),10)));const g=createDetailGate(c);const a=g.request();expect(await g.request()).toBe('asking');await a;expect(c).toHaveBeenCalledTimes(1)});
+ it('in detail wird nicht erneut gefragt',async()=>{const c=vi.fn(async()=>true);const g=createDetailGate(c);await g.request();await g.request();expect(c).toHaveBeenCalledTimes(1)});
+ it('nach Ablehnen darf erneut gefragt werden',async()=>{const c=vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);const g=createDetailGate(c);await g.request();expect(await g.request()).toBe('detail')});
+});
+```
+
+- [ ] **Schritt 2: Tests ausführen, sie müssen scheitern**
+
+Ausführen: `cd waypoint && npx vitest run src/map/detailGate.test.ts`
+Erwartet: FAIL mit "Failed to resolve import ./detailGate"
+
+- [ ] **Schritt 3: `createDetailGate(confirm: () => Promise<boolean>): DetailGate` in `waypoint/src/map/detailGate.ts` implementieren**
+
+Anforderung R3. Der Zustand springt vor dem ersten `await` auf `asking`, ein Fehler im Dialog zählt wie Ablehnen.
+
+- [ ] **Schritt 4: Tests ausführen, sie müssen bestehen**
+
+Ausführen: `cd waypoint && npx vitest run src/map/detailGate.test.ts`
+Erwartet: PASS, 7 Tests
+
+- [ ] **Schritt 5: Zweistufigen Ablauf im Browser nachweisen**
+
+`make-world.sh` erzeugt `waypoint/public/world-z4.pmtiles` (Zoom 0 bis 4, nicht eingecheckt). Die Spike-Seite zeigt die Weltkarte und einen Knopf "Reise Kyoto anlegen", der `window.confirm` mit Host, Hinweis auf Gebiet und IP und der Frage "VPN an?" nutzt und bei `detail` den Stil von `https://tiles.openfreemap.org/styles/liberty` setzt, mit `regionForTrip` auf die Kyoto-Stopps zoomt, `<meta name="referrer" content="no-referrer">` trägt und Fremdanfragen ohne Cookies sendet. `two-stage-map.spec.ts` prüft in drei Phasen: nach dem Start und nach Ablehnen gehen Anfragen nur an `localhost:4173`, nach Bestätigen kommen Anfragen an `tiles.openfreemap.org` ohne `referer` und ohne `cookie`, und die Ansicht liegt im Kyoto-Gebiet. `docs/spikes/two-stage-map.md` hält Ergebnis, Messwerte und Offenes fest.
+
+Ausführen: `cd waypoint && npx playwright test e2e/two-stage-map.spec.ts --trace off`
+Erwartet: PASS, 1 passed
+
+- [ ] **Schritt 6: Commit**
+
+```bash
+git add waypoint/src/map/detailGate.ts waypoint/src/map/detailGate.test.ts waypoint/tools/make-world.sh waypoint/e2e/two-stage-map.spec.ts waypoint/src/spike-map.ts waypoint/index.html docs/spikes/two-stage-map.md
+git commit -m "feat: zweistufige Karte mit Bestätigung vor dem Laden von Details"
 ```
