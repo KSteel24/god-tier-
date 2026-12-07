@@ -27,7 +27,7 @@ button{font-family:var(--mono);color:inherit}:focus-visible{outline:3px solid va
 .stub::before{top:-8.5px;clip-path:inset(50% 0 0 0)}.stub::after{bottom:-8.5px;clip-path:inset(0 0 50% 0)}
 .stub.tear{animation:tear .75s cubic-bezier(.5,0,.8,.4) forwards}
 @keyframes tear{20%{transform:rotate(-5deg) translate(3px,-2px)}to{transform:rotate(22deg) translate(60px,120px);opacity:0}}
-.qrw{position:relative;width:58px;height:58px}.qrw svg{width:100%;height:100%;display:block}.qrw rect{fill:var(--org);animation:qi .3s var(--d) steps(2) backwards}@keyframes qi{from{opacity:0}}
+.qrw{position:relative;width:58px;height:58px}.qrw svg{width:100%;height:100%;display:block}.qrw rect{fill:var(--ink);animation:qi .3s var(--d) steps(2) backwards}@keyframes qi{from{opacity:0}}
 .scan{position:absolute;left:-4px;right:-4px;top:0;height:2px;background:var(--ink);box-shadow:0 0 8px 2px #ff5a2caa;animation:scan .8s var(--sd,1.05s) ease-in-out backwards;opacity:0}
 @keyframes scan{0%{opacity:1;top:-2px}100%{opacity:1;top:100%}}
 .stub.ok{animation:ok .5s 1.9s ease-out}.stub.ok2{animation:ok .5s 1.2s ease-out}@keyframes ok{40%{background:#ff5a2c26}}
@@ -44,8 +44,15 @@ button{font-family:var(--mono);color:inherit}:focus-visible{outline:3px solid va
 .pin{cursor:pointer}.rip{fill:none;stroke:var(--ink);stroke-width:1.2;animation:rp 1s var(--d,0s) ease-out backwards;opacity:0}@keyframes rp{0%{opacity:.7;transform:scale(.3)}100%{opacity:0;transform:scale(4.5)}}
 .pin.pulse .pdrop{animation:pu .55s cubic-bezier(.3,2,.5,1)}@keyframes pu{40%{transform:translateY(-7px) scale(1.12)}}
 .pin text.lbl{font:600 10.5px var(--mono);fill:var(--ink);pointer-events:none;paint-order:stroke;stroke:var(--paper2);stroke-width:3.5px;stroke-linejoin:round;animation:li .5s var(--d,0s) backwards}
+.sc{font:500 8.5px var(--mono);fill:var(--mut);letter-spacing:.04em}
 .seg{font:500 9.5px var(--mono);fill:#3b3a35;text-anchor:middle;paint-order:stroke;stroke:var(--paper2);stroke-width:3.5px;animation:li .5s var(--d,0s) backwards}@keyframes li{from{opacity:0;transform:translateY(4px)}}
 #tr{pointer-events:none}#tr circle.a{fill:var(--org);stroke:var(--ink);stroke-width:1.6}#tr circle.h{fill:var(--org);opacity:.3;animation:th 1.2s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes th{from{transform:scale(.7);opacity:.5}to{transform:scale(2.4);opacity:0}}
+/* QR-Sheet */
+.sheet{position:absolute;inset:0;background:#1b1b1a99;display:flex;align-items:flex-end;z-index:20;opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .45s}.sheet.open{opacity:1;visibility:visible;transition:opacity .25s,visibility 0s}
+.shc{background:var(--paper);border-top:1.5px solid var(--ink);width:100%;padding:16px 16px calc(16px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .45s cubic-bezier(.2,1,.3,1)}.open .shc{transform:none}
+.shc h2{font:600 12px var(--mono);letter-spacing:.1em}.big{background:#fff;border:1.5px solid var(--ink);width:min(264px,100%);aspect-ratio:1;margin:12px auto 10px}.big svg{width:100%;height:100%;display:block}
+.shc p{font:500 11.5px/1.45 var(--mono);color:#3b3a35}.shc code{display:block;font:500 9.5px/1.4 var(--mono);color:var(--mut);margin-top:8px;word-break:break-all;user-select:all}
+.shb{display:flex;gap:8px;margin-top:12px}.shb button{flex:1;font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:12px;border:1.5px solid var(--ink);background:var(--paper);cursor:pointer;border-radius:0}.shb button:first-child{background:var(--org);color:#fff}
 /* panel */
 .panel{position:relative;margin:14px 14px 14px;border:1.5px solid var(--ink);background:var(--paper);flex:none;padding:46px 0 0}
 .intro .panel{animation:up .8s 1.35s cubic-bezier(.2,1,.3,1) backwards}@keyframes up{from{transform:translateY(40px);opacity:0}}
@@ -78,45 +85,99 @@ li.r.ck .nm{opacity:.5}li.r.ck .nm::after{transform:scaleX(1)}
 <div class="col">
 <div class="phone intro" id="ph">
  <header class="ticket" id="tk"><div class="main"><h1 id="ttl" aria-label="MUC nach TYO"><span>M</span><span>U</span><span>C</span><svg class="arrow" viewBox="0 0 34 22" aria-hidden="true"><path pathLength="1" d="M0 11H31M22 2L31 11L22 20"/></svg><span>T</span><span>Y</span><span>O</span></h1><p id="sub"></p></div>
-  <div class="stub" id="stub" role="button" tabindex="0" aria-label="Ticket erneut scannen"><div class="qrw" id="qrw"></div></div></header>
+  <div class="stub" id="stub" role="button" tabindex="0" aria-label="Route als QR-Code anzeigen"><div class="qrw" id="qrw"></div></div></header>
  <section class="map" id="map"><div class="reg"></div><div class="geo" id="geo"></div>
   <svg id="svg" viewBox="0 0 366 330" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Karte mit Tagesroute"><g id="cam"><g id="roads"></g><g id="dyn"></g></g></svg></section>
  <section class="panel" id="panel"><div class="tab" id="tab"></div><ol id="list"></ol>
   <div class="foot"><div class="pc"><span id="pct">0%</span><span class="ticks" id="ticks" aria-hidden="true"></span></div><button class="next" id="next"></button></div></section>
+ <div class="sheet" id="sheet" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="shc"><h2 id="shT"></h2><div class="big" id="big"></div><p id="shP"></p><code id="shU"></code><div class="shb"><button id="shCopy">Link kopieren</button><button id="shX">Schließen</button></div></div></div>
 </div>
 <div class="ctl"><button id="play">▶ Tag abspielen</button><button id="replay">↺ Intro</button></div>
 </div>
-<aside class="spec"><h2>WAYPOINT · Boarding Pass</h2><p>Ticket-Kopf, Papier-Karte, Checkliste. Jede Bewegung gehört zu einem Moment der Reise.</p>
-<h3>Animationen</h3><ul><li><b>Ticket drucken:</b> Kopf klappt herunter, Buchstaben würfeln sich zu MUC → TYO, Pfeil zeichnet sich, Zeile tippt, QR baut sich diagonal auf, Scanlinie läuft drüber.</li><li><b>Route:</b> zeichnet sich, Pins fallen genau dann, wenn die Linie sie erreicht.</li><li><b>Abhaken:</b> Haken malt sich, Name wird durchgestrichen, Pin wird dunkel, Fortschritt zählt.</li><li><b>Tageswechsel:</b> QR-Abriss reißt ab, Karte fährt zur nächsten Stadt, neues Ticket wird gedruckt.</li><li><b>Tag abspielen:</b> ein Punkt läuft die Route, hakt jeden Stopp ab.</li></ul>
-<h3>Bedienung</h3><ul><li>Zeile oder Pin antippen = abhaken</li><li>Orangener Block unten = nächster Tag</li><li>Orangener Tab oben links = Tag davor</li><li>QR antippen = erneut scannen</li></ul></aside>
+<aside class="spec"><h2>WAYPOINT · Boarding Pass</h2><p>Ticket-Kopf, Karte, Checkliste. Jede Bewegung gehört zu einem Moment der Reise.</p>
+<h3>Was echt ist</h3><ul><li><b>QR-Code:</b> ein gültiger QR-Code nach ISO 18004 (eigener Encoder, Fehlerkorrektur M). Er enthält den Google-Maps-Routenlink des Tages. Stub antippen zeigt ihn groß.</li><li><b>Pins:</b> echte Koordinaten, projiziert und maßstabsgetreu. Das Raster ist 0,5 bis 5 km breit, der Maßstab steht unten links.</li><li><b>Distanz:</b> Luftlinie. Gehzeit nur bis 1,5 km (Umwegfaktor 1,3, 75 m/min), darüber steht ÖPNV ohne erfundene Minuten.</li></ul>
+<h3>Was noch fehlt</h3><ul><li>Straßen und Gelände: kommen mit selbst gehosteter Offline-Karte.</li><li>Echtes Fußgänger-Routing statt Luftlinie.</li><li>Koordinaten der Demo-Orte sind auf vier Stellen gerundet und nicht gegen eine Karte geprüft.</li></ul>
+<h3>Animationen</h3><ul><li><b>Ticket drucken:</b> Kopf klappt herunter, Buchstaben würfeln sich zu MUC → TYO, Pfeil zeichnet sich, Zeile tippt, QR baut sich diagonal auf.</li><li><b>Route:</b> zeichnet sich, Pins fallen genau dann, wenn die Linie sie erreicht.</li><li><b>Abhaken:</b> Haken malt sich, Name wird durchgestrichen, Pin wird dunkel, Fortschritt zählt.</li><li><b>Tageswechsel:</b> Abriss, Karte fährt zur nächsten Stadt, neues Ticket.</li><li><b>Tag abspielen:</b> ein Punkt läuft die Route und hakt jeden Stopp ab.</li></ul>
+<h3>Bedienung</h3><ul><li>Zeile oder Pin antippen = abhaken</li><li>Orangener Block unten = nächster Tag</li><li>Orangener Tab oben links = Tag davor</li><li>QR antippen = Route per Scan aufs andere Gerät</li></ul></aside>
 </div>
 <script>
 const $=id=>document.getElementById(id),RM=matchMedia('(prefers-reduced-motion: reduce)').matches,sleep=ms=>new Promise(r=>setTimeout(r,RM?0:ms));
 const TOTAL=12,OX=900;
 const DAYS=[
- {n:2,city:'TOKYO',date:'MON 14 APR',geo:'35.68°N 139.69°E',seed:11,spots:[{n:'Senso-ji Temple',t:'09:00',x:60,y:82,a:'s'},{n:'Tsukiji Outer Market',t:'12:00',x:178,y:154},{n:'Shibuya Crossing',t:'16:30',x:290,y:100,a:'e'},{n:'Meiji Shrine',t:'18:30',x:246,y:232}],segs:[{m:28,k:'Train'},{m:35,k:'Train'},{m:12,k:'Walk'}]},
- {n:3,city:'KYOTO',date:'TUE 15 APR',geo:'35.01°N 135.77°E',seed:23,spots:[{n:'Ryoan-ji Garden',t:'09:30',x:56,y:98,a:'s'},{n:'Nishiki Market Lunch',t:'12:30',x:176,y:152},{n:'Kiyomizu-dera Temple',t:'15:00',x:276,y:182,a:'e'}],segs:[{m:24,k:'Walk'},{m:35,k:'Train'}]},
- {n:4,city:'OSAKA',date:'WED 16 APR',geo:'34.69°N 135.50°E',seed:37,spots:[{n:'Dotonbori Canal',t:'10:00',x:70,y:200,a:'s'},{n:'Osaka Castle',t:'13:00',x:162,y:96},{n:'Shinsekai Dinner',t:'18:00',x:282,y:150,a:'e'}],segs:[{m:22,k:'Train'},{m:26,k:'Train'}]}];
+ {n:2,city:'TOKIO',date:'MI 14. APR',spots:[{n:'Sensō-ji Tempel',t:'09:00',lat:35.7148,lng:139.7967,a:'s'},{n:'Tsukiji Außenmarkt',t:'12:00',lat:35.6655,lng:139.7707},{n:'Shibuya Crossing',t:'16:30',lat:35.6595,lng:139.7005,a:'e'},{n:'Meiji-Schrein',t:'18:30',lat:35.6764,lng:139.6993}]},
+ {n:3,city:'KYOTO',date:'DO 15. APR',spots:[{n:'Ryōan-ji Steingarten',t:'09:30',lat:35.0345,lng:135.7185,a:'s'},{n:'Nishiki-Markt Mittag',t:'12:30',lat:35.0050,lng:135.7650},{n:'Kiyomizu-dera Tempel',t:'15:00',lat:34.9949,lng:135.7850,a:'e'}]},
+ {n:4,city:'OSAKA',date:'FR 16. APR',spots:[{n:'Dōtonbori Kanal',t:'10:00',lat:34.6687,lng:135.5013,a:'s'},{n:'Burg Osaka',t:'13:00',lat:34.6873,lng:135.5262},{n:'Shinsekai Abendessen',t:'18:00',lat:34.6525,lng:135.5063,a:'e'}]}];
+/* Geometrie aus echten Koordinaten: Projektion, Luftlinie, Gehzeit nur bis 1,5 km */
+const hav=(a,b)=>{const R=6371,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lng-a.lng)*r,h=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+const de=(n,k=1)=>n.toFixed(k).replace('.',',');
+DAYS.forEach(d=>{const la=d.spots.map(p=>p.lat),lo=d.spots.map(p=>p.lng),c0=(Math.min(...la)+Math.max(...la))/2,l0=(Math.min(...lo)+Math.max(...lo))/2,kx=111.32*Math.cos(c0*Math.PI/180);
+ const X=p=>(p.lng-l0)*kx,Y=p=>-(p.lat-c0)*110.57,xs=d.spots.map(X),ys=d.spots.map(Y);
+ d.px=Math.min(260/(Math.max(...xs)-Math.min(...xs)),170/(Math.max(...ys)-Math.min(...ys)));
+ d.spots.forEach((p,i)=>{p.x=183+xs[i]*d.px;p.y=165+ys[i]*d.px});
+ d.geo=de(c0,2)+'° N '+de(l0,2)+'° O';
+ d.segs=d.spots.slice(1).map((p,i)=>{const km=hav(d.spots[i],p);return km<=1.5?{a:de(km)+' km',b:'zu Fuß ca. '+Math.round(km*1.3/0.075)+' Min'}:{a:de(km)+' km',b:'ÖPNV'}});
+ d.km=d.spots.slice(1).reduce((t,p,i)=>t+hav(d.spots[i],p),0)});
+const mapsUrl=d=>'https://www.google.com/maps/dir/'+d.spots.map(p=>p.lat.toFixed(4)+','+p.lng.toFixed(4)).join('/');
 let di=1,done=new Set(),busy=false,run=0,shownPct=0,tweenId=0;
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-function roads(){let h='';DAYS.forEach((d,i)=>{const r=rng(d.seed),ox=i*OX;
- h+=`<path d="M${ox-60} ${190+r()*70}C${ox+90} ${130+r()*90} ${ox+220} ${250+r()*70} ${ox+430} ${170+r()*80}" fill="none" stroke="var(--water)" stroke-width="${28+r()*16}" stroke-linecap="round"/>`;
- for(let k=0;k<4;k++)h+=`<ellipse cx="${ox+30+r()*300}" cy="${30+r()*270}" rx="${18+r()*28}" ry="${12+r()*20}" fill="var(--park)"/>`;
- const ang=-24+r()*48;h+=`<g transform="rotate(${ang.toFixed(1)} ${ox+183} 165)" fill="none" stroke="var(--road)" stroke-linecap="round">`;
- for(let k=-14;k<=14;k++){const x=ox+183+k*(17+r()*6);h+=`<path d="M${x.toFixed(1)} -260L${(x+r()*14-7).toFixed(1)} 600" stroke-width="${(r()<.2?1.6:.8).toFixed(1)}"/>`}
- for(let k=-12;k<=12;k++){const y=165+k*(17+r()*6);h+=`<path d="M${ox-340} ${y.toFixed(1)}L${ox+700} ${(y+r()*14-7).toFixed(1)}" stroke-width="${(r()<.2?1.6:.8).toFixed(1)}"/>`}
- h+=`</g><g fill="none" stroke="var(--road2)" stroke-linecap="round" stroke-width="2.4">`;
- for(let k=0;k<5;k++){const y0=r()*330,y1=r()*330;h+=`<path d="M${ox-80} ${y0.toFixed(0)}C${ox+120} ${(y0+r()*120-60).toFixed(0)} ${ox+250} ${(y1+r()*120-60).toFixed(0)} ${ox+450} ${y1.toFixed(0)}"/>`}
- h+=`<path d="M${ox+40} -20C${ox+80} 120 ${ox+20} 220 ${ox+90} 380"/><path d="M${ox+300} -20C${ox+260} 110 ${ox+330} 230 ${ox+270} 380"/></g>`});
+function roads(){let h='';DAYS.forEach((d,i)=>{const ox=i*OX,step=[.5,1,2,5].find(k=>k*d.px>=40)||5,g=step*d.px;
+ h+='<g fill="none" stroke="var(--road)" stroke-width=".8">';
+ for(let k=-16;k<=16;k++){const x=ox+183+k*g,y=165+k*g;if(x>ox-10&&x<ox+376)h+=`<path d="M${x.toFixed(1)} -20V350"/>`;if(y>-10&&y<340)h+=`<path d="M${ox-10} ${y.toFixed(1)}H${ox+376}"/>`}
+ h+=`</g><g stroke="var(--ink)" stroke-width="1.5" fill="none"><path d="M${ox+22} 292V298H${(ox+22+g).toFixed(1)}V292"/></g><text class="sc" x="${ox+22}" y="288">Raster ${de(step,step<1?1:0)} km</text><text class="sc" x="${ox+346}" y="298" text-anchor="end">Luftlinie · ohne Straßen</text>`});
  $('roads').innerHTML=h}
-/* QR (dekorativ, kein echter Code) */
-function qr(seed,delay){const r=rng(seed*97),N=21,c=58/N;let h='';const fin=(x,y)=>x<7&&y<7||x>=N-7&&y<7||x<7&&y>=N-7;
- const finder=(x,y)=>{const lx=x%(N-7>x?1:1);return 0};
- for(let y=0;y<N;y++)for(let x=0;x<N;x++){let on;
-  if(fin(x,y)){const fx=x<7?x:x-(N-7),fy=y<7?y:y-(N-7);on=fx===0||fx===6||fy===0||fy===6||(fx>=2&&fx<=4&&fy>=2&&fy<=4)}
-  else on=r()>.52;
-  if(on)h+=`<rect x="${(x*c).toFixed(2)}" y="${(y*c).toFixed(2)}" width="${(c+.15).toFixed(2)}" height="${(c+.15).toFixed(2)}" style="--d:${(delay+(x+y)*.011).toFixed(3)}s"/>`}
- $('qrw').innerHTML=`<svg viewBox="0 0 58 58" aria-hidden="true">${h}</svg><div class="scan" style="--sd:${(delay+.62).toFixed(2)}s"></div>`}
+/* QR: echter Code (ISO 18004), enthält den Google-Maps-Routenlink des Tages */
+/* QR-Encoder (ISO 18004), Byte-Modus, Fehlerkorrektur L oder M, Version 1 bis 10. Eigene Umsetzung, keine Abhaengigkeit. */
+const QR=(()=>{
+const EC={L:{c:[7,10,15,20,26,18,20,24,30,18],b:[1,1,1,1,1,2,2,2,2,4],f:1},M:{c:[10,16,26,18,24,16,18,22,22,26],b:[1,1,1,2,2,4,4,4,5,5],f:0}};
+const raw=v=>{let r=(16*v+128)*v+64;if(v>=2){const n=Math.floor(v/7)+2;r-=(25*n-10)*n-55;if(v>=7)r-=36}return r};
+const dcw=(v,e)=>Math.floor(raw(v)/8)-EC[e].c[v-1]*EC[e].b[v-1];
+const gm=(x,y)=>{let z=0;for(let i=7;i>=0;i--){z=(z<<1)^((z>>>7)*0x11D);z^=((y>>>i)&1)*x}return z};
+function rs(data,deg){const g=Array(deg-1).fill(0).concat(1);let root=1;
+ for(let i=0;i<deg;i++){for(let j=0;j<g.length;j++){g[j]=gm(g[j],root);if(j+1<g.length)g[j]^=g[j+1]}root=gm(root,2)}
+ const r=Array(deg).fill(0);for(const b of data){const f=b^r.shift();r.push(0);g.forEach((c,i)=>{r[i]^=gm(c,f)})}return r}
+function build(text,ecl){const bytes=Array.from(new TextEncoder().encode(text));let v=1;
+ for(;v<=10;v++){const need=4+(v<10?8:16)+8*bytes.length;if(need<=dcw(v,ecl)*8)break}
+ if(v>10)throw new Error('Text zu lang fuer Version 10');
+ const bits=[];const put=(val,n)=>{for(let i=n-1;i>=0;i--)bits.push((val>>>i)&1)};
+ put(4,4);put(bytes.length,v<10?8:16);bytes.forEach(b=>put(b,8));
+ const cap=dcw(v,ecl)*8;put(0,Math.min(4,cap-bits.length));put(0,(8-bits.length%8)%8);
+ for(let p=0xEC;bits.length<cap;p^=0xEC^0x11)put(p,8);
+ const data=[];for(let i=0;i<bits.length;i+=8)data.push(parseInt(bits.slice(i,i+8).join(''),2));
+ const nb=EC[ecl].b[v-1],el=EC[ecl].c[v-1],rc=Math.floor(raw(v)/8),ns=nb-rc%nb,sl=Math.floor(rc/nb);
+ const blocks=[];for(let i=0,k=0;i<nb;i++){const d=data.slice(k,k+sl-el+(i<ns?0:1));k+=d.length;const e=rs(d,el);if(i<ns)d.push(0);blocks.push(d.concat(e))}
+ const cw=[];for(let i=0;i<blocks[0].length;i++)blocks.forEach((b,j)=>{if(i!==sl-el||j>=ns)cw.push(b[i])});
+ const size=v*4+17,m=Array.from({length:size},()=>Array(size).fill(false)),fn=Array.from({length:size},()=>Array(size).fill(false));
+ const set=(x,y,d)=>{m[y][x]=d;fn[y][x]=true};
+ for(let i=0;i<size;i++){set(6,i,i%2===0);set(i,6,i%2===0)}
+ [[3,3],[size-4,3],[3,size-4]].forEach(([cx,cy])=>{for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const x=cx+dx,y=cy+dy;if(x>=0&&y>=0&&x<size&&y<size){const d=Math.max(Math.abs(dx),Math.abs(dy));set(x,y,d!==2&&d!==4)}}});
+ const ap=[];if(v>1){const n=Math.floor(v/7)+2,st=Math.ceil((v*4+4)/(n*2-2))*2;ap.push(6);for(let p=size-7,k=1;k<n;p-=st,k++)ap.splice(1,0,p)}
+ ap.forEach((cx,i)=>ap.forEach((cy,j)=>{if(!(i===0&&j===0||i===0&&j===ap.length-1||i===ap.length-1&&j===0))for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)set(cx+dx,cy+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1)}));
+ const fmt=mask=>{const d=(EC[ecl].f<<3)|mask;let r=d;for(let i=0;i<10;i++)r=(r<<1)^((r>>>9)*0x537);const bt=((d<<10)|r)^0x5412,b=i=>((bt>>>i)&1)===1;
+  for(let i=0;i<=5;i++)set(8,i,b(i));set(8,7,b(6));set(8,8,b(7));set(7,8,b(8));for(let i=9;i<15;i++)set(14-i,8,b(i));
+  for(let i=0;i<8;i++)set(size-1-i,8,b(i));for(let i=8;i<15;i++)set(8,size-15+i,b(i));set(8,size-8,true);return bt};
+ fmt(0);
+ if(v>=7){let r=v;for(let i=0;i<12;i++)r=(r<<1)^((r>>>11)*0x1F25);const bt=(v<<12)|r;for(let i=0;i<18;i++){const c=((bt>>>i)&1)===1,a=size-11+i%3,b=Math.floor(i/3);set(a,b,c);set(b,a,c)}}
+ let i=0;for(let right=size-1;right>=1;right-=2){if(right===6)right=5;for(let vert=0;vert<size;vert++)for(let j=0;j<2;j++){const x=right-j,up=((right+1)&2)===0,y=up?size-1-vert:vert;if(!fn[y][x]&&i<cw.length*8){m[y][x]=((cw[i>>>3]>>>(7-(i&7)))&1)===1;i++}}}
+ const MK=[(x,y)=>(x+y)%2===0,(x,y)=>y%2===0,(x,y)=>x%3===0,(x,y)=>(x+y)%3===0,(x,y)=>(Math.floor(x/3)+Math.floor(y/2))%2===0,(x,y)=>x*y%2+x*y%3===0,(x,y)=>(x*y%2+x*y%3)%2===0,(x,y)=>((x+y)%2+x*y%3)%2===0];
+ const flip=k=>{for(let y=0;y<size;y++)for(let x=0;x<size;x++)if(!fn[y][x]&&MK[k](x,y))m[y][x]=!m[y][x]};
+ const pen=()=>{let p=0;const lines=[];for(let y=0;y<size;y++)lines.push(m[y].map(Number).join(''));for(let x=0;x<size;x++)lines.push(m.map(r=>+r[x]).join(''));
+  lines.forEach(s=>{(s.match(/0{5,}|1{5,}/g)||[]).forEach(r=>{p+=3+r.length-5});for(const pt of['10111010000','00001011101'])for(let k=s.indexOf(pt);k>=0;k=s.indexOf(pt,k+1))p+=40});
+  for(let y=0;y<size-1;y++)for(let x=0;x<size-1;x++){const c=m[y][x];if(c===m[y][x+1]&&c===m[y+1][x]&&c===m[y+1][x+1])p+=3}
+  let dk=0;m.forEach(r=>r.forEach(c=>{if(c)dk++}));const t=size*size;p+=(Math.ceil(Math.abs(dk*20-t*10)/t)-1)*10;return p};
+ let best=0,bp=1e9;for(let k=0;k<8;k++){flip(k);fmt(k);const p=pen();if(p<bp){bp=p;best=k}flip(k)}
+ flip(best);fmt(best);return{version:v,size,mask:best,modules:m,fn,codewords:cw,blocks,ecl,bytes:bytes.length}}
+return{build,_rs:rs,_gm:gm,dcw,raw}})();
+
+function qr(d,delay){const q=QR.build(mapsUrl(d),'M'),N=q.size,c=58/N;let h='';
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(q.modules[y][x])h+=`<rect x="${(x*c).toFixed(2)}" y="${(y*c).toFixed(2)}" width="${(c+.12).toFixed(2)}" height="${(c+.12).toFixed(2)}" style="--d:${(delay+(x+y)*.006).toFixed(3)}s"/>`;
+ $('qrw').innerHTML=`<svg viewBox="0 0 58 58" aria-hidden="true">${h}</svg><div class="scan" style="--sd:${(delay+.5).toFixed(2)}s"></div>`}
+function bigQr(d){const q=QR.build(mapsUrl(d),'M'),N=q.size;let p='';
+ for(let y=0;y<N;y++){let x=0;while(x<N){if(!q.modules[y][x]){x++;continue}let e=x;while(e<N&&q.modules[y][e])e++;p+=`M${x} ${y}h${e-x}v1h-${e-x}z`;x=e}}
+ return`<svg viewBox="-4 -4 ${N+8} ${N+8}" shape-rendering="crispEdges" role="img" aria-label="QR-Code der Tagesroute"><rect x="-4" y="-4" width="${N+8}" height="${N+8}" fill="#fff"/><path d="${p}" fill="#000"/></svg>`}
+function openSheet(){const d=DAYS[di],sh=$('sheet');$('big').innerHTML=bigQr(d);$('shT').textContent=`TAG ${String(d.n).padStart(2,'0')} · ${d.city}`;
+ $('shP').textContent=`Scannen öffnet die Route mit ${d.spots.length} Stopps in Google Maps. Der Code enthält nur Koordinaten, kein Konto, keinen Server. Gesamt ${de(d.km)} km Luftlinie.`;
+ $('shU').textContent=mapsUrl(d);$('shCopy').textContent='Link kopieren';sh.classList.add('open');sh.setAttribute('aria-hidden','false');$('shX').focus()}
+function closeSheet(){$('sheet').classList.remove('open');$('sheet').setAttribute('aria-hidden','true');$('stub').focus()}
 /* Text-Effekte */
 function scramble(el,fin,delay){if(RM){el.textContent=fin;return}const set='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';let f=0;el.textContent=' ';
  setTimeout(()=>{const id=setInterval(()=>{f++;el.textContent=f>8?fin:set[Math.floor(Math.random()*set.length)];if(f>8)clearInterval(id)},45)},delay)}
@@ -129,7 +190,7 @@ function map(base,first){const d=DAYS[di],{L,t}=lens(d),rs=base+(first?1.25:.15)
  const path='M'+d.spots.map(s=>`${s.x+di*OX} ${s.y}`).join('L');
  h+=`<path class="route b" pathLength="1" style="--rs:${rs}s;--rd:${rd}s" d="${path}"/><path id="rp" class="route p" pathLength="1" d="${path}"/>`;
  d.segs.forEach((g,i)=>{const a=d.spots[i],b=d.spots[i+1],ddx=b.x-a.x,ddy=b.y-a.y,ln=Math.hypot(ddx,ddy)||1;let nx=-ddy/ln,ny=ddx/ln;if(ny>0){nx=-nx;ny=-ny}const mx=(a.x+b.x)/2+di*OX+nx*34,my=(a.y+b.y)/2+ny*34+4,at=rs+rd*((L.slice(0,i).reduce((x,y)=>x+y,0)+L[i]/2)/t);
-  h+=`<text class="seg" style="--d:${at.toFixed(2)}s" x="${mx}" y="${my-6}"><tspan x="${mx}">${g.m} min</tspan><tspan x="${mx}" dy="11">${g.k}</tspan></text>`});
+  h+=`<text class="seg" style="--d:${at.toFixed(2)}s" x="${mx}" y="${my-6}"><tspan x="${mx}">${g.a}</tspan><tspan x="${mx}" dy="11">${g.b}</tspan></text>`});
  d.spots.forEach((s,i)=>{const at=rs+rd*(L.slice(0,i).reduce((x,y)=>x+y,0)/t),an=s.a==='s'?'start':s.a==='e'?'end':'middle',dx=s.a==='s'?-14:s.a==='e'?14:0;
   h+=`<g class="pin" data-i="${i}" transform="translate(${s.x+di*OX} ${s.y})"><ellipse class="rip" rx="3" ry="1.6" style="--d:${(at+.25).toFixed(2)}s"/><g class="pdrop" style="--d:${at.toFixed(2)}s"><path d="${PIN}"/><text y="-17.5">${i+1}</text></g><text class="lbl" style="--d:${(at+.4).toFixed(2)}s" text-anchor="${an}" x="${dx}" y="16">${s.n}</text></g>`});
  h+=`<g id="tr" style="display:none"><circle class="h" r="8"/><circle class="a" r="5.5"/></g>`;
@@ -138,11 +199,11 @@ function map(base,first){const d=DAYS[di],{L,t}=lens(d),rs=base+(first?1.25:.15)
 function paintDone(anim){const d=DAYS[di],{L,t}=lens(d);let far=-1;d.spots.forEach((s,i)=>{const on=done.has(i);if(on)far=i;const g=document.querySelector(`.pin[data-i="${i}"]`);if(g){g.classList.toggle('done',on);g.querySelector('.pdrop text').textContent=on?'✓':i+1}});
  const f=far<=0?0:L.slice(0,far).reduce((a,b)=>a+b,0)/t;const p=$('rp');if(p)p.style.strokeDasharray=`${f.toFixed(4)} 1`}
 /* Liste + Fortschritt */
-function list(base,first){const d=DAYS[di];$('tab').innerHTML=`DAY ${String(d.n).padStart(2,'0')}<br>${d.city}`;$('tab').classList.remove('sw');void $('tab').offsetWidth;if(!first)$('tab').classList.add('sw');
+function list(base,first){const d=DAYS[di];$('tab').innerHTML=`TAG ${String(d.n).padStart(2,'0')}<br>${d.city}`;$('tab').classList.remove('sw');void $('tab').offsetWidth;if(!first)$('tab').classList.add('sw');
  $('list').innerHTML=d.spots.map((s,i)=>`<li class="r${done.has(i)?' ck':''}" data-i="${i}" role="checkbox" aria-checked="${done.has(i)}" tabindex="0" style="--d:${(base+(first?1.85:.2)+i*.17).toFixed(2)}s"><span class="t">${s.t}</span><span class="nd"><i class="cb"><svg viewBox="0 0 18 18"><path pathLength="1" d="M4 9.5L7.6 13L14 5.5"/></svg></i></span><span class="nm">${s.n}</span></li>`).join('');
  $('list').querySelectorAll('li').forEach(li=>{li.onclick=()=>toggle(+li.dataset.i);li.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();toggle(+li.dataset.i)}}});
- const nx=DAYS[di+1];$('next').innerHTML=nx?`Go to day ${String(nx.n).padStart(2,'0')} <span class="ar">→</span>`:`Back to day ${String(DAYS[0].n).padStart(2,'0')} <span class="ar">↺</span>`;
- $('sub').innerHTML=tw(`DAY ${String(d.n).padStart(2,'0')} / ${d.city} / ${d.date}`,base+(first?.9:.5));
+ const nx=DAYS[di+1];$('next').innerHTML=nx?`Weiter zu Tag ${String(nx.n).padStart(2,'0')} <span class="ar">→</span>`:`Zurück zu Tag ${String(DAYS[0].n).padStart(2,'0')} <span class="ar">↺</span>`;
+ $('sub').innerHTML=tw(`TAG ${String(d.n).padStart(2,'0')} / ${d.city} / ${d.date}`,base+(first?.9:.5));
  $('ticks').innerHTML=Array.from({length:TOTAL},(_,i)=>`<i><b></b></i>`).join('');updatePct(true)}
 const pctNow=()=>{const d=DAYS[di];return((d.n-1)+done.size/d.spots.length)/TOTAL*100};
 function updatePct(instant){const target=pctNow(),d=DAYS[di];
@@ -154,7 +215,7 @@ function toggle(i){if(busy)return;done.has(i)?done.delete(i):done.add(i);const l
  updatePct();if(navigator.vibrate)navigator.vibrate(done.has(i)?12:6);
  if(done.size===DAYS[di].spots.length)$('next').classList.add('pulse');else $('next').classList.remove('pulse')}
 /* Ablauf */
-function enter(base,first){const d=DAYS[di];map(base,first);list(base,first);qr(d.n,base+(first?.55:.15));
+function enter(base,first){const d=DAYS[di];map(base,first);list(base,first);qr(d,base+(first?.55:.15));
  const st=$('stub');st.classList.remove('ok','ok2');void st.offsetWidth;st.classList.add(first?'ok':'ok2')}
 async function intro(){run++;busy=true;done=new Set();shownPct=0;const ph=$('ph');ph.classList.remove('intro');void ph.offsetWidth;ph.classList.add('intro');
  $('stub').classList.remove('tear');
@@ -170,7 +231,9 @@ const nextDay=()=>go(DAYS[di+1]?di+1:0);
 $('next').onclick=()=>{run++;nextDay()};
 $('tab').onclick=()=>{run++;if(di>0)go(di-1)};
 $('replay').onclick=()=>{run++;$('play').classList.remove('on');intro()};
-$('stub').onclick=()=>{if(busy)return;qr(DAYS[di].n,0);const st=$('stub');st.classList.remove('ok','ok2');void st.offsetWidth;st.classList.add('ok2')};
+$('stub').onclick=()=>{if(!busy)openSheet()};
+$('shX').onclick=closeSheet;$('sheet').onclick=e=>{if(e.target===$('sheet'))closeSheet()};document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('sheet').classList.contains('open'))closeSheet()});
+$('shCopy').onclick=async()=>{const u=mapsUrl(DAYS[di]);try{await navigator.clipboard.writeText(u);$('shCopy').textContent='Kopiert ✓'}catch(_){const r=document.createRange();r.selectNodeContents($('shU'));const sl=getSelection();sl.removeAllRanges();sl.addRange(r);$('shCopy').textContent='Markiert, jetzt kopieren'}};
 $('stub').onkeydown=e=>{if(e.key==='Enter'||e.key===' ')$('stub').click()};
 /* Demo: Punkt läuft die Route, hakt Stopps ab */
 function posAt(d,k){const p=d.spots,{L,t}=lens(d);let rem=k*t;for(let i=0;i<L.length;i++){if(rem<=L[i]){const w=rem/L[i];return[p[i].x+(p[i+1].x-p[i].x)*w+di*OX,p[i].y+(p[i+1].y-p[i].y)*w]}rem-=L[i]}const l=p[p.length-1];return[l.x+di*OX,l.y]}
