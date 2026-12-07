@@ -1,0 +1,92 @@
+import { parseShared } from '../lib/importer';
+import { extractCandidates, parseJsonLd } from '../lib/adapters';
+import { checkAdd, guardPlace } from '../lib/guards';
+import { decide, type NominatimResult } from '../lib/resolver';
+import type { LatLng } from '../map/region';
+import { addPlace, type Trip } from './trips';
+
+export interface Found { name: string; lat?: number; lng?: number; confidence: number; decision: 'accept' | 'review'; evidence: string; url?: string }
+export interface InboxItem {
+  id: string; input: string;
+  status: 'queued' | 'fetching' | 'needs_review' | 'saved' | 'failed';
+  found: Found[]; manual?: boolean; error?: string;
+}
+export interface Meta { title?: string; description?: string; author?: string; ld?: string[] }
+export interface Deps {
+  resolveShort(url: string): Promise<string>;
+  fetchMeta(url: string): Promise<Meta>;
+  geocode(name: string, city: LatLng): Promise<NominatimResult[]>;
+}
+
+const URL_RE = /https?:\/\/[^\s<>"']+/gi;
+const MAX_CANDIDATES = 8;
+
+/** Jede URL einzeln, jede übrige Zeile als Notiz. Eine Namenszeile direkt vor einer reinen URL-Zeile bleibt bei der URL. */
+export function splitInput(text: string): string[] {
+  const out: string[] = [];
+  let note: string | null = null;
+  const flush = () => { if (note) out.push(note); note = null; };
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) { flush(); continue; }
+    const urls = line.match(URL_RE) ?? [];
+    if (!urls.length) { flush(); note = line; continue; }
+    if (urls.length === 1 && line === urls[0] && note) { out.push(`${note}\n${line}`); note = null; continue; }
+    flush();
+    out.push(...urls);
+  }
+  flush();
+  return [...new Set(out)];
+}
+
+const done = (item: InboxItem, patch: Partial<InboxItem>): InboxItem => ({ ...item, ...patch });
+const isDeclined = (e: unknown) => e instanceof Error && e.name === 'Declined';
+
+export async function processItem(item: InboxItem, city: LatLng, deps: Deps): Promise<InboxItem> {
+  try {
+    let p = parseShared(item.input);
+    const hint = item.input.replace(URL_RE, '').trim() || undefined;
+    if (p.needsResolve && p.url) {
+      const real = await deps.resolveShort(p.url);
+      p = { ...parseShared(real), url: real };
+      p.name ??= hint;
+    }
+    if (p.lat !== undefined && p.lng !== undefined) {
+      const g = guardPlace(city, { lat: p.lat, lng: p.lng });
+      if (!g.ok) return done(item, { status: 'failed', error: `${Math.round(g.km)} km von der Reisestadt entfernt.` });
+      return done(item, { status: 'saved', found: [{ name: p.name ?? hint ?? 'Neuer Stopp', lat: p.lat, lng: p.lng, confidence: 1, decision: 'accept', evidence: p.url ?? item.input, url: p.url }] });
+    }
+    if (p.url && (p.source === 'tiktok' || p.source === 'unknown')) {
+      const meta = await deps.fetchMeta(p.url);
+      const found: Found[] = [];
+      for (const l of parseJsonLd(meta.ld ?? [])) {
+        if (l.lat !== undefined && l.lng !== undefined && guardPlace(city, { lat: l.lat, lng: l.lng }).ok)
+          found.push({ name: l.name, lat: l.lat, lng: l.lng, confidence: 0.9, decision: 'accept', evidence: l.address ?? l.name, url: p.url });
+      }
+      try {
+        for (const c of extractCandidates(`${meta.title ?? ''}\n${meta.description ?? ''}`).slice(0, MAX_CANDIDATES - found.length)) {
+          const r = decide(c.name, city, await deps.geocode(c.name, city));
+          if (r.decision !== 'reject' && r.lat !== undefined && r.lng !== undefined)
+            found.push({ name: r.name ?? c.name, lat: r.lat, lng: r.lng, confidence: Math.round(r.score * 100) / 100, decision: r.decision, evidence: c.evidence, url: p.url });
+        }
+      } catch (e) { if (!isDeclined(e)) throw e; }
+      return found.length ? done(item, { status: 'needs_review', found }) : done(item, { status: 'saved', manual: true });
+    }
+    return done(item, { status: 'saved', manual: true });
+  } catch (e) {
+    return done(item, { status: 'failed', error: e instanceof Error && e.message ? e.message : 'Abruf fehlgeschlagen.' });
+  }
+}
+
+export function acceptFound(trip: Trip, item: InboxItem, picks: number[], city: LatLng): Trip {
+  let t = trip;
+  for (const i of picks) {
+    const f = item.found[i];
+    if (!f || f.lat === undefined || f.lng === undefined) continue;
+    const here = { lat: f.lat, lng: f.lng };
+    const existing = t.stops.filter((s): s is typeof s & { lat: number; lng: number } => s.lat !== undefined && s.lng !== undefined);
+    if (checkAdd(city, existing, here) !== 'ok') continue;
+    t = addPlace(t, { name: f.name, ...here, url: f.url, category: parseShared(f.name).category });
+  }
+  return t;
+}

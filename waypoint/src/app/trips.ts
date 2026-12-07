@@ -18,6 +18,11 @@ export function addStop(trip: Trip, p: ParsedShare): Trip {
   return { ...trip, stops: [...trip.stops, stop] };
 }
 
+export function addPlace(trip: Trip, p: { name: string; lat: number; lng: number; url?: string; category?: Category }): Trip {
+  const stop: Stop = { id: crypto.randomUUID(), name: p.name, category: p.category ?? 'other', lat: p.lat, lng: p.lng, url: p.url, done: false };
+  return { ...trip, stops: [...trip.stops, stop] };
+}
+
 const mapStops = (t: Trip, id: string, f: (s: Stop) => Stop): Trip => ({ ...t, stops: t.stops.map((s) => (s.id === id ? f(s) : s)) });
 export const removeStop = (t: Trip, id: string): Trip => ({ ...t, stops: t.stops.filter((s) => s.id !== id) });
 export const toggleDone = (t: Trip, id: string): Trip => mapStops(t, id, (s) => ({ ...s, done: !s.done }));
