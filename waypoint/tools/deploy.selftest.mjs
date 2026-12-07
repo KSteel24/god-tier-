@@ -5,7 +5,7 @@ import http from 'node:http';
 import { mkdtemp, mkdir, writeFile, readFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { contentType, kvKey, staleKeys, apiBase, mask, deploy } from './deploy.mjs';
+import { contentType, kvKey, staleKeys, apiBase, mask, deploy, uploadOrder, tooManyDeletes } from './deploy.mjs';
 
 test('contentType', () => {
   assert.equal(contentType('index.html'), 'text/html; charset=utf-8');
@@ -40,7 +40,7 @@ async function fixture(extraFiles = {}) {
   return root;
 }
 
-function mockCloudflare({ accounts = [{ id: 'a'.repeat(32) }], seed = {} } = {}) {
+function mockCloudflare({ accounts = [{ id: 'a'.repeat(32) }], seed = {}, drop = null } = {}) {
   const NS = 'b'.repeat(32), kv = new Map(Object.entries(seed)), calls = [];
   let worker = null;
   const server = http.createServer(async (req, res) => {
@@ -58,6 +58,7 @@ function mockCloudflare({ accounts = [{ id: 'a'.repeat(32) }], seed = {} } = {})
       const key = decodeURIComponent(u.pathname.slice(`${kvBase}/values/`.length));
       if (req.method === 'DELETE') { kv.delete(key); return send(null); }
       const m = /name="metadata"\r\n\r\n([^\r]*)/.exec(body.toString('latin1'));
+      if (key === drop) return send(null);
       kv.set(key, { ct: JSON.parse(m[1]).ct, size: body.length });
       return send(null);
     }
@@ -119,4 +120,39 @@ test('Quelltext enthält keine 32-stelligen IDs und kein Token-Muster', async ()
   const src = await readFile(new URL('./deploy.mjs', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /\b[0-9a-f]{32}\b(?!\))/);
   assert.doesNotMatch(src, /\b[A-Za-z0-9_-]{40}\b/);
+});
+
+test('uploadOrder: Einstieg zuletzt', () => {
+  assert.deepEqual(uploadOrder(['index.html', 'sw.js', 'assets/b.js', 'manifest.webmanifest', 'assets/a.css']), ['assets/a.css', 'assets/b.js', 'index.html', 'sw.js', 'manifest.webmanifest']);
+});
+test('tooManyDeletes', () => {
+  assert.equal(tooManyDeletes(['a', 'b', 'c', 'd'], ['a', 'b', 'c']), true);
+  assert.equal(tooManyDeletes(['a', 'b', 'c', 'd'], ['a', 'b']), false);
+  assert.equal(tooManyDeletes(['a', 'b'], ['a', 'b']), false, 'kleine Bestände nicht blockieren');
+});
+test('Deploy: Einstieg wird real zuletzt geschrieben', async () => {
+  const m = await mockCloudflare();
+  const root = await fixture();
+  try {
+    await run(m, root);
+    const puts = m.calls.filter((c) => c.m === 'PUT' && c.p.includes('/values/')).map((c) => decodeURIComponent(c.p.split('/values/')[1]));
+    assert.deepEqual(puts.slice(-2), ['/index.html', '/sw.js']);
+  } finally { m.server.close(); }
+});
+test('Deploy: Massenlöschung ohne --force verweigert, nichts geschrieben', async () => {
+  const seed = Object.fromEntries(['/a', '/b', '/c', '/d', '/e'].map((k) => [k, {}]));
+  const m = await mockCloudflare({ seed });
+  const root = await fixture();
+  try {
+    await assert.rejects(run(m, root), /--force/);
+    assert.ok(m.calls.every((c) => c.m === 'GET'));
+    const r = await run(m, root, ['--force']);
+    assert.equal(r.deleted, 5);
+  } finally { m.server.close(); }
+});
+
+test('Nachprüfung schlägt an, wenn ein Upload stillschweigend verloren geht', async () => {
+  const m = await mockCloudflare({ drop: '/assets/main-AAA.js' });
+  const root = await fixture();
+  try { await assert.rejects(run(m, root), /Nachprüfung: 1 Schlüssel/); } finally { m.server.close(); }
 });

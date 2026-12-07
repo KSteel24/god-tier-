@@ -126,6 +126,15 @@ export async function listKeys(cf, acc, ns) {
   return keys;
 }
 
+/** Hashbare Assets zuerst, Einstieg (index.html, sw.js, manifest) zuletzt: nie ein Einstieg, der auf fehlende Dateien zeigt. */
+export const ENTRY = ['/index.html', '/sw.js', '/manifest.webmanifest'];
+export const uploadOrder = (rels) => {
+  const rank = (r) => { const i = ENTRY.indexOf(kvKey(r)); return i < 0 ? -1 : i; };
+  return [...rels].sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : 1));
+};
+/** Schutz vor falschem dist/: mehr als die Hälfte des Bestands löschen nur mit --force. */
+export const tooManyDeletes = (existing, stale) => existing.length >= 4 && stale.length > existing.length / 2;
+
 async function pool(items, n, fn) {
   const q = [...items];
   await Promise.all(Array.from({ length: Math.min(n, q.length) }, async () => { for (let x; (x = q.shift()) !== undefined;) await fn(x); }));
@@ -164,6 +173,7 @@ export async function deploy({ cfg = {}, env = process.env, argv = [], log = con
   const existing = await listKeys(cf, acc, ns);
   const stale = staleKeys(existing, fresh);
   for (const k of PRESERVE) if (!fresh.includes(k)) log(`! ${k} fehlt in dist/, bleibt im KV unberührt (tools/make-world.sh ausführen, um sie zu erneuern).`);
+  if (tooManyDeletes(existing, stale) && !argv.includes('--force')) throw new Error(`${stale.length} von ${existing.length} Schlüsseln würden gelöscht. Falsches dist/? Mit --force bestätigen.`);
   if (dry) {
     log(`· Trockenlauf: ${files.length} Uploads, Worker "${c.worker}" neu, ${stale.length} Altschlüssel würden gelöscht.`);
     stale.forEach((k) => log(`  - ${k}`));
@@ -171,12 +181,19 @@ export async function deploy({ cfg = {}, env = process.env, argv = [], log = con
   }
 
   // Reihenfolge: erst neue Assets, dann Worker, dann Altes löschen. Bei Abbruch bleibt die alte App lauffähig.
-  await pool(files, 4, async (rel) => {
+  const ordered = uploadOrder(files);
+  const entries = ordered.filter((r) => ENTRY.includes(kvKey(r)));
+  const put = async (rel) => {
     const f = new FormData();
     f.set('value', new Blob([await readFile(path.join(dist, rel))]));
     f.set('metadata', JSON.stringify({ ct: contentType(rel) }));
     await cf.form('PUT', `/accounts/${acc}/storage/kv/namespaces/${ns}/values/${encodeURIComponent(kvKey(rel))}`, f);
-  });
+  };
+  await pool(ordered.filter((r) => !entries.includes(r)), 4, put);
+  for (const rel of entries) await put(rel);
+  const after = new Set(await listKeys(cf, acc, ns));
+  const missing = fresh.filter((k) => !after.has(k));
+  if (missing.length) throw new Error(`Nachprüfung: ${missing.length} Schlüssel fehlen im KV (${missing.slice(0, 3).join(', ')}).`);
   log(`· ${files.length} Assets hochgeladen`);
 
   const code = await readFile(path.join(root, 'worker', 'worker.js'), 'utf8');
@@ -191,7 +208,7 @@ export async function deploy({ cfg = {}, env = process.env, argv = [], log = con
 // Node nutzt HTTPS_PROXY nur mit NODE_USE_ENV_PROXY=1. Einmalig neu starten, damit fetch den Umgebungs-Proxy nimmt.
 function reexecWithProxy() {
   if (!process.env.HTTPS_PROXY || process.env.NODE_USE_ENV_PROXY || process.env.WAYPOINT_NO_REEXEC) return;
-  const r = spawnSync(process.execPath, process.argv.slice(1), { stdio: 'inherit', env: { ...process.env, NODE_USE_ENV_PROXY: '1' } });
+  const r = spawnSync(process.execPath, ['--disable-warning=UNDICI-EHPA', ...process.argv.slice(1)], { stdio: 'inherit', env: { ...process.env, NODE_USE_ENV_PROXY: '1' } });
   process.exit(r.status ?? 1);
 }
 
