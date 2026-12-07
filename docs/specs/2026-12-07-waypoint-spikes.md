@@ -22,16 +22,21 @@ Zweck: Vier Annahmen belegen, bevor der Kernbau geplant wird. Jeder Spike endet 
   - Ein unabhängiger Decoder liest die Codes der drei Demo-Tage und erhält exakt den Eingabetext.
   - Text über der Kapazität von Version 10 wirft einen Fehler.
   - Der Export für die Prüfung nutzt eine Ruhezone von 4 Modulen und 8 Pixel je Modul.
-- **R3 Offline-Karte:** Eine Karte wird einmal geladen, als Blob in IndexedDB gespeichert und von MapLibre gelesen.
-  - Die `.pmtiles`-Datei ist höchstens 25 MB groß.
+- **R3 Reisekarte:** Karten gibt es nur dort, wo gerade eine Reise geplant wird. Jede Reise hat ihren eigenen Kartenausschnitt.
+  - `regionForTrip` berechnet aus allen Stopps der Reise eine Bounding Box plus Rand (Vorgabe 5 km). Ohne Stopps wirft die Funktion einen Fehler. Ein einzelner Stopp ergibt eine nicht leere Box.
+  - Der Rand in Grad ist `km / 110,57` für die Breite und `km / (111,32 · cos(mittlere Breite))` für die Länge. Die Box wird auf Breite ±85,05 und Länge ±180 begrenzt.
+  - Stopps über die Datumsgrenze (Längenspanne über 180 Grad) werfen einen Fehler, statt eine falsche Box zu liefern.
+  - Die Kartenquelle ist austauschbar (Schnittstelle `Source` der Bibliothek `pmtiles`). Erster Weg ist der Datei-Import, ein eigener Weiterleiter kann später ohne Umbau dazukommen.
+  - Für den Datei-Weg erzeugt die App den Befehl `pmtiles extract <Quelle> reise.pmtiles --bbox=west,south,east,north --maxzoom=<z>`, Werte auf vier Nachkommastellen gerundet.
+  - Die Zoomgrenze ist wählbar, damit eine große Reise unter die 25 MB passt.
+  - Der Ausschnitt wird als Blob in IndexedDB gespeichert, je Reise einer, höchstens 25 MB.
   - Nach dem Wechsel in den Offline-Modus rendert die Karte weiter, und es entsteht keine Netzanfrage nach der Datei.
-  - Der Spike-Stil hat keine Beschriftung.
-  - Der Demo-Ausschnitt ist Kyoto (34.95 bis 35.05 Nord, 135.70 bis 135.82 Ost).
-  - Fehlt die Karte im Speicher, meldet die App einen klaren Fehler und zeigt keine leere Fläche.
-  - Der Befund hält fest, ob der Service-Worker-Weg (Range-Anfragen) oder der Blob-Weg trägt, und nennt den iOS-Speicherplatz als ungeprüft.
+  - Der Spike-Stil hat keine Beschriftung. Fehlt die Karte im Speicher, meldet die App einen klaren Fehler und zeigt keine leere Fläche.
+  - Gemessen am 2026-12-07: Der Protomaps-Build (140 GB) unterstützt Teilabrufe, sendet aber keine CORS-Header, der Preflight liefert 403. Direkter Browserzugriff scheidet aus. Der Demo-Ausschnitt Kyoto (34.95 bis 35.05 Nord, 135.70 bis 135.82 Ost) ist bis Zoom 14 genau 5,6 MB groß.
+  - Der Befund hält fest, ob der Service-Worker-Weg oder der Blob-Weg trägt, und nennt den iOS-Speicherplatz als ungeprüft.
 - **R4 Öffnungszeiten:** Gemessen wird der Anteil benannter Orte in Kyoto mit Tag `opening_hours`.
   - Gruppen: Restaurant, Café, Bar, Museum, Sehenswürdigkeit.
-  - Der Bereich ist derselbe Ausschnitt wie in R3.
+  - Der Bereich ist der Demo-Ausschnitt Kyoto aus R3.
   - Die Abfrage läuft einmal pro Gruppe, nicht pro Ort.
   - Mindestens 0,6 bei Restaurants und Cafés: Die Funktion kommt in den Kernbau, sonst nur manuelle Eingabe.
   - Ein Ort ohne Tag gilt nie als geöffnet.

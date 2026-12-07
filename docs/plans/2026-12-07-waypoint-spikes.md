@@ -15,7 +15,7 @@
 - Alle Daten bleiben auf dem Gerät, keine Telemetrie, keine Fremd-CDNs, keine Fremdschriften.
 - Installationen und Netzaufrufe nur nach ausdrücklicher Freigabe von Sir.
 - QR: Byte-Modus, Fehlerkorrektur L oder M, Version 1 bis 10.
-- Offline-Karte: Datei höchstens 25 MB, Spike-Stil ohne Beschriftung.
+- Reisekarte: Ausschnitt je Reise, Datei höchstens 25 MB, Rand 5 km, Spike-Stil ohne Beschriftung.
 - Öffnungszeiten: Schwelle 0,6 bei Restaurants und Cafés, ein Ort ohne Tag gilt nie als geöffnet.
 - Vor jedem Commit `git diff --cached` auf Geheimnisse und persönliche Daten prüfen.
 - Vor Aufgabe 1: Gerüst `waypoint/` mit Vite, React und TypeScript sowie vitest und fake-indexeddb als Entwicklungsabhängigkeiten anlegen, Versionen in `package.json` festschreiben, Skript `"test": "vitest run"`.
@@ -24,7 +24,7 @@
 
 - Eingabe mit mehreren URLs oder Text plus URL: erste unterstützte URL gewinnt, Rest landet in `extraUrls` (Aufgabe 1)
 - Google-Maps-Kurzlink ohne Koordinaten: `needsResolve` statt geratenem Ort (Aufgabe 1)
-- Text über der Kapazität von Version 10: Fehler statt falschem Code (Aufgabe 2)
+- Reise mit nur einem Stopp: nicht leere Box mit Rand statt Nullfläche (Aufgabe 5)
 - Karte nie heruntergeladen: klarer Fehler `MapMissingError` statt leerer Karte (Aufgabe 3)
 - OSM-Element ohne `opening_hours`: Zustand `none`, nie geöffnet (Aufgabe 4)
 
@@ -134,7 +134,7 @@ git add waypoint/src/lib/qr.ts waypoint/src/lib/qr.test.ts waypoint/tools/qr-exp
 git commit -m "feat: QR-Encoder mit unabhängiger Decodierung"
 ```
 
-### Aufgabe 3: Offline-Karte aus IndexedDB (R3)
+### Aufgabe 3: Reisekarte aus IndexedDB (R3)
 
 **Dateien:**
 - Neu: `waypoint/src/map/mapStore.ts`
@@ -175,7 +175,7 @@ Erwartet: PASS, 3 Tests
 
 - [ ] **Schritt 5: Offline-Nachweis erbringen (Freigabe nötig)**
 
-Per `pmtiles extract` einen Kyoto-Ausschnitt von höchstens 25 MB erzeugen. Die Seite lädt ihn einmal, ruft `saveMap` auf und zeigt die Karte mit einem Stil ohne Beschriftung. `offline-map.spec.ts` schaltet danach `context.setOffline(true)`, springt mit `map.jumpTo` an einen anderen Punkt im Ausschnitt und prüft, dass die Zeichenfläche nicht leer ist und die Resource-Liste nach dem Offline-Schalten keinen neuen Eintrag für die `.pmtiles`-Datei enthält. `docs/spikes/offline-map.md` hält Dateigröße, Ergebnis, Messwerte und die Entscheidung Blob-Weg oder Service-Worker-Weg fest, ausdrücklich auch den iOS-Speicherplatz als ungeprüft.
+Den Demo-Ausschnitt Kyoto (5,6 MB, bis Zoom 14, am 2026-12-07 mit `pmtiles extract` erzeugt) importiert die Seite über eine Dateiauswahl, ruft `saveMap` auf und zeigt die Karte mit einem Stil ohne Beschriftung. `offline-map.spec.ts` schaltet danach `context.setOffline(true)`, springt mit `map.jumpTo` an einen anderen Punkt im Ausschnitt und prüft, dass die Zeichenfläche nicht leer ist und die Resource-Liste nach dem Offline-Schalten keinen neuen Eintrag für die `.pmtiles`-Datei enthält. `docs/spikes/offline-map.md` hält Dateigröße, Ergebnis, Messwerte und die Entscheidung Blob-Weg oder Service-Worker-Weg fest, ausdrücklich auch den iOS-Speicherplatz als ungeprüft.
 
 Ausführen: `cd waypoint && npx playwright test e2e/offline-map.spec.ts --trace off`
 Erwartet: 1 passed
@@ -239,4 +239,49 @@ Erwartet: PASS, Tabelle mit mindestens drei Gruppen
 ```bash
 git add waypoint/spikes docs/spikes/opening-hours.md
 git commit -m "feat: Messung der Öffnungszeiten-Abdeckung in OSM"
+```
+
+### Aufgabe 5: Reisegebiet aus den Stopps (R3)
+
+**Dateien:**
+- Neu: `waypoint/src/map/region.ts`
+- Test: `waypoint/src/map/region.test.ts`
+
+**Schnittstellen:**
+- Nutzt: keine
+- Liefert: `regionForTrip(points: LatLng[], marginKm: number): Bbox`, `extractCommand(bbox: Bbox, sourceUrl: string, maxZoom: number): string` mit `LatLng = {lat: number; lng: number}` und `Bbox = {west: number; south: number; east: number; north: number}`
+
+- [ ] **Schritt 1: Scheiternde Tests schreiben**
+
+```ts
+import {describe,it,expect} from 'vitest';
+import {regionForTrip,extractCommand} from './region';
+describe('Reisegebiet',()=>{
+ it('Box umschließt alle Stopps mit Rand',()=>{const b=regionForTrip([{lat:35.0345,lng:135.7185},{lat:34.9949,lng:135.785}],5);expect(b.south).toBeLessThan(34.9949);expect(b.north).toBeGreaterThan(35.0345);expect(b.west).toBeLessThan(135.7185);expect(b.east).toBeGreaterThan(135.785)});
+ it('5 km Rand sind etwa 0,045 Grad Breite',()=>{const b=regionForTrip([{lat:35,lng:135}],5);expect(b.north-35).toBeCloseTo(5/110.57,3);expect(35-b.south).toBeCloseTo(5/110.57,3)});
+ it('ein Stopp ergibt eine nicht leere Box',()=>{const b=regionForTrip([{lat:35,lng:135}],5);expect(b.east).toBeGreaterThan(b.west);expect(b.north).toBeGreaterThan(b.south)});
+ it('ohne Stopps wirft',()=>{expect(()=>regionForTrip([],5)).toThrow()});
+ it('Befehl enthält Box und Zoomgrenze',()=>{expect(extractCommand({west:135.7,south:34.95,east:135.82,north:35.05},'https://build.protomaps.com/20261207.pmtiles',14)).toBe('pmtiles extract https://build.protomaps.com/20261207.pmtiles reise.pmtiles --bbox=135.7,34.95,135.82,35.05 --maxzoom=14')});
+});
+```
+
+- [ ] **Schritt 2: Tests ausführen, sie müssen scheitern**
+
+Ausführen: `cd waypoint && npx vitest run src/map/region.test.ts`
+Erwartet: FAIL mit "Failed to resolve import ./region"
+
+- [ ] **Schritt 3: `regionForTrip(points: LatLng[], marginKm: number): Bbox` in `waypoint/src/map/region.ts` implementieren**
+
+Anforderung R3. Rand in Grad Breite als `marginKm / 110.57`, in Grad Länge als `marginKm / (111.32 * cos(mittlere Breite))`, Ergebnis auf gültige Bereiche begrenzen. Stopps über die Datumsgrenze (Längenspanne über 180 Grad) werfen. `extractCommand` liegt in derselben Datei und rundet die Werte auf vier Nachkommastellen.
+
+- [ ] **Schritt 4: Tests ausführen, sie müssen bestehen**
+
+Ausführen: `cd waypoint && npx vitest run src/map/region.test.ts`
+Erwartet: PASS, 5 Tests
+
+- [ ] **Schritt 5: Commit**
+
+```bash
+git add waypoint/src/map/region.ts waypoint/src/map/region.test.ts
+git commit -m "feat: Reisegebiet aus Stopps und Extract-Befehl"
 ```
