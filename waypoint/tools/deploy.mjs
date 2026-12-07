@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Dauerhaftes Deploy für WAYPOINT: vite build, dist/ in den KV-Namespace, Worker neu hochladen, Altlasten löschen.
 //
-// Aufruf (im Ordner waypoint/):  node tools/deploy.mjs [--dry-run] [--skip-build]
+// Aufruf (im Ordner waypoint/):  node tools/deploy.mjs [--dry-run] [--skip-build] [--reupload] [--force]
+//   --reupload: alle Dateien neu schreiben (sonst nur geänderte, per Hash). --force: Massenlöschung bestätigen.
 //
 // Zero-Data-Leak: Das Skript enthält weder Schlüssel noch Konto- oder Namespace-IDs.
 //  - Konto-ID und Namespace-ID werden zur Laufzeit über die Cloudflare-API ermittelt und nie auf Platte geschrieben.
@@ -11,6 +12,7 @@
 // WAYPOINT_KV_BINDING, WAYPOINT_API_BASE (nur https, oder http auf 127.0.0.1 für Tests).
 
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -51,6 +53,9 @@ const TYPES = {
 export const contentType = (file) => TYPES[path.extname(file).toLowerCase()] ?? 'application/octet-stream';
 /** Dateipfad relativ zu dist/ -> KV-Schlüssel mit führendem Schrägstrich, wie ihn der Worker erwartet. */
 export const kvKey = (rel) => '/' + rel.split(path.sep).join('/');
+export const contentHash = (buf) => createHash('sha256').update(buf).digest('hex').slice(0, 16);
+/** Upload nötig, wenn der KV-Eintrag keinen passenden Hash und Content-Type trägt. */
+export const needsUpload = (have, want) => !(have && have.hash === want.hash && have.ct === want.ct);
 export const mask = (id) => (id ? `${String(id).slice(0, 4)}…` : '–');
 /** Schlüssel im KV, die weder im neuen Build noch in PRESERVE vorkommen. */
 export function staleKeys(existing, fresh, preserve = PRESERVE) {
@@ -115,16 +120,17 @@ export async function findNamespace(cf, acc, title) {
   }
 }
 
-export async function listKeys(cf, acc, ns) {
-  const keys = [];
+export async function listEntries(cf, acc, ns) {
+  const out = new Map();
   let cursor = '';
   do {
     const j = await cf.json('GET', `/accounts/${acc}/storage/kv/namespaces/${ns}/keys?limit=1000${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`);
-    keys.push(...(j.result ?? []).map((k) => k.name));
+    for (const k of j.result ?? []) out.set(k.name, k.metadata ?? {});
     cursor = j.result_info?.cursor ?? '';
   } while (cursor);
-  return keys;
+  return out;
 }
+export const listKeys = async (cf, acc, ns) => [...(await listEntries(cf, acc, ns)).keys()];
 
 /** Hashbare Assets zuerst, Einstieg (index.html, sw.js, manifest) zuletzt: nie ein Einstieg, der auf fehlende Dateien zeigt. */
 export const ENTRY = ['/index.html', '/sw.js', '/manifest.webmanifest'];
@@ -170,23 +176,29 @@ export async function deploy({ cfg = {}, env = process.env, argv = [], log = con
   const ns = await findNamespace(cf, acc, c.kvTitle);
   log(`· Konto ${mask(acc)}, Namespace "${c.kvTitle}" ${mask(ns)}, ${files.length} Dateien`);
 
-  const existing = await listKeys(cf, acc, ns);
+  const have = await listEntries(cf, acc, ns);
+  const existing = [...have.keys()];
   const stale = staleKeys(existing, fresh);
   for (const k of PRESERVE) if (!fresh.includes(k)) log(`! ${k} fehlt in dist/, bleibt im KV unberührt (tools/make-world.sh ausführen, um sie zu erneuern).`);
   if (tooManyDeletes(existing, stale) && !argv.includes('--force')) throw new Error(`${stale.length} von ${existing.length} Schlüsseln würden gelöscht. Falsches dist/? Mit --force bestätigen.`);
+  const bodies = new Map(await Promise.all(files.map(async (rel) => [rel, await readFile(path.join(dist, rel))])));
+  const want = (rel) => ({ ct: contentType(rel), hash: contentHash(bodies.get(rel)) });
+  const reupload = argv.includes('--reupload');
+  const toUpload = files.filter((rel) => reupload || needsUpload(have.get(kvKey(rel)), want(rel)));
+  const skipped = files.length - toUpload.length;
   if (dry) {
-    log(`· Trockenlauf: ${files.length} Uploads, Worker "${c.worker}" neu, ${stale.length} Altschlüssel würden gelöscht.`);
+    log(`· Trockenlauf: ${toUpload.length} Uploads (${skipped} unverändert), Worker "${c.worker}" neu, ${stale.length} Altschlüssel würden gelöscht.`);
     stale.forEach((k) => log(`  - ${k}`));
-    return { uploaded: 0, deleted: 0, dry: true };
+    return { uploaded: 0, skipped, deleted: 0, dry: true };
   }
 
   // Reihenfolge: erst neue Assets, dann Worker, dann Altes löschen. Bei Abbruch bleibt die alte App lauffähig.
-  const ordered = uploadOrder(files);
+  const ordered = uploadOrder(toUpload);
   const entries = ordered.filter((r) => ENTRY.includes(kvKey(r)));
   const put = async (rel) => {
     const f = new FormData();
-    f.set('value', new Blob([await readFile(path.join(dist, rel))]));
-    f.set('metadata', JSON.stringify({ ct: contentType(rel) }));
+    f.set('value', new Blob([bodies.get(rel)]));
+    f.set('metadata', JSON.stringify(want(rel)));
     await cf.form('PUT', `/accounts/${acc}/storage/kv/namespaces/${ns}/values/${encodeURIComponent(kvKey(rel))}`, f);
   };
   await pool(ordered.filter((r) => !entries.includes(r)), 4, put);
@@ -194,7 +206,7 @@ export async function deploy({ cfg = {}, env = process.env, argv = [], log = con
   const after = new Set(await listKeys(cf, acc, ns));
   const missing = fresh.filter((k) => !after.has(k));
   if (missing.length) throw new Error(`Nachprüfung: ${missing.length} Schlüssel fehlen im KV (${missing.slice(0, 3).join(', ')}).`);
-  log(`· ${files.length} Assets hochgeladen`);
+  log(`· ${toUpload.length} Assets hochgeladen, ${skipped} unverändert übersprungen`);
 
   const code = await readFile(path.join(root, 'worker', 'worker.js'), 'utf8');
   await cf.form('PUT', `/accounts/${acc}/workers/scripts/${encodeURIComponent(c.worker)}`, workerForm(code, c.binding, ns, c.compat));
@@ -202,7 +214,7 @@ export async function deploy({ cfg = {}, env = process.env, argv = [], log = con
 
   await pool(stale, 4, (k) => cf.json('DELETE', `/accounts/${acc}/storage/kv/namespaces/${ns}/values/${encodeURIComponent(k)}`));
   log(`· ${stale.length} Altschlüssel gelöscht`);
-  return { uploaded: files.length, deleted: stale.length, dry: false };
+  return { uploaded: toUpload.length, skipped, deleted: stale.length, dry: false };
 }
 
 // Node nutzt HTTPS_PROXY nur mit NODE_USE_ENV_PROXY=1. Einmalig neu starten, damit fetch den Umgebungs-Proxy nimmt.

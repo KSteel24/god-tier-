@@ -5,7 +5,7 @@ import http from 'node:http';
 import { mkdtemp, mkdir, writeFile, readFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { contentType, kvKey, staleKeys, apiBase, mask, deploy, uploadOrder, tooManyDeletes } from './deploy.mjs';
+import { contentType, kvKey, staleKeys, apiBase, mask, deploy, uploadOrder, tooManyDeletes, needsUpload, contentHash } from './deploy.mjs';
 
 test('contentType', () => {
   assert.equal(contentType('index.html'), 'text/html; charset=utf-8');
@@ -53,13 +53,13 @@ function mockCloudflare({ accounts = [{ id: 'a'.repeat(32) }], seed = {}, drop =
     const kvBase = `${base}/storage/kv/namespaces/${NS}`;
     if (u.pathname === '/accounts') return send(accounts);
     if (u.pathname === `${base}/storage/kv/namespaces`) return send([{ id: 'c'.repeat(32), title: 'anderer' }, { id: NS, title: 'waypoint' }], { result_info: { total_pages: 1 } });
-    if (u.pathname === `${kvBase}/keys`) return send([...kv.keys()].map((name) => ({ name })), { result_info: { cursor: '' } });
+    if (u.pathname === `${kvBase}/keys`) return send([...kv.keys()].map((name) => ({ name, metadata: kv.get(name) })), { result_info: { cursor: '' } });
     if (u.pathname.startsWith(`${kvBase}/values/`)) {
       const key = decodeURIComponent(u.pathname.slice(`${kvBase}/values/`.length));
       if (req.method === 'DELETE') { kv.delete(key); return send(null); }
       const m = /name="metadata"\r\n\r\n([^\r]*)/.exec(body.toString('latin1'));
       if (key === drop) return send(null);
-      kv.set(key, { ct: JSON.parse(m[1]).ct, size: body.length });
+      kv.set(key, JSON.parse(m[1]));
       return send(null);
     }
     if (u.pathname === `${base}/workers/scripts/waypoint` && req.method === 'PUT') { worker = body.toString(); return send({}); }
@@ -75,7 +75,7 @@ test('Deploy: lädt hoch, setzt Content-Type, Worker mit KV-Bindung, löscht Alt
   const root = await fixture();
   try {
     const r = await run(m, root);
-    assert.deepEqual(r, { uploaded: 4, deleted: 1, dry: false });
+    assert.deepEqual(r, { uploaded: 4, skipped: 0, deleted: 1, dry: false });
     assert.equal(m.kv.get('/index.html').ct, 'text/html; charset=utf-8');
     assert.equal(m.kv.get('/assets/style-BBB.css').ct, 'text/css; charset=utf-8');
     assert.ok(m.kv.has('/world-z4.pmtiles'), 'Weltkarte muss bleiben');
@@ -155,4 +155,30 @@ test('Nachprüfung schlägt an, wenn ein Upload stillschweigend verloren geht', 
   const m = await mockCloudflare({ drop: '/assets/main-AAA.js' });
   const root = await fixture();
   try { await assert.rejects(run(m, root), /Nachprüfung: 1 Schlüssel/); } finally { m.server.close(); }
+});
+
+test('contentHash und needsUpload', () => {
+  const h = contentHash(Buffer.from('a'));
+  assert.match(h, /^[0-9a-f]{16}$/);
+  assert.notEqual(h, contentHash(Buffer.from('b')));
+  assert.equal(needsUpload({ ct: 'x', hash: h }, { ct: 'x', hash: h }), false);
+  assert.equal(needsUpload({ ct: 'x', hash: h }, { ct: 'y', hash: h }), true);
+  assert.equal(needsUpload({ ct: 'x', hash: 'z' }, { ct: 'x', hash: h }), true);
+  assert.equal(needsUpload(undefined, { ct: 'x', hash: h }), true);
+  assert.equal(needsUpload({}, { ct: 'x', hash: h }), true);
+});
+test('Deploy: zweiter Lauf lädt Unverändertes nicht erneut hoch, Geändertes schon, --reupload alles', async () => {
+  const m = await mockCloudflare();
+  const root = await fixture();
+  const puts = () => m.calls.filter((c) => c.m === 'PUT' && c.p.includes('/values/')).length;
+  try {
+    assert.deepEqual(await run(m, root), { uploaded: 4, skipped: 0, deleted: 0, dry: false });
+    const n1 = puts();
+    assert.deepEqual(await run(m, root), { uploaded: 0, skipped: 4, deleted: 0, dry: false });
+    assert.equal(puts(), n1, 'kein einziger KV-Schreibzugriff');
+    await writeFile(path.join(root, 'dist', 'assets', 'main-AAA.js'), 'geaendert');
+    assert.deepEqual(await run(m, root), { uploaded: 1, skipped: 3, deleted: 0, dry: false });
+    assert.equal((await run(m, root, ['--reupload'])).uploaded, 4);
+    assert.ok(m.getWorker(), 'Worker wird immer hochgeladen');
+  } finally { m.server.close(); }
 });
