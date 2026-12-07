@@ -1,5 +1,5 @@
 // Cached nur den eigenen Ursprung. Fremdhosts gehen nie durch diesen Worker.
-const CACHE = 'waypoint-v1';
+const CACHE = 'waypoint-v2';
 const SHELL = ['/', '/manifest.webmanifest', '/icon.svg', '/world-z4.pmtiles'];
 
 self.addEventListener('install', (e) => {
@@ -26,6 +26,10 @@ self.addEventListener('fetch', (e) => {
     const cache = await caches.open(CACHE);
     const key = req.mode === 'navigate' ? '/' : url.pathname + url.search;
     let hit = await cache.match(key);
+    if (hit && !url.pathname.endsWith('.pmtiles')) {
+      // Alt sofort zeigen, im Hintergrund erneuern: das nächste Öffnen hat die neue Fassung.
+      e.waitUntil(fetch(req).then((r) => (r.ok && r.status === 200 ? cache.put(key, r) : undefined)).catch(() => {}));
+    }
     if (!hit) {
       try {
         const res = await fetch(req.headers.has('range') ? new Request(req.url) : req);
