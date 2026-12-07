@@ -1,0 +1,38 @@
+// Cached nur den eigenen Ursprung. Fremdhosts gehen nie durch diesen Worker.
+const CACHE = 'waypoint-v1';
+const SHELL = ['/', '/manifest.webmanifest', '/icon.svg', '/world-z4.pmtiles'];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+
+async function ranged(req, res) {
+  const m = /bytes=(\d+)-(\d*)/.exec(req.headers.get('range') || '');
+  const buf = await res.arrayBuffer();
+  const start = Number(m[1]);
+  const end = m[2] ? Math.min(Number(m[2]), buf.byteLength - 1) : buf.byteLength - 1;
+  return new Response(buf.slice(start, end + 1), { status: 206, headers: {
+    'Content-Type': 'application/octet-stream', 'Content-Range': `bytes ${start}-${end}/${buf.byteLength}`, 'Content-Length': String(end - start + 1) } });
+}
+
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const key = req.mode === 'navigate' ? '/' : url.pathname + url.search;
+    let hit = await cache.match(key);
+    if (!hit) {
+      try {
+        const res = await fetch(req.headers.has('range') ? new Request(req.url) : req);
+        if (res.ok && res.status === 200) cache.put(key, res.clone());
+        hit = res;
+      } catch { return hit || Response.error(); }
+    }
+    return req.headers.has('range') && /^bytes=/.test(req.headers.get('range')) && hit.status === 200 ? ranged(req, hit.clone()) : hit;
+  })());
+});
