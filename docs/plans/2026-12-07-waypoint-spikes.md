@@ -1,0 +1,244 @@
+# WAYPOINT Spikes Umsetzungsplan
+
+> **Für ausführende Agenten:** Diesen Plan Aufgabe für Aufgabe umsetzen, jede vor der nächsten verifizieren. Schritte nutzen Checkboxen (`- [ ]`) zur Nachverfolgung.
+
+**Ziel:** Vier Annahmen (Importer, QR, Offline-Karte, Öffnungszeiten) mit Tests und Messungen belegen, bevor der Kernbau geplant wird.
+
+**Architektur:** Ein Vite-React-TypeScript-Projekt in `waypoint/` mit reinen Funktionen in `src/lib/` (Importer, QR) und `src/map/` (Blob-Quelle, Speicher). Die Karte liest eine `.pmtiles`-Datei aus einem IndexedDB-Blob statt über Service-Worker-Range-Anfragen. Messungen laufen als eigenständige Skripte in `waypoint/spikes/`.
+
+**Technik:** TypeScript, Vite, React, vitest, fake-indexeddb, Dexie, MapLibre GL, pmtiles, Playwright, opencv-python-headless (nur zur Prüfung), Overpass-API.
+
+**Spezifikation:** `docs/specs/2026-12-07-waypoint-spikes.md`
+
+## Globale Vorgaben
+
+- Alle Daten bleiben auf dem Gerät, keine Telemetrie, keine Fremd-CDNs, keine Fremdschriften.
+- Installationen und Netzaufrufe nur nach ausdrücklicher Freigabe von Sir.
+- QR: Byte-Modus, Fehlerkorrektur L oder M, Version 1 bis 10.
+- Offline-Karte: Datei höchstens 25 MB, Spike-Stil ohne Beschriftung.
+- Öffnungszeiten: Schwelle 0,6 bei Restaurants und Cafés, ein Ort ohne Tag gilt nie als geöffnet.
+- Vor jedem Commit `git diff --cached` auf Geheimnisse und persönliche Daten prüfen.
+- Vor Aufgabe 1: Gerüst `waypoint/` mit Vite, React und TypeScript sowie vitest und fake-indexeddb als Entwicklungsabhängigkeiten anlegen, Versionen in `package.json` festschreiben, Skript `"test": "vitest run"`.
+
+## Prüffokus
+
+- Eingabe mit mehreren URLs oder Text plus URL: erste unterstützte URL gewinnt, Rest landet in `extraUrls` (Aufgabe 1)
+- Google-Maps-Kurzlink ohne Koordinaten: `needsResolve` statt geratenem Ort (Aufgabe 1)
+- Text über der Kapazität von Version 10: Fehler statt falschem Code (Aufgabe 2)
+- Karte nie heruntergeladen: klarer Fehler `MapMissingError` statt leerer Karte (Aufgabe 3)
+- OSM-Element ohne `opening_hours`: Zustand `none`, nie geöffnet (Aufgabe 4)
+
+---
+
+### Aufgabe 1: Importer (R1)
+
+**Dateien:**
+- Neu: `waypoint/src/lib/importer.ts`
+- Test: `waypoint/src/lib/importer.test.ts`
+
+**Schnittstellen:**
+- Nutzt: keine
+- Liefert: `parseShared(input: string): ParsedShare` mit `ParsedShare = {source: Source; category: Category; name?: string; lat?: number; lng?: number; needsPlace: boolean; needsResolve: boolean; url?: string; extraUrls: string[]}`, `Source = 'tiktok'|'instagram'|'gmaps'|'apple'|'text'|'empty'|'unknown'`, `Category = 'food'|'view'|'culture'|'night'|'other'`
+
+- [ ] **Schritt 1: Scheiternde Tests schreiben**
+
+```ts
+import {describe,it,expect} from 'vitest';
+import {parseShared} from './importer';
+describe('parseShared',()=>{
+ it('liest @lat,lng',()=>{expect(parseShared('https://www.google.com/maps/place/Kiyomizu-dera/@34.9949,135.785,17z')).toMatchObject({source:'gmaps',lat:34.9949,lng:135.785,needsPlace:false,needsResolve:false})});
+ it('liest !3d!4d',()=>{expect(parseShared('https://www.google.com/maps/place/X/data=!3d35.0050!4d135.7650')).toMatchObject({lat:35.005,lng:135.765})});
+ it('liest q=lat,lng',()=>{expect(parseShared('https://maps.google.com/?q=35.0345,135.7185')).toMatchObject({lat:35.0345,lng:135.7185})});
+ it('TikTok braucht Ort',()=>{const r=parseShared('https://www.tiktok.com/@u/video/123');expect(r).toMatchObject({source:'tiktok',needsPlace:true});expect(r.lat).toBeUndefined()});
+ it('Instagram braucht Ort',()=>{expect(parseShared('https://www.instagram.com/reel/abc/')).toMatchObject({source:'instagram',needsPlace:true})});
+ it('Kurzlink braucht Auflösung',()=>{expect(parseShared('https://maps.app.goo.gl/abc123')).toMatchObject({source:'gmaps',needsPlace:true,needsResolve:true})});
+ it('Freitext mit Kategorie',()=>{expect(parseShared('Ramen Restaurant Shibuya')).toMatchObject({source:'text',category:'food',name:'Ramen Restaurant Shibuya',needsPlace:true})});
+ it('leer',()=>{expect(parseShared('  ').source).toBe('empty')});
+ it('mehrere URLs',()=>{const r=parseShared('Schau https://www.tiktok.com/@u/video/1 und https://maps.google.com/?q=35.0,135.7');expect(r.source).toBe('gmaps');expect(r.extraUrls).toEqual(['https://www.tiktok.com/@u/video/1'])});
+ it('wirft nie',()=>{expect(()=>parseShared('http://[kaputt')).not.toThrow()});
+});
+```
+
+- [ ] **Schritt 2: Tests ausführen, sie müssen scheitern**
+
+Ausführen: `cd waypoint && npx vitest run src/lib/importer.test.ts`
+Erwartet: FAIL mit "Failed to resolve import ./importer"
+
+- [ ] **Schritt 3: `parseShared(input: string): ParsedShare` in `waypoint/src/lib/importer.ts` implementieren**
+
+URLs per Regex aus dem Text ziehen und je Host (`tiktok.com`, `instagram.com`, `google.*/maps`, `maps.app.goo.gl`, `maps.apple.com`) zuordnen. Die erste Quelle mit Koordinaten oder, falls keine, die erste bekannte gewinnt, die übrigen URLs gehen in `extraUrls`. Anforderung R1. Kategorie per Stichwortlisten (Deutsch und Englisch) auf dem Freitext oder dem Pfadnamen.
+
+- [ ] **Schritt 4: Tests ausführen, sie müssen bestehen**
+
+Ausführen: `cd waypoint && npx vitest run src/lib/importer.test.ts`
+Erwartet: PASS, 10 Tests
+
+- [ ] **Schritt 5: Commit**
+
+```bash
+git add waypoint/src/lib/importer.ts waypoint/src/lib/importer.test.ts waypoint/package.json
+git commit -m "feat: Importer erkennt Quelle, Koordinaten und Kategorie"
+```
+
+### Aufgabe 2: QR-Encoder mit unabhängiger Prüfung (R2)
+
+**Dateien:**
+- Neu: `waypoint/src/lib/qr.ts`
+- Neu: `waypoint/tools/qr-export.ts`
+- Neu: `waypoint/tools/qr_decode_check.py`
+- Test: `waypoint/src/lib/qr.test.ts`
+
+**Schnittstellen:**
+- Nutzt: Algorithmus aus `waypoint-concepts/waypoint-ticket.html` (Funktion `QR.build`, bestehend)
+- Liefert: `buildQr(text: string, ecl: 'L'|'M'): QrMatrix` mit `QrMatrix = {version: number; size: number; modules: boolean[][]}` und `qrSvgPath(q: QrMatrix): string`
+
+- [ ] **Schritt 1: Scheiternde Tests schreiben**
+
+```ts
+import {describe,it,expect} from 'vitest';
+import {buildQr} from './qr';
+const KYOTO='https://www.google.com/maps/dir/35.0345,135.7185/35.0050,135.7650/34.9949,135.7850';
+describe('buildQr',()=>{
+ it('Kyoto-Link ist Version 5 mit 37 Modulen',()=>{const q=buildQr(KYOTO,'M');expect(q.version).toBe(5);expect(q.size).toBe(37)});
+ it('150 Bytes bei M sind Version 8',()=>{expect(buildQr('x'.repeat(150),'M').version).toBe(8)});
+ it('Finder-Muster in drei Ecken',()=>{const q=buildQr('A','L');for(const [x,y] of [[0,0],[q.size-7,0],[0,q.size-7]]){expect(q.modules[y][x]).toBe(true);expect(q.modules[y+3][x+3]).toBe(true);expect(q.modules[y+1][x+1]).toBe(false)}});
+ it('zu langer Text wirft',()=>{expect(()=>buildQr('x'.repeat(300),'M')).toThrow()});
+});
+```
+
+- [ ] **Schritt 2: Tests ausführen, sie müssen scheitern**
+
+Ausführen: `cd waypoint && npx vitest run src/lib/qr.test.ts`
+Erwartet: FAIL mit "Failed to resolve import ./qr"
+
+- [ ] **Schritt 3: `buildQr(text: string, ecl: 'L'|'M'): QrMatrix` in `waypoint/src/lib/qr.ts` implementieren**
+
+Anforderung R2. Den geprüften Encoder aus dem Prototyp nach TypeScript übertragen und `qrSvgPath(q: QrMatrix): string` ergänzen, Tabellen für Version 1 bis 10 behalten, bei Überlänge `Error` werfen. `qrSvgPath` fasst Modulreihen zu `h`-Läufen zusammen.
+
+- [ ] **Schritt 4: Tests ausführen, sie müssen bestehen**
+
+Ausführen: `cd waypoint && npx vitest run src/lib/qr.test.ts`
+Erwartet: PASS, 4 Tests
+
+- [ ] **Schritt 5: Unabhängige Decodierung (Freigabe von Sir für pip nötig)**
+
+`waypoint/tools/qr-export.ts` schreibt für die Links von Tokio, Kyoto und Osaka je ein PNG mit Ruhezone von 4 Modulen und 8 Pixeln je Modul nach `waypoint/tools/out/`. `waypoint/tools/qr_decode_check.py` liest sie mit `cv2.QRCodeDetector` und vergleicht den Text mit der Eingabe. Venv im Scratchpad, nicht im Projekt.
+
+Ausführen: `npx tsx waypoint/tools/qr-export.ts && python3 -I waypoint/tools/qr_decode_check.py`
+Erwartet: PASS, 3/3 decodiert, Text identisch
+
+- [ ] **Schritt 6: Commit**
+
+```bash
+git add waypoint/src/lib/qr.ts waypoint/src/lib/qr.test.ts waypoint/tools/qr-export.ts waypoint/tools/qr_decode_check.py
+git commit -m "feat: QR-Encoder mit unabhängiger Decodierung"
+```
+
+### Aufgabe 3: Offline-Karte aus IndexedDB (R3)
+
+**Dateien:**
+- Neu: `waypoint/src/map/blobSource.ts`
+- Neu: `waypoint/src/map/mapStore.ts`
+- Neu: `waypoint/e2e/offline-map.spec.ts`
+- Neu: `docs/spikes/offline-map.md`
+- Test: `waypoint/src/map/map.test.ts`
+
+**Schnittstellen:**
+- Nutzt: `Source` aus dem Paket `pmtiles` (extern), `Dexie` (extern)
+- Liefert: `BlobSource` mit `getKey(): string` und `getBytes(offset: number, length: number): Promise<{data: ArrayBuffer}>`, `saveMap(id: string, blob: Blob): Promise<void>`, `loadMap(id: string): Promise<Blob>`, `MapMissingError`
+
+- [ ] **Schritt 1: Scheiternde Tests schreiben**
+
+```ts
+import 'fake-indexeddb/auto';
+import {describe,it,expect} from 'vitest';
+import {BlobSource} from './blobSource';
+import {saveMap,loadMap,MapMissingError} from './mapStore';
+describe('Offline-Karte',()=>{
+ it('getBytes liefert den exakten Ausschnitt',async()=>{const s=new BlobSource(new Blob([new Uint8Array([0,1,2,3,4,5,6,7])]),'t');const r=await s.getBytes(2,3);expect(Array.from(new Uint8Array(r.data))).toEqual([2,3,4]);expect(s.getKey()).toBe('t')});
+ it('speichert und lädt',async()=>{await saveMap('a',new Blob([new Uint8Array([9,9])]));expect((await loadMap('a')).size).toBe(2)});
+ it('fehlende Karte wirft MapMissingError',async()=>{await expect(loadMap('nie')).rejects.toBeInstanceOf(MapMissingError)});
+});
+```
+
+- [ ] **Schritt 2: Tests ausführen, sie müssen scheitern**
+
+Ausführen: `cd waypoint && npx vitest run src/map/map.test.ts`
+Erwartet: FAIL mit "Failed to resolve import ./blobSource"
+
+- [ ] **Schritt 3: `BlobSource` in `waypoint/src/map/blobSource.ts` implementieren**
+
+Anforderung R3. `saveMap`, `loadMap` und `MapMissingError` entstehen in `waypoint/src/map/mapStore.ts`. `getBytes` nutzt `blob.slice(offset, offset + length).arrayBuffer()`. `mapStore` hält eine Dexie-Tabelle `maps` mit Schlüssel `id` und dem Blob als Wert.
+
+- [ ] **Schritt 4: Tests ausführen, sie müssen bestehen**
+
+Ausführen: `cd waypoint && npx vitest run src/map/map.test.ts`
+Erwartet: PASS, 3 Tests
+
+- [ ] **Schritt 5: Offline-Nachweis erbringen (Freigabe nötig)**
+
+Per `pmtiles extract` einen Kyoto-Ausschnitt von höchstens 25 MB erzeugen. Die Seite lädt ihn einmal, ruft `saveMap` auf und zeigt die Karte mit einem Stil ohne Beschriftung. `offline-map.spec.ts` schaltet danach `context.setOffline(true)`, springt mit `map.jumpTo` an einen anderen Punkt im Ausschnitt und prüft, dass die Zeichenfläche nicht leer ist und die Resource-Liste nach dem Offline-Schalten keinen neuen Eintrag für die `.pmtiles`-Datei enthält. `docs/spikes/offline-map.md` hält Dateigröße, Ergebnis, Messwerte und die Entscheidung Blob-Weg oder Service-Worker-Weg fest, ausdrücklich auch den iOS-Speicherplatz als ungeprüft.
+
+Ausführen: `cd waypoint && npx playwright test e2e/offline-map.spec.ts --trace off`
+Erwartet: 1 passed
+
+- [ ] **Schritt 6: Commit**
+
+```bash
+git add waypoint/src/map waypoint/e2e/offline-map.spec.ts docs/spikes/offline-map.md
+git commit -m "feat: Offline-Karte aus IndexedDB-Blob mit Befund"
+```
+
+### Aufgabe 4: Öffnungszeiten-Abdeckung (R4)
+
+**Dateien:**
+- Neu: `waypoint/spikes/opening-hours.mjs`
+- Neu: `waypoint/spikes/measure.mjs`
+- Neu: `docs/spikes/opening-hours.md`
+- Test: `waypoint/spikes/opening-hours.test.mjs`
+
+**Schnittstellen:**
+- Nutzt: keine
+- Liefert: `coverage(elements: OsmElement[]): {total: number; withHours: number; ratio: number}`, `hoursState(el: OsmElement): 'none'|'tagged'` mit `OsmElement = {tags?: Record<string, string>}`
+
+- [ ] **Schritt 1: Scheiternde Tests schreiben**
+
+```js
+import {describe,it,expect} from 'vitest';
+import {coverage,hoursState} from './opening-hours.mjs';
+describe('Öffnungszeiten',()=>{
+ it('zählt Elemente mit Tag',()=>{expect(coverage([{tags:{opening_hours:'Mo-Fr 09:00-17:00'}},{tags:{name:'x'}},{tags:{opening_hours:''}}])).toEqual({total:3,withHours:1,ratio:1/3})});
+ it('leere Liste',()=>{expect(coverage([])).toEqual({total:0,withHours:0,ratio:0})});
+ it('Element ohne tags zählt als ohne',()=>{expect(coverage([{}]).withHours).toBe(0)});
+ it('ohne Tag ist der Zustand none',()=>{expect(hoursState({tags:{name:'x'}})).toBe('none');expect(hoursState({})).toBe('none')});
+ it('mit Tag ist der Zustand tagged',()=>{expect(hoursState({tags:{opening_hours:'24/7'}})).toBe('tagged')});
+});
+```
+
+- [ ] **Schritt 2: Tests ausführen, sie müssen scheitern**
+
+Ausführen: `cd waypoint && npx vitest run spikes/opening-hours.test.mjs`
+Erwartet: FAIL mit "Failed to resolve import ./opening-hours.mjs"
+
+- [ ] **Schritt 3: `coverage(elements: OsmElement[])` in `waypoint/spikes/opening-hours.mjs` implementieren**
+
+Anforderung R4. `hoursState` liegt in derselben Datei. Ein leerer String zählt als nicht vorhanden.
+
+- [ ] **Schritt 4: Tests ausführen, sie müssen bestehen**
+
+Ausführen: `cd waypoint && npx vitest run spikes/opening-hours.test.mjs`
+Erwartet: PASS, 5 Tests
+
+- [ ] **Schritt 5: Messung gegen Overpass (Freigabe für Netzaufruf nötig)**
+
+`measure.mjs` fragt per Overpass benannte Orte mit `amenity` Restaurant, Café, Bar sowie `tourism` Museum und Attraktion in der Bounding Box um Kyoto (34.95 bis 35.05 Nord, 135.70 bis 135.82 Ost) ab und gibt je Gruppe `coverage` aus. `docs/spikes/opening-hours.md` trägt die Tabelle, den Abfragezeitpunkt, die Entscheidung nach Schwelle 0,6 und den Hinweis, dass die Lizenz einer späteren Parser-Bibliothek noch zu prüfen ist.
+
+Ausführen: `node waypoint/spikes/measure.mjs`
+Erwartet: PASS, Tabelle mit mindestens drei Gruppen
+
+- [ ] **Schritt 6: Commit**
+
+```bash
+git add waypoint/spikes docs/spikes/opening-hours.md
+git commit -m "feat: Messung der Öffnungszeiten-Abdeckung in OSM"
+```
