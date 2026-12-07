@@ -10,6 +10,12 @@ test('Fremdstadt wird abgelehnt',async({page})=>{
  const i=await trip(page);await i.fill('https://www.google.com/maps/place/Tokyo+Tower/@35.6586,139.7454,17z');await i.press('Enter');
  await expect(page.locator('[data-inbox-item]')).toContainText('km');await expect(page.locator('[data-stop]')).toHaveCount(0);
 });
+test('Knopf Hinzufügen und Einfügen schicken ab',async({page})=>{
+ const i=await trip(page);await i.fill(G);await page.getByRole('button',{name:'Hinzufügen'}).click();
+ await expect(page.locator('[data-stop]')).toHaveCount(1);
+ await i.focus();await page.evaluate(()=>{const dt=new DataTransfer();dt.setData('text/plain','https://www.google.com/maps/place/Nishiki/@35.005,135.765,17z');document.querySelector('#in')!.dispatchEvent(new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true}))});
+ await expect(page.locator('[data-stop]')).toHaveCount(2);
+});
 test('Mehrere Links auf einmal, Dublette entfällt',async({page})=>{
  const i=await trip(page);await i.fill(`${G}\n${G}\nhttps://www.google.com/maps/place/Nishiki/@35.005,135.765,17z`);await i.press('Enter');
  await expect(page.locator('[data-stop]')).toHaveCount(2);

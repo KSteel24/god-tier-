@@ -59,7 +59,7 @@ function tripView(t: Trip): void {
       ${s.lat === undefined ? `<p class="warn">${T.needPlace}</p><div class="row"><input data-coords placeholder="${T.coordsPlaceholder}" aria-label="${T.coordsPlaceholder}"><button data-act="coords">${T.coordsSet}</button></div>` : ''}
     </li>`;
   app.innerHTML = `<a href="#/" class="tag">← ${T.back}</a><h1>${esc(c.name)}</h1><p class="sub">${esc(c.country)}</p>
-    <form id="add"><textarea id="in" rows="2" placeholder="${T.inputPlaceholder}" aria-label="${T.inputPlaceholder}" autocomplete="off"></textarea><p class="sub">${T.inputHint}</p></form>
+    <form id="add"><textarea id="in" rows="2" placeholder="${T.inputPlaceholder}" aria-label="${T.inputPlaceholder}" autocomplete="off"></textarea><button type="submit" class="primary" style="width:100%;margin-top:8px">${T.add}</button><p class="sub">${T.inputHint}</p></form>
     <ul id="inbox" class="inbox">${itemsOf(t.id).map(inboxHtml).join('')}</ul>
     <ul id="stops">${t.stops.length ? t.stops.map(stopHtml).join('') : `<li class="sub">${T.noStops}</li>`}</ul>
     <div class="row"><button data-act="opt" ${placed(t).length < 2 ? 'disabled' : ''}>${T.optimize}</button><button data-act="map">${T.loadMap}</button><button class="primary" data-act="pass" ${placed(t).length < 1 ? 'disabled' : ''}>${T.pass}</button></div>`;
@@ -70,6 +70,12 @@ function tripView(t: Trip): void {
     const entries = splitInput(box.value);
     box.value = '';
     for (const input of entries) enqueue(t.id, input);
+  });
+  app.querySelector('#in')!.addEventListener('paste', (e) => {
+    const text = (e as ClipboardEvent).clipboardData?.getData('text') ?? '';
+    if (!/https?:\/\//i.test(text)) return;
+    e.preventDefault();
+    for (const input of splitInput(text)) enqueue(t.id, input);
   });
   app.querySelector('#in')!.addEventListener('keydown', (e) => {
     const k = e as KeyboardEvent;

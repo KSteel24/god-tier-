@@ -54,6 +54,8 @@ Zweck: Ein eingefügter Link wird zu Orten, die Sir bestätigt. Grundlage sind `
   - Ein Aufruf ohne Pfad `/api/` bleibt unverändert.
   - Die Antworten der API setzen keine Cookies und enthalten keine CORS-Freigabe.
 - **R6 Oberfläche:** Erweiterung der Reiseansicht.
+  - Ein sichtbarer Knopf "Hinzufügen" schickt ab, weil die Zeilenumbruch-Taste auf dem iPhone kein Absenden ist.
+  - Das Einfügen eines Textes mit URL schickt sofort ab, ohne weitere Taste.
   - Das Eingabefeld wird ein Textfeld. Enter schickt ab, Umschalt+Enter macht eine neue Zeile, mehrzeiliges Einfügen ergibt mehrere Einträge.
   - Jeder Eintrag zeigt seinen Status. Funde zur Prüfung stehen als Liste mit Häkchen, sichere Treffer vorgewählt, unsichere nicht.
   - Die Buttons "Übernehmen" und "Verwerfen" schließen die Prüfung ab.
