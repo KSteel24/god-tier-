@@ -36,4 +36,5 @@ describe('Video-Beschreibungen mit vielen Spots',()=>{
  it('Aufrufe und Hashtag-Zeilen sind keine Orte',()=>{expect(names('🔥 Folge mir für mehr\n💾 Speicher dir das\n✨ Teil 2 kommt')).toEqual([])});
  it('Fließtext ohne Liste liefert nichts',()=>{expect(names('Das war der schönste Tag meines Lebens, danke an alle, die dabei waren.')).toEqual([])});
  it('bis zu 20 Spots',()=>{expect(names(Array.from({length:25},(_,i)=>`${i+1}. Ort Nummer${String.fromCharCode(65+i)}`).join('\n'))).toHaveLength(20)});
+ it('Listenzeile mit Hashtag am Ende zählt',()=>{expect(names('1. Fushimi Inari #kyoto #japan\n2. Gion @foodie')).toEqual(['Fushimi Inari','Gion'])});
 });

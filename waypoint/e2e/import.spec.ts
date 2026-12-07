@@ -54,3 +54,12 @@ test('Stopp ohne Ort: Ortsname suchen, Treffer antippen, keine Koordinaten nöti
  await stop.locator('button.hit').click();
  await expect(stop).toContainText('Café Test');await expect(stop.locator('[data-q]')).toHaveCount(0);
 });
+
+test('Beschreibung ohne Link einfügen: alle Spots in der Prüfliste',async({page})=>{
+ await page.route('https://nominatim.openstreetmap.org/**',r=>{const q=new URL(r.request().url()).searchParams.get('q')??'';r.fulfill({json:[{lat:String(34.9+q.charCodeAt(0)*0.001),lon:'135.765',display_name:q+', Kyoto',name:q,importance:0.6}],headers:{'access-control-allow-origin':'*'}})});
+ const asked=await autoConfirm(page,true);
+ const i=await trip(page);await i.fill('Kyoto in 3 Tagen 🇯🇵\n1. Fushimi Inari\n2. Nishiki Market\n3. Kiyomizu-dera #kyoto');await i.press('Enter');
+ await expect(page.locator('[data-found]')).toHaveCount(3);expect(asked.count).toBe(1);
+ await page.getByRole('button',{name:'Übernehmen'}).click();
+ await expect(page.locator('[data-stop]')).toHaveCount(3);
+});

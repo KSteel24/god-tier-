@@ -44,7 +44,7 @@ export function extractCandidates(text: string): Candidate[] {
       const items = clean(colon[1]!).split(/\s*(?:,|;|\s\+\s|\s&\s)\s*/);
       if (items.length >= 3 && items.every(itemOk)) items.forEach((i) => add(i, line));
     }
-    const li = LIST.exec(line);
+    const li = LIST.exec(line.replace(/\s[#@][\p{L}\p{N}_.]+/gu, '').trim());
     if (li) {
       const head = li[1]!.split(LIST_CUT)[0]!.trim();
       if (head.split(/\s+/).length <= MAX_LIST_WORDS && !NOT_A_PLACE.test(head)) add(head, line);

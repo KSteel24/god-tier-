@@ -10,3 +10,19 @@ describe('worker',()=>{
  it('resolve lehnt fremde Ziele und unsichere URLs ab',async()=>{const evil=async()=>new Response(null,{status:302,headers:{location:'https://evil.example/x'}});expect((await j(await handleApi(new Request('https://w.dev/api/resolve?url='+encodeURIComponent('https://maps.app.goo.gl/a')),evil as any))).s).toBe(400);expect((await j(await handleApi(new Request('https://w.dev/api/resolve?url=http://127.0.0.1/'),fetch))).s).toBe(400)});
  it('meta TikTok über oEmbed',async()=>{const f=async(u:any)=>new Response(JSON.stringify({title:'Ramen 📍Ippudo',author_name:'foodie'}));const r=await j(await handleApi(new Request('https://w.dev/api/meta?url='+encodeURIComponent('https://www.tiktok.com/@a/video/1')),f as any));expect(r.b).toMatchObject({title:'Ramen 📍Ippudo',author:'foodie'})});
 });
+
+describe('TikTok ohne oEmbed-Titel',()=>{
+ const call=async(f:any)=>j(await handleApi(new Request('https://w.dev/api/meta?url='+encodeURIComponent('https://www.tiktok.com/@a/video/1')),f));
+ it('leere oEmbed-Antwort: Seite als Zweitquelle, Beschreibung kommt mit',async()=>{
+  const f=async(u:string)=>u.includes('/oembed')?new Response('{}'):new Response('<html><head><meta property="og:title" content="Kyoto Guide"><meta property="og:description" content="1. Fushimi Inari\n2. Nishiki Market"></head></html>');
+  const r=await call(f);expect(r.b.title).toBe('Kyoto Guide');expect(r.b.description).toContain('Nishiki');
+ });
+ it('beide Quellen leer: Antwort nennt den Grund statt still leer zu sein',async()=>{
+  const f=async(u:string)=>u.includes('/oembed')?new Response('{}',{status:403}):new Response('<html></html>');
+  const r=await call(f);expect(r.s).toBe(200);expect(r.b.title).toBeUndefined();expect(r.b.note).toMatch(/TikTok/);
+ });
+ it('Seite mit JSON-Beschreibung (desc)',async()=>{
+  const f=async(u:string)=>u.includes('/oembed')?new Response('{}',{status:403}):new Response('<script id="SIGI_STATE" type="application/json">{"x":{"desc":"📍Ippudo Ramen #ramen"}}</script>');
+  const r=await call(f);expect(r.b.description).toContain('Ippudo');
+ });
+});

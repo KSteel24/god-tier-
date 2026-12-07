@@ -43,3 +43,12 @@ describe('hintFromTitle: Plattform-Anhängsel',()=>{
  it('lässt Titel ohne Trenner davor unberührt',()=>{expect(hintFromTitle('Mein Tag bei TikTok in Porto')).toBe('Mein Tag bei TikTok in Porto');expect(hintFromTitle('Porto-Tipps')).toBe('Porto-Tipps')});
  it('nur Anhängsel ergibt keinen Hinweis',()=>{expect(hintFromTitle('| TikTok')).toBeUndefined()});
 });
+
+describe('eingefügte Video-Beschreibung ohne Link',()=>{
+ const CAP='Kyoto in 3 Tagen 🇯🇵\n1. Fushimi Inari\n2. Nishiki Market\n3. Kiyomizu-dera #kyoto';
+ const hit=async(n:string)=>[{lat:String(35.005+n.length/10000),lon:'135.765',display_name:n+', Kyoto',name:n,importance:0.6}] as never;
+ it('splitInput hält eine Beschreibung mit Spot-Liste zusammen',()=>{expect(splitInput(CAP)).toEqual([CAP])});
+ it('splitInput trennt normale Notizen weiter je Zeile',()=>{expect(splitInput('Ramen Haus\nCafé Mond')).toEqual(['Ramen Haus','Café Mond'])});
+ it('Beschreibung wird zur Prüfliste mit allen Spots',async()=>{const r=await processItem(item(CAP),KY,deps({geocode:hit}));expect(r.status).toBe('needs_review');expect(r.found.map(f=>f.name)).toEqual(['Fushimi Inari','Nishiki Market','Kiyomizu-dera'])});
+ it('TikTok ohne Text: Grund und Hinweis stehen im Eintrag',async()=>{const r=await processItem(item('https://www.tiktok.com/@a/video/1'),KY,deps({fetchMeta:async()=>({note:'TikTok hat keine Beschreibung geliefert (oEmbed 403).'})}));expect(r.status).toBe('saved');expect(r.manual).toBe(true);expect(r.error).toMatch(/oEmbed 403/);expect(r.error).toMatch(/Beschreibung/)});
+});

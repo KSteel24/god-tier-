@@ -74,15 +74,39 @@ async function resolve(url, fetchFn) {
   return bad('Zu viele Weiterleitungen.');
 }
 
+const BROWSER_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+const unescapeJson = (t) => { try { return JSON.parse('"' + t + '"'); } catch { return t; } };
+
+// Erst oEmbed, dann die Seite selbst (og-Tags oder "desc" im eingebetteten JSON). Bleibt beides leer, sagt die Antwort warum.
+async function tiktokMeta(url, fetchFn) {
+  let title, author, description, upstream = [];
+  try {
+    const res = await fetchFn('https://www.tiktok.com/oembed?url=' + encodeURIComponent(url), opts({ headers: { Accept: 'application/json', 'User-Agent': BROWSER_UA } }));
+    upstream.push('oEmbed ' + res.status);
+    if (res.ok) { const j = JSON.parse(await readLimited(res)); title = typeof j.title === 'string' && j.title ? j.title : undefined; author = j.author_name; }
+  } catch { upstream.push('oEmbed Fehler'); }
+  if (!title) {
+    try {
+      const res = await fetchFn(url, opts({ redirect: 'follow', headers: { Accept: 'text/html', 'User-Agent': BROWSER_UA } }));
+      upstream.push('Seite ' + res.status);
+      if (res.ok && (!res.url || isSafeUrl(res.url))) {
+        const html = await readLimited(res);
+        const m = extractMeta(html);
+        title = m.title; description = m.description;
+        const d = /"desc"\s*:\s*"((?:[^"\\]|\\.){1,2000})"/.exec(html);
+        if (d) { const text = unescapeJson(d[1]); description = description ? description + '\n' + text : text; title = title ?? text.split('\n')[0]; }
+      }
+    } catch { upstream.push('Seite Fehler'); }
+  }
+  const body = { title, author, description, ld: [] };
+  if (!title && !description) body.note = 'TikTok hat keine Beschreibung geliefert (' + upstream.join(', ') + ').';
+  return json(200, body);
+}
+
 async function meta(url, fetchFn) {
   if (!isSafeUrl(url)) return bad('Unsichere Adresse.');
   const host = new URL(url).hostname.toLowerCase();
-  if (TIKTOK.has(host)) {
-    const res = await fetchFn('https://www.tiktok.com/oembed?url=' + encodeURIComponent(url), opts({}));
-    if (!res.ok) return bad('TikTok liefert keine Beschreibung.');
-    const j = JSON.parse(await readLimited(res));
-    return json(200, { title: j.title, author: j.author_name, ld: [] });
-  }
+  if (TIKTOK.has(host)) return tiktokMeta(url, fetchFn);
   const res = await fetchFn(url, opts({ redirect: 'follow' }));
   if (!res.ok) return bad('Seite nicht abrufbar.');
   if (res.url && !isSafeUrl(res.url)) return bad('Unsichere Weiterleitung.');

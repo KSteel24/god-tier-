@@ -11,7 +11,7 @@ export interface InboxItem {
   status: 'queued' | 'fetching' | 'needs_review' | 'saved' | 'failed';
   found: Found[]; manual?: boolean; error?: string; hint?: string;
 }
-export interface Meta { title?: string; description?: string; author?: string; ld?: string[] }
+export interface Meta { title?: string; description?: string; author?: string; ld?: string[]; note?: string }
 export interface Deps {
   resolveShort(url: string): Promise<string>;
   fetchMeta(url: string): Promise<Meta>;
@@ -23,6 +23,8 @@ const MAX_CANDIDATES = 20;
 
 /** Jede URL einzeln, jede übrige Zeile als Notiz. Eine Namenszeile direkt vor einer reinen URL-Zeile bleibt bei der URL. */
 export function splitInput(text: string): string[] {
+  // Eine eingefügte Video-Beschreibung mit mehreren Spots bleibt ein Eintrag, sonst würde jede Zeile ein eigener Stopp.
+  if (!URL_RE.test(text) && extractCandidates(text).length >= 2) return [text.trim()];
   const out: string[] = [];
   let note: string | null = null;
   const flush = () => { if (note) out.push(note); note = null; };
@@ -51,6 +53,16 @@ export function hintFromTitle(title: string | undefined): string | undefined {
 const done = (item: InboxItem, patch: Partial<InboxItem>): InboxItem => ({ ...item, ...patch });
 const isDeclined = (e: unknown) => e instanceof Error && e.name === 'Declined';
 
+async function fromText(text: string, city: LatLng, deps: Deps, found: Found[], url?: string): Promise<void> {
+  for (const c of extractCandidates(text).slice(0, MAX_CANDIDATES - found.length)) {
+    const r = decide(c.name, city, await deps.geocode(c.name, city));
+    if (r.decision !== 'reject' && r.lat !== undefined && r.lng !== undefined)
+      found.push({ name: r.name ?? c.name, lat: r.lat, lng: r.lng, confidence: Math.round(r.score * 100) / 100, decision: r.decision, evidence: c.evidence, url });
+  }
+}
+
+const NO_TEXT_HINT = ' Kopieren Sie die Beschreibung des Videos und fügen Sie sie hier ein, dann suche ich die Spots daraus.';
+
 export async function processItem(item: InboxItem, city: LatLng, deps: Deps): Promise<InboxItem> {
   try {
     let p = parseShared(item.input);
@@ -72,14 +84,14 @@ export async function processItem(item: InboxItem, city: LatLng, deps: Deps): Pr
         if (l.lat !== undefined && l.lng !== undefined && guardPlace(city, { lat: l.lat, lng: l.lng }).ok)
           found.push({ name: l.name, lat: l.lat, lng: l.lng, confidence: 0.9, decision: 'accept', evidence: l.address ?? l.name, url: p.url });
       }
-      try {
-        for (const c of extractCandidates(`${meta.title ?? ''}\n${meta.description ?? ''}`).slice(0, MAX_CANDIDATES - found.length)) {
-          const r = decide(c.name, city, await deps.geocode(c.name, city));
-          if (r.decision !== 'reject' && r.lat !== undefined && r.lng !== undefined)
-            found.push({ name: r.name ?? c.name, lat: r.lat, lng: r.lng, confidence: Math.round(r.score * 100) / 100, decision: r.decision, evidence: c.evidence, url: p.url });
-        }
-      } catch (e) { if (!isDeclined(e)) throw e; }
-      return found.length ? done(item, { status: 'needs_review', found }) : done(item, { status: 'saved', manual: true, hint: hintFromTitle(meta.title) });
+      try { await fromText(`${meta.title ?? ''}\n${meta.description ?? ''}`, city, deps, found, p.url); } catch (e) { if (!isDeclined(e)) throw e; }
+      if (found.length) return done(item, { status: 'needs_review', found });
+      return done(item, { status: 'saved', manual: true, hint: hintFromTitle(meta.title), ...(meta.note ? { error: meta.note + NO_TEXT_HINT } : {}) });
+    }
+    if (!p.url && extractCandidates(item.input).length) {
+      const found: Found[] = [];
+      try { await fromText(item.input, city, deps, found); } catch (e) { if (!isDeclined(e)) throw e; }
+      if (found.length) return done(item, { status: 'needs_review', found });
     }
     return done(item, { status: 'saved', manual: true });
   } catch (e) {
