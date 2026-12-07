@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>WAYPOINT · Boarding Pass</title>
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+:root{--paper:#f5f2e8;--paper2:#efebdc;--ink:#1b1b1a;--org:#ff5a2c;--road:#d9d5c7;--road2:#ccc8b9;--water:#e2e6dd;--park:#e6e8d4;--mut:#6d6a60;
+ --mono:"JetBrains Mono","IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+body{font:14px/1.4 var(--mono);background:#cfcdc6;color:var(--ink);min-height:100svh;padding:max(10px,env(safe-area-inset-top)) 10px 16px}
+.wrap{max-width:900px;margin:auto;display:grid;grid-template-columns:minmax(0,390px) 1fr;gap:28px;align-items:start}
+@media(max-width:820px){.wrap{grid-template-columns:1fr}.spec{display:none}}
+.col{display:flex;flex-direction:column;gap:10px;align-items:center}
+.phone{position:relative;width:100%;max-width:390px;height:min(780px,calc(100svh - 76px));background:var(--paper);border-radius:34px;overflow:hidden;box-shadow:0 0 0 1.5px #0002,0 24px 60px #0004;display:flex;flex-direction:column;padding-top:max(0px,env(safe-area-inset-top))}
+.ctl{display:flex;gap:8px}.ctl button{font:600 12px var(--mono);letter-spacing:.06em;padding:10px 14px;border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer;border-radius:0;text-transform:uppercase}.ctl button.on{background:var(--ink);color:var(--paper)}
+button{font-family:var(--mono);color:inherit}:focus-visible{outline:3px solid var(--org);outline-offset:2px}
+/* ticket */
+.ticket{margin:16px 14px 0;display:flex;border:1.5px solid var(--ink);border-radius:12px;height:98px;position:relative;background:var(--paper);flex:none;transform-origin:50% 0}
+.intro .ticket{animation:drop .9s cubic-bezier(.2,1.3,.4,1) backwards}
+@keyframes drop{from{transform:perspective(700px) rotateX(-80deg) translateY(-12px);opacity:0}}
+.main{flex:1;padding:14px 14px 0 16px;min-width:0}.main h1{font:500 35px/1 var(--mono);letter-spacing:-.04em;white-space:nowrap;display:flex;align-items:center}
+.main h1 span{display:inline-block;min-width:.6em}.arrow{width:34px;height:22px;margin:0 6px;overflow:visible;flex:none}.arrow path{fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:square;stroke-dasharray:1;stroke-dashoffset:0;animation:ar .5s .85s ease-out backwards}
+@keyframes ar{from{stroke-dashoffset:1}}
+.main p{--ls:.07em;font:500 9.5px/1.2 var(--mono);letter-spacing:.07em;margin-top:11px;text-transform:uppercase;white-space:nowrap;height:12px}
+.tw{display:inline-block;overflow:hidden;white-space:nowrap;vertical-align:top;width:calc(var(--n)*(1ch + var(--ls,0em)));animation:type calc(var(--n)*26ms) steps(var(--n)) var(--d,0s) backwards}@keyframes type{from{width:0}}
+.stub{width:84px;border-left:1.5px dashed var(--ink);position:relative;display:grid;place-items:center;overflow:visible;transform-origin:0 50%}
+.stub::before,.stub::after{content:"";position:absolute;left:-8.5px;width:15px;height:15px;border-radius:50%;background:var(--paper);border:1.5px solid var(--ink)}
+.stub::before{top:-8.5px;clip-path:inset(50% 0 0 0)}.stub::after{bottom:-8.5px;clip-path:inset(0 0 50% 0)}
+.stub.tear{animation:tear .75s cubic-bezier(.5,0,.8,.4) forwards}
+@keyframes tear{20%{transform:rotate(-5deg) translate(3px,-2px)}to{transform:rotate(22deg) translate(60px,120px);opacity:0}}
+.qrw{position:relative;width:58px;height:58px}.qrw svg{width:100%;height:100%;display:block}.qrw rect{fill:var(--org);animation:qi .3s var(--d) steps(2) backwards}@keyframes qi{from{opacity:0}}
+.scan{position:absolute;left:-4px;right:-4px;top:0;height:2px;background:var(--ink);box-shadow:0 0 8px 2px #ff5a2caa;animation:scan .8s var(--sd,1.05s) ease-in-out backwards;opacity:0}
+@keyframes scan{0%{opacity:1;top:-2px}100%{opacity:1;top:100%}}
+.stub.ok{animation:ok .5s 1.9s ease-out}.stub.ok2{animation:ok .5s 1.2s ease-out}@keyframes ok{40%{background:#ff5a2c26}}
+/* map */
+.map{flex:1;min-height:200px;margin-top:14px;border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);position:relative;overflow:hidden;background:var(--paper2)}
+.intro .map{animation:wipe 1s .6s cubic-bezier(.6,0,.2,1) backwards}@keyframes wipe{from{clip-path:inset(0 100% 0 0)}}
+.map svg{width:100%;height:100%;display:block}#cam{transition:transform 1.3s cubic-bezier(.65,0,.2,1)}
+.geo{position:absolute;right:10px;top:8px;font:500 9px var(--mono);letter-spacing:.08em;color:var(--mut);background:var(--paper2);padding:1px 4px}
+.reg{position:absolute;left:8px;top:8px;width:10px;height:10px;border-left:1.5px solid var(--ink);border-top:1.5px solid var(--ink);opacity:.6}
+.route{fill:none;stroke-linejoin:round;stroke-linecap:round}.route.b{stroke:#77746a;stroke-width:3.2;stroke-dasharray:1;stroke-dashoffset:1;animation:dr var(--rd,1.5s) var(--rs,1.2s) ease-in-out forwards}.route.p{stroke:var(--ink);stroke-width:3.6;stroke-dasharray:0 1;transition:stroke-dasharray .9s cubic-bezier(.4,0,.2,1)}
+@keyframes dr{to{stroke-dashoffset:0}}
+.pdrop{animation:pd .7s var(--d,0s) cubic-bezier(.3,1.5,.5,1) backwards}@keyframes pd{0%{transform:translateY(-52px);opacity:0}55%{opacity:1}75%{transform:translateY(2px) scaleY(.9)}100%{transform:none}}
+.pin path{fill:var(--org);stroke:var(--ink);stroke-width:1.3;transition:fill .35s}.pin .pdrop text{font:700 11px var(--mono);text-anchor:middle;fill:#fff;pointer-events:none}.pin.done path{fill:var(--ink)}
+.pin{cursor:pointer}.rip{fill:none;stroke:var(--ink);stroke-width:1.2;animation:rp 1s var(--d,0s) ease-out backwards;opacity:0}@keyframes rp{0%{opacity:.7;transform:scale(.3)}100%{opacity:0;transform:scale(4.5)}}
+.pin.pulse .pdrop{animation:pu .55s cubic-bezier(.3,2,.5,1)}@keyframes pu{40%{transform:translateY(-7px) scale(1.12)}}
+.pin text.lbl{font:600 10.5px var(--mono);fill:var(--ink);pointer-events:none;paint-order:stroke;stroke:var(--paper2);stroke-width:3.5px;stroke-linejoin:round;animation:li .5s var(--d,0s) backwards}
+.seg{font:500 9.5px var(--mono);fill:#3b3a35;text-anchor:middle;paint-order:stroke;stroke:var(--paper2);stroke-width:3.5px;animation:li .5s var(--d,0s) backwards}@keyframes li{from{opacity:0;transform:translateY(4px)}}
+#tr{pointer-events:none}#tr circle.a{fill:var(--org);stroke:var(--ink);stroke-width:1.6}#tr circle.h{fill:var(--org);opacity:.3;animation:th 1.2s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes th{from{transform:scale(.7);opacity:.5}to{transform:scale(2.4);opacity:0}}
+/* panel */
+.panel{position:relative;margin:14px 14px 14px;border:1.5px solid var(--ink);background:var(--paper);flex:none;padding:46px 0 0}
+.intro .panel{animation:up .8s 1.35s cubic-bezier(.2,1,.3,1) backwards}@keyframes up{from{transform:translateY(40px);opacity:0}}
+.tab{position:absolute;left:-1.5px;top:-1.5px;background:var(--org);color:#fff;font:600 11.5px/1.25 var(--mono);letter-spacing:.06em;padding:9px 12px;text-transform:uppercase;min-width:92px;overflow:hidden}
+.tab.sw{animation:tabin .5s cubic-bezier(.2,1.2,.3,1)}@keyframes tabin{from{transform:translateY(-100%)}}
+ol{list-style:none;padding:0 0 0 12px;position:relative;margin:6px 0 10px;min-height:132px}
+li.r{display:grid;grid-template-columns:50px 28px 1fr;align-items:center;min-height:44px;position:relative;cursor:pointer;animation:rowin .5s var(--d) cubic-bezier(.2,1,.3,1) backwards}
+@keyframes rowin{from{opacity:0;transform:translateX(-14px)}}
+li.r.out{animation:rowout .35s var(--od,0s) ease-in forwards}@keyframes rowout{to{opacity:0;transform:translateX(-30px)}}
+li.r .t{font:500 13px var(--mono);letter-spacing:-.01em}
+li.r .nd{position:relative;height:44px;display:grid;place-items:center}li.r .nd::before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1.5px solid var(--ink);opacity:.8}li.r:first-child .nd::before{top:50%}li.r:last-child .nd::before{bottom:50%}
+.cb{position:relative;width:16px;height:16px;border:1.5px solid var(--ink);background:var(--paper);display:block;transition:background .25s;z-index:1}
+.cb svg{position:absolute;inset:-1.5px;width:calc(100% + 3px);height:calc(100% + 3px)}.cb path{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:square;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .35s .05s ease-out}
+li.r.ck .cb{background:var(--org)}li.r.ck .cb path{stroke-dashoffset:0}
+li.r .nm{font:500 13.5px var(--mono);position:relative;justify-self:start;padding-right:6px;transition:opacity .3s;min-width:0}
+li.r .nm::after{content:"";position:absolute;left:0;right:0;top:55%;height:1.5px;background:var(--ink);transform:scaleX(0);transform-origin:left;transition:transform .4s ease-out}
+li.r.ck .nm{opacity:.5}li.r.ck .nm::after{transform:scaleX(1)}
+.foot{display:flex;align-items:stretch;justify-content:space-between;border-top:1.5px solid var(--ink);height:44px}
+.pc{display:flex;align-items:center;gap:10px;padding-left:12px;font:600 12.5px var(--mono);font-variant-numeric:tabular-nums}
+.ticks{display:flex;gap:2px}.ticks i{width:5px;height:12px;border:1px solid var(--ink);display:block;position:relative;overflow:hidden}.ticks i b{position:absolute;left:0;right:0;bottom:0;background:var(--org);height:var(--f,0%);transition:height .6s}
+.intro .foot{animation:fi .6s 2.2s backwards}@keyframes fi{from{opacity:0}}
+.next{border:0;background:var(--org);color:#fff;font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:0 18px;min-width:168px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;position:relative;overflow:hidden}
+.next .ar{display:inline-block;animation:nudge 1.6s 3s ease-in-out infinite}@keyframes nudge{50%{transform:translateX(5px)}}
+.next.pulse{animation:np .8s ease-in-out 2}@keyframes np{50%{background:var(--ink)}}
+.next::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,#fff5 50%,transparent 65%);transform:translateX(-120%)}.next.pulse::after{animation:shine .9s ease-in-out 2}@keyframes shine{to{transform:translateX(120%)}}
+.spec{font-size:13px;line-height:1.65;color:#2a2925}.spec h2{font-size:22px;margin-bottom:6px}.spec h3{margin:16px 0 4px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#6d6a60}.spec li{margin-left:16px}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important;animation-iteration-count:1!important}}
+</style></head><body>
+<div class="wrap">
+<div class="col">
+<div class="phone intro" id="ph">
+ <header class="ticket" id="tk"><div class="main"><h1 id="ttl" aria-label="MUC nach TYO"><span>M</span><span>U</span><span>C</span><svg class="arrow" viewBox="0 0 34 22" aria-hidden="true"><path pathLength="1" d="M0 11H31M22 2L31 11L22 20"/></svg><span>T</span><span>Y</span><span>O</span></h1><p id="sub"></p></div>
+  <div class="stub" id="stub" role="button" tabindex="0" aria-label="Ticket erneut scannen"><div class="qrw" id="qrw"></div></div></header>
+ <section class="map" id="map"><div class="reg"></div><div class="geo" id="geo"></div>
+  <svg id="svg" viewBox="0 0 366 330" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Karte mit Tagesroute"><g id="cam"><g id="roads"></g><g id="dyn"></g></g></svg></section>
+ <section class="panel" id="panel"><div class="tab" id="tab"></div><ol id="list"></ol>
+  <div class="foot"><div class="pc"><span id="pct">0%</span><span class="ticks" id="ticks" aria-hidden="true"></span></div><button class="next" id="next"></button></div></section>
+</div>
+<div class="ctl"><button id="play">▶ Tag abspielen</button><button id="replay">↺ Intro</button></div>
+</div>
+<aside class="spec"><h2>WAYPOINT · Boarding Pass</h2><p>Ticket-Kopf, Papier-Karte, Checkliste. Jede Bewegung gehört zu einem Moment der Reise.</p>
+<h3>Animationen</h3><ul><li><b>Ticket drucken:</b> Kopf klappt herunter, Buchstaben würfeln sich zu MUC → TYO, Pfeil zeichnet sich, Zeile tippt, QR baut sich diagonal auf, Scanlinie läuft drüber.</li><li><b>Route:</b> zeichnet sich, Pins fallen genau dann, wenn die Linie sie erreicht.</li><li><b>Abhaken:</b> Haken malt sich, Name wird durchgestrichen, Pin wird dunkel, Fortschritt zählt.</li><li><b>Tageswechsel:</b> QR-Abriss reißt ab, Karte fährt zur nächsten Stadt, neues Ticket wird gedruckt.</li><li><b>Tag abspielen:</b> ein Punkt läuft die Route, hakt jeden Stopp ab.</li></ul>
+<h3>Bedienung</h3><ul><li>Zeile oder Pin antippen = abhaken</li><li>Orangener Block unten = nächster Tag</li><li>Orangener Tab oben links = Tag davor</li><li>QR antippen = erneut scannen</li></ul></aside>
+</div>
+<script>
+const $=id=>document.getElementById(id),RM=matchMedia('(prefers-reduced-motion: reduce)').matches,sleep=ms=>new Promise(r=>setTimeout(r,RM?0:ms));
+const TOTAL=12,OX=900;
+const DAYS=[
+ {n:2,city:'TOKYO',date:'MON 14 APR',geo:'35.68°N 139.69°E',seed:11,spots:[{n:'Senso-ji Temple',t:'09:00',x:60,y:82,a:'s'},{n:'Tsukiji Outer Market',t:'12:00',x:178,y:154},{n:'Shibuya Crossing',t:'16:30',x:290,y:100,a:'e'},{n:'Meiji Shrine',t:'18:30',x:246,y:232}],segs:[{m:28,k:'Train'},{m:35,k:'Train'},{m:12,k:'Walk'}]},
+ {n:3,city:'KYOTO',date:'TUE 15 APR',geo:'35.01°N 135.77°E',seed:23,spots:[{n:'Ryoan-ji Garden',t:'09:30',x:56,y:98,a:'s'},{n:'Nishiki Market Lunch',t:'12:30',x:176,y:152},{n:'Kiyomizu-dera Temple',t:'15:00',x:276,y:182,a:'e'}],segs:[{m:24,k:'Walk'},{m:35,k:'Train'}]},
+ {n:4,city:'OSAKA',date:'WED 16 APR',geo:'34.69°N 135.50°E',seed:37,spots:[{n:'Dotonbori Canal',t:'10:00',x:70,y:200,a:'s'},{n:'Osaka Castle',t:'13:00',x:162,y:96},{n:'Shinsekai Dinner',t:'18:00',x:282,y:150,a:'e'}],segs:[{m:22,k:'Train'},{m:26,k:'Train'}]}];
+let di=1,done=new Set(),busy=false,run=0,shownPct=0,tweenId=0;
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function roads(){let h='';DAYS.forEach((d,i)=>{const r=rng(d.seed),ox=i*OX;
+ h+=`<path d="M${ox-60} ${190+r()*70}C${ox+90} ${130+r()*90} ${ox+220} ${250+r()*70} ${ox+430} ${170+r()*80}" fill="none" stroke="var(--water)" stroke-width="${28+r()*16}" stroke-linecap="round"/>`;
+ for(let k=0;k<4;k++)h+=`<ellipse cx="${ox+30+r()*300}" cy="${30+r()*270}" rx="${18+r()*28}" ry="${12+r()*20}" fill="var(--park)"/>`;
+ const ang=-24+r()*48;h+=`<g transform="rotate(${ang.toFixed(1)} ${ox+183} 165)" fill="none" stroke="var(--road)" stroke-linecap="round">`;
+ for(let k=-14;k<=14;k++){const x=ox+183+k*(17+r()*6);h+=`<path d="M${x.toFixed(1)} -260L${(x+r()*14-7).toFixed(1)} 600" stroke-width="${(r()<.2?1.6:.8).toFixed(1)}"/>`}
+ for(let k=-12;k<=12;k++){const y=165+k*(17+r()*6);h+=`<path d="M${ox-340} ${y.toFixed(1)}L${ox+700} ${(y+r()*14-7).toFixed(1)}" stroke-width="${(r()<.2?1.6:.8).toFixed(1)}"/>`}
+ h+=`</g><g fill="none" stroke="var(--road2)" stroke-linecap="round" stroke-width="2.4">`;
+ for(let k=0;k<5;k++){const y0=r()*330,y1=r()*330;h+=`<path d="M${ox-80} ${y0.toFixed(0)}C${ox+120} ${(y0+r()*120-60).toFixed(0)} ${ox+250} ${(y1+r()*120-60).toFixed(0)} ${ox+450} ${y1.toFixed(0)}"/>`}
+ h+=`<path d="M${ox+40} -20C${ox+80} 120 ${ox+20} 220 ${ox+90} 380"/><path d="M${ox+300} -20C${ox+260} 110 ${ox+330} 230 ${ox+270} 380"/></g>`});
+ $('roads').innerHTML=h}
+/* QR (dekorativ, kein echter Code) */
+function qr(seed,delay){const r=rng(seed*97),N=21,c=58/N;let h='';const fin=(x,y)=>x<7&&y<7||x>=N-7&&y<7||x<7&&y>=N-7;
+ const finder=(x,y)=>{const lx=x%(N-7>x?1:1);return 0};
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){let on;
+  if(fin(x,y)){const fx=x<7?x:x-(N-7),fy=y<7?y:y-(N-7);on=fx===0||fx===6||fy===0||fy===6||(fx>=2&&fx<=4&&fy>=2&&fy<=4)}
+  else on=r()>.52;
+  if(on)h+=`<rect x="${(x*c).toFixed(2)}" y="${(y*c).toFixed(2)}" width="${(c+.15).toFixed(2)}" height="${(c+.15).toFixed(2)}" style="--d:${(delay+(x+y)*.011).toFixed(3)}s"/>`}
+ $('qrw').innerHTML=`<svg viewBox="0 0 58 58" aria-hidden="true">${h}</svg><div class="scan" style="--sd:${(delay+.62).toFixed(2)}s"></div>`}
+/* Text-Effekte */
+function scramble(el,fin,delay){if(RM){el.textContent=fin;return}const set='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';let f=0;el.textContent=' ';
+ setTimeout(()=>{const id=setInterval(()=>{f++;el.textContent=f>8?fin:set[Math.floor(Math.random()*set.length)];if(f>8)clearInterval(id)},45)},delay)}
+const tw=(txt,d)=>`<span class="tw" style="--n:${txt.length};--d:${d}s">${txt}</span>`;
+/* Route */
+const pts=d=>d.spots.map(s=>[s.x+di*OX,s.y]);
+function lens(d){const p=d.spots,L=[];let t=0;for(let i=1;i<p.length;i++){const l=Math.hypot(p[i].x-p[i-1].x,p[i].y-p[i-1].y);L.push(l);t+=l}return{L,t}}
+const PIN='M0 0C-4 -9 -10 -14 -10 -21A10 10 0 1 1 10 -21C10 -14 4 -9 0 0Z';
+function map(base,first){const d=DAYS[di],{L,t}=lens(d),rs=base+(first?1.25:.15),rd=1.5;let cum=0,h='';
+ const path='M'+d.spots.map(s=>`${s.x+di*OX} ${s.y}`).join('L');
+ h+=`<path class="route b" pathLength="1" style="--rs:${rs}s;--rd:${rd}s" d="${path}"/><path id="rp" class="route p" pathLength="1" d="${path}"/>`;
+ d.segs.forEach((g,i)=>{const a=d.spots[i],b=d.spots[i+1],ddx=b.x-a.x,ddy=b.y-a.y,ln=Math.hypot(ddx,ddy)||1;let nx=-ddy/ln,ny=ddx/ln;if(ny>0){nx=-nx;ny=-ny}const mx=(a.x+b.x)/2+di*OX+nx*34,my=(a.y+b.y)/2+ny*34+4,at=rs+rd*((L.slice(0,i).reduce((x,y)=>x+y,0)+L[i]/2)/t);
+  h+=`<text class="seg" style="--d:${at.toFixed(2)}s" x="${mx}" y="${my-6}"><tspan x="${mx}">${g.m} min</tspan><tspan x="${mx}" dy="11">${g.k}</tspan></text>`});
+ d.spots.forEach((s,i)=>{const at=rs+rd*(L.slice(0,i).reduce((x,y)=>x+y,0)/t),an=s.a==='s'?'start':s.a==='e'?'end':'middle',dx=s.a==='s'?-14:s.a==='e'?14:0;
+  h+=`<g class="pin" data-i="${i}" transform="translate(${s.x+di*OX} ${s.y})"><ellipse class="rip" rx="3" ry="1.6" style="--d:${(at+.25).toFixed(2)}s"/><g class="pdrop" style="--d:${at.toFixed(2)}s"><path d="${PIN}"/><text y="-17.5">${i+1}</text></g><text class="lbl" style="--d:${(at+.4).toFixed(2)}s" text-anchor="${an}" x="${dx}" y="16">${s.n}</text></g>`});
+ h+=`<g id="tr" style="display:none"><circle class="h" r="8"/><circle class="a" r="5.5"/></g>`;
+ $('dyn').innerHTML=h;$('cam').style.transform=`translateX(${-di*OX}px)`;$('geo').textContent=d.geo;
+ $('dyn').querySelectorAll('.pin').forEach(g=>g.onclick=()=>toggle(+g.dataset.i));paintDone(false)}
+function paintDone(anim){const d=DAYS[di],{L,t}=lens(d);let far=-1;d.spots.forEach((s,i)=>{const on=done.has(i);if(on)far=i;const g=document.querySelector(`.pin[data-i="${i}"]`);if(g){g.classList.toggle('done',on);g.querySelector('.pdrop text').textContent=on?'✓':i+1}});
+ const f=far<=0?0:L.slice(0,far).reduce((a,b)=>a+b,0)/t;const p=$('rp');if(p)p.style.strokeDasharray=`${f.toFixed(4)} 1`}
+/* Liste + Fortschritt */
+function list(base,first){const d=DAYS[di];$('tab').innerHTML=`DAY ${String(d.n).padStart(2,'0')}<br>${d.city}`;$('tab').classList.remove('sw');void $('tab').offsetWidth;if(!first)$('tab').classList.add('sw');
+ $('list').innerHTML=d.spots.map((s,i)=>`<li class="r${done.has(i)?' ck':''}" data-i="${i}" role="checkbox" aria-checked="${done.has(i)}" tabindex="0" style="--d:${(base+(first?1.85:.2)+i*.17).toFixed(2)}s"><span class="t">${s.t}</span><span class="nd"><i class="cb"><svg viewBox="0 0 18 18"><path pathLength="1" d="M4 9.5L7.6 13L14 5.5"/></svg></i></span><span class="nm">${s.n}</span></li>`).join('');
+ $('list').querySelectorAll('li').forEach(li=>{li.onclick=()=>toggle(+li.dataset.i);li.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();toggle(+li.dataset.i)}}});
+ const nx=DAYS[di+1];$('next').innerHTML=nx?`Go to day ${String(nx.n).padStart(2,'0')} <span class="ar">→</span>`:`Back to day ${String(DAYS[0].n).padStart(2,'0')} <span class="ar">↺</span>`;
+ $('sub').innerHTML=tw(`DAY ${String(d.n).padStart(2,'0')} / ${d.city} / ${d.date}`,base+(first?.9:.5));
+ $('ticks').innerHTML=Array.from({length:TOTAL},(_,i)=>`<i><b></b></i>`).join('');updatePct(true)}
+const pctNow=()=>{const d=DAYS[di];return((d.n-1)+done.size/d.spots.length)/TOTAL*100};
+function updatePct(instant){const target=pctNow(),d=DAYS[di];
+ $('ticks').querySelectorAll('i').forEach((el,i)=>el.firstChild.style.setProperty('--f',(i<d.n-1?100:i===d.n-1?done.size/d.spots.length*100:0)+'%'));
+ cancelAnimationFrame(tweenId);if(instant||RM){shownPct=target;$('pct').textContent=Math.round(target)+'%';return}
+ const s0=shownPct,t0=performance.now(),f=n=>{const k=Math.min(1,(n-t0)/700),e=1-Math.pow(1-k,3);shownPct=s0+(target-s0)*e;$('pct').textContent=Math.round(shownPct)+'%';if(k<1)tweenId=requestAnimationFrame(f)};tweenId=requestAnimationFrame(f)}
+function toggle(i){if(busy)return;done.has(i)?done.delete(i):done.add(i);const li=document.querySelector(`#list li[data-i="${i}"]`);if(li){li.classList.toggle('ck',done.has(i));li.setAttribute('aria-checked',done.has(i))}
+ paintDone(true);const g=document.querySelector(`.pin[data-i="${i}"]`);if(g&&done.has(i)){g.classList.remove('pulse');void g.getBoundingClientRect();g.classList.add('pulse')}
+ updatePct();if(navigator.vibrate)navigator.vibrate(done.has(i)?12:6);
+ if(done.size===DAYS[di].spots.length)$('next').classList.add('pulse');else $('next').classList.remove('pulse')}
+/* Ablauf */
+function enter(base,first){const d=DAYS[di];map(base,first);list(base,first);qr(d.n,base+(first?.55:.15));
+ const st=$('stub');st.classList.remove('ok','ok2');void st.offsetWidth;st.classList.add(first?'ok':'ok2')}
+async function intro(){run++;busy=true;done=new Set();shownPct=0;const ph=$('ph');ph.classList.remove('intro');void ph.offsetWidth;ph.classList.add('intro');
+ $('stub').classList.remove('tear');
+ const sp=$('ttl').querySelectorAll('span');const fin=['M','U','C','T','Y','O'];sp.forEach((el,i)=>scramble(el,fin[i],250+i*70));
+ enter(0,true);await sleep(3000);busy=false}
+async function go(to){if(busy)return;busy=true;run++;const my=run;const stub=$('stub');
+ stub.classList.remove('ok','ok2');void stub.offsetWidth;stub.classList.add('tear');document.querySelectorAll('#list li').forEach((li,i)=>{li.style.setProperty('--od',i*.07+'s');li.classList.add('out')});
+ document.querySelectorAll('.pin .pdrop').forEach(g=>{g.style.transition='opacity .3s';g.style.opacity=0});$('next').classList.remove('pulse');
+ await sleep(450);di=to;done=new Set();shownPct=Math.round(pctNow());
+ $('ph').classList.remove('intro');$('cam').style.transform=`translateX(${-di*OX}px)`;
+ await sleep(500);stub.classList.remove('tear');enter(0,false);await sleep(2200);busy=false}
+const nextDay=()=>go(DAYS[di+1]?di+1:0);
+$('next').onclick=()=>{run++;nextDay()};
+$('tab').onclick=()=>{run++;if(di>0)go(di-1)};
+$('replay').onclick=()=>{run++;$('play').classList.remove('on');intro()};
+$('stub').onclick=()=>{if(busy)return;qr(DAYS[di].n,0);const st=$('stub');st.classList.remove('ok','ok2');void st.offsetWidth;st.classList.add('ok2')};
+$('stub').onkeydown=e=>{if(e.key==='Enter'||e.key===' ')$('stub').click()};
+/* Demo: Punkt läuft die Route, hakt Stopps ab */
+function posAt(d,k){const p=d.spots,{L,t}=lens(d);let rem=k*t;for(let i=0;i<L.length;i++){if(rem<=L[i]){const w=rem/L[i];return[p[i].x+(p[i+1].x-p[i].x)*w+di*OX,p[i].y+(p[i+1].y-p[i].y)*w]}rem-=L[i]}const l=p[p.length-1];return[l.x+di*OX,l.y]}
+async function demo(){if(busy)return;const my=++run,btn=$('play');btn.classList.add('on');btn.textContent='■ Stopp';
+ const ok=()=>my===run;
+ for(let pass=0;pass<DAYS.length&&ok();pass++){const d=DAYS[di],{L,t}=lens(d);done=new Set();document.querySelectorAll('#list li').forEach(li=>li.classList.remove('ck'));paintDone(false);updatePct(true);$('next').classList.remove('pulse');
+  const tr=$('tr');tr.style.display='';const [x0,y0]=posAt(d,0);tr.setAttribute('transform',`translate(${x0} ${y0})`);await sleep(500);if(!ok())break;toggle(0);await sleep(700);
+  let acc=0;for(let i=1;i<d.spots.length&&ok();i++){const a=acc/t,b=(acc+L[i-1])/t;acc+=L[i-1];const dur=RM?1:1400,t0=performance.now();
+   await new Promise(res=>{const f=n=>{if(!ok())return res();const k=Math.min(1,(n-t0)/dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,[x,y]=posAt(d,a+(b-a)*e);tr.setAttribute('transform',`translate(${x} ${y})`);if(k<1)requestAnimationFrame(f);else res()};requestAnimationFrame(f)});
+   if(!ok())break;toggle(i);await sleep(700)}
+  if(!ok())break;tr.style.display='none';$('next').classList.add('pulse');await sleep(1900);if(!ok())break;
+  if(pass<DAYS.length-1){busy=false;await go(DAYS[di+1]?di+1:0);if(!ok())break;await sleep(300)}}
+ if(ok()){btn.classList.remove('on');btn.textContent='▶ Tag abspielen'}}
+$('play').onclick=()=>{if($('play').classList.contains('on')){run++;$('play').classList.remove('on');$('play').textContent='▶ Tag abspielen';const t_=$('tr');if(t_)t_.style.display='none';busy=false;return}demo()};
+roads();intro();
+</script></body></html>
