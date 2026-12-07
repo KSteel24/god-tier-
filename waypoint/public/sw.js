@@ -21,7 +21,7 @@ async function ranged(req, res) {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   const url = new URL(req.url);
-  if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+  if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/') || url.pathname === '/version.json') return;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const key = req.mode === 'navigate' ? '/' : url.pathname + url.search;
@@ -38,5 +38,28 @@ self.addEventListener('fetch', (e) => {
       } catch { return hit || Response.error(); }
     }
     return req.headers.has('range') && /^bytes=/.test(req.headers.get('range')) && hit.status === 200 ? ranged(req, hit.clone()) : hit;
+  })());
+});
+
+// Auf Wunsch der Seite (Update-Hinweis): neue Startseite und ihre Dateien frisch ins Netz holen und cachen, dann antworten.
+self.addEventListener('message', (e) => {
+  if (!e.data || e.data.type !== 'REFRESH_SHELL') return;
+  const port = e.ports && e.ports[0];
+  e.waitUntil((async () => {
+    try {
+      const cache = await caches.open(CACHE);
+      const res = await fetch('/', { cache: 'reload' });
+      if (res.ok && res.status === 200) {
+        const html = await res.clone().text();
+        await cache.put('/', res);
+        const assets = [...new Set(html.match(/\/assets\/[A-Za-z0-9._-]+/g) || [])];
+        await Promise.all(assets.map(async (a) => {
+          if (await cache.match(a)) return;
+          const r = await fetch(a);
+          if (r.ok && r.status === 200) await cache.put(a, r);
+        }));
+      }
+    } catch { /* offline oder Fehler: die Seite lädt nach der Frist trotzdem neu */ }
+    if (port) port.postMessage('done');
   })());
 });

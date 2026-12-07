@@ -35,7 +35,7 @@ export function recalculateFromNow(plan: PlannedStop[], nowMin: number, dateISO?
 
 const esc = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 
-export function renderTodayBanner(state: TodayState): string {
+export function renderTodayBanner(state: TodayState, opts: { wake?: boolean | null; wakeNote?: string } = {}): string {
   if (!state.totalCount) return '<section class="today-card today-empty">Noch keine Stopps auf der Bordkarte.</section>';
   if (!state.currentStop) {
     return `<section class="today-card today-done" aria-label="Heute abgeschlossen">
@@ -49,9 +49,11 @@ export function renderTodayBanner(state: TodayState): string {
     <h2 class="today-title">${esc(c.name)}</h2>
     <p class="today-reason">${esc(c.reason)}</p>
     ${c.openWarning ? `<p class="today-warn">Achtung: ${esc(c.openWarning)}</p>` : ''}
+    ${opts.wakeNote ? `<p class="today-warn">${esc(opts.wakeNote)}</p>` : ''}
     <div class="today-actions">
       <button type="button" class="primary" data-action="mark-done" data-id="${esc(c.id)}">Erledigt</button>
       <button type="button" data-action="shift-now">Ab jetzt neu takten</button>
+      ${opts.wake === true || opts.wake === false ? `<button type="button" data-action="wake" aria-pressed="${opts.wake}">Display wach halten</button>` : ''}
       <a class="btn" href="${href}" target="_blank" rel="noreferrer noopener">Route öffnen</a>
     </div>
     ${n ? `<div class="today-next"><span>ALS NÄCHSTES · ${n.walkFromPrevMin} MIN. (${formatMinutes(n.arrivalMin)})</span><strong>${esc(n.name)}</strong></div>`

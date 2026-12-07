@@ -18,6 +18,14 @@ describe('renderTodayBanner',()=>{
  it('zeigt Jetzt, Nächstes, Erledigt-Knopf',()=>{const h=renderTodayBanner(getTodayState(plan()));expect(h).toContain('JETZT · 09:00–10:00');expect(h).toContain('ALS NÄCHSTES');expect(h).toContain('data-action="mark-done"');expect(h).toContain('data-action="shift-now"')});
  it('maskiert Namen, Grund und Warnung',()=>{const l=[p('A',540,600,{name:'<img src=x onerror=1>"\'',reason:'<b>',openWarning:'<i>'})];const h=renderTodayBanner(getTodayState(l));expect(h).not.toMatch(/<img|<b>|<i>/);expect(h).toContain('&lt;img');expect(h).toContain('&#39;')});
  it('externer Link ohne Referrer, Modus je nach ÖPNV',()=>{expect(renderTodayBanner(getTodayState(plan()))).toMatch(/rel="noreferrer noopener"/);expect(renderTodayBanner(getTodayState(plan()))).toContain('dirflg=w');expect(renderTodayBanner(getTodayState([p('A',1,2,{transitSuggested:true})]))).toContain('dirflg=r')});
+ it('Wach-Knopf nur auf Wunsch, mit Zustand',()=>{
+  const st=getTodayState(plan());
+  expect(renderTodayBanner(st)).not.toContain('data-action="wake"');expect(renderTodayBanner(st,{wake:null})).not.toContain('data-action="wake"');
+  expect(renderTodayBanner(st,{wake:false})).toMatch(/data-action="wake"[^>]*aria-pressed="false"/);expect(renderTodayBanner(st,{wake:true})).toMatch(/data-action="wake"[^>]*aria-pressed="true"/);expect(renderTodayBanner(st,{wake:true})).toContain('Display wach halten');
+ });
+ it('Hinweis zur Wach-Sperre wird maskiert angezeigt',()=>{
+  const h=renderTodayBanner(getTodayState(plan()),{wake:false,wakeNote:'<i>nicht möglich</i>'});expect(h).toContain('&lt;i&gt;nicht möglich');expect(h).not.toContain('<i>');expect(renderTodayBanner(getTodayState(plan()),{wake:false})).not.toContain('nicht möglich');
+ });
  it('leer und abgeschlossen',()=>{expect(renderTodayBanner(getTodayState([]))).toContain('Noch keine Stopps');expect(renderTodayBanner(getTodayState(plan().map(x=>({...x,done:true}))))).toContain('Alle Tagesziele erreicht')});
  it('letzter Stopp zeigt das Ende',()=>{expect(renderTodayBanner(getTodayState([p('A',540,600)]))).toContain('Ende ca. 10:00')});
 });

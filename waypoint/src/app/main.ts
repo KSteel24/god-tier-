@@ -10,6 +10,9 @@ import { checkAdd } from '../lib/guards';
 import { formatMinutes, summarizeDayPlan, type Pace, type PlannedStop } from '../lib/planner';
 import { DEFAULT_PLAN, computePlan, formatClock, localDateISO, localNowMin, parseClock } from './plan';
 import { getTodayState, renderTodayBanner, UndoHistory } from './today';
+import { applyUpdate, initUpdater } from './updater';
+import { ScreenWakeGuard } from './wake';
+import { MAX_BYTES, bundleFileName, exportBundle, mergeImported, parseBundle, shareOrDownload } from './tripFile';
 import { T } from './texts';
 import { addStop, createTrip, loadTrips, optimize, parseCoords, removeStop, saveTrips, setCoords, setPlace, setPlan, setStopMeta, toggleDone, type Stop, type Trip } from './trips';
 
@@ -17,6 +20,8 @@ const app = document.getElementById('app')!;
 let trips: Trip[] = loadTrips(localStorage);
 const LAST = 'waypoint.last';
 const deps = apiDeps(async () => window.confirm(T.geoConfirm));
+const wake = new ScreenWakeGuard();
+let wakeNote = '';
 const inboxItems = new Map<string, InboxItem[]>(); // nur für diese Sitzung
 let chain: Promise<void> = Promise.resolve();
 // Ortssuche je Stopp, nur für diese Sitzung: letzte Eingabe, Treffer, Meldung.
@@ -45,7 +50,9 @@ function home(): void {
   app.innerHTML = `<h1>${T.appName}</h1><p class="sub">${T.tagline}</p>
     <input id="q" type="search" placeholder="${T.searchPlaceholder}" autocomplete="off" aria-label="${T.searchPlaceholder}">
     ${trips.length ? `<h2>${T.yourTrips}</h2><ul id="mine">${trips.map((t) => `<li><a class="trip-link" href="#/reise/${t.id}"><span>${esc(city(t.cityId).name)}</span><span class="tag">${T.stopsCount(t.stops.length)}</span></a></li>`).join('')}</ul>` : ''}
+    <label class="filebtn">${T.sync.import}<input id="imp" type="file" accept="application/json,.json" hidden></label><p class="sub" id="impmsg" role="status"></p>
     <ul id="list"></ul>`;
+  app.querySelector<HTMLInputElement>('#imp')!.addEventListener('change', (e) => void importFile(e.target as HTMLInputElement));
   const list = app.querySelector<HTMLElement>('#list')!;
   const q = app.querySelector<HTMLInputElement>('#q')!;
   const draw = () => {
@@ -63,6 +70,24 @@ function home(): void {
   draw();
 }
 
+async function importFile(input: HTMLInputElement): Promise<void> {
+  const msg = app.querySelector<HTMLElement>('#impmsg')!;
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  if (file.size > MAX_BYTES) { msg.textContent = T.sync.tooBig; return; }
+  let text: string;
+  try { text = await file.text(); } catch { msg.textContent = T.sync.unreadable; return; }
+  const r = parseBundle(text, (id) => CITIES.some((c) => c.id === id));
+  if (!r.ok) { msg.textContent = r.error; return; }
+  const m = mergeImported(trips, r.trip);
+  trips = m.trips;
+  saveTrips(localStorage, trips);
+  const target = trips.find((x) => x.cityId === r.trip.cityId)!;
+  go(`#/reise/${target.id}`);
+  setTimeout(() => { const el = document.getElementById('syncmsg'); if (el) el.textContent = T.sync.imported(m.added, m.skipped, r.dropped); }, 0);
+}
+
 function tripView(t: Trip): void {
   localStorage.setItem(LAST, t.id);
   const c = city(t.cityId);
@@ -78,7 +103,8 @@ function tripView(t: Trip): void {
     <ul id="inbox" class="inbox">${itemsOf(t.id).map(inboxHtml).join('')}</ul>
     <ul id="stops">${t.stops.length ? t.stops.map(stopHtml).join('') : `<li class="sub">${T.noStops}</li>`}</ul>
     <div class="row"><button data-act="opt" ${placed(t).length < 2 ? 'disabled' : ''}>${T.optimize}</button><button data-act="map">${T.loadMap}</button><button class="primary" data-act="pass" ${placed(t).length < 1 ? 'disabled' : ''}>${T.pass}</button><button data-act="undo" ${undoOf(t.id).canUndo() ? '' : 'disabled'}>${T.plan.undo}</button></div>
-    ${planHtml(t)}`;
+    ${planHtml(t)}
+    <div class="row"><button data-act="export">${T.sync.export}</button></div><p class="sub" id="syncmsg" role="status">${T.sync.exportHint}</p>`;
   cur = t;
   app.querySelector('#add')!.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -125,7 +151,7 @@ function planHtml(t: Trip): string {
 
 function todayHtml(t: Trip): string {
   const plan = computePlan(t, localDateISO());
-  return plan.length ? renderTodayBanner(getTodayState(plan)) : '';
+  return plan.length ? renderTodayBanner(getTodayState(plan), { wake: wake.supported ? wake.active : null, wakeNote }) : '';
 }
 
 function placeSearchHtml(s: Stop): string {
@@ -203,6 +229,11 @@ app.addEventListener('click', (e) => {
   const t = cur;
   if (!b || !t || !location.hash.startsWith('#/reise/')) return;
   if (b.dataset.action === 'mark-done') return redraw(toggleDone(t, b.dataset.id ?? ''));
+  if (b.dataset.action === 'wake') {
+    const op = wake.active ? wake.disable().then(() => { wakeNote = ''; }) : wake.enable().then((ok) => { wakeNote = ok ? '' : T.sync.wakeDenied; });
+    void op.then(() => tripView(latest(t.id)!));
+    return;
+  }
   if (b.dataset.action === 'shift-now') { update(setPlan(t, { anchorMin: localNowMin() }), false); return tripView(latest(t.id)!); }
 });
 app.addEventListener('change', (e) => {
@@ -230,6 +261,17 @@ app.addEventListener('click', (e) => {
     case 'del': return redraw(removeStop(t, id));
     case 'opt': return redraw(optimize(t));
     case 'pass': return go(`#/pass/${t.id}`);
+    case 'export': {
+      const name = city(t.cityId).name;
+      const file = new File([exportBundle(t)], bundleFileName(name), { type: 'application/json' });
+      const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
+      const msg = app.querySelector<HTMLElement>('#syncmsg');
+      return void shareOrDownload(file, {
+        canShare: nav.canShare ? (d) => nav.canShare!(d) : undefined,
+        share: nav.share ? (d) => nav.share(d) : undefined,
+        download: (f) => { const u = URL.createObjectURL(f); const a = document.createElement('a'); a.href = u; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); },
+      }, name).then((r) => { if (msg) msg.textContent = T.sync[r]; });
+    }
     case 'undo': { const prev = undoOf(t.id).undo(); if (!prev) return; update(prev, false); return tripView(prev); }
     case 'meta': {
       const li = b.closest('li')!;
@@ -306,6 +348,7 @@ function passView(t: Trip): void {
 }
 
 function route(): void {
+  if (!/^#\/reise\//.test(location.hash)) void wake.disable();
   const m = /^#\/(reise|pass)\/([\w-]+)$/.exec(location.hash);
   const t = m ? trips.find((x) => x.id === m[2]) : undefined;
   if (!m && !location.hash) {
@@ -323,3 +366,16 @@ route();
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('/sw.js').catch(() => { /* ohne Worker läuft die App online weiter */ });
 }
+
+const buildId = (globalThis as { __WAYPOINT_BUILD_ID__?: string }).__WAYPOINT_BUILD_ID__ ?? __BUILD_ID__;
+initUpdater({
+  current: buildId,
+  onUpdate: () => {
+    const bar = document.createElement('div');
+    bar.id = 'update';
+    bar.setAttribute('role', 'status');
+    bar.innerHTML = `<span>${T.sync.update}</span><button type="button" class="primary">${T.sync.reload}</button>`;
+    bar.querySelector('button')!.addEventListener('click', () => void applyUpdate(navigator.serviceWorker ?? ({ controller: null } as unknown as ServiceWorkerContainer), () => location.reload()));
+    document.body.append(bar);
+  },
+});
