@@ -7,8 +7,11 @@ import { apiDeps } from './api';
 import { acceptFound, processItem, splitInput, type InboxItem } from './inbox';
 import { placeChoices, type PlaceChoice } from '../lib/resolver';
 import { checkAdd } from '../lib/guards';
+import { formatMinutes, summarizeDayPlan, type Pace, type PlannedStop } from '../lib/planner';
+import { DEFAULT_PLAN, computePlan, formatClock, localDateISO, localNowMin, parseClock } from './plan';
+import { getTodayState, renderTodayBanner, UndoHistory } from './today';
 import { T } from './texts';
-import { addStop, createTrip, loadTrips, optimize, parseCoords, removeStop, saveTrips, setCoords, setPlace, toggleDone, type Stop, type Trip } from './trips';
+import { addStop, createTrip, loadTrips, optimize, parseCoords, removeStop, saveTrips, setCoords, setPlace, setPlan, setStopMeta, toggleDone, type Stop, type Trip } from './trips';
 
 const app = document.getElementById('app')!;
 let trips: Trip[] = loadTrips(localStorage);
@@ -28,7 +31,14 @@ const putItem = (tripId: string, it: InboxItem) => {
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const city = (id: string): City => CITIES.find((c) => c.id === id) ?? CITIES[0]!;
 const placed = (t: Trip) => t.stops.filter((s): s is Stop & { lat: number; lng: number } => s.lat !== undefined && s.lng !== undefined);
-const update = (t: Trip) => { trips = trips.map((x) => (x.id === t.id ? t : x)); saveTrips(localStorage, trips); };
+const histories = new Map<string, UndoHistory<Trip>>();
+const undoOf = (id: string) => { let h = histories.get(id); if (!h) { h = new UndoHistory<Trip>(); histories.set(id, h); } return h; };
+const update = (t: Trip, undoable = true) => {
+  const prev = trips.find((x) => x.id === t.id);
+  if (undoable && prev) undoOf(t.id).push(prev);
+  trips = trips.map((x) => (x.id === t.id ? t : x));
+  saveTrips(localStorage, trips);
+};
 const go = (hash: string) => { location.hash = hash; };
 
 function home(): void {
@@ -60,13 +70,15 @@ function tripView(t: Trip): void {
       <div class="top"><button class="chk" data-act="done" aria-pressed="${s.done}" aria-label="${T.done}">${s.done ? '✓' : ''}</button>
       <span class="name">${esc(s.name)}</span><span class="tag">${T.categories[s.category]}</span>${s.url ? `<a class="src" data-src href="${esc(s.url)}" rel="noreferrer noopener" target="_blank">${T.inbox.source}</a>` : ''}
       <button data-act="del" aria-label="${T.remove}">×</button></div>
-      ${s.lat === undefined ? placeSearchHtml(s) : ''}
+      ${s.lat === undefined ? placeSearchHtml(s) : stopMetaHtml(s)}
     </li>`;
   app.innerHTML = `<a href="#/" class="tag">← ${T.back}</a><h1>${esc(c.name)}</h1><p class="sub">${esc(c.country)}</p>
     <form id="add"><textarea id="in" rows="2" placeholder="${T.inputPlaceholder}" aria-label="${T.inputPlaceholder}" autocomplete="off"></textarea><button type="submit" class="primary" style="width:100%;margin-top:8px">${T.add}</button><p class="sub">${T.inputHint}</p></form>
+    ${todayHtml(t)}
     <ul id="inbox" class="inbox">${itemsOf(t.id).map(inboxHtml).join('')}</ul>
     <ul id="stops">${t.stops.length ? t.stops.map(stopHtml).join('') : `<li class="sub">${T.noStops}</li>`}</ul>
-    <div class="row"><button data-act="opt" ${placed(t).length < 2 ? 'disabled' : ''}>${T.optimize}</button><button data-act="map">${T.loadMap}</button><button class="primary" data-act="pass" ${placed(t).length < 1 ? 'disabled' : ''}>${T.pass}</button></div>`;
+    <div class="row"><button data-act="opt" ${placed(t).length < 2 ? 'disabled' : ''}>${T.optimize}</button><button data-act="map">${T.loadMap}</button><button class="primary" data-act="pass" ${placed(t).length < 1 ? 'disabled' : ''}>${T.pass}</button><button data-act="undo" ${undoOf(t.id).canUndo() ? '' : 'disabled'}>${T.plan.undo}</button></div>
+    ${planHtml(t)}`;
   cur = t;
   app.querySelector('#add')!.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -85,6 +97,35 @@ function tripView(t: Trip): void {
     const k = e as KeyboardEvent;
     if (k.key === 'Enter' && !k.shiftKey) { k.preventDefault(); app.querySelector<HTMLFormElement>('#add')!.requestSubmit(); }
   });
+}
+
+function stopMetaHtml(s: Stop): string {
+  const P = T.plan;
+  return `<details><summary class="sub">${P.stopTimes}${s.durationMin || s.openHours || s.pinned ? ' ·' : ''}${s.durationMin ? ` ${s.durationMin} Min.` : ''}${s.openHours ? ` ${esc(s.openHours)}` : ''}${s.pinned ? ' · ' + P.pin : ''}</summary>
+    <div class="row"><input data-dur type="number" inputmode="numeric" min="5" max="600" placeholder="${P.duration}" aria-label="${P.duration}" value="${s.durationMin ?? ''}"><input data-hours placeholder="${P.hours}" aria-label="${P.hours}" maxlength="120" value="${esc(s.openHours ?? '')}"></div>
+    <div class="row"><label class="pin"><input type="checkbox" data-pin ${s.pinned ? 'checked' : ''}> ${P.pin}</label><button data-act="meta">${P.save}</button></div></details>`;
+}
+
+function planHtml(t: Trip): string {
+  const P = T.plan;
+  const cfg = { ...DEFAULT_PLAN, ...t.plan };
+  const today = localDateISO();
+  const plan = computePlan(t, today);
+  if (!plan.length) return `<section id="plan"><h2>${P.title}</h2><p class="sub">${P.empty}</p></section>`;
+  const sum = summarizeDayPlan(plan, cfg.startMin);
+  const item = (s: PlannedStop) => `<li class="slot${s.done ? ' done' : ''}${s.openWarning ? ' warned' : ''}"><span class="when">${formatMinutes(s.arrivalMin)}</span>
+    <div><strong>${esc(s.name)}</strong><small>${esc(s.reason)}</small>${s.lunchBreakBeforeMin ? `<small>${P.lunchNote(s.lunchBreakBeforeMin)}</small>` : ''}${s.openWarning ? `<small class="warn">${esc(s.openWarning)}</small>` : ''}</div></li>`;
+  return `<section id="plan"><h2>${P.title}</h2>
+    <div class="row"><label>${P.start}<input data-plan="start" type="time" value="${formatClock(cfg.startMin)}"></label><label>${P.date}<input data-plan="date" type="date" value="${cfg.dateISO ?? today}"></label></div>
+    <div class="row"><label>${P.pace}<select data-plan="pace">${(Object.keys(P.paces) as Pace[]).map((k) => `<option value="${k}"${k === cfg.pace ? ' selected' : ''}>${P.paces[k]}</option>`).join('')}</select></label>
+      <label class="pin"><input type="checkbox" data-plan="lunch" ${cfg.lunch ? 'checked' : ''}> ${P.lunch}</label></div>
+    <ol class="slots">${plan.map(item).join('')}</ol>
+    <p class="sub">${P.summary(formatMinutes(sum.endTimeMin), T.km(sum.totalWalkKm), sum.totalWalkMin, sum.transitLegs)}</p></section>`;
+}
+
+function todayHtml(t: Trip): string {
+  const plan = computePlan(t, localDateISO());
+  return plan.length ? renderTodayBanner(getTodayState(plan)) : '';
 }
 
 function placeSearchHtml(s: Stop): string {
@@ -157,6 +198,24 @@ app.addEventListener('keydown', (e) => {
   void findPlace(cur, el.closest<HTMLElement>('[data-stop]')!.dataset.stop!, (el as HTMLInputElement).value);
 });
 
+app.addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>('[data-action]');
+  const t = cur;
+  if (!b || !t || !location.hash.startsWith('#/reise/')) return;
+  if (b.dataset.action === 'mark-done') return redraw(toggleDone(t, b.dataset.id ?? ''));
+  if (b.dataset.action === 'shift-now') { update(setPlan(t, { anchorMin: localNowMin() }), false); return tripView(latest(t.id)!); }
+});
+app.addEventListener('change', (e) => {
+  const el = e.target as HTMLInputElement;
+  const t = cur;
+  if (!t || !el.matches?.('[data-plan]')) return;
+  const q = (k: string) => app.querySelector<HTMLInputElement>(`[data-plan="${k}"]`)!;
+  const start = parseClock(q('start').value);
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(q('date').value) ? q('date').value : undefined;
+  update(setPlan(t, { startMin: start ?? undefined, dateISO: date, pace: q('pace').value as Pace, lunch: q('lunch').checked, anchorMin: undefined }), false);
+  tripView(latest(t.id)!);
+});
+
 let cur: Trip | null = null;
 const redraw = (n: Trip) => { update(n); tripView(n); };
 
@@ -171,6 +230,12 @@ app.addEventListener('click', (e) => {
     case 'del': return redraw(removeStop(t, id));
     case 'opt': return redraw(optimize(t));
     case 'pass': return go(`#/pass/${t.id}`);
+    case 'undo': { const prev = undoOf(t.id).undo(); if (!prev) return; update(prev, false); return tripView(prev); }
+    case 'meta': {
+      const li = b.closest('li')!;
+      const dur = li.querySelector<HTMLInputElement>('[data-dur]')!.value;
+      return redraw(setStopMeta(t, id, { durationMin: dur === '' ? null : Number(dur), openHours: li.querySelector<HTMLInputElement>('[data-hours]')!.value, pinned: li.querySelector<HTMLInputElement>('[data-pin]')!.checked }));
+    }
     case 'find': return void findPlace(t, id, b.closest('li')!.querySelector<HTMLInputElement>('[data-q]')!.value);
     case 'pick': {
       const h = searches.get(id)?.hits?.[Number(b.dataset.i)];

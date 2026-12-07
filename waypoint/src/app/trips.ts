@@ -1,8 +1,12 @@
 import type { Category, ParsedShare } from '../lib/importer';
-import { orderStops } from '../lib/route';
+import { optimizeRoute2Opt, type Pace } from '../lib/planner';
 
-export interface Stop { id: string; name: string; category: Category; lat?: number; lng?: number; url?: string; done: boolean }
-export interface Trip { id: string; cityId: string; stops: Stop[] }
+export interface Stop {
+  id: string; name: string; category: Category; lat?: number; lng?: number; url?: string; done: boolean;
+  durationMin?: number; openHours?: string; pinned?: boolean;
+}
+export interface PlanSettings { pace: Pace; startMin: number; lunch: boolean; dateISO?: string; anchorMin?: number }
+export interface Trip { id: string; cityId: string; stops: Stop[]; plan?: Partial<PlanSettings> }
 
 const KEY = 'waypoint.trips.v1';
 const hasPos = (s: Stop): s is Stop & { lat: number; lng: number } => s.lat !== undefined && s.lng !== undefined;
@@ -30,10 +34,33 @@ export const setCoords = (t: Trip, id: string, lat: number, lng: number): Trip =
 
 export const setPlace = (t: Trip, id: string, p: { name: string; lat: number; lng: number }): Trip => mapStops(t, id, (s) => ({ ...s, name: p.name, lat: p.lat, lng: p.lng }));
 
+export function setStopMeta(t: Trip, id: string, m: { durationMin?: number | null; openHours?: string | null; pinned?: boolean }): Trip {
+  return mapStops(t, id, (s) => {
+    const n: Stop = { ...s };
+    if ('durationMin' in m) {
+      const v = m.durationMin;
+      if (typeof v === 'number' && Number.isFinite(v) && v > 0) n.durationMin = Math.min(600, Math.round(v)); else delete n.durationMin;
+    }
+    if ('openHours' in m) {
+      const v = (m.openHours ?? '').trim().slice(0, 120);
+      if (v) n.openHours = v; else delete n.openHours;
+    }
+    if ('pinned' in m) { if (m.pinned) n.pinned = true; else delete n.pinned; }
+    return n;
+  });
+}
+
+/** Planeinstellungen mischen. undefined entfernt den Wert. */
+export function setPlan(t: Trip, patch: { [K in keyof PlanSettings]?: PlanSettings[K] | undefined }): Trip {
+  const merged: Record<string, unknown> = { ...(t.plan ?? {}), ...patch };
+  for (const k of Object.keys(merged)) if (merged[k] === undefined) delete merged[k];
+  return { ...t, plan: merged as Partial<PlanSettings> };
+}
+
 export function optimize(t: Trip): Trip {
   const placed = t.stops.filter(hasPos);
   const unplaced = t.stops.filter((s) => !hasPos(s));
-  return { ...t, stops: [...orderStops(placed), ...unplaced] };
+  return { ...t, stops: [...optimizeRoute2Opt(placed), ...unplaced] };
 }
 
 export function parseCoords(text: string): { lat: number; lng: number } | null {
