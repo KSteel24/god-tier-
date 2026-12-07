@@ -19,7 +19,7 @@ export interface Deps {
 }
 
 const URL_RE = /https?:\/\/[^\s<>"']+/gi;
-const MAX_CANDIDATES = 8;
+const MAX_CANDIDATES = 20;
 
 /** Jede URL einzeln, jede übrige Zeile als Notiz. Eine Namenszeile direkt vor einer reinen URL-Zeile bleibt bei der URL. */
 export function splitInput(text: string): string[] {

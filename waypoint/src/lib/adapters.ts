@@ -1,8 +1,10 @@
 export interface Candidate { name: string; evidence: string }
 export interface JsonLdPlace { name: string; lat?: number; lng?: number; address?: string }
 
-const MAX_CANDIDATES = 8;
-const PIN = /📍\s*([^📍#\n]+)/gu;
+const MAX_CANDIDATES = 20;
+const PIN = /[📍📌]\s*([^📍📌#\n\p{Extended_Pictographic}]+)/gu;
+const PICTO = /\p{Extended_Pictographic}[\uFE0F\u200D]*/u;
+const MAX_ITEM_WORDS = 4;
 const LABEL = /^\s*(?:Ort:|Location:|Adresse:)\s*(.+)$/iu;
 
 // Aufzählungszeile: "1. Name", "2) Name", "1️⃣ Name", "- Name". Nur Großbuchstabe am Anfang, kurz, ohne Aufrufe.
@@ -10,6 +12,9 @@ const LIST = /^\s*(?:\d{1,2}[.)]|\d\uFE0F?\u20E3|[-•–*])\s*(\p{Lu}[^\n#|]{1,
 const LIST_CUT = /\s[–—-]\s|:\s|\s\|\s/;
 const NOT_A_PLACE = /\b(?:follow|folge|folg|kommentar|comment|abonnier|subscribe|speicher|tipp|rabatt|werbung|anzeige|sponsored)|\b(?:link|bio|like|save|dm|code|abo)\b|\b(?:teil|part)\s*\d/iu;
 const MAX_LIST_WORDS = 6;
+
+const ITEM = /^\p{Lu}[^\n#|]{1,54}$/u;
+const itemOk = (t: string) => ITEM.test(t) && t.split(/\s+/).length <= MAX_ITEM_WORDS && !NOT_A_PLACE.test(t);
 
 const clean = (raw: string) => raw.replace(/https?:\/\/\S+/g, '').replace(/[#@][\p{L}\p{N}_.]+/gu, '').replace(/\s+/g, ' ').trim();
 
@@ -27,6 +32,18 @@ export function extractCandidates(text: string): Candidate[] {
     const label = LABEL.exec(line);
     if (label) add(label[1]!, line);
     for (const m of line.matchAll(PIN)) add(m[1]!, line);
+    // Emoji als Aufzählung: "🍜 Ippudo Ramen" oder mehrere Spots in einer Zeile "🍜 A ☕ B".
+    const parts = line.split(new RegExp(PICTO.source, 'gu')).slice(1);
+    for (const part of parts) {
+      const t = clean(part).split(LIST_CUT)[0]!.trim();
+      if (itemOk(t)) add(t, line);
+    }
+    // Komma-Liste nach Doppelpunkt: "Beste Spots in Kyoto: A, B, C"
+    const colon = /^[^:\n]{3,60}:\s*(.+)$/u.exec(line);
+    if (colon) {
+      const items = clean(colon[1]!).split(/\s*(?:,|;|\s\+\s|\s&\s)\s*/);
+      if (items.length >= 3 && items.every(itemOk)) items.forEach((i) => add(i, line));
+    }
     const li = LIST.exec(line);
     if (li) {
       const head = li[1]!.split(LIST_CUT)[0]!.trim();

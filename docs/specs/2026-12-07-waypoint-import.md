@@ -30,7 +30,7 @@ Zweck: Ein eingefügter Link wird zu Orten, die Sir bestätigt. Grundlage sind `
   - Ein Fehler beim Abruf oder ein verworfener Ort setzt `failed` mit deutschem Grund.
   - `acceptFound(trip, item, picks)` fügt die gewählten Funde als Stopps mit Quelle hinzu. Dubletten unter 40 m entfallen.
 - **R3 Adapter:** `src/lib/adapters.ts`, reine Funktionen.
-  - `extractCandidates(text)` liefert höchstens 8 Kandidaten mit Name und Beleg (Zitat).
+  - `extractCandidates(text)` liefert höchstens 20 Kandidaten mit Name und Beleg (Zitat).
   - Quellen sind Zeilen mit 📍, "Ort:", "Location:" oder "Adresse:".
   - Der Marker 📍 darf überall in der Zeile stehen, der Name reicht bis zum nächsten 📍, Hashtag oder Zeilenende.
   - "Ort:", "Location:" und "Adresse:" gelten nur am Zeilenanfang, der Name ist dann der Rest der Zeile.
