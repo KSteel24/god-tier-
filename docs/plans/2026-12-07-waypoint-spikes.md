@@ -262,6 +262,8 @@ describe('Reisegebiet',()=>{
  it('ein Stopp ergibt eine nicht leere Box',()=>{const b=regionForTrip([{lat:35,lng:135}],5);expect(b.east).toBeGreaterThan(b.west);expect(b.north).toBeGreaterThan(b.south)});
  it('ohne Stopps wirft',()=>{expect(()=>regionForTrip([],5)).toThrow()});
  it('Befehl enthält Box und Zoomgrenze',()=>{expect(extractCommand({west:135.7,south:34.95,east:135.82,north:35.05},'https://build.protomaps.com/20261207.pmtiles',14)).toBe('pmtiles extract https://build.protomaps.com/20261207.pmtiles reise.pmtiles --bbox=135.7,34.95,135.82,35.05 --maxzoom=14')});
+ it('Datumsgrenze wirft',()=>{expect(()=>regionForTrip([{lat:0,lng:-179},{lat:0,lng:179}],5)).toThrow()});
+ it('Pole werden begrenzt',()=>{const b=regionForTrip([{lat:89,lng:0}],50);expect(b.north).toBeLessThanOrEqual(85.05)});
 });
 ```
 
@@ -277,7 +279,7 @@ Anforderung R3. Rand in Grad Breite als `marginKm / 110.57`, in Grad Länge als 
 - [ ] **Schritt 4: Tests ausführen, sie müssen bestehen**
 
 Ausführen: `cd waypoint && npx vitest run src/map/region.test.ts`
-Erwartet: PASS, 5 Tests
+Erwartet: PASS, 7 Tests
 
 - [ ] **Schritt 5: Commit**
 
