@@ -3,6 +3,7 @@ import {extractCandidates,parseJsonLd} from './adapters';
 describe('extractCandidates',()=>{
  it('📍 und Ort:',()=>{const r=extractCandidates('Mein Tag in Kyoto 🍜\n📍Ippudo Ramen, Kyoto #ramen @foodie\nOrt: Fushimi Inari https://x.de/a');expect(r.map(c=>c.name)).toEqual(['Ippudo Ramen, Kyoto','Fushimi Inari']);expect(r[0]!.evidence).toContain('Ippudo')});
  it('Dubletten, Länge, Höchstzahl',()=>{expect(extractCandidates('📍Abc Café\n📍abc café').length).toBe(1);expect(extractCandidates('📍X').length).toBe(0);expect(extractCandidates(Array.from({length:12},(_,i)=>`📍Ort Nummer ${i}`).join('\n')).length).toBe(8)});
+ it('📍 mitten in der Zeile, mehrere je Zeile',()=>{const r=extractCandidates('Best ramen 📍Ippudo Ramen #kyoto 📍Nishiki Markt');expect(r.map(c=>c.name)).toEqual(['Ippudo Ramen','Nishiki Markt']);expect(r[0]!.evidence).toContain('Best ramen')});
  it('leer',()=>{expect(extractCandidates('')).toEqual([])});
 });
 describe('parseJsonLd',()=>{

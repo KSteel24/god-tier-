@@ -24,6 +24,7 @@ Zweck: Ein eingefügter Link wird zu Orten, die Sir bestätigt. Grundlage sind `
   - Ein Maps-Kurzlink wird zuerst über `resolveShort` aufgelöst.
   - TikTok und Webseiten laufen über `fetchMeta`, die Kandidaten über die Ortssuche.
   - Ein Fund mit Entscheidung `review` setzt den Status `needs_review`.
+  - Nur ein Maps-Link mit Koordinaten wird ohne Prüfung gespeichert. Funde aus TikTok, Webseiten und Ortssuche gehen immer in die Prüfung.
   - Ein Fund hat Name, Breite, Länge, Sicherheit (0 bis 1), Entscheidung, Beleg und Quell-URL.
   - Findet eine Quelle nichts, wird der Eintrag als Stopp ohne Ort gespeichert und trägt die Markierung `manual`.
   - Ein Fehler beim Abruf oder ein verworfener Ort setzt `failed` mit deutschem Grund.
@@ -31,7 +32,8 @@ Zweck: Ein eingefügter Link wird zu Orten, die Sir bestätigt. Grundlage sind `
 - **R3 Adapter:** `src/lib/adapters.ts`, reine Funktionen.
   - `extractCandidates(text)` liefert höchstens 8 Kandidaten mit Name und Beleg (Zitat).
   - Quellen sind Zeilen mit 📍, "Ort:", "Location:" oder "Adresse:".
-  - Der Marker steht am Zeilenanfang, der Name ist der Rest der Zeile.
+  - Der Marker 📍 darf überall in der Zeile stehen, der Name reicht bis zum nächsten 📍, Hashtag oder Zeilenende.
+  - "Ort:", "Location:" und "Adresse:" gelten nur am Zeilenanfang, der Name ist dann der Rest der Zeile.
   - Hashtags, Erwähnungen und URLs werden entfernt. Namen sind 2 bis 80 Zeichen lang, Dubletten entfallen ohne Beachtung der Schreibweise.
   - `parseJsonLd(blocks)` liest JSON-LD-Blöcke und liefert Name, Breite, Länge und Adresse für Orts-Typen (`Restaurant`, `TouristAttraction`, `LocalBusiness`, `Museum`, `Place`).
   - Es versteht `@graph` und Listen und ignoriert kaputtes JSON. Es wirft nie.

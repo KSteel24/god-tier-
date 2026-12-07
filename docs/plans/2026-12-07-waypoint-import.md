@@ -98,6 +98,7 @@ import {extractCandidates,parseJsonLd} from './adapters';
 describe('extractCandidates',()=>{
  it('📍 und Ort:',()=>{const r=extractCandidates('Mein Tag in Kyoto 🍜\n📍Ippudo Ramen, Kyoto #ramen @foodie\nOrt: Fushimi Inari https://x.de/a');expect(r.map(c=>c.name)).toEqual(['Ippudo Ramen, Kyoto','Fushimi Inari']);expect(r[0]!.evidence).toContain('Ippudo')});
  it('Dubletten, Länge, Höchstzahl',()=>{expect(extractCandidates('📍Abc Café\n📍abc café').length).toBe(1);expect(extractCandidates('📍X').length).toBe(0);expect(extractCandidates(Array.from({length:12},(_,i)=>`📍Ort Nummer ${i}`).join('\n')).length).toBe(8)});
+ it('📍 mitten in der Zeile, mehrere je Zeile',()=>{const r=extractCandidates('Best ramen 📍Ippudo Ramen #kyoto 📍Nishiki Markt');expect(r.map(c=>c.name)).toEqual(['Ippudo Ramen','Nishiki Markt']);expect(r[0]!.evidence).toContain('Best ramen')});
  it('leer',()=>{expect(extractCandidates('')).toEqual([])});
 });
 describe('parseJsonLd',()=>{
@@ -325,7 +326,7 @@ test('Mehrere Links auf einmal, Dublette entfällt',async({page})=>{
 });
 test('TikTok: Frage, Prüfliste, Übernehmen mit Quelle',async({page})=>{
  await page.route('**/api/meta**',r=>r.fulfill({json:{title:'Ramen 📍Ippudo Ramen',author:'foodie'}}));
- await page.route('https://nominatim.openstreetmap.org/**',r=>r.fulfill({json:[{lat:'35.005',lon:'135.765',display_name:'Ippudo Ramen, Kyoto',name:'Ippudo Ramen',importance:0.6}]}));
+ await page.route('https://nominatim.openstreetmap.org/**',r=>r.fulfill({json:[{lat:'35.005',lon:'135.765',display_name:'Ippudo Ramen, Kyoto',name:'Ippudo Ramen',importance:0.6}],headers:{'access-control-allow-origin':'*'}}));
  let asked=0;page.on('dialog',d=>{asked++;d.accept()});
  const i=await trip(page);await i.fill('https://www.tiktok.com/@a/video/1');await i.press('Enter');
  await expect(page.locator('[data-found]')).toHaveCount(1);expect(asked).toBe(1);

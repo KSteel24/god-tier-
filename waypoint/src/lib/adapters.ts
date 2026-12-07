@@ -2,20 +2,25 @@ export interface Candidate { name: string; evidence: string }
 export interface JsonLdPlace { name: string; lat?: number; lng?: number; address?: string }
 
 const MAX_CANDIDATES = 8;
-const MARKER = /^\s*(?:📍|Ort:|Location:|Adresse:)\s*(.+)$/iu;
+const PIN = /📍\s*([^📍#\n]+)/gu;
+const LABEL = /^\s*(?:Ort:|Location:|Adresse:)\s*(.+)$/iu;
+
+const clean = (raw: string) => raw.replace(/https?:\/\/\S+/g, '').replace(/[#@][\p{L}\p{N}_.]+/gu, '').replace(/\s+/g, ' ').trim();
 
 export function extractCandidates(text: string): Candidate[] {
   const out: Candidate[] = [];
   const seen = new Set<string>();
-  for (const line of text.split(/\r?\n/)) {
-    const m = MARKER.exec(line);
-    if (!m) continue;
-    const name = m[1]!.replace(/https?:\/\/\S+/g, '').replace(/[#@][\p{L}\p{N}_.]+/gu, '').replace(/\s+/g, ' ').trim();
+  const add = (raw: string, line: string) => {
+    const name = clean(raw);
     const key = name.toLowerCase();
-    if (name.length < 2 || name.length > 80 || seen.has(key)) continue;
+    if (name.length < 2 || name.length > 80 || seen.has(key) || out.length >= MAX_CANDIDATES) return;
     seen.add(key);
     out.push({ name, evidence: line.trim() });
-    if (out.length === MAX_CANDIDATES) break;
+  };
+  for (const line of text.split(/\r?\n/)) {
+    const label = LABEL.exec(line);
+    if (label) add(label[1]!, line);
+    for (const m of line.matchAll(PIN)) add(m[1]!, line);
   }
   return out;
 }
