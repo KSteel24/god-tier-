@@ -1,6 +1,6 @@
 ---
 name: ui-ux-core
-description: Kompakte Design-Regeln für Oberflächen, die nicht nach Vorlage aussehen: Hierarchie, Typografie, Farbe, Abstand, Zustände, Barrierefreiheit, Responsive. Nutzen beim Bauen oder Überarbeiten von Webseiten, Apps, Dashboards und Landingpages.
+description: Kompakte Design-Regeln für Oberflächen, die nicht nach Vorlage aussehen: Hierarchie, Typografie, Farbe, Abstand, Zustände, Barrierefreiheit, Responsive. Mit god-motion zusammen aktivieren (Bewegung gehört dorthin). Nutzen beim Bauen oder Überarbeiten von Webseiten, Apps, Dashboards und Landingpages.
 ---
 
 # UI/UX Core
@@ -19,6 +19,14 @@ Vorgabe schlägt Geschmack: festgelegte Marke, Schrift und Farben nicht umdeuten
 1. Plan: Gegenstand, Zielgruppe und Hauptaufgabe in je einem Satz (fehlt der Gegenstand im Auftrag, selbst vorschlagen und bestätigen lassen). Danach kompaktes Token-System: 4 bis 6 benannte Hex-Farben, Schriften mit Rolle, Layoutidee in Prosa plus ASCII-Skizze, Ausrichtung festlegen, Leitgedanke.
 2. Gegenprobe vor dem Bauen: Käme bei einer ähnlichen Anfrage derselbe Plan heraus? Dann ist der Teil Gewohnheit. Neu entscheiden, Änderung und Grund nennen. Erst danach bauen.
 Mut an einer Stelle: ein Element prägt sich ein, alles um es herum bleibt ruhig, Dekor ohne Funktion fliegt raus. Struktur trägt Information: Rahmen, Nummern, Trenner und Labels nur, wenn sie etwas über den Inhalt sagen (Nummern nur bei echter Reihenfolge). Der Einstieg zeigt das Charakteristischste des Gegenstands, nicht die Standardschablone.
+
+## Art Direction (Neugestaltung, vor god-plan und Code)
+Zwei radikal verschiedene Konzepte entwerfen, Sir wählt. Je Konzept:
+1. Richtung aus der Domain, kein Standardstil (z. B. Swiss-Raster, Editorial, Neo-Brutalismus, Organic Luxury, Tactile, Retro-Futurismus, HUD). Innerhalb eines Projekts bleibt der Stil konsistent, ein neuer Stil gilt erst für ein neues Projekt oder eine Neugestaltung.
+2. Tokens als Variablen in `globals.css`: `--bg`, `--surface`, `--text`, `--accent`, `--border`, mehrschichtige Tiefe, Kontrast mindestens 4,5:1.
+3. Schriftpaar mit Kontrast (Display plus Text; Monospace nur für Zahlen, Labels, Metadaten). Schriften lokal als WOFF2 bündeln, nie CDN oder Google Fonts (Zero-Data-Leak).
+4. Layout und eine Signature-Idee (asymmetrische Komposition, gezielter Weißraum, ein prägendes Element).
+Tiefe statt flacher Blöcke: 1px-Ränder mit Transparenz, mehrstufige Schatten, dezente Textur (lokales SVG-Noise), nur wenn der Stil sie trägt. Verboten: Standard-KI-Optik (`bg-blue-600`, weiße Karten auf Grau, 3-Spalten-Icon-Raster) und Platzhalter. Bewegung liegt vollständig bei god-motion.
 
 ## Hierarchie
 - Eine primäre Aktion pro Ansicht, visuell klar dominant.
@@ -83,7 +91,7 @@ Bestehende Oberfläche überarbeiten wie ein Redline-Durchgang: eine Schicht üb
 - Regel mit Ausnahme: Verbote aus "Vermeiden" sind Standard, nicht Dogma. Wer eine bricht, nennt Grund und Beleg in einer Zeile im Ergebnis. Zugänglichkeit und Ehrlichkeit der Inhalte sind nie verhandelbar.
 
 ## Abnahme
-Auf 375 px und 1440 px ansehen, mit Tastatur durchklicken, Kontrast prüfen, leere und fehlerhafte Zustände erzwingen.
+Visual-Loop ist Pflicht vor jeder Erfolgsmeldung (Build allein reicht nicht): Dev-Server, Headless-Playwright, Screenshots auf 1440×900 und 390×844 sowie nach Hover, Modal und Scroll. Screenshots selbst lesen (Überlappung, Abschnitte, horizontales Overflow, Kontrast, Hierarchie, Schablonenwirkung), beheben, wiederholen. Screenshots vor dem Commit löschen. Mit Tastatur durchklicken, leere und fehlerhafte Zustände erzwingen.
 - Am gerenderten Ergebnis prüfen, nicht an der Absicht. Alles in einem Durchgang: Kontrast, Abstände (berechnete Werte lesen), Zustände, echte Texte in jeder Breite.
 - Flächen mitgestalten, die man nicht gezeichnet hat: Textauswahl, Cursor, Scrollleisten, Fokusring, tabellarische Ziffern in Daten.
 - Texte in der Sprache des Produkts: Bedienelemente nennen die Aktion, Fehler nennen Problem und Ausweg.
