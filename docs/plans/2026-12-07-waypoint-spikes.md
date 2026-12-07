@@ -4,7 +4,7 @@
 
 **Ziel:** Vier Annahmen (Importer, QR, Offline-Karte, Öffnungszeiten) mit Tests und Messungen belegen, bevor der Kernbau geplant wird.
 
-**Architektur:** Ein Vite-React-TypeScript-Projekt in `waypoint/` mit reinen Funktionen in `src/lib/` (Importer, QR) und `src/map/` (Blob-Quelle, Speicher). Die Karte liest eine `.pmtiles`-Datei aus einem IndexedDB-Blob statt über Service-Worker-Range-Anfragen. Messungen laufen als eigenständige Skripte in `waypoint/spikes/`.
+**Architektur:** Ein Vite-React-TypeScript-Projekt in `waypoint/` mit reinen Funktionen in `src/lib/` (Importer, QR) und `src/map/` (Blob-Quelle, Speicher). Die Karte liest eine `.pmtiles`-Datei über `FileSource` der Bibliothek aus einem IndexedDB-Blob statt über Service-Worker-Range-Anfragen. Messungen laufen als eigenständige Skripte in `waypoint/spikes/`.
 
 **Technik:** TypeScript, Vite, React, vitest, fake-indexeddb, Dexie, MapLibre GL, pmtiles, Playwright, opencv-python-headless (nur zur Prüfung), Overpass-API.
 
@@ -137,25 +137,23 @@ git commit -m "feat: QR-Encoder mit unabhängiger Decodierung"
 ### Aufgabe 3: Offline-Karte aus IndexedDB (R3)
 
 **Dateien:**
-- Neu: `waypoint/src/map/blobSource.ts`
 - Neu: `waypoint/src/map/mapStore.ts`
 - Neu: `waypoint/e2e/offline-map.spec.ts`
 - Neu: `docs/spikes/offline-map.md`
 - Test: `waypoint/src/map/map.test.ts`
 
 **Schnittstellen:**
-- Nutzt: `Source` aus dem Paket `pmtiles` (extern), `Dexie` (extern)
-- Liefert: `BlobSource` mit `getKey(): string` und `getBytes(offset: number, length: number): Promise<{data: ArrayBuffer}>`, `saveMap(id: string, blob: Blob): Promise<void>`, `loadMap(id: string): Promise<Blob>`, `MapMissingError`
+- Nutzt: `FileSource` und `Source` aus dem Paket `pmtiles` (extern), `Dexie` (extern)
+- Liefert: `saveMap(id: string, blob: Blob): Promise<void>`, `loadMap(id: string): Promise<Blob>`, `openMapSource(id: string): Promise<Source>`, `MapMissingError`
 
 - [ ] **Schritt 1: Scheiternde Tests schreiben**
 
 ```ts
 import 'fake-indexeddb/auto';
 import {describe,it,expect} from 'vitest';
-import {BlobSource} from './blobSource';
-import {saveMap,loadMap,MapMissingError} from './mapStore';
+import {saveMap,loadMap,openMapSource,MapMissingError} from './mapStore';
 describe('Offline-Karte',()=>{
- it('getBytes liefert den exakten Ausschnitt',async()=>{const s=new BlobSource(new Blob([new Uint8Array([0,1,2,3,4,5,6,7])]),'t');const r=await s.getBytes(2,3);expect(Array.from(new Uint8Array(r.data))).toEqual([2,3,4]);expect(s.getKey()).toBe('t')});
+ it('openMapSource liest den exakten Ausschnitt',async()=>{await saveMap('b',new Blob([new Uint8Array([0,1,2,3,4,5,6,7])]));const s=await openMapSource('b');const r=await s.getBytes(2,3);expect(Array.from(new Uint8Array(r.data))).toEqual([2,3,4]);expect(s.getKey()).toBe('b')});
  it('speichert und lädt',async()=>{await saveMap('a',new Blob([new Uint8Array([9,9])]));expect((await loadMap('a')).size).toBe(2)});
  it('fehlende Karte wirft MapMissingError',async()=>{await expect(loadMap('nie')).rejects.toBeInstanceOf(MapMissingError)});
 });
@@ -164,11 +162,11 @@ describe('Offline-Karte',()=>{
 - [ ] **Schritt 2: Tests ausführen, sie müssen scheitern**
 
 Ausführen: `cd waypoint && npx vitest run src/map/map.test.ts`
-Erwartet: FAIL mit "Failed to resolve import ./blobSource"
+Erwartet: FAIL mit "Failed to resolve import ./mapStore"
 
-- [ ] **Schritt 3: `BlobSource` in `waypoint/src/map/blobSource.ts` implementieren**
+- [ ] **Schritt 3: `openMapSource(id: string): Promise<Source>` in `waypoint/src/map/mapStore.ts` implementieren**
 
-Anforderung R3. `saveMap`, `loadMap` und `MapMissingError` entstehen in `waypoint/src/map/mapStore.ts`. `getBytes` nutzt `blob.slice(offset, offset + length).arrayBuffer()`. `mapStore` hält eine Dexie-Tabelle `maps` mit Schlüssel `id` und dem Blob als Wert.
+Anforderung R3. `openMapSource` verpackt den Blob als `File` mit dem Namen `id` und gibt `new FileSource(file)` zurück, eine eigene Quellklasse entfällt, weil `FileSource` genau `slice(...).arrayBuffer()` liefert. `saveMap`, `loadMap` und `MapMissingError` liegen in derselben Datei. `mapStore` hält eine Dexie-Tabelle `maps` mit Schlüssel `id` und dem Blob als Wert.
 
 - [ ] **Schritt 4: Tests ausführen, sie müssen bestehen**
 
