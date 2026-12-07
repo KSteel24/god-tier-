@@ -36,5 +36,11 @@ export const T = {
   qrLink: 'Route in Google Maps öffnen',
   needOnePlace: 'Mindestens ein Stopp mit Ort nötig.',
   passEmpty: 'Keine Stopps mit Ort. Zurück zur Liste und Koordinaten eintragen.',
+  geoConfirm: 'Die Ortsnamen gehen jetzt an nominatim.openstreetmap.org.\nDer Anbieter sieht die Namen und Ihre IP-Adresse.\n\nVPN an?',
+  inbox: {
+    fetching: 'Wird gelesen …', queued: 'Wartet …', saved: 'Hinzugefügt.', savedManual: 'Als Stopp ohne Ort hinzugefügt. Ort von Hand eintragen.',
+    duplicate: 'Schon vorhanden.', review: 'Orte erkannt. Bitte prüfen:', accept: 'Übernehmen', discard: 'Verwerfen', dismiss: 'Ausblenden',
+    source: 'Quelle', sure: (n: number) => `${Math.round(n * 100)} %`, failed: 'Fehlgeschlagen:',
+  },
   categories: { food: 'Essen', view: 'Aussicht', culture: 'Kultur', night: 'Nachtleben', other: 'Sonstiges' },
 } as const;

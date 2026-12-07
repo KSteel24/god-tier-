@@ -3,12 +3,23 @@ import { parseShared } from '../lib/importer';
 import { qrSvgPath } from '../lib/qr';
 import { legInfo, routeQr, routeUrl } from '../lib/route';
 import { openMapSheet } from './mapSheet';
+import { apiDeps } from './api';
+import { acceptFound, processItem, splitInput, type InboxItem } from './inbox';
 import { T } from './texts';
 import { addStop, createTrip, loadTrips, optimize, parseCoords, removeStop, saveTrips, setCoords, toggleDone, type Stop, type Trip } from './trips';
 
 const app = document.getElementById('app')!;
 let trips: Trip[] = loadTrips(localStorage);
 const LAST = 'waypoint.last';
+const deps = apiDeps(async () => window.confirm(T.geoConfirm));
+const inboxItems = new Map<string, InboxItem[]>(); // nur für diese Sitzung
+let chain: Promise<void> = Promise.resolve();
+const itemsOf = (tripId: string) => inboxItems.get(tripId) ?? [];
+const putItem = (tripId: string, it: InboxItem) => {
+  const l = itemsOf(tripId);
+  const i = l.findIndex((x) => x.id === it.id);
+  inboxItems.set(tripId, i < 0 ? [...l, it].slice(-10) : l.map((x, k) => (k === i ? it : x)));
+};
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const city = (id: string): City => CITIES.find((c) => c.id === id) ?? CITIES[0]!;
@@ -43,19 +54,64 @@ function tripView(t: Trip): void {
   const c = city(t.cityId);
   const stopHtml = (s: Stop) => `<li class="stop${s.done ? ' done' : ''}" data-stop="${s.id}">
       <div class="top"><button class="chk" data-act="done" aria-pressed="${s.done}" aria-label="${T.done}">${s.done ? '✓' : ''}</button>
-      <span class="name">${esc(s.name)}</span><span class="tag">${T.categories[s.category]}</span>
+      <span class="name">${esc(s.name)}</span><span class="tag">${T.categories[s.category]}</span>${s.url ? `<a class="src" data-src href="${esc(s.url)}" rel="noreferrer noopener" target="_blank">${T.inbox.source}</a>` : ''}
       <button data-act="del" aria-label="${T.remove}">×</button></div>
       ${s.lat === undefined ? `<p class="warn">${T.needPlace}</p><div class="row"><input data-coords placeholder="${T.coordsPlaceholder}" aria-label="${T.coordsPlaceholder}"><button data-act="coords">${T.coordsSet}</button></div>` : ''}
     </li>`;
   app.innerHTML = `<a href="#/" class="tag">← ${T.back}</a><h1>${esc(c.name)}</h1><p class="sub">${esc(c.country)}</p>
-    <form id="add"><input id="in" placeholder="${T.inputPlaceholder}" aria-label="${T.inputPlaceholder}" autocomplete="off"><p class="sub">${T.inputHint}</p></form>
+    <form id="add"><textarea id="in" rows="2" placeholder="${T.inputPlaceholder}" aria-label="${T.inputPlaceholder}" autocomplete="off"></textarea><p class="sub">${T.inputHint}</p></form>
+    <ul id="inbox" class="inbox">${itemsOf(t.id).map(inboxHtml).join('')}</ul>
     <ul id="stops">${t.stops.length ? t.stops.map(stopHtml).join('') : `<li class="sub">${T.noStops}</li>`}</ul>
     <div class="row"><button data-act="opt" ${placed(t).length < 2 ? 'disabled' : ''}>${T.optimize}</button><button data-act="map">${T.loadMap}</button><button class="primary" data-act="pass" ${placed(t).length < 1 ? 'disabled' : ''}>${T.pass}</button></div>`;
   cur = t;
   app.querySelector('#add')!.addEventListener('submit', (e) => {
     e.preventDefault();
-    const n = addStop(t, parseShared(app.querySelector<HTMLInputElement>('#in')!.value));
-    if (n !== t) redraw(n);
+    const box = app.querySelector<HTMLTextAreaElement>('#in')!;
+    const entries = splitInput(box.value);
+    box.value = '';
+    for (const input of entries) enqueue(t.id, input);
+  });
+  app.querySelector('#in')!.addEventListener('keydown', (e) => {
+    const k = e as KeyboardEvent;
+    if (k.key === 'Enter' && !k.shiftKey) { k.preventDefault(); app.querySelector<HTMLFormElement>('#add')!.requestSubmit(); }
+  });
+}
+
+function inboxHtml(it: InboxItem): string {
+  const short = esc(it.input.length > 60 ? it.input.slice(0, 57) + '…' : it.input).replace(/\n/g, ' ');
+  let body = '';
+  if (it.status === 'needs_review') {
+    body = `<p>${T.inbox.review}</p>${it.found.map((f, i) => `<label class="found" data-found><input type="checkbox" data-pick="${i}" ${f.decision === 'accept' ? 'checked' : ''}><span>${esc(f.name)} <small>${T.inbox.sure(f.confidence)} · ${esc(f.evidence)}</small></span></label>`).join('')}
+      <div class="row"><button class="primary" data-act="accept">${T.inbox.accept}</button><button data-act="discard">${T.inbox.discard}</button></div>`;
+  } else if (it.status === 'failed') body = `<p class="warn">${T.inbox.failed} ${esc(it.error ?? '')}</p>`;
+  else if (it.status === 'saved') body = `<p>${it.error ?? (it.manual ? T.inbox.savedManual : T.inbox.saved)}</p>`;
+  else body = `<p>${it.status === 'fetching' ? T.inbox.fetching : T.inbox.queued}</p>`;
+  return `<li data-inbox-item data-item="${it.id}" data-status="${it.status}"><span class="in">${short}</span>${body}${it.status === 'needs_review' ? '' : `<button data-act="dismiss" aria-label="${T.inbox.dismiss}">×</button>`}</li>`;
+}
+
+const latest = (id: string) => trips.find((x) => x.id === id);
+const cityLL = (t: Trip) => { const c = city(t.cityId); return { lat: c.lat, lng: c.lng }; };
+const repaint = (tripId: string) => { if (location.hash === `#/reise/${tripId}` && latest(tripId)) tripView(latest(tripId)!); };
+
+function enqueue(tripId: string, input: string): void {
+  const base: InboxItem = { id: crypto.randomUUID(), input, status: 'queued', found: [] };
+  putItem(tripId, base); repaint(tripId);
+  chain = chain.then(async () => {
+    putItem(tripId, { ...base, status: 'fetching' }); repaint(tripId);
+    const t0 = latest(tripId);
+    if (!t0) return;
+    let res = await processItem(base, cityLL(t0), deps);
+    if (res.status === 'saved') {
+      let t = latest(tripId)!;
+      if (res.manual) t = addStop(t, parseShared(res.input));
+      else {
+        const before = t.stops.length;
+        t = acceptFound(t, res, res.found.map((_, i) => i), cityLL(t));
+        if (t.stops.length === before) res = { ...res, error: T.inbox.duplicate };
+      }
+      update(t);
+    }
+    putItem(tripId, res); repaint(tripId);
   });
 }
 
@@ -78,6 +134,17 @@ app.addEventListener('click', (e) => {
       const p = parseCoords(input.value);
       if (!p) { input.setCustomValidity(T.coordsBad); input.reportValidity(); input.setCustomValidity(''); return; }
       return redraw(setCoords(t, id, p.lat, p.lng));
+    }
+    case 'accept': case 'discard': case 'dismiss': {
+      const li = b.closest<HTMLElement>('[data-inbox-item]')!;
+      const it = itemsOf(t.id).find((x) => x.id === li.dataset.item);
+      if (!it) return;
+      if (b.dataset.act === 'accept') {
+        const picks = [...li.querySelectorAll<HTMLInputElement>('[data-pick]:checked')].map((x) => Number(x.dataset.pick));
+        update(acceptFound(t, it, picks, cityLL(t)));
+      }
+      inboxItems.set(t.id, itemsOf(t.id).filter((x) => x.id !== it.id));
+      return tripView(latest(t.id)!);
     }
     case 'map': { const c = city(t.cityId); return openMapSheet(document.body, placed(t), [c.lng, c.lat]); }
   }

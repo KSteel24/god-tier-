@@ -41,3 +41,8 @@ ul{list-style:none;padding:0;display:flex;flex-direction:column;gap:8px}
 .sheet .bar span{flex:1;font-size:12px;color:var(--mut)}.sheet .bar button{flex:none}
 .sheet #map{flex:1}
 .attr{position:absolute;right:6px;bottom:6px;font-size:10px;background:#fffc;padding:1px 4px;z-index:2}
+textarea{width:100%;min-height:var(--tap);padding:10px 12px;border:var(--line);background:#fff;font:inherit;resize:vertical}
+.inbox li{border:var(--line);background:var(--paper);padding:10px 12px;display:flex;flex-direction:column;gap:8px;font-size:13px}
+.inbox .in{word-break:break-all;color:var(--mut);font-size:12px}
+.found{display:flex;gap:10px;align-items:flex-start}.found input{width:22px;min-height:22px;margin-top:2px}.found small{color:var(--mut);display:block}
+.src{font-size:11px;letter-spacing:.06em;text-transform:uppercase}

@@ -1,0 +1,32 @@
+import {test,expect} from '@playwright/test';
+const G='https://www.google.com/maps/place/Kiyomizu-dera/@34.9949,135.785,17z';
+async function trip(page:any){await page.goto('/');await page.getByRole('button',{name:/Kyoto/}).click();return page.getByPlaceholder(/Link oder Notiz/)}
+test('Kurzlink wird über den Worker aufgelöst',async({page})=>{
+ await page.route('**/api/resolve**',r=>r.fulfill({json:{url:G}}));
+ const i=await trip(page);await i.fill('https://maps.app.goo.gl/abc');await i.press('Enter');
+ await expect(page.locator('[data-stop]')).toHaveCount(1);await expect(page.locator('[data-stop]').first()).toContainText('Kiyomizu');
+});
+test('Fremdstadt wird abgelehnt',async({page})=>{
+ const i=await trip(page);await i.fill('https://www.google.com/maps/place/Tokyo+Tower/@35.6586,139.7454,17z');await i.press('Enter');
+ await expect(page.locator('[data-inbox-item]')).toContainText('km');await expect(page.locator('[data-stop]')).toHaveCount(0);
+});
+test('Mehrere Links auf einmal, Dublette entfällt',async({page})=>{
+ const i=await trip(page);await i.fill(`${G}\n${G}\nhttps://www.google.com/maps/place/Nishiki/@35.005,135.765,17z`);await i.press('Enter');
+ await expect(page.locator('[data-stop]')).toHaveCount(2);
+});
+test('TikTok: Frage, Prüfliste, Übernehmen mit Quelle',async({page})=>{
+ await page.route('**/api/meta**',r=>r.fulfill({json:{title:'Ramen 📍Ippudo Ramen',author:'foodie'}}));
+ await page.route('https://nominatim.openstreetmap.org/**',r=>r.fulfill({json:[{lat:'35.005',lon:'135.765',display_name:'Ippudo Ramen, Kyoto',name:'Ippudo Ramen',importance:0.6}],headers:{'access-control-allow-origin':'*'}}));
+ let asked=0;page.on('dialog',d=>{asked++;d.accept()});
+ const i=await trip(page);await i.fill('https://www.tiktok.com/@a/video/1');await i.press('Enter');
+ await expect(page.locator('[data-found]')).toHaveCount(1);expect(asked).toBe(1);
+ await page.getByRole('button',{name:'Übernehmen'}).click();
+ await expect(page.locator('[data-stop]')).toHaveCount(1);await expect(page.locator('[data-stop] a[href*="tiktok.com"]')).toBeVisible();
+});
+test('Ortssuche abgelehnt: kein Nominatim, Notiz bleibt',async({page})=>{
+ const ext:string[]=[];page.on('request',r=>{if(r.url().includes('nominatim'))ext.push(r.url())});
+ await page.route('**/api/meta**',r=>r.fulfill({json:{title:'Ramen 📍Ippudo Ramen'}}));
+ page.on('dialog',d=>d.dismiss());
+ const i=await trip(page);await i.fill('https://www.tiktok.com/@a/video/1');await i.press('Enter');
+ await expect(page.locator('[data-inbox-item]').first()).toBeVisible();await page.waitForTimeout(400);expect(ext).toEqual([]);
+});
