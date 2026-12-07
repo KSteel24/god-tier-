@@ -1,5 +1,5 @@
 import {describe,it,expect,vi} from 'vitest';
-import {exportBundle,bundleFileName,parseBundle,mergeImported,shareOrDownload,MAX_BYTES} from './tripFile';
+import {exportBundle,exportWithDocs,bundleFileName,parseBundle,mergeImported,shareOrDownload,MAX_BYTES} from './tripFile';
 import {createTrip,addPlace,setPlan,setStopMeta,type Trip} from './trips';
 const known=(id:string)=>id==='kyoto'||id==='porto';
 const trip=():Trip=>{let t=createTrip('kyoto');t=addPlace(t,{name:'Aussicht',lat:35,lng:135,category:'view',url:'https://example.org/a'});t=addPlace(t,{name:'Café',lat:35.01,lng:135.01,category:'food'});t=setStopMeta(t,t.stops[0]!.id,{durationMin:30,openHours:'09:00-18:00',pinned:true});return setPlan(t,{pace:'zuegig',startMin:480,lunch:false,dateISO:'2026-12-07',anchorMin:700})};
@@ -66,4 +66,35 @@ describe('shareOrDownload',()=>{
   const d2=vi.fn();expect(await shareOrDownload(f,{canShare:()=>false,download:d2},'Kyoto')).toBe('downloaded');expect(d2).toHaveBeenCalledWith(f);
   const d3=vi.fn();expect(await shareOrDownload(f,{download:d3},'Kyoto')).toBe('downloaded');expect(d3).toHaveBeenCalled();
  });
+});
+
+const dfile=(id:number,name:string,size:number,data='abc'):never=>({id,tripId:'t',kind:'file',name,mime:'application/pdf',size,blob:new Blob([data])}) as never;
+describe('Dokumente im Export',()=>{
+ it('Notiz und kleine Datei kommen mit, große Datei wird gezählt und fehlt',async()=>{
+  const note={id:3,tripId:'t',kind:'note',name:'N',mime:'text/plain',size:1,text:'x'} as never;
+  const r=await exportWithDocs(trip(),[dfile(1,'a.pdf',3),dfile(2,'b.pdf',13*1024*1024),note],new Date('2026-12-07T10:00:00Z'));
+  expect(r.omitted).toBe(1);const b=JSON.parse(r.json);expect(b.documents).toHaveLength(2);expect(b.documents[0]).toMatchObject({kind:'file',name:'a.pdf',mime:'application/pdf',data:'YWJj'});
+ });
+ it('Rundlauf: Export, Import liefert Datei und Notiz zurück',async()=>{
+  const note={id:3,tripId:'t',kind:'note',name:'N',mime:'text/plain',size:1,text:'x'} as never;
+  const r=parseBundle((await exportWithDocs(trip(),[dfile(1,'a.pdf',3),note])).json,known);
+  if(!r.ok)throw new Error();expect(r.docs).toHaveLength(2);expect(r.droppedDocs).toBe(0);
+  const f=r.docs[0]!;expect(f.kind).toBe('file');if(f.kind==='file')expect(await f.blob.text()).toBe('abc');
+ });
+});
+describe('Dokumente im Import',()=>{
+ const withDocs=(documents:unknown[])=>file({...good(),documents});
+ it('kaputtes Base64 verwirft nur dieses Dokument',()=>{
+  const r=parseBundle(withDocs([{kind:'file',name:'a.pdf',mime:'application/pdf',data:'***'},{kind:'note',name:'N',text:'ok'}]),known);
+  if(!r.ok)throw new Error();expect(r.docs).toHaveLength(1);expect(r.droppedDocs).toBe(1);
+ });
+ it('SVG, falscher Typ und Pfadnamen',()=>{
+  const r=parseBundle(withDocs([{kind:'file',name:'a.svg',mime:'image/svg+xml',data:'AAAA'},{kind:'file',name:'../../x.pdf',mime:'application/pdf',data:'AAAA'}]),known);
+  if(!r.ok)throw new Error();expect(r.droppedDocs).toBe(1);expect(r.docs[0]!.name).toBe('x.pdf');
+ });
+ it('mehr als 40 Dokumente: Rest verworfen',()=>{
+  const r=parseBundle(withDocs(Array.from({length:45},(_,i)=>({kind:'note',name:'N'+i,text:'x'}))),known);
+  if(!r.ok)throw new Error();expect(r.docs).toHaveLength(40);expect(r.droppedDocs).toBe(5);
+ });
+ it('ohne documents: leere Liste',()=>{const r=parseBundle(file(good()),known);if(!r.ok)throw new Error();expect(r.docs).toEqual([]);expect(r.droppedDocs).toBe(0)});
 });

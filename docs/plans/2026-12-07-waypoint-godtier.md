@@ -142,8 +142,8 @@ Deckt Anforderung R3.
 - Test: `waypoint/src/app/tripFile.test.ts`
 
 **Schnittstellen:**
-- Nutzt: `Vault`, `DocRecord`, `mimeFor`, `sanitizeName` aus Aufgabe 2, `buildBundle`, `parseBundle` (bestehend)
-- Liefert: `buildBundle(trip, docs?: DocRecord[]): {json: string; omitted: number}`, `parseBundle(text, knownCity)` liefert zusätzlich `documents: ImportedDoc[]` und `droppedDocs: number`, `MAX_BYTES = 24_000_000`, `MAX_DOCS = 40`
+- Nutzt: `Vault`, `DocRecord`, `mimeFor`, `sanitizeName` aus Aufgabe 2, `exportWithDocs`, `parseBundle` (bestehend)
+- Liefert: `exportWithDocs(trip, docs: DocRecord[], now?: Date): Promise<{json: string; omitted: number}>`, `parseBundle(text, knownCity)` liefert zusätzlich `docs: ImportedDoc[]` und `droppedDocs: number`, `MAX_BYTES = 24_000_000`, `MAX_DOCS = 40`
 
 - [ ] **Schritt 1: Scheiternde Tests schreiben**
 
@@ -153,7 +153,7 @@ it('Export enthält Notiz und kleine Datei, lässt große weg',async()=>{
  const small={id:1,tripId:'t',kind:'file',name:'a.pdf',mime:'application/pdf',size:3,blob:new Blob(['abc'])} as never;
  const big={id:2,tripId:'t',kind:'file',name:'b.pdf',mime:'application/pdf',size:13*1024*1024,blob:new Blob([])} as never;
  const note={id:3,tripId:'t',kind:'note',name:'N',mime:'text/plain',size:1,text:'x'} as never;
- const r=await buildBundle(trip,[small,big,note]);
+ const r=await exportWithDocs(trip,[small,big,note]);
  expect(r.omitted).toBe(1);expect(JSON.parse(r.json).documents.length).toBe(2)});
 it('kaputtes Base64 verwirft nur dieses Dokument',()=>{
  const text=JSON.stringify({format:'waypoint-trip',version:1,exportedAt:'x',cityId:'zagreb',stops:[],documents:[{kind:'file',name:'a.pdf',mime:'application/pdf',data:'***'},{kind:'note',name:'N',text:'ok'}]});
@@ -163,7 +163,7 @@ it('kaputtes Base64 verwirft nur dieses Dokument',()=>{
 - [ ] **Schritt 2: Tests ausführen, sie müssen scheitern**
 
 Ausführen: `cd waypoint && npx vitest run src/app/tripFile.test.ts`
-Erwartet: FAIL (`documents` nicht definiert, `buildBundle` ohne zweiten Parameter)
+Erwartet: FAIL (`documents` nicht definiert, `exportWithDocs` ohne zweiten Parameter)
 
 - [ ] **Schritt 3: `parseBundle` in `waypoint/src/app/tripFile.ts` implementieren**
 
