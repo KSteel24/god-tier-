@@ -39,9 +39,11 @@ export function splitInput(text: string): string[] {
   return [...new Set(out)];
 }
 
+const PLATFORM_TAIL = /\s*[|–—-]\s*(?:TikTok|Google Maps|YouTube|Instagram|Tripadvisor)\b.*$/iu;
+
 /** Beschreibung als Stoppname: ohne Links und Hashtags, erste Zeile, höchstens 60 Zeichen. */
 export function hintFromTitle(title: string | undefined): string | undefined {
-  const line = (title ?? '').split(/\r?\n/).map((l) => l.replace(URL_RE, ' ').replace(/[#@][\p{L}\p{N}_]+/gu, ' ').replace(/\s+/g, ' ').trim()).find(Boolean);
+  const line = (title ?? '').split(/\r?\n/).map((l) => l.replace(URL_RE, ' ').replace(/[#@][\p{L}\p{N}_]+/gu, ' ').replace(PLATFORM_TAIL, '').replace(/\s+/g, ' ').trim()).find(Boolean);
   if (!line) return undefined;
   return line.length > 60 ? line.slice(0, 59).trimEnd() + '…' : line;
 }

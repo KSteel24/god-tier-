@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {splitInput,processItem,acceptFound,type Deps,type InboxItem} from './inbox';
+import {splitInput,processItem,acceptFound,hintFromTitle,type Deps,type InboxItem} from './inbox';
 import {createTrip} from './trips';
 const KY={lat:35.01,lng:135.77};
 const item=(input:string):InboxItem=>({id:'1',input,status:'queued',found:[]});
@@ -31,4 +31,15 @@ describe('Stoppname aus Beschreibung',()=>{
   const r=await processItem({id:'1',input:'https://vm.tiktok.com/ZGd45tJSM/',status:'queued',found:[]},{lat:41.15,lng:-8.61},deps());
   expect(r.hint).toBeUndefined();
  });
+});
+
+describe('hintFromTitle: Plattform-Anhängsel',()=>{
+ it('schneidet | TikTok, – Google Maps, - Tripadvisor ab',()=>{
+  expect(hintFromTitle('Ribeira | TikTok')).toBe('Ribeira');
+  expect(hintFromTitle('Livraria Lello – Google Maps')).toBe('Livraria Lello');
+  expect(hintFromTitle('Café Majestic - Tripadvisor: 1.234 Bewertungen')).toBe('Café Majestic');
+  expect(hintFromTitle('Lello — Instagram')).toBe('Lello');
+ });
+ it('lässt Titel ohne Trenner davor unberührt',()=>{expect(hintFromTitle('Mein Tag bei TikTok in Porto')).toBe('Mein Tag bei TikTok in Porto');expect(hintFromTitle('Porto-Tipps')).toBe('Porto-Tipps')});
+ it('nur Anhängsel ergibt keinen Hinweis',()=>{expect(hintFromTitle('| TikTok')).toBeUndefined()});
 });
