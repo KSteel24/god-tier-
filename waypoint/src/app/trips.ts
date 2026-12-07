@@ -1,11 +1,12 @@
 import type { Category, ParsedShare } from '../lib/importer';
+import { assignDays } from '../lib/days';
 import { optimizeRoute2Opt, type Pace } from '../lib/planner';
 
 export interface Stop {
   id: string; name: string; category: Category; lat?: number; lng?: number; url?: string; done: boolean;
-  durationMin?: number; openHours?: string; pinned?: boolean;
+  durationMin?: number; openHours?: string; pinned?: boolean; day?: number;
 }
-export interface PlanSettings { pace: Pace; startMin: number; lunch: boolean; dateISO?: string; anchorMin?: number }
+export interface PlanSettings { pace: Pace; startMin: number; lunch: boolean; dateISO?: string; anchorMin?: number; days?: number }
 export interface Trip { id: string; cityId: string; stops: Stop[]; plan?: Partial<PlanSettings> }
 
 const KEY = 'waypoint.trips.v1';
@@ -83,4 +84,27 @@ export function loadTrips(st: Pick<Storage, 'getItem'>): Trip[] {
     const v = JSON.parse(raw);
     return Array.isArray(v) && v.every(isTrip) ? (v as Trip[]) : [];
   } catch { return []; }
+}
+
+export const dayOf = (s: Stop): number => s.day ?? 1;
+export const daysOf = (t: Trip): number => t.plan?.days ?? 1;
+export const MAX_DAYS = 14;
+const clampDay = (d: number, max: number) => Math.min(max, Math.max(1, Math.floor(Number.isFinite(d) ? d : 1)));
+
+/** Anzahl Tage setzen. Stopps mit größerem Tag rutschen auf den letzten Tag. */
+export function setDays(t: Trip, n: number): Trip {
+  const days = clampDay(n, MAX_DAYS);
+  const stops = t.stops.map((s) => (dayOf(s) > days ? { ...s, day: days } : s));
+  return setPlan({ ...t, stops }, { days });
+}
+
+export function moveStopDay(t: Trip, id: string, day: number): Trip {
+  const d = clampDay(day, daysOf(t));
+  return mapStops(t, id, (s) => ({ ...s, day: d }));
+}
+
+/** Verteilt Stopps mit Ort nach Nähe auf die Tage. Stopps ohne Ort behalten ihren Tag. */
+export function distributeDays(t: Trip): Trip {
+  const map = assignDays(t.stops.filter(hasPos).map((s) => ({ id: s.id, lat: s.lat, lng: s.lng })), daysOf(t));
+  return { ...t, stops: t.stops.map((s) => (map.has(s.id) ? { ...s, day: map.get(s.id)! } : s)) };
 }

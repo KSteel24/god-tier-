@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {parseShared} from '../lib/importer';
-import {createTrip,addStop,removeStop,toggleDone,setCoords,setPlace,optimize,parseCoords,saveTrips,loadTrips} from './trips';
+import {createTrip,addPlace,setDays,moveStopDay,distributeDays,dayOf,addStop,removeStop,toggleDone,setCoords,setPlace,optimize,parseCoords,saveTrips,loadTrips} from './trips';
 const g=(n:string,la:number,ln:number)=>parseShared(`https://www.google.com/maps/place/${n}/@${la},${ln},17z`);
 describe('trips',()=>{
  it('addStop übernimmt Koordinaten und Namen',()=>{const t=addStop(createTrip('kyoto'),g('Kiyomizu',34.9949,135.785));expect(t.stops[0]!).toMatchObject({lat:34.9949,lng:135.785,done:false});expect(t.stops[0]!.name.length).toBeGreaterThan(0)});
@@ -22,4 +22,10 @@ describe('setPlace',()=>{
   expect(b.stops[1]).toEqual(a.stops[1]);
   expect(a.stops[0]!.lat).toBeUndefined();
  });
+});
+
+describe('Tage',()=>{
+ it('setDays schiebt Überstand auf den letzten Tag',()=>{let t=createTrip('kyoto');t=addPlace(t,{name:'A',lat:35,lng:135});t=addPlace(t,{name:'B',lat:35.1,lng:135});t=setDays(t,3);t=moveStopDay(t,t.stops[1]!.id,3);expect(dayOf(t.stops[1]!)).toBe(3);t=setDays(t,1);expect(t.stops.map(dayOf)).toEqual([1,1]);expect(t.plan?.days).toBe(1)});
+ it('moveStopDay bleibt im Bereich',()=>{const t=setDays(addPlace(createTrip('kyoto'),{name:'A',lat:35,lng:135}),2);expect(dayOf(moveStopDay(t,t.stops[0]!.id,9).stops[0]!)).toBe(2);expect(dayOf(moveStopDay(t,t.stops[0]!.id,0).stops[0]!)).toBe(1)});
+ it('distributeDays lässt Stopp ohne Ort am Tag',()=>{let t=setDays(createTrip('kyoto'),2);t=addPlace(t,{name:'A',lat:35,lng:135});t=addPlace(t,{name:'B',lat:36,lng:135});t={...t,stops:[...t.stops,{id:'x',name:'Ohne',category:'other',done:false,day:2}]};const r=distributeDays(t);expect(dayOf(r.stops[2]!)).toBe(2);expect(new Set(r.stops.slice(0,2).map(dayOf)).size).toBe(2)});
 });
