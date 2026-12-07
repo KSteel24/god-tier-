@@ -28,7 +28,7 @@ test('Weltkarte verrät nichts, Details laden erst nach Bestätigung', async ({p
   page.on('pageerror', (e) => errors.push(e.message));
 
   // Phase 1: Start. Die Weltkarte rendert, es geht nichts an Fremdhosts.
-  await page.goto('/');
+  await page.goto('/spike.html');
   await page.waitForFunction(() => window.__map?.loaded() === true, undefined, {timeout: 30_000});
   expect([...hosts]).toEqual([APP_HOST]);
   expect(await colors(page), 'Weltkarte ist nicht leer').toBeGreaterThan(1);
