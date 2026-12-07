@@ -5,6 +5,12 @@ const MAX_CANDIDATES = 8;
 const PIN = /📍\s*([^📍#\n]+)/gu;
 const LABEL = /^\s*(?:Ort:|Location:|Adresse:)\s*(.+)$/iu;
 
+// Aufzählungszeile: "1. Name", "2) Name", "1️⃣ Name", "- Name". Nur Großbuchstabe am Anfang, kurz, ohne Aufrufe.
+const LIST = /^\s*(?:\d{1,2}[.)]|\d\uFE0F?\u20E3|[-•–*])\s*(\p{Lu}[^\n#|]{1,54})$/u;
+const LIST_CUT = /\s[–—-]\s|:\s|\s\|\s/;
+const NOT_A_PLACE = /\b(?:follow|folge|folg|kommentar|comment|abonnier|subscribe|speicher|tipp|rabatt|werbung|anzeige|sponsored)|\b(?:link|bio|like|save|dm|code|abo)\b|\b(?:teil|part)\s*\d/iu;
+const MAX_LIST_WORDS = 6;
+
 const clean = (raw: string) => raw.replace(/https?:\/\/\S+/g, '').replace(/[#@][\p{L}\p{N}_.]+/gu, '').replace(/\s+/g, ' ').trim();
 
 export function extractCandidates(text: string): Candidate[] {
@@ -21,6 +27,11 @@ export function extractCandidates(text: string): Candidate[] {
     const label = LABEL.exec(line);
     if (label) add(label[1]!, line);
     for (const m of line.matchAll(PIN)) add(m[1]!, line);
+    const li = LIST.exec(line);
+    if (li) {
+      const head = li[1]!.split(LIST_CUT)[0]!.trim();
+      if (head.split(/\s+/).length <= MAX_LIST_WORDS && !NOT_A_PLACE.test(head)) add(head, line);
+    }
   }
   return out;
 }
