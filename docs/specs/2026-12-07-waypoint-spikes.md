@@ -29,6 +29,7 @@ Zweck: Vier Annahmen belegen, bevor der Kernbau geplant wird. Jeder Spike endet 
   - Die Kartenquelle ist austauschbar (Schnittstelle `Source` der Bibliothek `pmtiles`). Erster Weg ist der Datei-Import, ein eigener Weiterleiter kann später ohne Umbau dazukommen.
   - Für den Datei-Weg erzeugt die App den Befehl `pmtiles extract <Quelle> reise.pmtiles --bbox=west,south,east,north --maxzoom=<z>`, Werte auf vier Nachkommastellen gerundet.
   - Die Zoomgrenze ist wählbar, damit eine große Reise unter die 25 MB passt.
+  - Beim Import gilt die Reise-ID als Kennung der Karte. Der Dateiname der Datei spielt für die Zuordnung keine Rolle.
   - Der Ausschnitt wird als Blob in IndexedDB gespeichert, je Reise einer, höchstens 25 MB.
   - Nach dem Wechsel in den Offline-Modus rendert die Karte weiter, und es entsteht keine Netzanfrage nach der Datei.
   - Der Spike-Stil hat keine Beschriftung. Fehlt die Karte im Speicher, meldet die App einen klaren Fehler und zeigt keine leere Fläche.
