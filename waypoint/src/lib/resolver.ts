@@ -13,11 +13,11 @@ export interface Resolution {
 const ACCEPT = 0.6;
 const REVIEW = 0.35;
 
-export function nominatimUrl(name: string, city: LatLng): string {
+export function nominatimUrl(name: string, city: LatLng, limit = 3): string {
   const b = regionForTrip([city], CITY_RADIUS_KM);
   const u = new URL('https://nominatim.openstreetmap.org/search');
   u.searchParams.set('format', 'jsonv2');
-  u.searchParams.set('limit', '3');
+  u.searchParams.set('limit', String(limit));
   u.searchParams.set('accept-language', 'de');
   u.searchParams.set('bounded', '1');
   u.searchParams.set('viewbox', [b.west, b.north, b.east, b.south].map((x) => x.toFixed(5)).join(','));
@@ -47,4 +47,24 @@ export function decide(name: string, city: LatLng, results: NominatimResult[]): 
   }
   if (best) return best;
   return { decision: 'reject', score: 0, reason: farthest > CITY_RADIUS_KM ? 'city_mismatch' : 'no_result' };
+}
+
+export interface PlaceChoice { name: string; lat: number; lng: number; detail: string }
+
+/** Treffer der Ortssuche für die Auswahl: nur innerhalb der Stadt, nächste zuerst, ohne Dubletten. */
+export function placeChoices(city: LatLng, results: NominatimResult[], max = 5): PlaceChoice[] {
+  const seen = new Set<string>();
+  const out: (PlaceChoice & { km: number })[] = [];
+  for (const r of results) {
+    const lat = Number(r.lat), lng = Number(r.lon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+    const km = haversineKm(city, { lat, lng });
+    if (km > CITY_RADIUS_KM) continue;
+    const key = `${lat.toFixed(5)},${lng.toFixed(5)}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const name = r.name || r.display_name.split(',')[0]!.trim();
+    out.push({ name, lat, lng, detail: r.display_name.split(',').slice(1, 3).join(',').trim(), km });
+  }
+  return out.sort((a, b) => a.km - b.km).slice(0, max).map(({ km: _km, ...c }) => c);
 }

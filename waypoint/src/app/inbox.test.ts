@@ -20,3 +20,15 @@ describe('processItem',()=>{
 describe('acceptFound',()=>{
  it('fügt Wahl mit Quelle hinzu, Dubletten entfallen',()=>{const f=(n:string,la:number)=>({name:n,lat:la,lng:135.77,confidence:0.8,decision:'review' as const,evidence:'e',url:'https://q'});const it2:InboxItem={id:'1',input:'x',status:'needs_review',found:[f('A',35.01),f('B',35.011),f('A2',35.01)]};const t=acceptFound(createTrip('kyoto'),it2,[0,1,2],KY);expect(t.stops.map(s=>s.name)).toEqual(['A','B']);expect(t.stops[0]!.url).toBe('https://q')});
 });
+
+describe('Stoppname aus Beschreibung',()=>{
+ it('TikTok ohne Ortsname: Stopp ohne Ort bekommt die bereinigte Beschreibung als Hinweis',async()=>{
+  const d=deps({fetchMeta:async()=>({title:'Bestes Pasteis de Nata in Porto #foodtok #porto https://x.de/a'})});
+  const r=await processItem({id:'1',input:'https://vm.tiktok.com/ZGd45tJSM/',status:'queued',found:[]},{lat:41.15,lng:-8.61},d);
+  expect(r).toMatchObject({status:'saved',manual:true,hint:'Bestes Pasteis de Nata in Porto'});
+ });
+ it('kein Titel: kein Hinweis',async()=>{
+  const r=await processItem({id:'1',input:'https://vm.tiktok.com/ZGd45tJSM/',status:'queued',found:[]},{lat:41.15,lng:-8.61},deps());
+  expect(r.hint).toBeUndefined();
+ });
+});

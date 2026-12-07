@@ -5,8 +5,10 @@ import { legInfo, routeQr, routeUrl } from '../lib/route';
 import { openMapSheet } from './mapSheet';
 import { apiDeps } from './api';
 import { acceptFound, processItem, splitInput, type InboxItem } from './inbox';
+import { placeChoices, type PlaceChoice } from '../lib/resolver';
+import { checkAdd } from '../lib/guards';
 import { T } from './texts';
-import { addStop, createTrip, loadTrips, optimize, parseCoords, removeStop, saveTrips, setCoords, toggleDone, type Stop, type Trip } from './trips';
+import { addStop, createTrip, loadTrips, optimize, parseCoords, removeStop, saveTrips, setCoords, setPlace, toggleDone, type Stop, type Trip } from './trips';
 
 const app = document.getElementById('app')!;
 let trips: Trip[] = loadTrips(localStorage);
@@ -14,6 +16,8 @@ const LAST = 'waypoint.last';
 const deps = apiDeps(async () => window.confirm(T.geoConfirm));
 const inboxItems = new Map<string, InboxItem[]>(); // nur für diese Sitzung
 let chain: Promise<void> = Promise.resolve();
+// Ortssuche je Stopp, nur für diese Sitzung: letzte Eingabe, Treffer, Meldung.
+const searches = new Map<string, { q: string; busy?: boolean; msg?: string; hits?: PlaceChoice[] }>();
 const itemsOf = (tripId: string) => inboxItems.get(tripId) ?? [];
 const putItem = (tripId: string, it: InboxItem) => {
   const l = itemsOf(tripId);
@@ -56,7 +60,7 @@ function tripView(t: Trip): void {
       <div class="top"><button class="chk" data-act="done" aria-pressed="${s.done}" aria-label="${T.done}">${s.done ? '✓' : ''}</button>
       <span class="name">${esc(s.name)}</span><span class="tag">${T.categories[s.category]}</span>${s.url ? `<a class="src" data-src href="${esc(s.url)}" rel="noreferrer noopener" target="_blank">${T.inbox.source}</a>` : ''}
       <button data-act="del" aria-label="${T.remove}">×</button></div>
-      ${s.lat === undefined ? `<p class="warn">${T.needPlace}</p><div class="row"><input data-coords placeholder="${T.coordsPlaceholder}" aria-label="${T.coordsPlaceholder}"><button data-act="coords">${T.coordsSet}</button></div>` : ''}
+      ${s.lat === undefined ? placeSearchHtml(s) : ''}
     </li>`;
   app.innerHTML = `<a href="#/" class="tag">← ${T.back}</a><h1>${esc(c.name)}</h1><p class="sub">${esc(c.country)}</p>
     <form id="add"><textarea id="in" rows="2" placeholder="${T.inputPlaceholder}" aria-label="${T.inputPlaceholder}" autocomplete="off"></textarea><button type="submit" class="primary" style="width:100%;margin-top:8px">${T.add}</button><p class="sub">${T.inputHint}</p></form>
@@ -81,6 +85,15 @@ function tripView(t: Trip): void {
     const k = e as KeyboardEvent;
     if (k.key === 'Enter' && !k.shiftKey) { k.preventDefault(); app.querySelector<HTMLFormElement>('#add')!.requestSubmit(); }
   });
+}
+
+function placeSearchHtml(s: Stop): string {
+  const st = searches.get(s.id);
+  return `<p class="warn">${T.needPlace}</p>
+    <div class="row"><input data-q value="${esc(st?.q ?? '')}" placeholder="${T.findPlaceholder}" aria-label="${T.findPlaceholder}" enterkeyhint="search" autocomplete="off"><button data-act="find" ${st?.busy ? 'disabled' : ''}>${T.find}</button></div>
+    ${st?.busy ? `<p class="sub">${T.finding}</p>` : ''}${st?.msg ? `<p class="warn">${st.msg}</p>` : ''}
+    ${(st?.hits ?? []).map((h, i) => `<button class="hit" data-act="pick" data-i="${i}">${esc(h.name)} <small>${esc(h.detail)}</small></button>`).join('')}
+    <details><summary class="sub">${T.coordsToggle}</summary><div class="row"><input data-coords placeholder="${T.coordsPlaceholder}" aria-label="${T.coordsPlaceholder}"><button data-act="coords">${T.coordsSet}</button></div></details>`;
 }
 
 function inboxHtml(it: InboxItem): string {
@@ -109,7 +122,7 @@ function enqueue(tripId: string, input: string): void {
     let res = await processItem(base, cityLL(t0), deps);
     if (res.status === 'saved') {
       let t = latest(tripId)!;
-      if (res.manual) t = addStop(t, parseShared(res.input));
+      if (res.manual) { const p = parseShared(res.input); t = addStop(t, { ...p, name: p.name ?? res.hint }); }
       else {
         const before = t.stops.length;
         t = acceptFound(t, res, res.found.map((_, i) => i), cityLL(t));
@@ -120,6 +133,29 @@ function enqueue(tripId: string, input: string): void {
     putItem(tripId, res); repaint(tripId);
   });
 }
+
+async function findPlace(t: Trip, id: string, raw: string): Promise<void> {
+  const q = raw.trim();
+  if (!q) return;
+  searches.set(id, { q, busy: true });
+  tripView(t);
+  let st: { q: string; msg?: string; hits?: PlaceChoice[] };
+  try {
+    const hits = placeChoices(cityLL(t), await deps.geocode(q, cityLL(t), 8));
+    st = hits.length ? { q, hits } : { q, msg: T.noHit };
+  } catch (e) {
+    st = { q, msg: e instanceof Error && e.name === 'Declined' ? T.findDeclined : T.findFailed };
+  }
+  searches.set(id, st);
+  const now = latest(t.id);
+  if (now && cur?.id === now.id && location.hash === `#/reise/${now.id}`) tripView(now);
+}
+app.addEventListener('keydown', (e) => {
+  const el = e.target as HTMLElement;
+  if (e.key !== 'Enter' || !el.matches('[data-q]') || !cur) return;
+  e.preventDefault();
+  void findPlace(cur, el.closest<HTMLElement>('[data-stop]')!.dataset.stop!, (el as HTMLInputElement).value);
+});
 
 let cur: Trip | null = null;
 const redraw = (n: Trip) => { update(n); tripView(n); };
@@ -135,6 +171,15 @@ app.addEventListener('click', (e) => {
     case 'del': return redraw(removeStop(t, id));
     case 'opt': return redraw(optimize(t));
     case 'pass': return go(`#/pass/${t.id}`);
+    case 'find': return void findPlace(t, id, b.closest('li')!.querySelector<HTMLInputElement>('[data-q]')!.value);
+    case 'pick': {
+      const h = searches.get(id)?.hits?.[Number(b.dataset.i)];
+      if (!h) return;
+      const others = t.stops.filter((x) => x.id !== id && x.lat !== undefined && x.lng !== undefined) as { lat: number; lng: number }[];
+      if (checkAdd(cityLL(t), others, h) !== 'ok') { searches.set(id, { ...searches.get(id)!, msg: T.inbox.duplicate }); return tripView(t); }
+      searches.delete(id);
+      return redraw(setPlace(t, id, h));
+    }
     case 'coords': {
       const input = b.closest('li')!.querySelector<HTMLInputElement>('[data-coords]')!;
       const p = parseCoords(input.value);

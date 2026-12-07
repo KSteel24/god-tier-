@@ -9,13 +9,13 @@ export interface Found { name: string; lat?: number; lng?: number; confidence: n
 export interface InboxItem {
   id: string; input: string;
   status: 'queued' | 'fetching' | 'needs_review' | 'saved' | 'failed';
-  found: Found[]; manual?: boolean; error?: string;
+  found: Found[]; manual?: boolean; error?: string; hint?: string;
 }
 export interface Meta { title?: string; description?: string; author?: string; ld?: string[] }
 export interface Deps {
   resolveShort(url: string): Promise<string>;
   fetchMeta(url: string): Promise<Meta>;
-  geocode(name: string, city: LatLng): Promise<NominatimResult[]>;
+  geocode(name: string, city: LatLng, limit?: number): Promise<NominatimResult[]>;
 }
 
 const URL_RE = /https?:\/\/[^\s<>"']+/gi;
@@ -37,6 +37,13 @@ export function splitInput(text: string): string[] {
   }
   flush();
   return [...new Set(out)];
+}
+
+/** Beschreibung als Stoppname: ohne Links und Hashtags, erste Zeile, höchstens 60 Zeichen. */
+export function hintFromTitle(title: string | undefined): string | undefined {
+  const line = (title ?? '').split(/\r?\n/).map((l) => l.replace(URL_RE, ' ').replace(/[#@][\p{L}\p{N}_]+/gu, ' ').replace(/\s+/g, ' ').trim()).find(Boolean);
+  if (!line) return undefined;
+  return line.length > 60 ? line.slice(0, 59).trimEnd() + '…' : line;
 }
 
 const done = (item: InboxItem, patch: Partial<InboxItem>): InboxItem => ({ ...item, ...patch });
@@ -70,7 +77,7 @@ export async function processItem(item: InboxItem, city: LatLng, deps: Deps): Pr
             found.push({ name: r.name ?? c.name, lat: r.lat, lng: r.lng, confidence: Math.round(r.score * 100) / 100, decision: r.decision, evidence: c.evidence, url: p.url });
         }
       } catch (e) { if (!isDeclined(e)) throw e; }
-      return found.length ? done(item, { status: 'needs_review', found }) : done(item, { status: 'saved', manual: true });
+      return found.length ? done(item, { status: 'needs_review', found }) : done(item, { status: 'saved', manual: true, hint: hintFromTitle(meta.title) });
     }
     return done(item, { status: 'saved', manual: true });
   } catch (e) {

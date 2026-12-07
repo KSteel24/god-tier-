@@ -46,3 +46,7 @@ textarea{width:100%;min-height:var(--tap);padding:10px 12px;border:var(--line);b
 .inbox .in{word-break:break-all;color:var(--mut);font-size:12px}
 .found{display:flex;gap:10px;align-items:flex-start}.found input{width:22px;min-height:22px;margin-top:2px}.found small{color:var(--mut);display:block}
 .src{font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+
+button.hit{display:block;width:100%;text-align:left;text-transform:none;letter-spacing:0;font-weight:600;font-size:14px;padding:10px 12px;margin-top:6px}
+button.hit small{display:block;font-weight:400;opacity:.65;font-size:12px}
+details{margin-top:8px}

@@ -28,6 +28,8 @@ export const removeStop = (t: Trip, id: string): Trip => ({ ...t, stops: t.stops
 export const toggleDone = (t: Trip, id: string): Trip => mapStops(t, id, (s) => ({ ...s, done: !s.done }));
 export const setCoords = (t: Trip, id: string, lat: number, lng: number): Trip => mapStops(t, id, (s) => ({ ...s, lat, lng }));
 
+export const setPlace = (t: Trip, id: string, p: { name: string; lat: number; lng: number }): Trip => mapStops(t, id, (s) => ({ ...s, name: p.name, lat: p.lat, lng: p.lng }));
+
 export function optimize(t: Trip): Trip {
   const placed = t.stops.filter(hasPos);
   const unplaced = t.stops.filter((s) => !hasPos(s));
