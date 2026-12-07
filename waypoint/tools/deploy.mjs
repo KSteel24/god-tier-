@@ -1,0 +1,205 @@
+#!/usr/bin/env node
+// Dauerhaftes Deploy für WAYPOINT: vite build, dist/ in den KV-Namespace, Worker neu hochladen, Altlasten löschen.
+//
+// Aufruf (im Ordner waypoint/):  node tools/deploy.mjs [--dry-run] [--skip-build]
+//
+// Zero-Data-Leak: Das Skript enthält weder Schlüssel noch Konto- oder Namespace-IDs.
+//  - Konto-ID und Namespace-ID werden zur Laufzeit über die Cloudflare-API ermittelt und nie auf Platte geschrieben.
+//  - Das Token kommt nur aus CLOUDFLARE_API_TOKEN. Fehlt es, setzt der Umgebungs-Proxy die Anmeldung selbst ein.
+//  - Ausgaben maskieren IDs. Das Token wird nie ausgegeben.
+// Optionale Umgebung: CLOUDFLARE_ACCOUNT_ID (nur bei mehreren Konten nötig), WAYPOINT_WORKER, WAYPOINT_KV_TITLE,
+// WAYPOINT_KV_BINDING, WAYPOINT_API_BASE (nur https, oder http auf 127.0.0.1 für Tests).
+
+import { spawnSync } from 'node:child_process';
+import { readdir, readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export const DEFAULTS = {
+  worker: 'waypoint',
+  kvTitle: 'waypoint',
+  binding: 'ASSETS', // muss zu env.ASSETS in worker/worker.js passen
+  compat: '2025-01-01',
+  api: 'https://api.cloudflare.com/client/v4',
+};
+// Diese Schlüssel sind Pflicht und liegen ggf. nur im KV (gitignorierte Weltkarte): nie als "alt" löschen.
+export const PRESERVE = ['/world-z4.pmtiles'];
+
+const TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.wasm': 'application/wasm',
+  '.txt': 'text/plain; charset=utf-8',
+  '.map': 'application/json; charset=utf-8',
+  '.pmtiles': 'application/octet-stream',
+};
+
+export const contentType = (file) => TYPES[path.extname(file).toLowerCase()] ?? 'application/octet-stream';
+/** Dateipfad relativ zu dist/ -> KV-Schlüssel mit führendem Schrägstrich, wie ihn der Worker erwartet. */
+export const kvKey = (rel) => '/' + rel.split(path.sep).join('/');
+export const mask = (id) => (id ? `${String(id).slice(0, 4)}…` : '–');
+/** Schlüssel im KV, die weder im neuen Build noch in PRESERVE vorkommen. */
+export function staleKeys(existing, fresh, preserve = PRESERVE) {
+  const keep = new Set([...fresh, ...preserve]);
+  return existing.filter((k) => !keep.has(k)).sort();
+}
+
+export function apiBase(raw) {
+  const u = new URL(raw);
+  const local = u.protocol === 'http:' && (u.hostname === '127.0.0.1' || u.hostname === 'localhost');
+  if (u.protocol !== 'https:' && !local) throw new Error('WAYPOINT_API_BASE muss https sein (http nur für 127.0.0.1).');
+  return u.origin + u.pathname.replace(/\/$/, '');
+}
+
+async function walk(dir, base = dir) {
+  const out = [];
+  for (const e of await readdir(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) out.push(...(await walk(p, base)));
+    else if (e.isFile()) out.push(path.relative(base, p));
+  }
+  return out.sort();
+}
+
+export function makeClient({ base, token, fetchFn = fetch }) {
+  const headers = { Authorization: `Bearer ${token || 'proxy-injected'}` };
+  async function call(method, url, body, extra = {}) {
+    let last;
+    for (let i = 0; i < 4; i++) {
+      try {
+        const res = await fetchFn(base + url, { method, headers: { ...headers, ...extra }, body });
+        if (res.status === 429 || res.status >= 500) { last = new Error(`HTTP ${res.status}`); await new Promise((r) => setTimeout(r, 500 * 2 ** i)); continue; }
+        const j = await res.json().catch(() => null);
+        if (!res.ok || j?.success === false) throw new Error(`${method} ${url.replace(/[0-9a-f]{32}/g, '<id>')}: HTTP ${res.status} ${(j?.errors ?? []).map((e) => e.message).join('; ')}`.trim());
+        return j;
+      } catch (e) {
+        if (String(e.message).startsWith(method)) throw e; // API-Antwort, kein Netzfehler: nicht wiederholen
+        last = e; await new Promise((r) => setTimeout(r, 500 * 2 ** i));
+      }
+    }
+    throw new Error(`${method}: ${last?.message ?? 'Netzfehler'}`);
+  }
+  return {
+    json: (m, u, o) => call(m, u, o === undefined ? undefined : JSON.stringify(o), o === undefined ? {} : { 'Content-Type': 'application/json' }),
+    form: (m, u, f) => call(m, u, f),
+  };
+}
+
+export async function findAccount(cf, wanted) {
+  const list = (await cf.json('GET', '/accounts?per_page=50')).result ?? [];
+  if (wanted) { const a = list.find((x) => x.id === wanted); if (!a) throw new Error('CLOUDFLARE_ACCOUNT_ID nicht unter den erreichbaren Konten.'); return a.id; }
+  if (list.length !== 1) throw new Error(`${list.length} Konten sichtbar: CLOUDFLARE_ACCOUNT_ID setzen.`);
+  return list[0].id;
+}
+
+export async function findNamespace(cf, acc, title) {
+  for (let page = 1; ; page++) {
+    const j = await cf.json('GET', `/accounts/${acc}/storage/kv/namespaces?per_page=100&page=${page}`);
+    const hit = (j.result ?? []).find((n) => n.title === title);
+    if (hit) return hit.id;
+    if (!j.result?.length || page >= (j.result_info?.total_pages ?? 1)) throw new Error(`KV-Namespace "${title}" nicht gefunden.`);
+  }
+}
+
+export async function listKeys(cf, acc, ns) {
+  const keys = [];
+  let cursor = '';
+  do {
+    const j = await cf.json('GET', `/accounts/${acc}/storage/kv/namespaces/${ns}/keys?limit=1000${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`);
+    keys.push(...(j.result ?? []).map((k) => k.name));
+    cursor = j.result_info?.cursor ?? '';
+  } while (cursor);
+  return keys;
+}
+
+async function pool(items, n, fn) {
+  const q = [...items];
+  await Promise.all(Array.from({ length: Math.min(n, q.length) }, async () => { for (let x; (x = q.shift()) !== undefined;) await fn(x); }));
+}
+
+export function workerForm(code, binding, nsId, compat) {
+  const f = new FormData();
+  f.set('metadata', new Blob([JSON.stringify({
+    main_module: 'worker.js',
+    compatibility_date: compat,
+    bindings: [{ type: 'kv_namespace', name: binding, namespace_id: nsId }],
+  })], { type: 'application/json' }));
+  f.set('worker.js', new Blob([code], { type: 'application/javascript+module' }), 'worker.js');
+  return f;
+}
+
+export async function deploy({ cfg = {}, env = process.env, argv = [], log = console.log, root = ROOT, fetchFn = fetch } = {}) {
+  const c = { ...DEFAULTS, ...Object.fromEntries(Object.entries(cfg).filter(([, v]) => v)) };
+  const dry = argv.includes('--dry-run');
+  const dist = path.join(root, 'dist');
+
+  if (!argv.includes('--skip-build')) {
+    log('· vite build');
+    const r = spawnSync('npx', ['--no-install', 'vite', 'build'], { cwd: root, stdio: 'inherit' });
+    if (r.status !== 0) throw new Error('vite build fehlgeschlagen. Abhängigkeiten installiert (npm ci)?');
+  }
+  if (!existsSync(path.join(dist, 'index.html'))) throw new Error('dist/index.html fehlt.');
+  const files = await walk(dist);
+  const fresh = files.map(kvKey);
+
+  const cf = makeClient({ base: apiBase(env.WAYPOINT_API_BASE || c.api), token: env.CLOUDFLARE_API_TOKEN, fetchFn });
+  const acc = await findAccount(cf, env.CLOUDFLARE_ACCOUNT_ID);
+  const ns = await findNamespace(cf, acc, c.kvTitle);
+  log(`· Konto ${mask(acc)}, Namespace "${c.kvTitle}" ${mask(ns)}, ${files.length} Dateien`);
+
+  const existing = await listKeys(cf, acc, ns);
+  const stale = staleKeys(existing, fresh);
+  for (const k of PRESERVE) if (!fresh.includes(k)) log(`! ${k} fehlt in dist/, bleibt im KV unberührt (tools/make-world.sh ausführen, um sie zu erneuern).`);
+  if (dry) {
+    log(`· Trockenlauf: ${files.length} Uploads, Worker "${c.worker}" neu, ${stale.length} Altschlüssel würden gelöscht.`);
+    stale.forEach((k) => log(`  - ${k}`));
+    return { uploaded: 0, deleted: 0, dry: true };
+  }
+
+  // Reihenfolge: erst neue Assets, dann Worker, dann Altes löschen. Bei Abbruch bleibt die alte App lauffähig.
+  await pool(files, 4, async (rel) => {
+    const f = new FormData();
+    f.set('value', new Blob([await readFile(path.join(dist, rel))]));
+    f.set('metadata', JSON.stringify({ ct: contentType(rel) }));
+    await cf.form('PUT', `/accounts/${acc}/storage/kv/namespaces/${ns}/values/${encodeURIComponent(kvKey(rel))}`, f);
+  });
+  log(`· ${files.length} Assets hochgeladen`);
+
+  const code = await readFile(path.join(root, 'worker', 'worker.js'), 'utf8');
+  await cf.form('PUT', `/accounts/${acc}/workers/scripts/${encodeURIComponent(c.worker)}`, workerForm(code, c.binding, ns, c.compat));
+  log(`· Worker "${c.worker}" hochgeladen`);
+
+  await pool(stale, 4, (k) => cf.json('DELETE', `/accounts/${acc}/storage/kv/namespaces/${ns}/values/${encodeURIComponent(k)}`));
+  log(`· ${stale.length} Altschlüssel gelöscht`);
+  return { uploaded: files.length, deleted: stale.length, dry: false };
+}
+
+// Node nutzt HTTPS_PROXY nur mit NODE_USE_ENV_PROXY=1. Einmalig neu starten, damit fetch den Umgebungs-Proxy nimmt.
+function reexecWithProxy() {
+  if (!process.env.HTTPS_PROXY || process.env.NODE_USE_ENV_PROXY || process.env.WAYPOINT_NO_REEXEC) return;
+  const r = spawnSync(process.execPath, process.argv.slice(1), { stdio: 'inherit', env: { ...process.env, NODE_USE_ENV_PROXY: '1' } });
+  process.exit(r.status ?? 1);
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  reexecWithProxy();
+  const env = process.env;
+  deploy({
+    cfg: { worker: env.WAYPOINT_WORKER, kvTitle: env.WAYPOINT_KV_TITLE, binding: env.WAYPOINT_KV_BINDING },
+    argv: process.argv.slice(2),
+  }).catch((e) => { console.error('Deploy abgebrochen:', e.message); process.exit(1); });
+}
