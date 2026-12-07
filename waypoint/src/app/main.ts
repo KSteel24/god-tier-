@@ -1,3 +1,4 @@
+import { createConfirm, domConfirmView } from './confirmSheet';
 import { CITIES, findCities, type City } from '../data/cities';
 import { parseShared } from '../lib/importer';
 import { qrSvgPath } from '../lib/qr';
@@ -19,7 +20,8 @@ import { addStop, createTrip, loadTrips, optimize, parseCoords, removeStop, save
 const app = document.getElementById('app')!;
 let trips: Trip[] = loadTrips(localStorage);
 const LAST = 'waypoint.last';
-const deps = apiDeps(async () => window.confirm(T.geoConfirm));
+const ask = createConfirm(domConfirmView(document));
+const deps = apiDeps(() => ask({ title: 'ORTSSUCHE', text: T.geoConfirm }));
 const wake = new ScreenWakeGuard();
 let wakeNote = '';
 const inboxItems = new Map<string, InboxItem[]>(); // nur für diese Sitzung

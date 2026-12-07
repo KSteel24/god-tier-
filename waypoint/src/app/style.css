@@ -70,3 +70,12 @@ label.pin input{width:22px;min-height:22px}
 #update{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 12px;border:var(--line);background:var(--paper);box-shadow:4px 4px 0 var(--ink);z-index:50;font-size:13px}
 .filebtn{display:flex;align-items:center;justify-content:center;min-height:var(--tap);border:var(--line);background:var(--paper);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
 .today-actions button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+
+/* Boarding-Pass-Rückfrage */
+.confirm-sheet{position:fixed;inset:0;z-index:100;display:flex;align-items:flex-end;justify-content:center;background:rgba(27,27,26,.45)}
+.confirm-card{width:100%;max-width:520px;background:var(--paper);border:2px solid var(--ink);border-bottom:0;border-radius:14px 14px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -4px 0 var(--accent)}
+.confirm-card h2{margin:0 0 8px;font-size:13px;letter-spacing:.14em;color:var(--accent)}
+.confirm-card p{margin:0 0 8px}
+.confirm-row{display:flex;gap:8px;margin-top:12px;border-top:2px dashed var(--ink);padding-top:12px}
+.confirm-row button{flex:1;min-height:var(--tap);border:2px solid var(--ink);background:var(--paper);color:var(--ink)}
+.confirm-row button[data-ans="yes"]{background:var(--ink);color:var(--paper)}

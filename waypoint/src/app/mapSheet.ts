@@ -3,7 +3,10 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { Protocol } from 'pmtiles';
 import { createDetailGate } from '../map/detailGate';
 import { regionForTrip, type LatLng } from '../map/region';
+import { createConfirm, domConfirmView } from './confirmSheet';
 import { T } from './texts';
+
+const askConfirm = createConfirm(domConfirmView(document));
 
 const DETAIL_HOST = 'tiles.openfreemap.org';
 const DETAIL_STYLE = `https://${DETAIL_HOST}/styles/liberty`;
@@ -35,7 +38,7 @@ export function openMapSheet(container: HTMLElement, stops: LatLng[], center: [n
   status.textContent = T.mapWorld;
   const map = new maplibregl.Map({ container: el.querySelector<HTMLElement>('#map')!, style: world(), center, zoom: 4, transformRequest, attributionControl: false });
   map.on('error', (e) => { if (String(e.error?.message ?? '').includes('world')) status.textContent = T.mapMissing; });
-  const gate = createDetailGate(async () => window.confirm(T.mapConfirm(DETAIL_HOST)));
+  const gate = createDetailGate(() => askConfirm({ title: 'KARTENDETAILS', text: T.mapConfirm(DETAIL_HOST) }));
   const ask = async () => {
     if ((await gate.request()) !== 'detail') return;
     map.setStyle(DETAIL_STYLE);

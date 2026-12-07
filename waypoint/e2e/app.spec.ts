@@ -18,7 +18,6 @@ test('Ziel wählen, Stopps, ordnen, Bordkarte mit QR',async({page})=>{
 test('Ansehen der Ziele verursacht keine Fremdanfrage, Ablehnen auch nicht',async({page})=>{
  const ext:string[]=[];page.on('request',r=>{if(new URL(r.url()).host!=='localhost:4173')ext.push(r.url())});
  await page.goto('/');await page.getByRole('button',{name:/Kyoto/}).click();
- page.once('dialog',d=>d.dismiss());
  await page.getByRole('button',{name:'Karte laden'}).click();
- await page.waitForTimeout(500);expect(ext).toEqual([]);
+ const sheet=page.locator('.confirm-sheet');await expect(sheet).toContainText('tiles.openfreemap.org');await expect(sheet).toContainText('VPN an?');await sheet.locator('[data-ans="no"]').click();await expect(sheet).toHaveCount(0);await page.waitForTimeout(500);expect(ext).toEqual([]);
 });
