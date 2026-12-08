@@ -29,7 +29,13 @@ const app = document.getElementById('app')!;
 let trips: Trip[] = loadTrips(localStorage);
 const LAST = 'waypoint.last';
 const ask = createConfirm(domConfirmView(document));
-const deps = apiDeps(() => ask({ title: 'ORTSSUCHE', text: T.geoConfirm }));
+const CLOUD_KEY = 'waypoint.cloud';
+const cloudOn = (): boolean => { try { return localStorage.getItem(CLOUD_KEY) === '1'; } catch { return false; } };
+const deps = apiDeps(() => ask({ title: 'ORTSSUCHE', text: T.geoConfirm }), {
+  enabled: cloudOn,
+  ask: () => ask({ title: 'CLOUD-KI', text: T.cloud.confirm }),
+  city: () => (cur ? city(cur.cityId).name : ''),
+});
 const wake = new ScreenWakeGuard();
 let wakeNote = '';
 const inboxItems = new Map<string, InboxItem[]>(); // nur für diese Sitzung
@@ -244,7 +250,8 @@ function tripView(t: Trip): void {
       ${s.lat === undefined ? placeSearchHtml(s) : stopMetaHtml(s)}
     </li>`;
   app.innerHTML = `<a href="#/" class="tag">← ${T.back}</a><h1>${esc(c.name)}</h1><p class="sub">${esc(c.country)}</p>
-    <form id="add"><textarea id="in" rows="2" placeholder="${T.inputPlaceholder}" aria-label="${T.inputPlaceholder}" autocomplete="off"></textarea><button type="submit" class="primary" style="width:100%;margin-top:8px">${T.add}</button><p class="sub">${T.inputHint}</p></form>
+    <form id="add"><textarea id="in" rows="2" placeholder="${T.inputPlaceholder}" aria-label="${T.inputPlaceholder}" autocomplete="off"></textarea><button type="submit" class="primary" style="width:100%;margin-top:8px">${T.add}</button><p class="sub">${T.inputHint}</p>
+      <label class="found"><input type="checkbox" data-cloud ${cloudOn() ? 'checked' : ''}><span>${T.cloud.toggle}<small>${T.cloud.hint}</small></span></label></form>
     ${todayHtml(t)}
     <div id="videobox"></div>
     <ul id="inbox" class="inbox">${itemsOf(t.id).map(inboxHtml).join('')}</ul>
@@ -322,7 +329,7 @@ function inboxHtml(it: InboxItem): string {
   const short = esc(it.input.length > 60 ? it.input.slice(0, 57) + '…' : it.input).replace(/\n/g, ' ');
   let body = '';
   if (it.status === 'needs_review') {
-    body = `<p>${T.inbox.review}</p>${it.found.map((f, i) => `<label class="found" data-found><input type="checkbox" data-pick="${i}" ${f.decision === 'accept' ? 'checked' : ''}><span>${esc(f.name)} <small>${T.inbox.sure(f.confidence)} · ${esc(f.evidence)}</small></span></label>`).join('')}
+    body = `<p>${T.inbox.review}</p>${it.note ? `<p class="warn">${esc(it.note)}</p>` : ''}${it.found.map((f, i) => `<label class="found" data-found><input type="checkbox" data-pick="${i}" ${f.decision === 'accept' ? 'checked' : ''}><span>${esc(f.name)} <small>${T.inbox.sure(f.confidence)} · ${esc(f.evidence)}</small></span></label>`).join('')}
       <div class="row"><button class="primary" data-act="accept">${T.inbox.accept}</button><button data-act="discard">${T.inbox.discard}</button></div>`;
   } else if (it.status === 'failed') body = `<p class="warn">${T.inbox.failed} ${esc(it.error ?? '')}</p>`;
   else if (it.status === 'saved') body = `<p>${it.error ?? (it.manual ? T.inbox.savedManual : T.inbox.saved)}</p>`;
@@ -372,6 +379,11 @@ async function findPlace(t: Trip, id: string, raw: string): Promise<void> {
   const now = latest(t.id);
   if (now && cur?.id === now.id && location.hash === `#/reise/${now.id}`) tripView(now);
 }
+app.addEventListener('change', (e) => {
+  const el = e.target as HTMLElement;
+  if (!el.matches('[data-cloud]')) return;
+  try { localStorage.setItem(CLOUD_KEY, (el as HTMLInputElement).checked ? '1' : '0'); } catch { /* privater Modus */ }
+});
 app.addEventListener('keydown', (e) => {
   const el = e.target as HTMLElement;
   if (e.key !== 'Enter' || !el.matches('[data-q]') || !cur) return;

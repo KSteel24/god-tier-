@@ -79,7 +79,7 @@ export async function processItem(item: InboxItem, city: LatLng, deps: Deps): Pr
       if (!g.ok) return done(item, { status: 'failed', error: `${Math.round(g.km)} km von der Reisestadt entfernt.` });
       return done(item, { status: 'saved', found: [{ name: p.name ?? hint ?? 'Neuer Stopp', lat: p.lat, lng: p.lng, confidence: 1, decision: 'accept', evidence: p.url ?? item.input, url: p.url }] });
     }
-    if (p.url && (p.source === 'tiktok' || p.source === 'unknown')) {
+    if (p.url && (p.source === 'tiktok' || p.source === 'instagram' || p.source === 'unknown')) {
       const meta = await deps.fetchMeta(p.url);
       const found: Found[] = [];
       for (const l of parseJsonLd(meta.ld ?? [])) {
