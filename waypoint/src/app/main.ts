@@ -16,8 +16,11 @@ import { ScreenWakeGuard } from './wake';
 import { MAX_BYTES, bundleFileName, exportWithDocs, mergeImported, parseBundle, shareOrDownload } from './tripFile';
 import { createVault, requestPersistence, type DocRecord } from '../lib/documents';
 import { docsHtml, reasonText } from './docsView';
+import { analyzeVideo, checkVideoFile } from '../lib/videoAnalyze';
+import { pickSuggestions, type LabelScore } from '../lib/videoScore';
+import { VIDEO_LABELS } from '../lib/videoLabels';
 import { T } from './texts';
-import { addStop, createTrip, daysOf, dayOf, distributeDays, moveStopDay, setDays, loadTrips, optimize, parseCoords, removeStop, saveTrips, setCoords, setPlace, setPlan, setStopMeta, toggleDone, type Stop, type Trip } from './trips';
+import { addIdea, addStop, createTrip, daysOf, dayOf, distributeDays, moveStopDay, setDays, loadTrips, optimize, parseCoords, removeStop, saveTrips, setCoords, setPlace, setPlan, setStopMeta, toggleDone, type Stop, type Trip } from './trips';
 
 const app = document.getElementById('app')!;
 let trips: Trip[] = loadTrips(localStorage);
@@ -29,6 +32,9 @@ let wakeNote = '';
 const inboxItems = new Map<string, InboxItem[]>(); // nur für diese Sitzung
 let chain: Promise<void> = Promise.resolve();
 // Ortssuche je Stopp, nur für diese Sitzung: letzte Eingabe, Treffer, Meldung.
+interface VideoState { busy?: boolean; p?: number; msg?: string; picks?: LabelScore[]; abort?: AbortController }
+const videos = new Map<string, VideoState>();
+const LABEL = new Map(VIDEO_LABELS.map((l) => [l.id, l]));
 const activeDay = new Map<string, number>();
 const dayFor = (t: Trip) => Math.min(activeDay.get(t.id) ?? 1, daysOf(t));
 const searches = new Map<string, { q: string; busy?: boolean; msg?: string; hits?: PlaceChoice[] }>();
@@ -142,6 +148,56 @@ async function delDoc(tripId: string, id: number): Promise<void> {
   await refreshDocs(tripId);
 }
 
+function videoHtml(tripId: string): string {
+  const st = videos.get(tripId) ?? {};
+  const V = T.video;
+  const picks = (st.picks ?? []).filter((s) => LABEL.has(s.id));
+  return `<section id="video"><h2>${V.title}</h2><p class="sub">${V.hint}</p>
+    ${st.busy ? `<p role="status">${V.working(st.p ?? 0)}</p><button data-act="video-cancel">${V.cancel}</button>`
+      : `<label class="filebtn">${V.pick}<input id="vidfile" type="file" accept="video/*" hidden></label>`}
+    ${st.msg ? `<p class="warn" role="status">${esc(st.msg)}</p>` : ''}
+    ${st.picks ? (picks.length ? `<form data-suggest><p class="sub">${V.found}</p>${picks.map((s) => `<label class="found"><input type="checkbox" name="pick" value="${esc(s.id)}" checked><span>${esc(LABEL.get(s.id)!.de)} <small>${Math.round(s.share * 100)} %</small></span></label>`).join('')}
+      <button type="submit" class="primary" data-act="video-take">${V.take}</button></form>` : `<p class="sub">${V.none}</p>`) : ''}</section>`;
+}
+
+function paintVideo(tripId: string): void {
+  const box = app.querySelector<HTMLElement>('#videobox');
+  if (!box || cur?.id !== tripId) return;
+  box.innerHTML = videoHtml(tripId);
+  box.querySelector<HTMLInputElement>('#vidfile')?.addEventListener('change', (e) => {
+    const input = e.target as HTMLInputElement;
+    const f = input.files?.[0];
+    input.value = '';
+    if (f) void runVideo(tripId, f);
+  });
+  box.querySelector<HTMLFormElement>('[data-suggest]')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const ids = new FormData(e.target as HTMLFormElement).getAll('pick').map(String);
+    const t = latest(tripId);
+    if (!t) return;
+    let n = t;
+    for (const id of ids) { const l = LABEL.get(id); if (l) n = addIdea(n, l.de, l.category); }
+    videos.set(tripId, { msg: ids.length ? T.video.taken(ids.length) : undefined });
+    redraw(n);
+  });
+}
+
+async function runVideo(tripId: string, file: File): Promise<void> {
+  const bad = checkVideoFile(file);
+  if (bad) { videos.set(tripId, { msg: bad }); return paintVideo(tripId); }
+  const abort = new AbortController();
+  videos.set(tripId, { busy: true, p: 0, abort });
+  paintVideo(tripId);
+  try {
+    const stub = import.meta.env.DEV ? (window as unknown as { __WAYPOINT_VIDEO_STUB__?: () => Promise<LabelScore[]> }).__WAYPOINT_VIDEO_STUB__ : undefined;
+    const scores = stub ? await stub() : await analyzeVideo(file, { signal: abort.signal, onProgress: (p) => { const s = videos.get(tripId); if (s?.busy) { s.p = p; paintVideo(tripId); } } });
+    videos.set(tripId, { picks: pickSuggestions(scores, 8, 24) });
+  } catch (e) {
+    videos.set(tripId, { msg: abort.signal.aborted ? undefined : e instanceof Error && e.message ? e.message : T.video.failed });
+  }
+  paintVideo(tripId);
+}
+
 function tripView(t: Trip): void {
   localStorage.setItem(LAST, t.id);
   const c = city(t.cityId);
@@ -155,6 +211,7 @@ function tripView(t: Trip): void {
   app.innerHTML = `<a href="#/" class="tag">← ${T.back}</a><h1>${esc(c.name)}</h1><p class="sub">${esc(c.country)}</p>
     <form id="add"><textarea id="in" rows="2" placeholder="${T.inputPlaceholder}" aria-label="${T.inputPlaceholder}" autocomplete="off"></textarea><button type="submit" class="primary" style="width:100%;margin-top:8px">${T.add}</button><p class="sub">${T.inputHint}</p></form>
     ${todayHtml(t)}
+    <div id="videobox"></div>
     <ul id="inbox" class="inbox">${itemsOf(t.id).map(inboxHtml).join('')}</ul>
     <ul id="stops">${t.stops.length ? t.stops.map(stopHtml).join('') : `<li class="sub">${T.noStops}</li>`}</ul>
     <div class="row"><button data-act="opt" ${placed(t).length < 2 ? 'disabled' : ''}>${T.optimize}</button><button data-act="map">${T.loadMap}</button><button class="primary" data-act="pass" ${placed(t).length < 1 ? 'disabled' : ''}>${T.pass}</button><button data-act="undo" ${undoOf(t.id).canUndo() ? '' : 'disabled'}>${T.plan.undo}</button></div>
@@ -163,6 +220,7 @@ function tripView(t: Trip): void {
     <div class="row"><button data-act="export">${T.sync.export}</button></div><p class="sub" id="syncmsg" role="status">${T.sync.exportHint}</p>`;
   cur = t;
   void refreshDocs(t.id);
+  paintVideo(t.id);
   app.querySelector('#add')!.addEventListener('submit', (e) => {
     e.preventDefault();
     const box = app.querySelector<HTMLTextAreaElement>('#in')!;
@@ -328,6 +386,7 @@ app.addEventListener('click', async (e) => {
     case 'del': return redraw(removeStop(t, id));
     case 'opt': return redraw(optimize(t));
     case 'pass': return go(`#/pass/${t.id}`);
+    case 'video-cancel': videos.get(t.id)?.abort?.abort(); return;
     case 'spread': return redraw(distributeDays(t));
     case 'tab': activeDay.set(t.id, Number(b.dataset.day)); return tripView(t);
     case 'doc-open': return void openDoc(Number(b.dataset.doc));

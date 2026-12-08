@@ -23,6 +23,12 @@ export function addStop(trip: Trip, p: ParsedShare): Trip {
   return { ...trip, stops: [...trip.stops, stop] };
 }
 
+/** Stopp ohne Ort, zum Beispiel eine Idee aus der Video-Analyse. */
+export function addIdea(trip: Trip, name: string, category: Category): Trip {
+  const stop: Stop = { id: crypto.randomUUID(), name: name.trim().slice(0, 120) || 'Neuer Stopp', category, done: false };
+  return { ...trip, stops: [...trip.stops, stop] };
+}
+
 export function addPlace(trip: Trip, p: { name: string; lat: number; lng: number; url?: string; category?: Category }): Trip {
   const stop: Stop = { id: crypto.randomUUID(), name: p.name, category: p.category ?? 'other', lat: p.lat, lng: p.lng, url: p.url, done: false };
   return { ...trip, stops: [...trip.stops, stop] };

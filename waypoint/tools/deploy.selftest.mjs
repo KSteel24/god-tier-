@@ -5,7 +5,7 @@ import http from 'node:http';
 import { mkdtemp, mkdir, writeFile, readFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { contentType, kvKey, staleKeys, apiBase, mask, deploy, uploadOrder, tooManyDeletes, needsUpload, contentHash } from './deploy.mjs';
+import { contentType, kvKey, staleKeys, apiBase, mask, deploy, uploadOrder, tooManyDeletes, oversize, needsUpload, contentHash } from './deploy.mjs';
 
 test('contentType', () => {
   assert.equal(contentType('index.html'), 'text/html; charset=utf-8');
@@ -181,4 +181,10 @@ test('Deploy: zweiter Lauf lädt Unverändertes nicht erneut hoch, Geändertes s
     assert.equal((await run(m, root, ['--reupload'])).uploaded, 4);
     assert.ok(m.getWorker(), 'Worker wird immer hochgeladen');
   } finally { m.server.close(); }
+});
+
+test('oversize meldet Dateien über 25 MiB', () => {
+  const MiB = 1024 * 1024;
+  assert.deepEqual(oversize([['a.js', 1], ['b.wasm', 25 * MiB], ['c.bin', 25 * MiB + 1]]), ['c.bin']);
+  assert.deepEqual(oversize([]), []);
 });

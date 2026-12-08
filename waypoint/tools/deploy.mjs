@@ -139,6 +139,10 @@ export const uploadOrder = (rels) => {
   return [...rels].sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : 1));
 };
 /** Schutz vor falschem dist/: mehr als die Hälfte des Bestands löschen nur mit --force. */
+/** Cloudflare KV erlaubt höchstens 25 MiB je Wert. Liefert die zu großen Dateien. */
+export const MAX_VALUE_BYTES = 25 * 1024 * 1024;
+export const oversize = (sizes) => [...sizes].filter(([, n]) => n > MAX_VALUE_BYTES).map(([name]) => name);
+
 export const tooManyDeletes = (existing, stale) => existing.length >= 4 && stale.length > existing.length / 2;
 
 async function pool(items, n, fn) {
@@ -182,6 +186,8 @@ export async function deploy({ cfg = {}, env = process.env, argv = [], log = con
   for (const k of PRESERVE) if (!fresh.includes(k)) log(`! ${k} fehlt in dist/, bleibt im KV unberührt (tools/make-world.sh ausführen, um sie zu erneuern).`);
   if (tooManyDeletes(existing, stale) && !argv.includes('--force')) throw new Error(`${stale.length} von ${existing.length} Schlüsseln würden gelöscht. Falsches dist/? Mit --force bestätigen.`);
   const bodies = new Map(await Promise.all(files.map(async (rel) => [rel, await readFile(path.join(dist, rel))])));
+  const big = oversize([...bodies].map(([rel, b]) => [rel, b.byteLength]));
+  if (big.length) throw new Error(`Zu groß für den Speicher (über 25 MiB): ${big.join(', ')}`);
   const want = (rel) => ({ ct: contentType(rel), hash: contentHash(bodies.get(rel)) });
   const reupload = argv.includes('--reupload');
   const toUpload = files.filter((rel) => reupload || needsUpload(have.get(kvKey(rel)), want(rel)));

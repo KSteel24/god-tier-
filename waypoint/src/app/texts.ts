@@ -32,6 +32,18 @@ export const T = {
     undo: 'Rückgängig',
     days: 'Tage', spread: 'Auf Tage verteilen', tab: (n: number) => `Tag ${n}`, stopDay: 'Tag', spreadHint: 'Verteilt nach Nähe. Danach bleibt jeder Stopp an seinem Tag, bis Sie ihn verschieben.',
   },
+  video: {
+    title: 'Video analysieren',
+    pick: 'Video wählen',
+    hint: 'Eine KI auf diesem Gerät sieht sich Bilder aus dem Video an und erkennt Arten von Orten und Aktivitäten, keine Namen von Läden. Das Video verlässt das Gerät nicht.',
+    working: (p: number) => `Analyse läuft … ${Math.round(p * 100)} %`,
+    none: 'Nichts Eindeutiges erkannt. Versuchen Sie ein Video mit mehr Szenen.',
+    found: 'Erkannt, mit Anteil der Bilder:',
+    take: 'Vorschläge übernehmen',
+    cancel: 'Abbrechen',
+    taken: (n: number) => `${n} Vorschlag/Vorschläge als Stopps ohne Ort angelegt. Ort mit der Namenssuche eintragen.`,
+    failed: 'Analyse fehlgeschlagen.',
+  },
   docs: {
     title: 'Dokumente',
     empty: 'Noch keine Dokumente. Tickets, Buchungen und Notizen bleiben nur auf diesem Gerät.',
