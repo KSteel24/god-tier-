@@ -174,7 +174,7 @@ export function workerForm(code, binding, nsId, compat) {
   f.set('metadata', new Blob([JSON.stringify({
     main_module: 'worker.js',
     compatibility_date: compat,
-    bindings: [{ type: 'kv_namespace', name: binding, namespace_id: nsId }],
+    bindings: [{ type: 'kv_namespace', name: binding, namespace_id: nsId }, { type: 'ai', name: 'AI' }],
   })], { type: 'application/json' }));
   f.set('worker.js', new Blob([code], { type: 'application/javascript+module' }), 'worker.js');
   return f;

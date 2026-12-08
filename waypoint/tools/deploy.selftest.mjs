@@ -5,7 +5,7 @@ import http from 'node:http';
 import { mkdtemp, mkdir, writeFile, readFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { contentType, kvKey, staleKeys, apiBase, mask, deploy, uploadOrder, tooManyDeletes, oversize, needsUpload, contentHash, splitBytes, expandChunks, CHUNK_BYTES } from './deploy.mjs';
+import { contentType, kvKey, staleKeys, apiBase, mask, deploy, uploadOrder, tooManyDeletes, oversize, needsUpload, contentHash, splitBytes, expandChunks, CHUNK_BYTES, workerForm } from './deploy.mjs';
 
 test('contentType', () => {
   assert.equal(contentType('index.html'), 'text/html; charset=utf-8');
@@ -213,4 +213,11 @@ test('Deploy: Datei über 25 MiB wird geteilt hochgeladen statt abzubrechen', as
     assert.ok(m.kv.has('/big.bin.parts.json') && m.kv.has('/big.bin.part0') && m.kv.has('/big.bin.part1'));
     assert.ok(!m.kv.has('/big.bin'));
   } finally { m.server.close(); }
+});
+
+test('workerForm bindet KV und Workers AI', async () => {
+  const f = workerForm('export default {}', 'ASSETS', 'n'.repeat(32), '2024-01-01');
+  const meta = JSON.parse(await f.get('metadata').text());
+  assert.deepEqual(meta.bindings.find((b) => b.type === 'ai'), { type: 'ai', name: 'AI' });
+  assert.equal(meta.bindings.find((b) => b.type === 'kv_namespace').name, 'ASSETS');
 });
