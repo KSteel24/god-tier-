@@ -168,7 +168,7 @@ async function spots(req, fetchFn, env) {
   let out;
   try {
     out = await env.AI.run(AI_MODEL, { messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: `Stadt: ${city}\n<text>\n${text}\n</text>` }], max_tokens: 500, temperature: 0 });
-  } catch { return json(502, { error: 'Cloud-KI antwortet nicht.' }); }
+  } catch (e) { return json(502, { error: `Cloud-KI antwortet nicht (${String(e?.message ?? e).replace(/\s+/g, ' ').slice(0, 160)}).` }); }
   const resp = typeof out?.response === 'string' ? out.response : JSON.stringify(out?.response ?? '');
   return json(200, { spots: parseSpots(resp).map((name) => ({ name })) });
 }
