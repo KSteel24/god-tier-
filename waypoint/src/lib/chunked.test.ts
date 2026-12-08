@@ -6,4 +6,5 @@ describe('fetchChunked',()=>{
  it('ohne Verzeichnis am Stück',async()=>{const f=serve({'/m.bin':Uint8Array.from([9,8])});expect([...await fetchChunked('/m.bin',f)]).toEqual([9,8])});
  it('fehlender Teil wirft',async()=>{const f=serve({'/m.bin.parts.json':JSON.stringify({size:4,parts:2}),'/m.bin.part0':Uint8Array.from([1,2])});await expect(fetchChunked('/m.bin',f)).rejects.toThrow()});
  it('falsche Gesamtgröße wirft',async()=>{const f=serve({'/m.bin.parts.json':JSON.stringify({size:9,parts:1}),'/m.bin.part0':Uint8Array.from([1,2])});await expect(fetchChunked('/m.bin',f)).rejects.toThrow()});
+ it('HTML-Ersatzseite als Verzeichnis zählt nicht, Datei kommt am Stück',async()=>{const f=serve({'/m.bin.parts.json':'<!doctype html><html></html>','/m.bin':Uint8Array.from([5,6])});expect([...await fetchChunked('/m.bin',f)]).toEqual([5,6])});
 });
