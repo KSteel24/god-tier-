@@ -12,13 +12,36 @@ async function getJson<T>(url: string): Promise<T> {
   return j as T;
 }
 
-/** Netzzugriffe der Inbox. Die Ortssuche läuft erst nach Bestätigung durch `ask`. */
-export function apiDeps(ask: () => Promise<boolean>): Deps {
+export interface CloudOption {
+  /** Schalter in der App (Standard aus). */
+  enabled(): boolean;
+  /** Rückfrage vor jeder Nutzung; sagt, was das Gerät verlässt und wohin. */
+  ask(): Promise<boolean>;
+  /** Stadtname der Reise, mehr geht nicht mit. */
+  city(): string;
+}
+
+/** Netzzugriffe der Inbox. Die Ortssuche läuft erst nach Bestätigung durch `ask`, die Cloud-KI nur mit Schalter und Zusage. */
+export function apiDeps(ask: () => Promise<boolean>, cloud?: CloudOption): Deps {
   const gate = createDetailGate(ask);
   let last = 0;
   return {
     resolveShort: async (url) => (await getJson<{ url: string }>('/api/resolve?url=' + encodeURIComponent(url))).url,
     fetchMeta: (url) => getJson<Meta>('/api/meta?url=' + encodeURIComponent(url)),
+    ...(cloud ? {
+      async spots(url: string): Promise<string[]> {
+        if (!cloud.enabled()) return [];
+        if (!(await cloud.ask())) { const e = new Error('Cloud-KI abgelehnt.'); e.name = 'Declined'; throw e; }
+        const r = await fetch('/api/spots', {
+          method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ url, city: cloud.city() }),
+        });
+        const j = (await r.json().catch(() => ({}))) as { error?: string; spots?: { name?: unknown }[] };
+        if (!r.ok) throw new Error(j.error ?? 'Cloud-KI nicht erreichbar.');
+        return (j.spots ?? []).map((x) => x.name).filter((n): n is string => typeof n === 'string');
+      },
+    } : {}),
     async geocode(name: string, city: LatLng, limit?: number): Promise<NominatimResult[]> {
       if ((await gate.request()) !== 'detail') { const e = new Error('Ortssuche abgelehnt.'); e.name = 'Declined'; throw e; }
       const wait = last + NOMINATIM_GAP_MS - Date.now();

@@ -52,3 +52,14 @@ describe('eingefügte Video-Beschreibung ohne Link',()=>{
  it('Beschreibung wird zur Prüfliste mit allen Spots',async()=>{const r=await processItem(item(CAP),KY,deps({geocode:hit}));expect(r.status).toBe('needs_review');expect(r.found.map(f=>f.name)).toEqual(['Fushimi Inari','Nishiki Market','Kiyomizu-dera'])});
  it('TikTok ohne Text: Grund und Hinweis stehen im Eintrag',async()=>{const r=await processItem(item('https://www.tiktok.com/@a/video/1'),KY,deps({fetchMeta:async()=>({note:'TikTok hat keine Beschreibung geliefert (oEmbed 403).'})}));expect(r.status).toBe('saved');expect(r.manual).toBe(true);expect(r.error).toMatch(/oEmbed 403/);expect(r.error).toMatch(/Beschreibung/)});
 });
+
+describe('Cloud-KI für Links (optional)',()=>{
+ const TT='https://www.tiktok.com/@a/video/1';
+ const hit=async(q:string)=>[{lat:String(35+q.charCodeAt(0)*0.0005),lon:'135.765',display_name:q+', Kyoto',name:q,importance:0.6}];
+ it('Namen der KI landen in der Prüfliste',async()=>{let asked='';const d=deps({fetchMeta:async()=>({title:'lustig'}),geocode:hit,spots:async u=>{asked=u;return ['Ippudo Ramen','Fushimi Inari']}});const r=await processItem(item(TT),KY,d);expect(asked).toBe(TT);expect(r.status).toBe('needs_review');expect(r.found.map(f=>f.name)).toEqual(['Ippudo Ramen','Fushimi Inari'])});
+ it('ohne spots wird nichts gerufen, lokaler Weg bleibt',async()=>{const d=deps({fetchMeta:async()=>({title:'x\n📍Ippudo Ramen'}),geocode:hit});const r=await processItem(item(TT),KY,d);expect(r.found.map(f=>f.name)).toEqual(['Ippudo Ramen']);expect(r.note).toBeUndefined()});
+ it('gleicher Ort aus KI und Beschreibung erscheint einmal',async()=>{const d=deps({fetchMeta:async()=>({title:'x\n📍Ippudo Ramen'}),geocode:hit,spots:async()=>['Ippudo Ramen','Nishiki Market']});const r=await processItem(item(TT),KY,d);expect(r.found.map(f=>f.name).sort()).toEqual(['Ippudo Ramen','Nishiki Market'])});
+ it('Fehler der KI: Hinweis am Eintrag, lokale Kandidaten bleiben',async()=>{const d=deps({fetchMeta:async()=>({title:'x\n📍Ippudo Ramen'}),geocode:hit,spots:async()=>{throw new Error('Cloud-KI antwortet nicht.')}});const r=await processItem(item(TT),KY,d);expect(r.status).toBe('needs_review');expect(r.found.map(f=>f.name)).toEqual(['Ippudo Ramen']);expect(r.note).toContain('Cloud-KI')});
+ it('Ablehnung der Rückfrage: lokaler Weg ohne Hinweis',async()=>{const d=deps({fetchMeta:async()=>({title:'x\n📍Ippudo Ramen'}),geocode:hit,spots:async()=>{const e=new Error('abgelehnt');e.name='Declined';throw e}});const r=await processItem(item(TT),KY,d);expect(r.found.map(f=>f.name)).toEqual(['Ippudo Ramen']);expect(r.note).toBeUndefined()});
+ it('KI liefert nichts und lokal nichts: manual mit Hinweis',async()=>{const r=await processItem(item(TT),KY,deps({fetchMeta:async()=>({title:'lustig'}),spots:async()=>[]}));expect(r).toMatchObject({status:'saved',manual:true})});
+});

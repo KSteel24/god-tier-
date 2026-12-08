@@ -9,13 +9,15 @@ export interface Found { name: string; lat?: number; lng?: number; confidence: n
 export interface InboxItem {
   id: string; input: string;
   status: 'queued' | 'fetching' | 'needs_review' | 'saved' | 'failed';
-  found: Found[]; manual?: boolean; error?: string; hint?: string;
+  found: Found[]; manual?: boolean; error?: string; hint?: string; note?: string;
 }
 export interface Meta { title?: string; description?: string; author?: string; ld?: string[]; note?: string }
 export interface Deps {
   resolveShort(url: string): Promise<string>;
   fetchMeta(url: string): Promise<Meta>;
   geocode(name: string, city: LatLng, limit?: number): Promise<NominatimResult[]>;
+  /** Optional: Namen aus der Beschreibung eines Links über die Cloud-KI. Wirft `Declined`, wenn die Rückfrage abgelehnt wird. */
+  spots?(url: string): Promise<string[]>;
 }
 
 const URL_RE = /https?:\/\/[^\s<>"']+/gi;
@@ -84,9 +86,18 @@ export async function processItem(item: InboxItem, city: LatLng, deps: Deps): Pr
         if (l.lat !== undefined && l.lng !== undefined && guardPlace(city, { lat: l.lat, lng: l.lng }).ok)
           found.push({ name: l.name, lat: l.lat, lng: l.lng, confidence: 0.9, decision: 'accept', evidence: l.address ?? l.name, url: p.url });
       }
+      let note: string | undefined;
+      if (deps.spots) {
+        try {
+          const names = await deps.spots(p.url);
+          if (names.length) await fromText(names.map((n) => `📍 ${n}`).join('\n'), city, deps, found, p.url);
+        } catch (e) { if (!isDeclined(e)) note = `Cloud-KI: ${e instanceof Error && e.message ? e.message : 'nicht erreichbar.'}`; }
+      }
       try { await fromText(`${meta.title ?? ''}\n${meta.description ?? ''}`, city, deps, found, p.url); } catch (e) { if (!isDeclined(e)) throw e; }
-      if (found.length) return done(item, { status: 'needs_review', found });
-      return done(item, { status: 'saved', manual: true, hint: hintFromTitle(meta.title), ...(meta.note ? { error: meta.note + NO_TEXT_HINT } : {}) });
+      const seen = new Set<string>();
+      const unique = found.filter((f) => { const k = f.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+      if (unique.length) return done(item, { status: 'needs_review', found: unique, ...(note ? { note } : {}) });
+      return done(item, { status: 'saved', manual: true, hint: hintFromTitle(meta.title), ...(meta.note || note ? { error: [note, meta.note ? meta.note + NO_TEXT_HINT : ''].filter(Boolean).join(' ') } : {}) });
     }
     if (!p.url && extractCandidates(item.input).length) {
       const found: Found[] = [];
