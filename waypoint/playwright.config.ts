@@ -3,5 +3,5 @@ export default defineConfig({
   testDir: 'e2e',
   timeout: 60_000,
   use: { baseURL: 'http://localhost:4173', launchOptions: { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } },
-  webServer: { command: 'npx vite --port 4173 --strictPort', url: 'http://localhost:4173', reuseExistingServer: false },
+  webServer: { command: 'node tools/make-ocr-assets.mjs && npx vite --port 4173 --strictPort', url: 'http://localhost:4173', reuseExistingServer: false },
 });

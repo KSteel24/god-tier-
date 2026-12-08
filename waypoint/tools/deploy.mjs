@@ -14,6 +14,7 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
+import { makeOcrAssets } from './make-ocr-assets.mjs';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -186,6 +187,7 @@ export async function deploy({ cfg = {}, env = process.env, argv = [], log = con
 
   if (!argv.includes('--skip-build')) {
     log('· vite build');
+    makeOcrAssets();
     const r = spawnSync('npx', ['--no-install', 'vite', 'build'], { cwd: root, stdio: 'inherit' });
     if (r.status !== 0) throw new Error('vite build fehlgeschlagen. Abhängigkeiten installiert (npm ci)?');
   }
