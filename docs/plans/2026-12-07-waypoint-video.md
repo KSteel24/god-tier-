@@ -86,7 +86,7 @@ Deckt Anforderung R2.
 - Test: `waypoint/src/lib/videoLabels.test.ts`
 
 **Schnittstellen:**
-- Nutzt: `Category` aus `waypoint/src/lib/importer.ts` (bestehend)
+- Nutzt: keine
 - Liefert: `VIDEO_LABELS: VideoLabel[]`, `VideoLabel = {id: string; de: string; prompt: string; category: Category}`
 
 - [ ] **Schritt 1: Scheiternden Test schreiben**
