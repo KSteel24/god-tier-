@@ -5,7 +5,7 @@ import http from 'node:http';
 import { mkdtemp, mkdir, writeFile, readFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { contentType, kvKey, staleKeys, apiBase, mask, deploy, uploadOrder, tooManyDeletes, oversize, needsUpload, contentHash } from './deploy.mjs';
+import { contentType, kvKey, staleKeys, apiBase, mask, deploy, uploadOrder, tooManyDeletes, oversize, needsUpload, contentHash, splitBytes, expandChunks, CHUNK_BYTES } from './deploy.mjs';
 
 test('contentType', () => {
   assert.equal(contentType('index.html'), 'text/html; charset=utf-8');
@@ -187,4 +187,30 @@ test('oversize meldet Dateien über 25 MiB', () => {
   const MiB = 1024 * 1024;
   assert.deepEqual(oversize([['a.js', 1], ['b.wasm', 25 * MiB], ['c.bin', 25 * MiB + 1]]), ['c.bin']);
   assert.deepEqual(oversize([]), []);
+});
+
+test('splitBytes teilt lückenlos', () => {
+  const a = Uint8Array.from([1, 2, 3, 4, 5, 6, 7]);
+  const p = splitBytes(a, 3);
+  assert.deepEqual(p.map((x) => [...x]), [[1, 2, 3], [4, 5, 6], [7]]);
+  assert.deepEqual(splitBytes(new Uint8Array(0), 3), []);
+});
+
+test('expandChunks: große Datei wird zu Teilen plus Verzeichnis, kleine bleibt', () => {
+  const big = new Uint8Array(CHUNK_BYTES * 2 + 5);
+  const out = expandChunks(new Map([['m/x.bin', big], ['a.js', Buffer.from('hi')]]), CHUNK_BYTES);
+  assert.deepEqual([...out.keys()].sort(), ['a.js', 'm/x.bin.part0', 'm/x.bin.part1', 'm/x.bin.part2', 'm/x.bin.parts.json']);
+  assert.deepEqual(JSON.parse(Buffer.from(out.get('m/x.bin.parts.json')).toString()), { size: big.byteLength, parts: 3 });
+  assert.ok(oversize([...out].map(([k, b]) => [k, b.byteLength])).length === 0);
+});
+
+test('Deploy: Datei über 25 MiB wird geteilt hochgeladen statt abzubrechen', async () => {
+  const m = await mockCloudflare();
+  const root = await fixture();
+  try {
+    await writeFile(path.join(root, 'dist', 'big.bin'), Buffer.alloc(25 * 1024 * 1024 + 10, 7));
+    await run(m, root);
+    assert.ok(m.kv.has('/big.bin.parts.json') && m.kv.has('/big.bin.part0') && m.kv.has('/big.bin.part1'));
+    assert.ok(!m.kv.has('/big.bin'));
+  } finally { m.server.close(); }
 });

@@ -141,6 +141,24 @@ export const uploadOrder = (rels) => {
 /** Schutz vor falschem dist/: mehr als die Hälfte des Bestands löschen nur mit --force. */
 /** Cloudflare KV erlaubt höchstens 25 MiB je Wert. Liefert die zu großen Dateien. */
 export const MAX_VALUE_BYTES = 25 * 1024 * 1024;
+/** Dateien über dieser Größe werden in Teile zerlegt (Wertgrenze 25 MiB, Reserve für Metadaten). */
+export const CHUNK_BYTES = 24 * 1024 * 1024;
+export function splitBytes(bytes, size) {
+  const out = [];
+  for (let i = 0; i < bytes.byteLength; i += size) out.push(bytes.subarray(i, Math.min(i + size, bytes.byteLength)));
+  return out;
+}
+/** Ersetzt jede Datei über `size` durch `<rel>.part0…` plus `<rel>.parts.json`. Der Client setzt sie mit fetchChunked zusammen. */
+export function expandChunks(bodies, size = CHUNK_BYTES) {
+  const out = new Map();
+  for (const [rel, b] of bodies) {
+    if (b.byteLength <= size) { out.set(rel, b); continue; }
+    const parts = splitBytes(b, size);
+    parts.forEach((p, i) => out.set(`${rel}.part${i}`, p));
+    out.set(`${rel}.parts.json`, Buffer.from(JSON.stringify({ size: b.byteLength, parts: parts.length })));
+  }
+  return out;
+}
 export const oversize = (sizes) => [...sizes].filter(([, n]) => n > MAX_VALUE_BYTES).map(([name]) => name);
 
 export const tooManyDeletes = (existing, stale) => existing.length >= 4 && stale.length > existing.length / 2;
@@ -172,7 +190,8 @@ export async function deploy({ cfg = {}, env = process.env, argv = [], log = con
     if (r.status !== 0) throw new Error('vite build fehlgeschlagen. Abhängigkeiten installiert (npm ci)?');
   }
   if (!existsSync(path.join(dist, 'index.html'))) throw new Error('dist/index.html fehlt.');
-  const files = await walk(dist);
+  const bodies = expandChunks(new Map(await Promise.all((await walk(dist)).map(async (rel) => [rel, await readFile(path.join(dist, rel))]))));
+  const files = [...bodies.keys()];
   const fresh = files.map(kvKey);
 
   const cf = makeClient({ base: apiBase(env.WAYPOINT_API_BASE || c.api), token: env.CLOUDFLARE_API_TOKEN, fetchFn });
@@ -185,7 +204,6 @@ export async function deploy({ cfg = {}, env = process.env, argv = [], log = con
   const stale = staleKeys(existing, fresh);
   for (const k of PRESERVE) if (!fresh.includes(k)) log(`! ${k} fehlt in dist/, bleibt im KV unberührt (tools/make-world.sh ausführen, um sie zu erneuern).`);
   if (tooManyDeletes(existing, stale) && !argv.includes('--force')) throw new Error(`${stale.length} von ${existing.length} Schlüsseln würden gelöscht. Falsches dist/? Mit --force bestätigen.`);
-  const bodies = new Map(await Promise.all(files.map(async (rel) => [rel, await readFile(path.join(dist, rel))])));
   const big = oversize([...bodies].map(([rel, b]) => [rel, b.byteLength]));
   if (big.length) throw new Error(`Zu groß für den Speicher (über 25 MiB): ${big.join(', ')}`);
   const want = (rel) => ({ ct: contentType(rel), hash: contentHash(bodies.get(rel)) });
