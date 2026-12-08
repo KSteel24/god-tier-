@@ -16,7 +16,10 @@ import { ScreenWakeGuard } from './wake';
 import { MAX_BYTES, bundleFileName, exportWithDocs, mergeImported, parseBundle, shareOrDownload } from './tripFile';
 import { createVault, requestPersistence, type DocRecord } from '../lib/documents';
 import { docsHtml, reasonText } from './docsView';
-import { analyzeVideo, checkVideoFile } from '../lib/videoAnalyze';
+import { analyzeVideo, checkVideoFile, sampleFrames } from '../lib/videoAnalyze';
+import { ocrCanvases } from '../lib/videoOcr';
+import { transcribe, type SpeechResult } from '../lib/videoSpeech';
+import { placeNamesFromText } from '../lib/placeNames';
 import { pickSuggestions, type LabelScore } from '../lib/videoScore';
 import { VIDEO_LABELS } from '../lib/videoLabels';
 import { T } from './texts';
@@ -32,7 +35,7 @@ let wakeNote = '';
 const inboxItems = new Map<string, InboxItem[]>(); // nur für diese Sitzung
 let chain: Promise<void> = Promise.resolve();
 // Ortssuche je Stopp, nur für diese Sitzung: letzte Eingabe, Treffer, Meldung.
-interface VideoState { busy?: boolean; p?: number; msg?: string; picks?: LabelScore[]; abort?: AbortController }
+interface VideoState { busy?: boolean; p?: number; stage?: 'images' | 'ocr' | 'speech'; msg?: string; picks?: LabelScore[]; abort?: AbortController }
 const videos = new Map<string, VideoState>();
 const LABEL = new Map(VIDEO_LABELS.map((l) => [l.id, l]));
 const activeDay = new Map<string, number>();
@@ -153,7 +156,7 @@ function videoHtml(tripId: string): string {
   const V = T.video;
   const picks = (st.picks ?? []).filter((s) => LABEL.has(s.id));
   return `<section id="video"><h2>${V.title}</h2><p class="sub">${V.hint}</p>
-    ${st.busy ? `<p role="status">${V.working(st.p ?? 0)}</p><button data-act="video-cancel">${V.cancel}</button>`
+    ${st.busy ? `<p role="status" data-stage="${st.stage ?? 'images'}">${V.working(V.stages[st.stage ?? 'images'], st.p ?? 0)}</p><button data-act="video-cancel">${V.cancel}</button>`
       : `<label class="filebtn">${V.pick}<input id="vidfile" type="file" accept="video/*" hidden></label>`}
     ${st.msg ? `<p class="warn" role="status">${esc(st.msg)}</p>` : ''}
     ${st.picks ? (picks.length ? `<form data-suggest><p class="sub">${V.found}</p>${picks.map((s) => `<label class="found"><input type="checkbox" name="pick" value="${esc(s.id)}" checked><span>${esc(LABEL.get(s.id)!.de)} <small>${Math.round(s.share * 100)} %</small></span></label>`).join('')}
@@ -182,18 +185,50 @@ function paintVideo(tripId: string): void {
   });
 }
 
+interface VideoRun { scores: LabelScore[]; ocr: string; speech: SpeechResult }
+type VideoStub = () => Promise<Partial<VideoRun> | LabelScore[]>;
+
+/** Drei Stufen nacheinander (Bilder, Text im Bild, Sprache), jede mit eigenem Fangblock: ein Ausfall bricht die anderen nicht ab. */
 async function runVideo(tripId: string, file: File): Promise<void> {
   const bad = checkVideoFile(file);
   if (bad) { videos.set(tripId, { msg: bad }); return paintVideo(tripId); }
   const abort = new AbortController();
-  videos.set(tripId, { busy: true, p: 0, abort });
+  const state: VideoState = { busy: true, p: 0, stage: 'images', abort };
+  videos.set(tripId, state);
   paintVideo(tripId);
+  const stage = (s: VideoState['stage'], p = 0) => { state.stage = s; state.p = p; paintVideo(tripId); };
+  const progress = (s: VideoState['stage']) => (p: number) => { if (videos.get(tripId) === state) stage(s, p); };
+  const notes: string[] = [];
+  const run: VideoRun = { scores: [], ocr: '', speech: { text: '' } };
+  const failMsg = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
+  const stub = import.meta.env.DEV ? (window as unknown as { __WAYPOINT_VIDEO_STUB__?: VideoStub }).__WAYPOINT_VIDEO_STUB__ : undefined;
   try {
-    const stub = import.meta.env.DEV ? (window as unknown as { __WAYPOINT_VIDEO_STUB__?: () => Promise<LabelScore[]> }).__WAYPOINT_VIDEO_STUB__ : undefined;
-    const scores = stub ? await stub() : await analyzeVideo(file, { signal: abort.signal, onProgress: (p) => { const s = videos.get(tripId); if (s?.busy) { s.p = p; paintVideo(tripId); } } });
-    videos.set(tripId, { picks: pickSuggestions(scores, 8, 24) });
+    if (stub) {
+      const r = await stub();
+      if (Array.isArray(r)) run.scores = r; else Object.assign(run, r);
+    } else {
+      try { run.scores = await analyzeVideo(file, { signal: abort.signal, onProgress: progress('images') }); }
+      catch (e) { if (!abort.signal.aborted) notes.push(failMsg(e, T.video.failed)); }
+      if (!abort.signal.aborted) {
+        stage('ocr');
+        try { run.ocr = await ocrCanvases(await sampleFrames(file, 12, abort.signal), progress('ocr')); }
+        catch (e) { if (!abort.signal.aborted) { console.error('OCR:', e); notes.push(T.video.ocrFailed); } }
+      }
+      if (!abort.signal.aborted) {
+        stage('speech');
+        try { run.speech = await transcribe(file, progress('speech')); }
+        catch (e) { if (!abort.signal.aborted) { console.error('Sprache:', e); notes.push(T.video.speechFailed); } }
+      }
+    }
+    if (abort.signal.aborted) { videos.set(tripId, {}); return paintVideo(tripId); }
+    if (run.speech.note) notes.push(run.speech.note);
+    const t0 = latest(tripId);
+    const cityName = t0 ? city(t0.cityId).name.toLowerCase() : '';
+    const names = [...new Set([...placeNamesFromText('\n' + run.ocr), ...placeNamesFromText(run.speech.text)])].filter((n) => n.toLowerCase() !== cityName);
+    if (names.length) { notes.push(T.video.names(names.length)); enqueue(tripId, names.map((n) => `📍 ${n}`).join('\n')); }
+    videos.set(tripId, { picks: pickSuggestions(run.scores, 8, 24), ...(notes.length ? { msg: notes.join(' ') } : {}) });
   } catch (e) {
-    videos.set(tripId, { msg: abort.signal.aborted ? undefined : e instanceof Error && e.message ? e.message : T.video.failed });
+    videos.set(tripId, { msg: abort.signal.aborted ? undefined : failMsg(e, T.video.failed) });
   }
   paintVideo(tripId);
 }

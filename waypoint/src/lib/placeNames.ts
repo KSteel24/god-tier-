@@ -7,9 +7,11 @@ const STOP = new Set(
     'i we you he she it they the a an and or but so then today tomorrow yesterday yes no ' +
     'montag dienstag mittwoch donnerstag freitag samstag sonntag monday tuesday wednesday thursday friday saturday sunday ' +
     'januar februar märz april mai juni juli august september oktober november dezember ' +
-    'january february march may june july october december').split(' '),
+    'january february march may june july october december ' +
+    'top best must see visit tipps tips tag day part guide vlog trip travel reise spots places follow like share link bio').split(' '),
 );
-const TOKEN = /[.!?\n:;]+|[\p{L}\p{M}][\p{L}\p{M}'’-]*/gu;
+// Satzende (. ! ? : ;), Zeilenumbruch, Wörter; Zahlen und andere Zeichen trennen Gruppen.
+const TOKEN = /[.!?:;]+|\n+|[\p{L}\p{M}][\p{L}\p{M}'’-]*|[^\s\p{L}\p{M}]+/gu;
 
 const isCap = (w: string): boolean => /^\p{Lu}/u.test(w);
 
@@ -34,7 +36,9 @@ export function placeNamesFromText(text: string): string[] {
   for (const m of text.match(TOKEN) ?? []) {
     if (!/^\p{L}/u.test(m)) {
       flush();
-      atStart = true;
+      // Nach Satzende zählt das nächste Wort nicht als Name; nach Zeilenumbruch schon (Bildschirmtext steht zeilenweise).
+      if (/^[.!?:;]/.test(m)) atStart = true;
+      else if (m.startsWith('\n')) atStart = false;
       continue;
     }
     const low = m.toLowerCase();

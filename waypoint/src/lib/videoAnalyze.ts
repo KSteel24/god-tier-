@@ -102,3 +102,30 @@ export async function analyzeVideo(file: File, opts: { onProgress(p: number): vo
     return scoreFrames(frames, labels);
   } finally { URL.revokeObjectURL(url); }
 }
+
+const OCR_MAX_WIDTH = 1280;
+
+/** Bilder in Lesegröße für die Texterkennung (ganzes Bild, höchstens 1280 Pixel breit). */
+export async function sampleFrames(file: File, max: number, signal?: AbortSignal): Promise<HTMLCanvasElement[]> {
+  const bad = checkVideoFile(file);
+  if (bad) throw new Error(bad);
+  const url = URL.createObjectURL(file);
+  try {
+    const video = await openVideo(url);
+    const times = frameTimes(video.duration, max);
+    const out: HTMLCanvasElement[] = [];
+    for (const t of times) {
+      if (signal?.aborted) throw new Error('Abgebrochen.');
+      video.currentTime = t;
+      await once(video, 'seeked', SEEK_TIMEOUT_MS, 'Das Video lässt sich nicht lesen.');
+      const w = video.videoWidth, h = video.videoHeight;
+      if (!w || !h) continue;
+      const k = Math.min(1, OCR_MAX_WIDTH / w);
+      const c = document.createElement('canvas');
+      c.width = Math.round(w * k); c.height = Math.round(h * k);
+      c.getContext('2d')!.drawImage(video, 0, 0, c.width, c.height);
+      out.push(c);
+    }
+    return out;
+  } finally { URL.revokeObjectURL(url); }
+}
