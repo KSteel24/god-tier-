@@ -6,5 +6,4 @@ test-results
 playwright-report
 public/world-z4.pmtiles
 public/models/**/*.onnx
-public/ort/
 public/models/mobileclip_s0/

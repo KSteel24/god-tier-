@@ -9,15 +9,16 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@huggingface/transformers": "^4.3.2",
     "dexie": "4.4.7",
     "maplibre-gl": "6.21.0",
+    "onnxruntime-web": "^1.31.0-dev.20260914-8d85527a0",
     "pmtiles": "4.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "vite": "8.4.1"
   },
   "devDependencies": {
+    "@huggingface/transformers": "^4.3.2",
     "@playwright/test": "1.63.0",
     "@types/node": "22.20.7",
     "@types/react": "19.3.3",

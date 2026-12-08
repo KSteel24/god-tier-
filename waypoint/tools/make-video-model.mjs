@@ -1,6 +1,6 @@
-// Holt das Bildmodell (MobileCLIP S0, 8 Bit) und die Wasm-Laufzeit in public/ und rechnet die Etiketten-Vektoren vor.
+// Holt das Bildmodell (MobileCLIP S0, 8 Bit) in public/ und rechnet die Etiketten-Vektoren vor.
 // Aufruf: node tools/make-video-model.mjs   (einmalig, braucht Zugriff auf huggingface.co; zur Laufzeit der App wird nichts nachgeladen)
-import { mkdirSync, copyFileSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -21,11 +21,6 @@ async function get(file, to) {
 await get('config.json', join(dest, 'config.json'));
 await get('preprocessor_config.json', join(dest, 'preprocessor_config.json'));
 await get('onnx/vision_model_quantized.onnx', join(dest, 'onnx', 'vision_model_quantized.onnx'));
-
-// Laufzeit (CPU, Wasm) aus onnxruntime-web, damit nichts von einem CDN kommt.
-mkdirSync(pub('ort'), { recursive: true });
-const ort = fileURLToPath(new URL('../node_modules/onnxruntime-web/dist/', import.meta.url));
-for (const f of ['ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm']) copyFileSync(join(ort, f), pub('ort', f));
 
 // Etiketten-Vektoren einmal vorrechnen (Textmodell nur hier, nicht in der App).
 const { env, AutoTokenizer, CLIPTextModelWithProjection } = await import('@huggingface/transformers');
