@@ -221,3 +221,9 @@ test('workerForm bindet KV und Workers AI', async () => {
   assert.deepEqual(meta.bindings.find((b) => b.type === 'ai'), { type: 'ai', name: 'AI' });
   assert.equal(meta.bindings.find((b) => b.type === 'kv_namespace').name, 'ASSETS');
 });
+
+test('workerForm behält Geheimnisse und Variablen beim Deploy', async () => {
+  const f = workerForm('export default {}', 'ASSETS', 'n'.repeat(32), '2024-01-01');
+  const meta = JSON.parse(await f.get('metadata').text());
+  assert.deepEqual([...meta.keep_bindings].sort(), ['plain_text', 'secret_text']);
+});
