@@ -29,6 +29,7 @@ const app = document.getElementById('app')!;
 let trips: Trip[] = loadTrips(localStorage);
 const LAST = 'waypoint.last';
 const ask = createConfirm(domConfirmView(document));
+const host = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 const CLOUD_KEY = 'waypoint.cloud';
 const cloudOn = (): boolean => { try { return localStorage.getItem(CLOUD_KEY) === '1'; } catch { return false; } };
 const deps = apiDeps(() => ask({ title: 'ORTSSUCHE', text: T.geoConfirm }), {
@@ -329,7 +330,7 @@ function inboxHtml(it: InboxItem): string {
   const short = esc(it.input.length > 60 ? it.input.slice(0, 57) + '…' : it.input).replace(/\n/g, ' ');
   let body = '';
   if (it.status === 'needs_review') {
-    body = `<p>${T.inbox.review}</p>${it.note ? `<p class="warn">${esc(it.note)}</p>` : ''}${it.found.map((f, i) => `<label class="found" data-found><input type="checkbox" data-pick="${i}" ${f.decision === 'accept' ? 'checked' : ''}><span>${esc(f.name)} <small>${T.inbox.sure(f.confidence)} · ${esc(f.evidence)}</small></span></label>`).join('')}
+    body = `<p>${T.inbox.review}</p>${it.note ? `<p class="warn">${esc(it.note)}</p>` : ''}${it.found.map((f, i) => `<label class="found" data-found><input type="checkbox" data-pick="${i}" ${f.decision === 'accept' ? 'checked' : ''}><span>${esc(f.name)} <small>${T.inbox.sure(f.confidence)} · ${esc(f.evidence)}${f.url && host(f.url) ? ` · ${esc(host(f.url))}` : ''}</small></span></label>`).join('')}
       <div class="row"><button class="primary" data-act="accept-plan">${T.inbox.acceptPlan}</button><button data-act="accept">${T.inbox.accept}</button><button data-act="discard">${T.inbox.discard}</button></div>`;
   } else if (it.status === 'failed') body = `<p class="warn">${T.inbox.failed} ${esc(it.error ?? '')}</p>`;
   else if (it.status === 'saved') body = `<p>${it.error ?? (it.manual ? T.inbox.savedManual : T.inbox.saved)}</p>`;

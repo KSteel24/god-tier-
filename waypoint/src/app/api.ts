@@ -1,6 +1,6 @@
 import { createDetailGate } from '../map/detailGate';
 import { nominatimUrl, type NominatimResult } from '../lib/resolver';
-import type { Deps, Meta } from './inbox';
+import type { Deps, Meta, SpotHit } from './inbox';
 import type { LatLng } from '../map/region';
 
 const NOMINATIM_GAP_MS = 1100; // Nutzungsregel von Nominatim: höchstens 1 Anfrage pro Sekunde
@@ -29,7 +29,7 @@ export function apiDeps(ask: () => Promise<boolean>, cloud?: CloudOption): Deps 
     resolveShort: async (url) => (await getJson<{ url: string }>('/api/resolve?url=' + encodeURIComponent(url))).url,
     fetchMeta: (url) => getJson<Meta>('/api/meta?url=' + encodeURIComponent(url)),
     ...(cloud ? {
-      async spots(url: string): Promise<string[]> {
+      async spots(url: string): Promise<SpotHit[]> {
         if (!cloud.enabled()) return [];
         if (!(await cloud.ask())) { const e = new Error('Cloud-KI abgelehnt.'); e.name = 'Declined'; throw e; }
         const r = await fetch('/api/spots', {
@@ -37,9 +37,13 @@ export function apiDeps(ask: () => Promise<boolean>, cloud?: CloudOption): Deps 
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify({ url, city: cloud.city() }),
         });
-        const j = (await r.json().catch(() => ({}))) as { error?: string; spots?: { name?: unknown }[] };
+        const j = (await r.json().catch(() => ({}))) as { error?: string; spots?: { name?: unknown; source?: unknown; evidence?: unknown }[] };
         if (!r.ok) throw new Error(j.error ?? 'Cloud-KI nicht erreichbar.');
-        return (j.spots ?? []).map((x) => x.name).filter((n): n is string => typeof n === 'string');
+        return (j.spots ?? []).flatMap((x): SpotHit[] => typeof x.name !== 'string' ? [] : [{
+          name: x.name,
+          ...(typeof x.source === 'string' ? { source: x.source } : {}),
+          ...(typeof x.evidence === 'string' && x.evidence ? { evidence: x.evidence } : {}),
+        }]);
       },
     } : {}),
     async geocode(name: string, city: LatLng, limit?: number): Promise<NominatimResult[]> {

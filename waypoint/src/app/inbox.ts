@@ -11,13 +11,14 @@ export interface InboxItem {
   status: 'queued' | 'fetching' | 'needs_review' | 'saved' | 'failed';
   found: Found[]; manual?: boolean; error?: string; hint?: string; note?: string;
 }
+export interface SpotHit { name: string; source?: string; evidence?: string }
 export interface Meta { title?: string; description?: string; author?: string; ld?: string[]; note?: string }
 export interface Deps {
   resolveShort(url: string): Promise<string>;
   fetchMeta(url: string): Promise<Meta>;
   geocode(name: string, city: LatLng, limit?: number): Promise<NominatimResult[]>;
   /** Optional: Namen aus der Beschreibung eines Links über die Cloud-KI. Wirft `Declined`, wenn die Rückfrage abgelehnt wird. */
-  spots?(url: string): Promise<string[]>;
+  spots?(url: string): Promise<(string | SpotHit)[]>;
 }
 
 const URL_RE = /https?:\/\/[^\s<>"']+/gi;
@@ -89,8 +90,12 @@ export async function processItem(item: InboxItem, city: LatLng, deps: Deps): Pr
       let note: string | undefined;
       if (deps.spots) {
         try {
-          const names = await deps.spots(p.url);
-          if (names.length) await fromText(names.map((n) => `📍 ${n}`).join('\n'), city, deps, found, p.url);
+          for (const raw of await deps.spots(p.url)) {
+            const h: SpotHit = typeof raw === 'string' ? { name: raw } : raw;
+            const from = found.length;
+            await fromText(`📍 ${h.name}`, city, deps, found, h.source ?? p.url);
+            if (h.evidence) for (const f of found.slice(from)) f.evidence = h.evidence;
+          }
         } catch (e) { if (!isDeclined(e)) note = `Cloud-KI: ${e instanceof Error && e.message ? e.message : 'nicht erreichbar.'}`; }
       }
       try { await fromText(`${meta.title ?? ''}\n${meta.description ?? ''}`, city, deps, found, p.url); } catch (e) { if (!isDeclined(e)) throw e; }

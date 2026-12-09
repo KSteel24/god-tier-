@@ -103,8 +103,8 @@ export const T = {
   passEmpty: 'Keine Stopps mit Ort. Zurück zur Liste und Koordinaten eintragen.',
   cloud: {
     toggle: 'Cloud-KI für Links',
-    hint: 'Aus: alles bleibt auf dem Gerät. An: Der Link und der Stadtname gehen an Ihren Waypoint-Server, eine KI auf Cloudflare liest die Beschreibung und nennt die Orte. Vor jedem Mal kommt eine Rückfrage.',
-    confirm: 'Der Link und der Stadtname gehen jetzt an Ihren Waypoint-Server und werden dort von Cloudflare Workers AI gelesen (Titel und Beschreibung der Seite). Das Video wird nicht gesendet. Gespeichert wird nichts. Der Serverstandort ist nicht auf die EU festgelegt.\n\nFortfahren?',
+    hint: 'Aus: alles bleibt auf dem Gerät. An: Der Link und der Stadtname gehen an Ihren Waypoint-Server, von dort an Anthropic (Claude mit Websuche), die Orte aus dem Video finden. Nur belegte Orte kommen in die Prüfliste. Vor jedem Mal kommt eine Rückfrage.',
+    confirm: 'Der Link und der Stadtname gehen jetzt an Ihren Waypoint-Server und von dort an Anthropic (Claude mit Websuche). Claude sucht im Netz nach Orten aus dem Video; auch die Suchanfragen verlassen dabei Ihren Server. Das Video wird nicht gesendet. Gespeichert wird bei Ihnen nichts. Anthropic verarbeitet die Daten außerhalb der EU.\n\nFortfahren?',
   },
   geoConfirm: 'Die Ortsnamen gehen jetzt an nominatim.openstreetmap.org.\nDer Anbieter sieht die Namen und Ihre IP-Adresse.\n\nVPN an?',
   inbox: {
