@@ -1,0 +1,21 @@
+import {test,expect} from '@playwright/test';
+import {autoConfirm} from './confirm';
+const NAMES=['Ippudo Ramen','Fushimi Inari','Nishiki Market','Kiyomizu-dera','Gion Corner','Arashiyama Bamboo','Kinkaku-ji','Tofuku-ji','Philosophers Path'];
+test('Link rein, Spots finden, ein Klick zum Mehrtagesplan',async({page})=>{
+ await page.route('**/api/meta**',r=>r.fulfill({json:{title:'Kyoto Guide'}}));
+ await page.route('**/api/spots',r=>r.fulfill({json:{spots:NAMES.map(name=>({name}))}}));
+ await page.route('https://nominatim.openstreetmap.org/**',r=>{const q=new URL(r.request().url()).searchParams.get('q')??'';const i=NAMES.indexOf(q);r.fulfill({json:[{lat:String(34.97+(i%3)*0.03),lon:String(135.70+Math.floor(i/3)*0.04),display_name:q+', Kyoto',name:q,importance:0.6}],headers:{'access-control-allow-origin':'*'}})});
+ await autoConfirm(page,true);
+ await page.goto('/');await page.getByRole('button',{name:/Kyoto/}).click();
+ await page.locator('[data-cloud]').check();
+ const i=page.getByPlaceholder(/Link oder Notiz/);await i.fill('https://www.instagram.com/reel/abc/');await i.press('Enter');
+ await expect(page.locator('[data-found]')).toHaveCount(9,{timeout:30000});
+ await page.getByRole('button',{name:'Übernehmen und planen'}).click();
+ await expect(page.locator('[data-stop]').first()).toBeVisible();
+ await expect(page.getByRole('tab')).toHaveCount(3);
+ await expect(page.locator('[role=tab][aria-selected=true]')).toContainText('Tag 1');
+ await expect(page.locator('#plan, [data-plan-summary]').first()).toBeVisible();
+ await page.getByRole('button',{name:'Rückgängig'}).first().click();
+ await expect(page.getByRole('tab')).toHaveCount(0);
+ await expect(page.locator('[data-stop]')).toHaveCount(0);
+});

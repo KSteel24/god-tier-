@@ -23,7 +23,7 @@ import { placeNamesFromText } from '../lib/placeNames';
 import { pickSuggestions, type LabelScore } from '../lib/videoScore';
 import { VIDEO_LABELS } from '../lib/videoLabels';
 import { T } from './texts';
-import { addIdea, addStop, createTrip, daysOf, dayOf, distributeDays, moveStopDay, setDays, loadTrips, optimize, parseCoords, removeStop, saveTrips, setCoords, setPlace, setPlan, setStopMeta, toggleDone, type Stop, type Trip } from './trips';
+import { addIdea, addStop, autoPlan, createTrip, daysOf, dayOf, distributeDays, moveStopDay, setDays, loadTrips, optimize, parseCoords, removeStop, saveTrips, setCoords, setPlace, setPlan, setStopMeta, toggleDone, type Stop, type Trip } from './trips';
 
 const app = document.getElementById('app')!;
 let trips: Trip[] = loadTrips(localStorage);
@@ -330,7 +330,7 @@ function inboxHtml(it: InboxItem): string {
   let body = '';
   if (it.status === 'needs_review') {
     body = `<p>${T.inbox.review}</p>${it.note ? `<p class="warn">${esc(it.note)}</p>` : ''}${it.found.map((f, i) => `<label class="found" data-found><input type="checkbox" data-pick="${i}" ${f.decision === 'accept' ? 'checked' : ''}><span>${esc(f.name)} <small>${T.inbox.sure(f.confidence)} · ${esc(f.evidence)}</small></span></label>`).join('')}
-      <div class="row"><button class="primary" data-act="accept">${T.inbox.accept}</button><button data-act="discard">${T.inbox.discard}</button></div>`;
+      <div class="row"><button class="primary" data-act="accept-plan">${T.inbox.acceptPlan}</button><button data-act="accept">${T.inbox.accept}</button><button data-act="discard">${T.inbox.discard}</button></div>`;
   } else if (it.status === 'failed') body = `<p class="warn">${T.inbox.failed} ${esc(it.error ?? '')}</p>`;
   else if (it.status === 'saved') body = `<p>${it.error ?? (it.manual ? T.inbox.savedManual : T.inbox.saved)}</p>`;
   else body = `<p>${it.status === 'fetching' ? T.inbox.fetching : T.inbox.queued}</p>`;
@@ -473,13 +473,15 @@ app.addEventListener('click', async (e) => {
       if (!p) { input.setCustomValidity(T.coordsBad); input.reportValidity(); input.setCustomValidity(''); return; }
       return redraw(setCoords(t, id, p.lat, p.lng));
     }
-    case 'accept': case 'discard': case 'dismiss': {
+    case 'accept': case 'accept-plan': case 'discard': case 'dismiss': {
       const li = b.closest<HTMLElement>('[data-inbox-item]')!;
       const it = itemsOf(t.id).find((x) => x.id === li.dataset.item);
       if (!it) return;
-      if (b.dataset.act === 'accept') {
+      if (b.dataset.act === 'accept' || b.dataset.act === 'accept-plan') {
         const picks = [...li.querySelectorAll<HTMLInputElement>('[data-pick]:checked')].map((x) => Number(x.dataset.pick));
-        update(acceptFound(t, it, picks, cityLL(t)));
+        const added = acceptFound(t, it, picks, cityLL(t));
+        if (b.dataset.act === 'accept-plan') activeDay.set(t.id, 1);
+        update(b.dataset.act === 'accept-plan' ? autoPlan(added) : added);
       }
       inboxItems.set(t.id, itemsOf(t.id).filter((x) => x.id !== it.id));
       return tripView(latest(t.id)!);

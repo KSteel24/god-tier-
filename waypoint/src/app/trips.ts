@@ -114,3 +114,11 @@ export function distributeDays(t: Trip): Trip {
   const map = assignDays(t.stops.filter(hasPos).map((s) => ({ id: s.id, lat: s.lat, lng: s.lng })), daysOf(t));
   return { ...t, stops: t.stops.map((s) => (map.has(s.id) ? { ...s, day: map.get(s.id)! } : s)) };
 }
+
+/** Reiseplan in einem Schritt: Tageszahl aus der Zahl der Orte (höchstens `perDay` pro Tag, höchstens 7 Tage, nie weniger als gesetzt), dann nach Nähe verteilen. */
+export function autoPlan(t: Trip, perDay = 4): Trip {
+  const placed = t.stops.filter(hasPos).length;
+  if (!placed) return t;
+  const days = Math.max(daysOf(t), Math.min(7, Math.ceil(placed / perDay)));
+  return distributeDays(setDays(t, days));
+}

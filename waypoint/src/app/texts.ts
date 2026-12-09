@@ -109,7 +109,7 @@ export const T = {
   geoConfirm: 'Die Ortsnamen gehen jetzt an nominatim.openstreetmap.org.\nDer Anbieter sieht die Namen und Ihre IP-Adresse.\n\nVPN an?',
   inbox: {
     fetching: 'Wird gelesen …', queued: 'Wartet …', saved: 'Hinzugefügt.', savedManual: 'Als Stopp ohne Ort hinzugefügt. Ort von Hand eintragen.',
-    duplicate: 'Schon vorhanden.', review: 'Orte erkannt. Bitte prüfen:', accept: 'Übernehmen', discard: 'Verwerfen', dismiss: 'Ausblenden',
+    duplicate: 'Schon vorhanden.', review: 'Orte erkannt. Bitte prüfen:', accept: 'Übernehmen', acceptPlan: 'Übernehmen und planen', discard: 'Verwerfen', dismiss: 'Ausblenden',
     source: 'Quelle', sure: (n: number) => `${Math.round(n * 100)} %`, failed: 'Fehlgeschlagen:',
   },
   categories: { food: 'Essen', view: 'Aussicht', culture: 'Kultur', night: 'Nachtleben', other: 'Sonstiges' },
