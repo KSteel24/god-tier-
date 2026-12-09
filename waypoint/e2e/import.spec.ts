@@ -27,7 +27,7 @@ test('TikTok: Frage, Prüfliste, Übernehmen mit Quelle',async({page})=>{
  const asked=await autoConfirm(page,true);
  const i=await trip(page);await i.fill('https://www.tiktok.com/@a/video/1');await i.press('Enter');
  await expect(page.locator('[data-found]')).toHaveCount(1);expect(asked.count).toBe(1);expect(asked.texts[0]).toContain('nominatim.openstreetmap.org');expect(asked.texts[0]).toContain('VPN an?');
- await page.getByRole('button',{name:'Übernehmen'}).click();
+ await page.getByRole('button',{name:'Übernehmen',exact:true}).click();
  await expect(page.locator('[data-stop]')).toHaveCount(1);await expect(page.locator('[data-stop] a[href*="tiktok.com"]')).toBeVisible();
 });
 test('Ortssuche abgelehnt: kein Nominatim, Notiz bleibt',async({page})=>{
@@ -60,6 +60,6 @@ test('Beschreibung ohne Link einfügen: alle Spots in der Prüfliste',async({pag
  const asked=await autoConfirm(page,true);
  const i=await trip(page);await i.fill('Kyoto in 3 Tagen 🇯🇵\n1. Fushimi Inari\n2. Nishiki Market\n3. Kiyomizu-dera #kyoto');await i.press('Enter');
  await expect(page.locator('[data-found]')).toHaveCount(3);expect(asked.count).toBe(1);
- await page.getByRole('button',{name:'Übernehmen'}).click();
+ await page.getByRole('button',{name:'Übernehmen',exact:true}).click();
  await expect(page.locator('[data-stop]')).toHaveCount(3);
 });
