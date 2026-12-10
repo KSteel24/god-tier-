@@ -171,3 +171,5 @@ ded526d20d59a4be80e62729f731c09501c05e0f5c3e79290bc2c6385769fcdc  scripts/dispat
 908253ce2c57e3e7b1077713f10055d7f41accac5392162291b1ef02bafb7441  scripts/test_branchfinish_gate.py
 `god-engineer`:
 24c3673a6c0c18facb081468ebdc0401729d872c6ad629e73e8edf799e9a4ce6  SKILL.md
+
+Update 2026-12-10 (Ausmisten, Entscheidung Sir): `requesting-code-review`, `god-engineer`, `god-polymath`, `god-researcher`, `god-strategist`, `god-creator`, `god-automator` stillgelegt (archive/skills). Frühere Einträge zu diesen Skills gelten nur noch für das Archiv.
