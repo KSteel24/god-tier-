@@ -96,9 +96,11 @@ def reject(st, path, cmd, msg):
     print("REGELVERSTOSS: " + msg)
     return 1
 
-def run_gate(argv, prog, default_state, commands, handlers, empty, valid, before=None, reset_guard=None, post_parse=None):
+def run_gate(argv, prog, default_state, commands, handlers, empty, valid, before=None, reset_guard=None, post_parse=None, globals_=None, extra=None):
     ap = argparse.ArgumentParser(prog=prog)
     ap.add_argument("--state", default=default_state)
+    if globals_:
+        globals_(ap)
     sub = ap.add_subparsers(dest="command", required=True)
     commands(sub)
     sub.add_parser("reset").add_argument("--force", action="store_true")
@@ -110,7 +112,7 @@ def run_gate(argv, prog, default_state, commands, handlers, empty, valid, before
         return e.code if isinstance(e.code, int) else 2
     path = a.state
     try:
-        with locked(path):
+        with locked(path) as lock:
             if a.command == "reset":
                 try:
                     cur = load(path, empty, valid)
@@ -129,7 +131,7 @@ def run_gate(argv, prog, default_state, commands, handlers, empty, valid, before
             msg = before(st, a) if before else None
             if msg:
                 return reject(st, path, a.command, msg)
-            return handlers[a.command](st, a, path)
+            return handlers[a.command](st, a, path, *([extra(a, path, lock)] if extra else []))
     except (StateError, OSError) as e:
         print("FEHLER: " + str(e), file=sys.stderr)
         return 2

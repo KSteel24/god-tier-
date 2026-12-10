@@ -122,8 +122,12 @@ git commit -m "feat: spezifisches Verhalten"
 ```
 '''
 
+MAX_TEXT = 2000
+
 def clean(text):
-    return "".join(" " if unicodedata.category(c) in ("Cc", "Cf") or c in "  " else c for c in str(text)).strip()
+    """Wie scripts/kit: Steuer-, Format-, Zeilen- und Absatztrenner werden zu Leerzeichen, Laenge begrenzt, ungueltiges UTF-8 ersetzt."""
+    safe = str(text).encode("utf-8", "replace").decode("utf-8")
+    return "".join(" " if unicodedata.category(c) in ("Cc", "Cf", "Zl", "Zp") else c for c in safe).strip()[:MAX_TEXT]
 
 def norm(name):
     return name.lower().replace("_", "")
@@ -540,12 +544,16 @@ def run_check(a):
     return 0
 
 def positive_int(v):
+    if not re.fullmatch(r"[0-9]{1,9}", v):
+        raise argparse.ArgumentTypeError("ganze Zahl aus ASCII-Ziffern erwartet (hoechstens 9 Stellen)")
     n = int(v)
     if n < 1:
         raise argparse.ArgumentTypeError("muss mindestens 1 sein")
     return n
 
 def positive_float(v):
+    if not re.fullmatch(r"[0-9]{1,9}(?:\.[0-9]{1,9})?", v):
+        raise argparse.ArgumentTypeError("Dezimalzahl aus ASCII-Ziffern erwartet (kein nan, inf, Exponent, Vorzeichen)")
     x = float(v)
     if x <= 0:
         raise argparse.ArgumentTypeError("muss groesser als 0 sein")

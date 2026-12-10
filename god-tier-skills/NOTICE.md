@@ -182,3 +182,32 @@ Update 2026-12-03 (Live-Funktionstest): `god-tdd` und `god-verify` je eine Zeile
 Update 2026-12-10 (Video "Deepak Automates", 5 Performance-Prompts): nur Konzepte in eigenen Worten als Abschnitt Speed-Pass in `god-engineer` (Quelle und aktiv). Kein Code, kein Text übernommen, Funnel (Kommentar-DM) nicht bedient, Ersteller-Konto nicht kontaktiert. Lizenz des Videos unbekannt, daher keine Übernahme von Wortlaut.
 
 Update 2026-12-10 (Eval-Ergebnis, `evals/results/run2`): `token-surgeon` stillgelegt (archive/skills). `god-engineer` und `god-debug` auf Minimal-Trigger reduziert (Prosa und `god-debug/references/` nach `archive/skills/*-prosa`). Die Prüfsummenlisten oben zu `god-debug/references/*` und `SKILL.md` gelten damit nur noch für das Archiv; `god-debug` ist keine Kompilierung von systematic-debugging mehr, sondern Trigger auf `debug_gate.py` (Skript unverändert, Lizenzdatei bleibt).
+
+Update 2026-12-10 (Schritt 2, Baukasten-Umzug): `god-tdd`, `god-debug`, `god-verify` und `god-worktree` sind aus `scripts/kit/skills/<name>/` mit `scripts/kit/rebuild.py` auf den gehärteten Kern gebaut (Reset nur für gültige Zustandsdateien, Steuer-/Bidi-Filter, Längengrenze, `num`-Parser, Sperrdatei mit Heartbeat). Kernänderung: `run_gate(globals_, extra)` für globale Optionen und Handler-Kontext (verify). Befehle der Gates unverändert, Ereignisprotokoll trägt Exit-Codes jetzt im Feld `text`. Tests: tdd 75, debug 84, verify 137, worktree 122; Mutationen: tdd 57, debug 94 (2 begründet äquivalent), verify 128, worktree 128 (alle gefangen bzw. begründet). `god-dispatch`, `god-review-receive`, `god-branch-finish` neu zusammengesetzt (nur Kernänderung), Tests grün. `god-plan` ist zustandslos (Linter, keine Zustandsdatei): kein Kern, aber `clean` (Zl/Zp, Längengrenze, UTF-8-Ersatz) und strenge Zahlen für `--max-steps`/`--max-ratio` aus dem Baukasten übernommen, 142 Tests, 9 Mutationen der neuen Bausteine gefangen. Diese Prüfsummen ersetzen alle früheren Listen der genannten Dateien (SHA-256, relativ zu `<skill>/`):
+`god-tdd`:
+0c7f9dc99ee0698c2b1fd224a47fa5ee2ab73924c0f12af8609c0ba4dcd9248a  scripts/tdd_gate.py
+2db453ad2f97b12bf4b412d93a31c91614f9dddb69bd123eee66ce3d9e771171  scripts/test_tdd_gate.py
+`god-debug`:
+6d6194513fffad64cb03f37ab2b879c6514e1b102d02e91c51321f11ae8684fe  SKILL.md
+37fd2f89b5660a01ff67c5f1dae4532f0adcea24d64ab3d8c732159de3be0cee  scripts/debug_gate.py
+e1033fb0f6a503ccd3dce6d6bad0fe68a33834f07e0d801ffcbcd094892793e4  scripts/test_debug_gate.py
+`god-verify`:
+c578e617c098b280fd13f40f57a28c63e71a2469f5d201599393c0468066997e  scripts/verify_gate.py
+d0d7fe6033603245e607418d1d58d3706fa69b851e5128959290e091b7440bb1  scripts/test_verify_gate.py
+`god-plan`:
+90a17e5bd4cde35ba1f5a51091ddb2c263eaa204fa50a8b5c19348d4cfa23a51  scripts/plan_gate.py
+b390342be2f6e7ae84925920d4f465674f5d8d54ae44872b39ee44348df8ce13  scripts/test_plan_gate.py
+`god-worktree`:
+fa46295ef5335070c631c777df9448f9c04fd6890af222c15369148e608219bb  scripts/worktree_gate.py
+7279f776b2c3a110f61ec4b559b71e734423be60635897690e4a400496005ecb  scripts/test_worktree_gate.py
+`god-dispatch`:
+ded526d20d59a4be80e62729f731c09501c05e0f5c3e79290bc2c6385769fcdc  scripts/dispatch_gate.py
+5fedd0b35798b591f591315cb7480831ece4e26222132ea03a8f3986f5fd8f71  scripts/test_dispatch_gate.py
+`god-review-receive`:
+48d7a3c19c541f7629bade319e66f43d9e1d6d384a7e5a318470d4794d30ca25  scripts/review_gate.py
+323fbb352393317ce11305e8dda203859faac011c3d35f4ea1b41e07091490e1  scripts/test_review_gate.py
+`god-branch-finish`:
+6748e5c6256b6a99b26db8d55b2ef88ee31a918ba5655c1c1ee5938571a29b7c  scripts/branchfinish_gate.py
+908253ce2c57e3e7b1077713f10055d7f41accac5392162291b1ef02bafb7441  scripts/test_branchfinish_gate.py
+`god-engineer`:
+24c3673a6c0c18facb081468ebdc0401729d872c6ad629e73e8edf799e9a4ce6  SKILL.md

@@ -1,0 +1,3 @@
+Verifikations-Gate. Evidenz gilt nur frisch: sie ist an einen Hash des Arbeitsbaums gebunden und verfaellt
+bei jeder Aenderung. Prueft Aussagen gegen vorhandene Evidenz, Rot-Gruen-Zyklen, Agent-Diffs und Formulierungen.
+Protokolliert Exit-Codes und Zaehlungen des Agenten. Kein Netz, fuehrt nichts aus.

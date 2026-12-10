@@ -1,5 +1,5 @@
 KIT_M = {
- "kit: Sperre fehlt":('with locked(path):\n            if a.command == "reset":','if True:\n            if a.command == "reset":'),
+ "kit: Sperre fehlt":('with locked(path) as lock:\n            if a.command == "reset":','if True:\n            lock = None\n            if a.command == "reset":'),
  "kit: Zeichenbereinigung":('return "".join(" " if unicodedata.category(c) in ("Cc", "Cf", "Zl", "Zp") else c for c in safe).strip()[:MAX_TEXT]','return safe.strip()[:MAX_TEXT]'),
  "kit: Bidi nicht entfernt":('in ("Cc", "Cf", "Zl", "Zp")','in ("Cc",)'),
  "kit: Laengengrenze":('.strip()[:MAX_TEXT]\n\ndef num','.strip()\n\ndef num'),

@@ -506,6 +506,16 @@ class Plan(unittest.TestCase):
     def test_names_shorter_than_five_characters_are_not_compared(self):
         t = self.mut("def test_zehn_prozent():", "def test_zehn_prozent():\n    a_b(1)\n    ab(1)")
         rc, out = self.check(t, "--strict"); self.assertEqual(rc, 0, out)
+    def test_numeric_options_reject_unicode_digits_nan_inf_and_huge_values(self):
+        self.path.write_text(GOOD, encoding="utf-8")
+        for opt, bad in (("--max-steps", "1_0"), ("--max-steps", chr(0x663)), ("--max-steps", "+3"), ("--max-steps", "1" * 10), ("--max-steps", "0"),
+                         ("--max-ratio", "nan"), ("--max-ratio", "inf"), ("--max-ratio", "1e3"), ("--max-ratio", "-1"), ("--max-ratio", chr(0x663)), ("--max-ratio", "0")):
+            self.assertEqual(self.run_main("check", str(self.path), opt, bad)[0], 2, (opt, bad))
+        self.assertEqual(self.run_main("check", str(self.path), "--max-steps", "8", "--max-ratio", "4.5")[0], 0)
+    def test_line_and_paragraph_separators_and_long_text_are_sanitised(self):
+        self.assertEqual(plan_gate.clean("a" + chr(0x2028) + "b" + chr(0x2029) + "c" + chr(0x200B) + "d"), "a b c d")
+        self.assertLessEqual(len(plan_gate.clean("x" * 10000)), plan_gate.MAX_TEXT)
+        self.assertEqual(plan_gate.clean("x \udcff y").count("\udcff"), 0)
     # Vorlage
     def test_template_prints_all_structure(self):
         rc, out = self.run_main("template"); self.assertEqual(rc, 0)

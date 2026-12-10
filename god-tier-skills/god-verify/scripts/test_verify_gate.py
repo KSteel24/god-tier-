@@ -4,8 +4,101 @@ import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
 import verify_gate
 
-class Gate(unittest.TestCase):
+class Robust:
+    """Gemeinsame Robustheitstests. Erwartet: self.mod, self.state, self.run_cmd(*args), self.simple(text='x'),
+    self.read_cmd (Argumente eines lesenden Befehls, der den Zustand validiert), self.tmp."""
+    def test_robust_corrupt_state_not_overwritten(self):
+        Path(self.state).parent.mkdir(parents=True, exist_ok=True); Path(self.state).write_text("{kaputt", encoding="utf-8")
+        self.assertEqual(self.simple()[0], 2); self.assertEqual(Path(self.state).read_text(encoding="utf-8"), "{kaputt")
+    def test_robust_deeply_nested_state(self):
+        Path(self.state).parent.mkdir(parents=True, exist_ok=True); Path(self.state).write_text("[" * 100000, encoding="utf-8")
+        self.assertEqual(self.run_cmd(*self.read_cmd)[0], 2)
+    def test_robust_incomplete_state(self):
+        Path(self.state).parent.mkdir(parents=True, exist_ok=True); Path(self.state).write_text('{"events":[]}', encoding="utf-8")
+        self.assertEqual(self.run_cmd(*self.read_cmd)[0], 2)
+    def test_robust_state_without_events_is_invalid(self):
+        self.simple(); s = json.loads(Path(self.state).read_text(encoding="utf-8")); s.pop("events")
+        Path(self.state).write_text(json.dumps(s), encoding="utf-8"); self.assertEqual(self.run_cmd(*self.read_cmd)[0], 2)
+    def test_robust_state_directory_created(self):
+        self.state = str(Path(self.tmp.name) / "a" / "b" / "s.json"); self.assertEqual(self.simple()[0], 0); self.assertTrue(Path(self.state).exists())
+    def test_robust_stale_lock_removed(self):
+        Path(self.state).parent.mkdir(parents=True, exist_ok=True); lock = self.state + ".lock"; Path(lock).write_text("")
+        old = time.time() - 8; os.utime(lock, (old, old)); self.assertEqual(self.simple()[0], 0); self.assertFalse(Path(lock).exists())
+    def test_robust_fresh_lock_times_out(self):
+        Path(self.state).parent.mkdir(parents=True, exist_ok=True); Path(self.state + ".lock").write_text("")
+        old = self.mod.LOCK_TRIES; self.mod.LOCK_TRIES = 3
+        try: rc, out = self.simple()
+        finally: self.mod.LOCK_TRIES = old
+        self.assertEqual(rc, 2); self.assertIn("Sperrdatei", out)
+    def test_robust_reset_and_directory_path(self):
+        self.simple(); self.assertEqual(self.run_cmd("reset")[0], 0); self.assertFalse(Path(self.state).exists())
+        os.mkdir(self.state); self.assertEqual(self.run_cmd("reset")[0], 2)
+    def test_robust_reset_of_corrupt_state_needs_force(self):
+        Path(self.state).parent.mkdir(parents=True, exist_ok=True); Path(self.state).write_text("{kaputt", encoding="utf-8")
+        rc, out = self.run_cmd("reset"); self.assertEqual(rc, 1); self.assertIn("--force", out); self.assertTrue(Path(self.state).exists())
+        self.assertEqual(self.run_cmd("reset", "--force")[0], 0); self.assertFalse(Path(self.state).exists())
+    def test_robust_reset_of_valid_json_with_events_list_works(self):
+        Path(self.state).parent.mkdir(parents=True, exist_ok=True); Path(self.state).write_text('{"events": [], "kaputt": 1}', encoding="utf-8")
+        self.assertEqual(self.run_cmd("reset")[0], 0); self.assertFalse(Path(self.state).exists())
+    def test_robust_reset_refuses_foreign_files_with_events_word(self):
+        Path(self.state).parent.mkdir(parents=True, exist_ok=True)
+        for text in ('{"events":{"click":1},"name":"app"}', '{"name": "x", /* Kommentar */ "events": 1}', "[" * 1000, "{" + '"events"' + " kaputt"):
+            Path(self.state).write_text(text, encoding="utf-8"); self.assertEqual(self.run_cmd("reset")[0], 1, text[:30]); self.assertTrue(Path(self.state).exists())
+    def test_robust_parallel_calls_keep_all_events(self):
+        self.simple(); base = len(json.loads(Path(self.state).read_text(encoding="utf-8"))["events"])
+        ts = [threading.Thread(target=lambda: self.mod.main(["--state", self.state, *self.simple_args("p")])) for _ in range(20)]
+        with contextlib.redirect_stdout(io.StringIO()):
+            [t.start() for t in ts]; [t.join() for t in ts]
+        self.assertEqual(len(json.loads(Path(self.state).read_text(encoding="utf-8"))["events"]), base + 20)
+    def test_robust_failed_write_cleans_tmp(self):
+        real = os.replace
+        def boom(*a, **k): raise OSError("voll")
+        self.mod.os.replace = boom
+        try: rc, out = self.simple()
+        finally: self.mod.os.replace = real
+        self.assertEqual(rc, 2); self.assertEqual([f.name for f in Path(self.state).parent.iterdir() if f.name.endswith(".tmp")], [])
+    def test_robust_invalid_utf8_argument(self):
+        rc, out = self.simple("x \udcff"); self.assertEqual(rc, 0)
+        self.assertEqual([f.name for f in Path(self.state).parent.iterdir() if f.name.endswith(".tmp")], [])
+    def test_robust_newlines_cannot_forge_output(self):
+        rc, out = self.simple("x\nPASS: gefaelscht")
+        self.assertFalse(any(l.startswith("PASS:") for l in out.splitlines()))
+        events = json.loads(Path(self.state).read_text(encoding="utf-8"))["events"]
+        self.assertTrue(all("\n" not in str(e["text"]) for e in events))
+    def test_robust_events_must_be_a_list(self):
+        self.simple(); s = json.loads(Path(self.state).read_text(encoding="utf-8")); s["events"] = "x"
+        Path(self.state).write_text(json.dumps(s), encoding="utf-8"); self.assertEqual(self.run_cmd(*self.read_cmd)[0], 2)
+    def test_robust_simple_text_reaches_the_event_log(self):
+        rc, out = self.simple("MARKER-7"); self.assertEqual(rc, 0)
+        events = json.loads(Path(self.state).read_text(encoding="utf-8"))["events"]
+        self.assertIn("MARKER-7", events[-1]["text"], "simple() muss Text bis ins Ereignisprotokoll tragen (siehe scripts/kit/README.md)")
+    def test_robust_reset_refuses_foreign_file_without_force(self):
+        Path(self.state).parent.mkdir(parents=True, exist_ok=True); Path(self.state).write_text("meine wichtige Datei", encoding="utf-8")
+        rc, out = self.run_cmd("reset"); self.assertEqual(rc, 1); self.assertTrue(Path(self.state).exists())
+        rc, out = self.run_cmd("reset", "--force"); self.assertEqual(rc, 0); self.assertFalse(Path(self.state).exists())
+    def test_robust_reset_refuses_foreign_json_without_force(self):
+        Path(self.state).parent.mkdir(parents=True, exist_ok=True); Path(self.state).write_text('{"name": "fremd"}', encoding="utf-8")
+        self.assertEqual(self.run_cmd("reset")[0], 1); self.assertTrue(Path(self.state).exists())
+    def test_robust_bidi_and_c1_characters_removed(self):
+        rc, out = self.simple("a\u202eb\u2028c\u0085d\u200be"); self.assertEqual(rc, 0)
+        text = json.loads(Path(self.state).read_text(encoding="utf-8"))["events"][-1]["text"]
+        for ch in ("\u202e", "\u2028", "\u0085", "\u200b"):
+            self.assertNotIn(ch, text); self.assertNotIn(ch, out)
+    def test_robust_long_text_is_truncated(self):
+        rc, out = self.simple("x" * 10000); self.assertEqual(rc, 0)
+        self.assertLess(len(json.loads(Path(self.state).read_text(encoding="utf-8"))["events"][-1]["text"]), 3000)
+    def test_robust_num_accepts_only_short_ascii_integers(self):
+        import argparse
+        self.assertEqual(self.mod.num("-12"), -12); self.assertEqual(self.mod.num("007"), 7)
+        for bad in ("\u0663", "1_0", "+3", "3.0", "", "1" * 10, " 3"):
+            with self.assertRaises(argparse.ArgumentTypeError): self.mod.num(bad)
+
+
+
+class Verify(Robust, unittest.TestCase):
     def setUp(self):
+        self.mod = verify_gate
+        self.read_cmd = ("status",)
         self.tmp = tempfile.TemporaryDirectory()
         base = Path(self.tmp.name)
         self.root = base / "proj"; self.root.mkdir()
@@ -21,6 +114,10 @@ class Gate(unittest.TestCase):
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
             rc = verify_gate.main(argv + list(args))
         return rc, out.getvalue()
+    def simple_args(self, text="x"):
+        return ["req", "add", text]
+    def simple(self, text="x"):
+        return self.run_cmd(*self.simple_args(text))
     def st(self):
         return json.loads(Path(self.state).read_text(encoding="utf-8"))
     def edit(self, txt="v2"):
@@ -30,14 +127,14 @@ class Gate(unittest.TestCase):
         if rc != 0:
             return rc, out
         return self.run_cmd("evidence", *args, **kw)
-    def tests_ok(self, **kw):
+    def ok_tests(self, **kw):
         return self.evi("tests", "0", "--cmd", "pytest", "--failures", "0", **kw)
     def build_ok(self):
         return self.evi("build", "0", "--cmd", "make")
 
     # Evidenz
     def test_tests_evidence_ok(self):
-        self.assertEqual(self.tests_ok()[0], 0)
+        self.assertEqual(self.ok_tests()[0], 0)
     def test_tests_need_failure_count(self):
         rc, out = self.evi("tests", "0", "--cmd", "pytest"); self.assertEqual(rc, 1); self.assertIn("--failures", out)
     def test_lint_needs_failure_count(self):
@@ -65,13 +162,13 @@ class Gate(unittest.TestCase):
     def test_claim_without_evidence_rejected(self):
         rc, out = self.run_cmd("claim", "tests-pass", "Alle Tests bestanden"); self.assertEqual(rc, 1); self.assertIn("Evidenz", out)
     def test_claim_with_fresh_evidence_allowed_and_cites_it(self):
-        self.tests_ok(); rc, out = self.run_cmd("claim", "tests-pass", "Alle 34 Tests bestanden")
+        self.ok_tests(); rc, out = self.run_cmd("claim", "tests-pass", "Alle 34 Tests bestanden")
         self.assertEqual(rc, 0); self.assertIn("Beleg", out); self.assertIn("pytest", out)
     def test_claim_after_edit_is_stale(self):
-        self.tests_ok(); self.edit()
+        self.ok_tests(); self.edit()
         rc, out = self.run_cmd("claim", "tests-pass", "Alle Tests bestanden"); self.assertEqual(rc, 1); self.assertIn("veraltet", out)
     def test_claim_after_failed_latest_evidence_rejected(self):
-        self.tests_ok(); self.evi("tests", "1", "--cmd", "pytest", "--failures", "3")
+        self.ok_tests(); self.evi("tests", "1", "--cmd", "pytest", "--failures", "3")
         self.assertEqual(self.run_cmd("claim", "tests-pass", "Tests bestanden")[0], 1)
     def test_claim_needs_matching_kind(self):
         self.build_ok(); self.assertEqual(self.run_cmd("claim", "tests-pass", "Tests bestanden")[0], 1)
@@ -81,7 +178,7 @@ class Gate(unittest.TestCase):
             self.assertEqual(self.evi(kind, "0", "--cmd", "x", *extra)[0], 0, kind)
             self.assertEqual(self.run_cmd("claim", claim, "belegt")[0], 0, claim)
     def test_claim_with_hedge_wording_rejected(self):
-        self.tests_ok(); rc, out = self.run_cmd("claim", "tests-pass", "Tests sollten jetzt bestehen")
+        self.ok_tests(); rc, out = self.run_cmd("claim", "tests-pass", "Tests sollten jetzt bestehen")
         self.assertEqual(rc, 1); self.assertIn("Formulierung", out)
     def test_unknown_claim_is_usage_error(self):
         self.assertEqual(self.run_cmd("claim", "alles-gut", "x")[0], 2)
@@ -100,11 +197,11 @@ class Gate(unittest.TestCase):
     def test_plan_rejects_unknown_kind_and_empty(self):
         self.assertEqual(self.run_cmd("plan", "magic")[0], 2); self.assertEqual(self.run_cmd("plan")[0], 2)
     def test_ready_needs_every_planned_kind(self):
-        self.run_cmd("plan", "tests", "build"); self.tests_ok()
+        self.run_cmd("plan", "tests", "build"); self.ok_tests()
         rc, out = self.run_cmd("claim", "ready", "commit"); self.assertEqual(rc, 1); self.assertIn("build", out)
         self.build_ok(); self.assertEqual(self.run_cmd("claim", "ready", "Commit bereit, Tests und Build belegt")[0], 0)
     def test_ready_fails_when_one_kind_goes_stale(self):
-        self.run_cmd("plan", "tests", "build"); self.tests_ok(); self.build_ok(); self.edit()
+        self.run_cmd("plan", "tests", "build"); self.ok_tests(); self.build_ok(); self.edit()
         rc, out = self.run_cmd("claim", "ready", "commit"); self.assertEqual(rc, 1); self.assertIn("veraltet", out)
     def test_plan_only_grows_unless_replaced(self):
         self.run_cmd("plan", "tests", "lint", "build"); self.run_cmd("plan", "build")
@@ -255,11 +352,11 @@ class Gate(unittest.TestCase):
         old = time.time() - 8; os.utime(lock, (old, old)); self.assertEqual(self.build_ok()[0], 0)
     def test_fresh_lock_times_out(self):
         Path(self.state).parent.mkdir(parents=True); Path(self.state + ".lock").write_text("")
-        old = verify_gate.LOCK_TRIES; verify_gate.LOCK_TRIES = 3
+        old = self.mod.LOCK_TRIES; self.mod.LOCK_TRIES = 3
         try:
             rc, out = self.build_ok()
         finally:
-            verify_gate.LOCK_TRIES = old
+            self.mod.LOCK_TRIES = old
         self.assertEqual(rc, 2); self.assertIn("Sperrdatei", out)
     def test_reset_deletes_state_and_dir_path_is_error(self):
         self.build_ok(); self.assertEqual(self.run_cmd("reset")[0], 0); self.assertFalse(Path(self.state).exists())
@@ -281,13 +378,13 @@ class Gate(unittest.TestCase):
     def test_plan_deduplicates_kinds(self):
         self.run_cmd("plan", "tests", "tests", "build"); self.assertEqual(self.st()["plan"], ["tests", "build"])
     def test_ready_cites_every_planned_kind(self):
-        self.run_cmd("plan", "tests", "build"); self.tests_ok(); self.build_ok()
+        self.run_cmd("plan", "tests", "build"); self.ok_tests(); self.build_ok()
         rc, out = self.run_cmd("claim", "ready", "bereit"); self.assertIn("tests:", out); self.assertIn("build:", out)
     def test_claim_cites_failure_count(self):
-        self.tests_ok(); rc, out = self.run_cmd("claim", "tests-pass", "belegt"); self.assertIn("Fehlschlaege 0", out)
+        self.ok_tests(); rc, out = self.run_cmd("claim", "tests-pass", "belegt"); self.assertIn("Fehlschlaege 0", out)
     def test_latest_evidence_wins_over_older_good_one(self):
-        self.tests_ok(); self.edit(); self.evi("tests", "1", "--cmd", "pytest", "--failures", "1")
-        self.edit("v3"); self.tests_ok()
+        self.ok_tests(); self.edit(); self.evi("tests", "1", "--cmd", "pytest", "--failures", "1")
+        self.edit("v3"); self.ok_tests()
         self.assertEqual(self.run_cmd("claim", "tests-pass", "belegt")[0], 0)
     def test_negative_failures_rejected_not_recorded(self):
         rc, out = self.evi("tests", "0", "--cmd", "p", "--failures", "-1")
@@ -402,6 +499,83 @@ class Gate(unittest.TestCase):
         self.assertGreaterEqual(len(calls), 2); self.assertTrue(all(c.endswith(".lock") for c in calls))
     def test_status_reports_counts(self):
         self.build_ok(); rc, out = self.run_cmd("status"); self.assertEqual(rc, 0); self.assertIn("evidence=1", out)
+    # Haertung durch Mutationspruefung
+    def ev_after(self, change, ignore=(), argv_root=None):
+        self.assertEqual(self.run_cmd("begin", ignore=ignore)[0], 0); change()
+        return self.run_cmd("evidence", "build", "0", "--cmd", "make", ignore=ignore)[0]
+    def test_ignore_patterns_match_path_or_name_or_directory(self):
+        (self.root / "sub").mkdir(); (self.root / "sub/y.tmpfile").write_text("1"); (self.root / "sub/skip.txt").write_text("1")
+        (self.root / "ign").mkdir(); (self.root / "ign/f.txt").write_text("1")
+        w = lambda p: (lambda: (self.root / p).write_text("2"))
+        for pat, f in (("sub/skip.txt", "sub/skip.txt"), ("y.tmpfile", "sub/y.tmpfile"), ("ign", "ign/f.txt")):
+            self.assertEqual(self.ev_after(w(f), ignore=[pat]), 0, pat)
+            self.assertEqual(self.ev_after(w(f).__call__ if False else (lambda f=f: (self.root / f).write_text("3"))), 1, pat)
+    def test_state_tmp_files_inside_root_are_not_hashed(self):
+        base = Path(self.state).parent; argv = ["--state", self.state, "--root", str(base)]
+        def run(*a):
+            with contextlib.redirect_stdout(io.StringIO()): return verify_gate.main(argv + list(a))
+        self.assertEqual(run("begin"), 0); Path(self.state + ".9.9.tmp").write_text("x")
+        self.assertEqual(run("evidence", "build", "0", "--cmd", "make"), 0)
+    def test_symlink_to_directory_counts_by_target(self):
+        (self.root / "d1").mkdir(); (self.root / "d2").mkdir(); os.symlink(self.root / "d1", self.root / "lnk")
+        def retarget(): os.unlink(self.root / "lnk"); os.symlink(self.root / "d2", self.root / "lnk")
+        self.assertEqual(self.ev_after(retarget), 1)
+    def test_special_files_are_not_read_and_not_time_sensitive(self):
+        os.mkfifo(self.root / "pipe")
+        self.assertEqual(self.ev_after(lambda: os.utime(self.root / "pipe", (1, 1), follow_symlinks=False)), 0)
+    def test_unreadable_file_hashes_differently_from_empty_file(self):
+        (self.root / "a.txt").write_text("")
+        t1 = verify_gate.Tree(self.root, [], self.state).hash()
+        real = open
+        def deny(f, *a, **k):
+            if str(f).endswith("a.txt"): raise PermissionError("nein")
+            return real(f, *a, **k)
+        verify_gate.open = deny
+        try: t2 = verify_gate.Tree(self.root, [], self.state).hash()
+        finally: del verify_gate.open
+        self.assertNotEqual(t1, t2)
+    def test_hedging_words_are_flagged(self):
+        for w in ("ich bin sicher", "sollte", "should", "probably", "I am confident", "sieht gut aus", "looks good"):
+            self.assertEqual(self.run_cmd("wording", w)[0], 1, w)
+        self.assertEqual(self.run_cmd("wording", "Exit 0, 12 Tests, 0 Fehlschlaege")[0], 0)
+    def test_cheers_are_flagged_only_with_exclamation(self):
+        self.assertEqual(self.run_cmd("wording", "Perfekt!")[0], 1); self.assertEqual(self.run_cmd("wording", "Done!")[0], 1)
+        self.assertEqual(self.run_cmd("wording", "fertig gestellt am Montag")[0], 0)
+    def test_plan_accepts_every_kind_including_agent(self):
+        self.assertEqual(self.run_cmd("plan", "agent", "bugfix", "requirements", "redgreen")[0], 0)
+        self.assertEqual(self.st()["plan"], ["agent", "bugfix", "requirements", "redgreen"])
+    def test_claim_is_stored_and_scope_reports_file_count(self):
+        self.ok_tests(); rc, out = self.run_cmd("claim", "tests-pass", "Tests laufen: 0 Fehlschlaege")
+        self.assertEqual(rc, 0); self.assertEqual(len(self.st()["claims"]), 1); self.assertIn("1 Dateien gehasht", out)
+        self.assertIn("pytest", out); self.assertIn("Fehlschlaege 0", out)
+    def test_claim_kinds_map_to_their_evidence(self):
+        self.build_ok()
+        self.assertEqual(self.run_cmd("claim", "tests-pass", "t")[0], 1); self.assertEqual(self.run_cmd("claim", "bug-fixed", "t")[0], 1)
+        self.assertEqual(self.run_cmd("claim", "agent-done", "t")[0], 1); self.assertEqual(self.run_cmd("claim", "requirements-met", "t")[0], 1)
+    def test_redgreen_cycle_ends_at_step_three(self):
+        self.edit("fix"); self.run_cmd("redgreen", "pass", "0"); self.edit("alt")
+        self.run_cmd("redgreen", "revert-fail", "1", "--files", "a.txt"); self.edit("fix")
+        self.assertEqual(self.run_cmd("redgreen", "restore-pass", "0")[0], 0); self.assertEqual(self.st()["redgreen"]["step"], 3)
+    def test_req_done_index_zero_is_rejected(self):
+        self.run_cmd("req", "add", "A"); self.assertEqual(self.run_cmd("req", "done", "0", "Beleg")[0], 1)
+        self.assertEqual(self.run_cmd("req", "done", "-1", "Beleg")[0], 1); self.assertFalse(self.st()["reqs"][0]["done"])
+    def test_status_output_lists_plan_and_counts(self):
+        self.run_cmd("plan", "tests"); rc, out = self.run_cmd("status"); self.assertIn("plan=tests", out); self.assertIn("evidence=0", out)
+    def test_state_missing_keys_or_bad_types_is_state_error(self):
+        self.ok_tests(); base = self.st()
+        cases = [("delegate", "DEL"), ("pending", "DEL"), ("redgreen", "DEL"), ("plan", [1]), ("evidence", [{"kind": "tests", "ok": True}]),
+                 ("evidence", [{"kind": "tests", "ok": "ja", "hash": "h"}]), ("redgreen", {"step": "1", "h1": "h", "files": {}}),
+                 ("redgreen", {"step": 1, "h1": "h", "files": {"a": 1}}), ("delegate", {"hash": 5}), ("pending", {"hash": 5}), ("reqs", [{"done": 1, "hash": "h", "text": "t"}])]
+        for key, bad in cases:
+            s = json.loads(json.dumps(base))
+            if bad == "DEL": s.pop(key)
+            else: s[key] = bad
+            Path(self.state).write_text(json.dumps(s), encoding="utf-8"); self.assertEqual(self.run_cmd("status")[0], 2, (key, bad))
+    def test_numeric_arguments_are_strict_ascii(self):
+        for args in (("evidence", "build", "{}", "--cmd", "make"), ("evidence", "tests", "0", "--cmd", "x", "--failures", "{}"),
+                     ("redgreen", "pass", "{}"), ("agent-diff", "{}", "--cmd", "git diff")):
+            for bad in ("1_0", "\u0663", "+1"):
+                self.assertEqual(self.run_cmd(*[x.replace("{}", bad) for x in args])[0], 2, (args[0], bad))
 
 if __name__ == "__main__":
     unittest.main()

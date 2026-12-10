@@ -2,61 +2,43 @@
 """Verifikations-Gate. Evidenz gilt nur frisch: sie ist an einen Hash des Arbeitsbaums gebunden und verfaellt
 bei jeder Aenderung. Prueft Aussagen gegen vorhandene Evidenz, Rot-Gruen-Zyklen, Agent-Diffs und Formulierungen.
 Protokolliert Exit-Codes und Zaehlungen des Agenten. Kein Netz, fuehrt nichts aus."""
-import argparse, fnmatch, hashlib, json, os, re, stat, sys, threading, time
+import argparse, json, os, re, sys, threading, time, unicodedata
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-DEFAULT_STATE = ".verify-state.json"
 LOCK_TRIES = 400
 STALE_SECONDS = 5
-MAX_FILES = 20000
-IGNORE_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", ".mypy_cache", ".pytest_cache"}
-STATE_NAMES = (".verify-state.json", ".tdd-state.json", ".debug-state.json")
-BEAT_EVERY = 500
-EVIDENCE_KINDS = ("tests", "lint", "build", "bugfix")
-PLAN_KINDS = ("tests", "lint", "build", "bugfix", "redgreen", "requirements", "agent")
-CLAIMS = {"tests-pass": "tests", "lint-clean": "lint", "build-ok": "build", "bug-fixed": "bugfix",
-          "regression-ok": "redgreen", "requirements-met": "requirements", "agent-done": "agent"}
-HEDGES = re.compile(
-    r"(?<!\w)(should|probably|seems?|looks? (?:correct|good|right|fine|great)|i(?:['\u2019]m| am) confident|"
-    r"sollte|sollten|müsste|müssten|dürfte|wahrscheinlich|vermutlich|anscheinend|scheint|scheinen|"
-    r"sieht (?:gut|korrekt|richtig|super|toll) aus|ich bin sicher)(?!\w)", re.I)
-CHEERS = re.compile(r"(?<!\w)(great|perfect|done|awesome|nice|super|perfekt|fertig|toll|klasse|prima)(?:\s+job)?\s*!", re.I)
+MAX_TEXT = 2000
 
 class StateError(Exception):
     pass
 
-def empty():
-    return {"plan": [], "pending": None, "evidence": [], "reqs": [], "redgreen": None, "delegate": None, "claims": [], "events": []}
-
 def clean(text):
     safe = str(text).encode("utf-8", "replace").decode("utf-8")
-    return "".join(" " if ord(c) < 32 or ord(c) == 127 else c for c in safe).strip()
+    return "".join(" " if unicodedata.category(c) in ("Cc", "Cf", "Zl", "Zp") else c for c in safe).strip()[:MAX_TEXT]
+
+def num(text):
+    if not re.fullmatch(r"-?[0-9]{1,9}", text):
+        raise argparse.ArgumentTypeError("ganze Zahl aus ASCII-Ziffern erwartet (hoechstens 9 Stellen): " + clean(text)[:40])
+    return int(text)
+
+def looks_like_state(path):
+    try:
+        text = Path(path).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return True
+    try:
+        data = json.loads(text)
+    except (ValueError, RecursionError):
+        return False
+    return isinstance(data, dict) and isinstance(data.get("events"), list)
 
 def join(parts):
     return clean(" ".join(parts))
 
 def isint(v):
     return isinstance(v, int) and not isinstance(v, bool)
-
-def valid(st):
-    if not isinstance(st, dict):
-        return False
-    ok = isinstance(st.get("plan"), list) and all(isinstance(k, str) for k in st["plan"])
-    ok = ok and isinstance(st.get("claims"), list) and isinstance(st.get("events"), list)
-    ev, rq = st.get("evidence"), st.get("reqs")
-    ok = ok and isinstance(ev, list) and all(isinstance(e, dict) and isinstance(e.get("kind"), str)
-                                             and isinstance(e.get("ok"), bool) and isinstance(e.get("hash"), str) for e in ev)
-    ok = ok and isinstance(rq, list) and all(isinstance(r, dict) and isinstance(r.get("done"), bool)
-                                             and isinstance(r.get("hash"), str) and isinstance(r.get("text"), str) for r in rq)
-    rg, dl = st.get("redgreen"), st.get("delegate")
-    ok = ok and (rg is None or (isinstance(rg, dict) and isint(rg.get("step")) and isinstance(rg.get("h1"), str)
-                                and isinstance(rg.get("files"), dict)
-                                and all(isinstance(k, str) and isinstance(v, str) for k, v in rg["files"].items())))
-    pd = st.get("pending")
-    ok = ok and (pd is None or (isinstance(pd, dict) and isinstance(pd.get("hash"), str)))
-    return ok and (dl is None or (isinstance(dl, dict) and isinstance(dl.get("hash"), str)))
 
 @contextmanager
 def locked(path):
@@ -83,13 +65,13 @@ def locked(path):
         except OSError:
             pass
 
-def load(path):
+def load(path, empty, valid):
     p = Path(path)
     if not p.exists():
         return empty()
     try:
         st = json.loads(p.read_text(encoding="utf-8"))
-        if not valid(st):
+        if not (valid(st) and isinstance(st.get("events"), list)):
             raise ValueError("Struktur oder Typen")
         return st
     except (ValueError, OSError, RecursionError) as e:
@@ -115,6 +97,86 @@ def reject(st, path, cmd, msg):
     save(path, st)
     print("REGELVERSTOSS: " + msg)
     return 1
+
+def run_gate(argv, prog, default_state, commands, handlers, empty, valid, before=None, reset_guard=None, post_parse=None, globals_=None, extra=None):
+    ap = argparse.ArgumentParser(prog=prog)
+    ap.add_argument("--state", default=default_state)
+    if globals_:
+        globals_(ap)
+    sub = ap.add_subparsers(dest="command", required=True)
+    commands(sub)
+    sub.add_parser("reset").add_argument("--force", action="store_true")
+    try:
+        a = ap.parse_args(argv)
+        if post_parse:
+            post_parse(ap, a)
+    except SystemExit as e:
+        return e.code if isinstance(e.code, int) else 2
+    path = a.state
+    try:
+        with locked(path) as lock:
+            if a.command == "reset":
+                try:
+                    cur = load(path, empty, valid)
+                except StateError:
+                    cur = None
+                if cur is None and Path(path).is_file() and not looks_like_state(path) and not a.force:
+                    print("REGELVERSTOSS: " + path + " sieht nicht wie eine Zustandsdatei aus: nur mit 'reset --force' loeschen.")
+                    return 1
+                msg = reset_guard(cur) if (reset_guard and cur is not None) else None
+                if msg and not a.force:
+                    return reject(cur, path, "reset", msg)
+                Path(path).unlink(missing_ok=True)
+                print("Zustand geloescht.")
+                return 0
+            st = load(path, empty, valid)
+            msg = before(st, a) if before else None
+            if msg:
+                return reject(st, path, a.command, msg)
+            return handlers[a.command](st, a, path, *([extra(a, path, lock)] if extra else []))
+    except (StateError, OSError) as e:
+        print("FEHLER: " + str(e), file=sys.stderr)
+        return 2
+
+import fnmatch, hashlib, stat
+
+DEFAULT_STATE = ".verify-state.json"
+MAX_FILES = 20000
+IGNORE_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", ".mypy_cache", ".pytest_cache"}
+STATE_NAMES = (".verify-state.json", ".tdd-state.json", ".debug-state.json")
+BEAT_EVERY = 500
+EVIDENCE_KINDS = ("tests", "lint", "build", "bugfix")
+PLAN_KINDS = ("tests", "lint", "build", "bugfix", "redgreen", "requirements", "agent")
+CLAIMS = {"tests-pass": "tests", "lint-clean": "lint", "build-ok": "build", "bug-fixed": "bugfix",
+          "regression-ok": "redgreen", "requirements-met": "requirements", "agent-done": "agent"}
+HEDGES = re.compile(
+    r"(?<!\w)(should|probably|seems?|looks? (?:correct|good|right|fine|great)|i(?:['\u2019]m| am) confident|"
+    r"sollte|sollten|müsste|müssten|dürfte|wahrscheinlich|vermutlich|anscheinend|scheint|scheinen|"
+    r"sieht (?:gut|korrekt|richtig|super|toll) aus|ich bin sicher)(?!\w)", re.I)
+CHEERS = re.compile(r"(?<!\w)(great|perfect|done|awesome|nice|super|perfekt|fertig|toll|klasse|prima)(?:\s+job)?\s*!", re.I)
+
+
+def empty():
+    return {"plan": [], "pending": None, "evidence": [], "reqs": [], "redgreen": None, "delegate": None, "claims": [], "events": []}
+
+def valid(st):
+    if not isinstance(st, dict) or not set(empty()) <= set(st):
+        return False
+    ok = isinstance(st.get("plan"), list) and all(isinstance(k, str) for k in st["plan"])
+    ok = ok and isinstance(st.get("claims"), list) and isinstance(st.get("events"), list)
+    ev, rq = st.get("evidence"), st.get("reqs")
+    ok = ok and isinstance(ev, list) and all(isinstance(e, dict) and isinstance(e.get("kind"), str)
+                                             and isinstance(e.get("ok"), bool) and isinstance(e.get("hash"), str) for e in ev)
+    ok = ok and isinstance(rq, list) and all(isinstance(r, dict) and isinstance(r.get("done"), bool)
+                                             and isinstance(r.get("hash"), str) and isinstance(r.get("text"), str) for r in rq)
+    rg, dl = st.get("redgreen"), st.get("delegate")
+    ok = ok and (rg is None or (isinstance(rg, dict) and isint(rg.get("step")) and isinstance(rg.get("h1"), str)
+                                and isinstance(rg.get("files"), dict)
+                                and all(isinstance(k, str) and isinstance(v, str) for k, v in rg["files"].items())))
+    pd = st.get("pending")
+    ok = ok and (pd is None or (isinstance(pd, dict) and isinstance(pd.get("hash"), str)))
+    return ok and (dl is None or (isinstance(dl, dict) and isinstance(dl.get("hash"), str)))
+
 
 class Tree:
     """Hash des Arbeitsbaums (Pfade und Inhalte). Ignoriert Zustandsdateien, .git und Cache-Ordner.
@@ -405,26 +467,24 @@ def cmd_status(st, a, path, tree):
     print(f"plan={','.join(st['plan']) or '-'} evidence={len(st['evidence'])} reqs={len(st['reqs'])} claims={len(st['claims'])}")
     return 0
 
-def build_parser():
-    ap = argparse.ArgumentParser(prog="verify_gate.py")
-    ap.add_argument("--state", default=DEFAULT_STATE)
-    ap.add_argument("--root", default=".")
-    ap.add_argument("--ignore", action="append", default=[])
-    sub = ap.add_subparsers(dest="command", required=True)
-    e = sub.add_parser("evidence"); e.add_argument("kind", choices=EVIDENCE_KINDS); e.add_argument("exit", type=int)
-    e.add_argument("--cmd", nargs="+", required=True); e.add_argument("--failures", type=int, default=None)
+def commands(sub):
+    e = sub.add_parser("evidence"); e.add_argument("kind", choices=EVIDENCE_KINDS); e.add_argument("exit", type=num)
+    e.add_argument("--cmd", nargs="+", required=True); e.add_argument("--failures", type=num, default=None)
     e.add_argument("--summary", nargs="+", default=[])
     c = sub.add_parser("claim"); c.add_argument("kind", choices=list(CLAIMS) + ["ready"]); c.add_argument("text", nargs="+")
     sub.add_parser("wording").add_argument("text", nargs="+")
     pl = sub.add_parser("plan"); pl.add_argument("--replace", action="store_true"); pl.add_argument("kinds", nargs="+", choices=PLAN_KINDS)
-    r = sub.add_parser("redgreen"); r.add_argument("step", choices=["pass", "revert-fail", "restore-pass"]); r.add_argument("exit", type=int)
+    r = sub.add_parser("redgreen"); r.add_argument("step", choices=["pass", "revert-fail", "restore-pass"]); r.add_argument("exit", type=num)
     r.add_argument("--files", nargs="+", default=None)
     q = sub.add_parser("req"); q.add_argument("action", choices=["add", "done"]); q.add_argument("args", nargs="*")
     sub.add_parser("delegate").add_argument("text", nargs="+")
-    d = sub.add_parser("agent-diff"); d.add_argument("files", type=int); d.add_argument("--cmd", nargs="+", required=True)
-    for name in ("begin", "check", "status", "reset"):
+    d = sub.add_parser("agent-diff"); d.add_argument("files", type=num); d.add_argument("--cmd", nargs="+", required=True)
+    for name in ("begin", "check", "status"):
         sub.add_parser(name)
-    return ap
+
+def globals_(ap):
+    ap.add_argument("--root", default=".")
+    ap.add_argument("--ignore", action="append", default=[])
 
 HANDLERS = {"begin": cmd_begin, "evidence": cmd_evidence, "claim": cmd_claim, "wording": cmd_wording, "plan": cmd_plan,
             "redgreen": cmd_redgreen, "req": cmd_req, "delegate": cmd_delegate, "agent-diff": cmd_agent_diff,
@@ -436,30 +496,15 @@ def touch(p):
     except OSError:
         pass
 
+def post_parse(ap, a):
+    if a.command == "redgreen" and a.step == "revert-fail" and not a.files:
+        ap.error("redgreen revert-fail braucht --files <Datei> ...: die zurueckgenommenen Dateien nennen")
+
+def extra(a, path, lock):
+    return Tree(a.root, a.ignore, path, beat=lambda: touch(lock))
+
 def main(argv=None):
-    try:
-        ap = build_parser()
-        a = ap.parse_args(argv)
-        if a.command == "redgreen" and a.step == "revert-fail" and not a.files:
-            ap.error("redgreen revert-fail braucht --files <Datei> ...: die zurueckgenommenen Dateien nennen")
-    except SystemExit as e:
-        return e.code if isinstance(e.code, int) else 2
-    path = a.state
-    if a.command == "reset":
-        try:
-            Path(path).unlink(missing_ok=True)
-        except OSError as e:
-            print("FEHLER: " + str(e), file=sys.stderr)
-            return 2
-        print("Zustand geloescht.")
-        return 0
-    try:
-        with locked(path) as lock:
-            st = load(path)
-            return HANDLERS[a.command](st, a, path, Tree(a.root, a.ignore, path, beat=lambda: touch(lock)))
-    except (StateError, OSError) as e:
-        print("FEHLER: " + str(e), file=sys.stderr)
-        return 2
+    return run_gate(argv, "verify_gate.py", DEFAULT_STATE, commands, HANDLERS, empty, valid, post_parse=post_parse, globals_=globals_, extra=extra)
 
 if __name__ == "__main__":
     sys.exit(main())
