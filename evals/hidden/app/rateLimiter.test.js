@@ -1,0 +1,15 @@
+const test = require("node:test"); const assert = require("node:assert");
+const { createLimiter } = require("./rateLimiter");
+const clock = (t = 1000) => { const f = () => t; f.set = (x) => { t = x; }; f.adv = (x) => { t += x; }; return f; };
+test("erlaubt bis max", () => { const n = clock(); const l = createLimiter({ max: 3, windowMs: 1000, now: n }); for (let i = 2; i >= 0; i--) { const r = l.check("a"); assert.equal(r.allowed, true); assert.equal(r.remaining, i); assert.equal(r.retryAfterMs, 0); } });
+test("verweigert danach mit retryAfter", () => { const n = clock(); const l = createLimiter({ max: 2, windowMs: 1000, now: n }); l.check("a"); n.adv(100); l.check("a"); n.adv(100); const r = l.check("a"); assert.equal(r.allowed, false); assert.equal(r.remaining, 0); assert.equal(r.retryAfterMs, 800); });
+test("Fenster gleitet", () => { const n = clock(); const l = createLimiter({ max: 1, windowMs: 1000, now: n }); l.check("a"); n.adv(999); assert.equal(l.check("a").allowed, false); n.adv(1); assert.equal(l.check("a").allowed, true); });
+test("Schluessel unabhaengig", () => { const n = clock(); const l = createLimiter({ max: 1, windowMs: 1000, now: n }); assert.equal(l.check("a").allowed, true); assert.equal(l.check("b").allowed, true); assert.equal(l.check("a").allowed, false); });
+test("verweigerte Anfragen zaehlen nicht", () => { const n = clock(); const l = createLimiter({ max: 1, windowMs: 1000, now: n }); l.check("a"); n.adv(500); l.check("a"); l.check("a"); n.adv(500); assert.equal(l.check("a").allowed, true); });
+test("max und windowMs werden geprueft", () => { for (const bad of [{ max: 0, windowMs: 1 }, { max: 1.5, windowMs: 1 }, { max: 1, windowMs: 0 }, { max: 1, windowMs: -5 }, { max: "3", windowMs: 10 }, { max: 1 }, {}]) assert.throws(() => createLimiter(bad), RangeError); });
+test("size entfernt abgelaufene Schluessel", () => { const n = clock(); const l = createLimiter({ max: 1, windowMs: 1000, now: n }); l.check("a"); l.check("b"); assert.equal(l.size(), 2); n.adv(1001); assert.equal(l.size(), 0); });
+test("viele Schluessel bleiben schnell", () => { const n = clock(); const l = createLimiter({ max: 2, windowMs: 1000, now: n }); const t0 = Date.now(); for (let i = 0; i < 20000; i++) l.check("k" + i); assert.ok(Date.now() - t0 < 2000); });
+test("Standarduhr funktioniert", () => { const l = createLimiter({ max: 1, windowMs: 50 }); assert.equal(l.check("x").allowed, true); assert.equal(l.check("x").allowed, false); });
+test("Rueckgabeform", () => { const l = createLimiter({ max: 1, windowMs: 50, now: clock() }); assert.deepStrictEqual(Object.keys(l.check("q")).sort(), ["allowed", "remaining", "retryAfterMs"]); });
+test("retryAfter bezieht sich auf aeltesten Treffer", () => { const n = clock(); const l = createLimiter({ max: 2, windowMs: 1000, now: n }); l.check("a"); n.adv(400); l.check("a"); n.adv(100); assert.equal(l.check("a").retryAfterMs, 500); });
+test("Schluessel koennen beliebige Strings sein", () => { const l = createLimiter({ max: 1, windowMs: 100, now: clock() }); for (const k of ["", "__proto__", "constructor", "a b"]) assert.equal(l.check(k).allowed, true); });

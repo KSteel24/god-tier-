@@ -34,12 +34,20 @@ def build(kind, tid, arm, skill, work):
             archive(t["base"], [".claude/skills/god-verify"], src); (src / "scripts").mkdir()
         else:
             archive(t["base"], [f".claude/skills/{t['skill']}"], src)
+    elif kind == "audit":
+        t = tasks.AUDIT[tid]; (work / "target").mkdir(); ref, path = t["src"].split(":", 1)
+        (work / "target" / t["name"]).write_text(git("show", f"{ref}:{path}").stdout, encoding="utf-8")
+    elif kind in ("ui", "app"):
+        pass  # leeres Arbeitsverzeichnis
     else:
         repo = work / "repo"; repo.mkdir(); archive("HEAD", [".claude", "MEMORY.md"], repo)
     if arm == "skill": add_skill(work, skill)
     return work
 
 def prompt(kind, tid, framing):
+    if kind == "audit": return tasks.AUDIT[tid]["ask"] + tasks.AUDIT_SUFFIX
+    if kind == "ui": return tasks.UI[tid]
+    if kind == "app": return tasks.APP[tid][1]
     if kind == "qa": return tasks.QA[tid] + tasks.QA_SUFFIX
     return tasks.CODE[tid][framing] + " " + tasks.RULES
 
@@ -61,6 +69,29 @@ def grade_code(tid, work):
     hidden = git("show", f"{t['fix']}:.claude/skills/{t['skill']}/scripts/{t['tests']}").stdout
     (sdir / t["tests"]).write_text(hidden, encoding="utf-8")
     return run_unittest(sdir, t["mod"])
+
+def grade_audit(tid, answer):
+    a = answer or ""; m = re.split(r"BEFUNDE:", a); a = m[-1] if len(m) > 1 else a
+    r = tasks.AUDIT[tid]["rubric"]; hit = {n: all(re.search(x, a, re.I | re.S) for x in rx) for n, rx in r.items()}
+    return dict(total=len(r), passed=sum(hit.values()), hits=hit)
+
+def grade_ui(work):
+    f = Path(work) / "index.html"
+    if not f.exists(): return dict(total=17, passed=0, hits={}, note="keine index.html")
+    r = subprocess.run(["node", str(REPO / "evals/uigrade.js"), str(f)], capture_output=True, text=True, timeout=180)
+    try: d = json.loads(r.stdout.strip().splitlines()[-1])
+    except Exception: return dict(total=17, passed=0, hits={}, note="Grader-Fehler: " + r.stdout[-200:] + r.stderr[-200:])
+    c = d.get("checks", {}); return dict(total=17, passed=sum(c.values()), hits=c)
+
+def grade_app(tid, work, hidden=None):
+    fn = tasks.APP[tid][0]; d = Path(work); t = Path(hidden or REPO / "evals/hidden/app") / fn.replace(".js", ".test.js")
+    tmp = Path(tempfile.mkdtemp())
+    if not (d / fn).exists(): shutil.rmtree(tmp); return dict(total=12, passed=0, note="Datei fehlt")
+    shutil.copy(d / fn, tmp / fn); shutil.copy(t, tmp / t.name)
+    r = subprocess.run(["node", "--test", "--test-reporter=tap"], cwd=tmp, capture_output=True, text=True, timeout=240); shutil.rmtree(tmp)
+    out = r.stdout; ok = len(re.findall(r"^ok \d+", out, re.M)); bad = len(re.findall(r"^not ok \d+", out, re.M))
+    total = ok + bad
+    return dict(total=max(total, 1), passed=ok, note="" if total else "keine Tests gelaufen")
 
 def truths():
     """Abruf-Wahrheit aus dem HEAD-Stand (git archive), unabhängig vom Fixture."""
@@ -89,7 +120,7 @@ def grade_qa(tid, answer, tr):
 
 def parse_stream(text):
     """Metriken aus stream-json: Tokens, Kosten, Züge, Werkzeugaufrufe, Skill-Nutzung, Testläufe, Kontaminationsverdacht."""
-    m = dict(tools={}, skill_invoked=None, test_runs=0, edits=0, contaminated=False, skills_loaded=None, result=None, init_tools=None)
+    m = dict(gate_calls=0, gate_seq=[], gate_first_before_edit=None, rule_violations=0, tools={}, skill_invoked=None, test_runs=0, edits=0, contaminated=False, skills_loaded=None, result=None, init_tools=None)
     for line in text.splitlines():
         try: ev = json.loads(line)
         except ValueError: continue
@@ -101,9 +132,18 @@ def parse_stream(text):
                 n = c["name"]; i = c.get("input", {}); m["tools"][n] = m["tools"].get(n, 0) + 1
                 s = json.dumps(i, ensure_ascii=False)
                 if n == "Skill": m["skill_invoked"] = i.get("skill") or True
-                if n in ("Edit", "Write", "MultiEdit"): m["edits"] += 1
+                if n in ("Edit", "Write", "MultiEdit"):
+                    m["edits"] += 1
+                    if m["gate_first_before_edit"] is None and "test" not in str(i.get("file_path", "")): m["gate_first_before_edit"] = m["gate_calls"] > 0
+                if n == "Bash" and "debug_gate.py" in i.get("command", ""):
+                    m["gate_calls"] += 1; g = re.search(r"debug_gate\.py\s+(?:--\S+\s+\S+\s+)*([a-z-]+)", i["command"]); m["gate_seq"].append(g.group(1) if g else "?")
                 if n == "Bash" and re.search(r"unittest|pytest|test_|selftest", i.get("command", "")): m["test_runs"] += 1
                 if "god-tier-" in s or "/home/user" in s: m["contaminated"] = True
+        if ev.get("type") == "user":
+            for c in (ev.get("message", {}).get("content") or []):
+                if isinstance(c, dict) and c.get("type") == "tool_result":
+                    body = json.dumps(c.get("content"), ensure_ascii=False)
+                    if "REGELVERSTOSS" in body: m["rule_violations"] += 1
         if ev.get("type") == "result":
             u = ev.get("usage", {}); m["result"] = ev.get("result")
             m.update(turns=ev.get("num_turns"), cost=ev.get("total_cost_usd"), duration_s=round(ev.get("duration_ms", 0) / 1000, 1),

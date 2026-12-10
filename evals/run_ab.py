@@ -7,7 +7,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 import evalkit as k, tasks
 
 MODEL = "claude-sonnet-5-5"
-SUITES = {"god-engineer": ("code", "spec", list(tasks.CODE)), "god-debug": ("code", "bug", list(tasks.CODE)), "token-surgeon": ("qa", None, list(tasks.QA))}
+SUITES = {"god-secops": ("audit", None, list(tasks.AUDIT)), "ui-ux-core": ("ui", None, list(tasks.UI)), "app-builder": ("app", None, list(tasks.APP)),
+          "god-engineer": ("code", "spec", list(tasks.CODE)), "god-debug": ("code", "bug", list(tasks.CODE)), "token-surgeon": ("qa", None, list(tasks.QA))}
 SCRATCH = Path("/tmp/claude-0/s/407530168464/scratchpad/evalruns")
 HERE = Path(__file__).parent
 
@@ -24,8 +25,17 @@ def cell(skill, tid, arm, rep, tag, truths, base):
     except subprocess.TimeoutExpired as e:
         out, err = (e.stdout or b"").decode() if isinstance(e.stdout, bytes) else (e.stdout or ""), "TIMEOUT"
     (work / "_transcript.jsonl").write_text(out)
-    m = k.parse_stream(out); m.update(skill=skill, task=tid, arm=arm, rep=rep, wall_s=round(time.time() - t0, 1), stderr=err)
-    if kind == "code":
+    gate_state = None
+    if skill == "god-debug":  # Gate-Endzustand: lief `check` sauber?
+        sp = next(iter(work.rglob(".debug-state.json")), None)
+        if sp:
+            rr = subprocess.run(["python3", "-B", "-I", str(REPO / ".claude/skills/god-debug/scripts/debug_gate.py"), "--state", str(sp), "check"], capture_output=True, text=True)
+            gate_state = dict(rc=rr.returncode, out=(rr.stdout + rr.stderr)[-200:])
+    m = k.parse_stream(out); m.update(skill=skill, task=tid, arm=arm, rep=rep, wall_s=round(time.time() - t0, 1), stderr=err, gate_state=gate_state)
+    if kind == "audit": g = k.grade_audit(tid, m.get("result")); m.update(passed=g["passed"], total=g["total"], hits=g["hits"], goal=round(g["passed"] / g["total"], 3))
+    elif kind == "ui": g = k.grade_ui(work); m.update(passed=g["passed"], total=g["total"], hits=g["hits"], goal=round(g["passed"] / g["total"], 3), note=g.get("note"))
+    elif kind == "app": g = k.grade_app(tid, work); m.update(passed=g["passed"], total=g["total"], goal=round(g["passed"] / g["total"], 3), note=g.get("note"))
+    elif kind == "code":
         g = k.grade_code(tid, work); b = base[tid]
         m.update(passed=g["passed"], total=g["total"], base_passed=b, goal=round(max(0, min(1, (g["passed"] - b) / (g["total"] - b))), 3) if g["total"] > b else None)
     else:

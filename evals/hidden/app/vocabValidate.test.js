@@ -1,0 +1,15 @@
+const test = require("node:test"); const assert = require("node:assert");
+const { validate } = require("./vocabValidate");
+test("gueltige Liste", () => assert.deepStrictEqual(validate([{ de: "Haus", es: "casa" }, { de: "Hund", es: "perro", example: "Der Hund bellt." }]), { ok: true, errors: [] }));
+test("leere Liste ok", () => assert.equal(validate([]).ok, true));
+test("leer", () => { const r = validate([{ de: " ", es: "casa" }, { de: "Haus" }]); assert.deepStrictEqual(r.errors, [{ index: 0, field: "de", code: "empty" }, { index: 1, field: "es", code: "empty" }]); assert.equal(r.ok, false); });
+test("zu lang", () => { const r = validate([{ de: "x".repeat(61), es: "y".repeat(60), example: "z".repeat(201) }]); assert.deepStrictEqual(r.errors, [{ index: 0, field: "de", code: "too_long" }, { index: 0, field: "example", code: "too_long" }]); });
+test("Grenzwerte erlaubt", () => assert.equal(validate([{ de: "x".repeat(60), es: "y".repeat(60), example: "z".repeat(200) }]).ok, true));
+test("Duplikate ab dem zweiten", () => { const r = validate([{ de: "Haus", es: "casa" }, { de: " haus ", es: "CASA" }, { de: "Haus", es: "hogar" }]); assert.deepStrictEqual(r.errors, [{ index: 1, field: "de", code: "duplicate" }]); });
+test("Steuerzeichen", () => { const r = validate([{ de: "a\nb", es: "c\u0085" }, { de: "ok", es: "ok", example: "x\u0007" }]); assert.deepStrictEqual(r.errors, [{ index: 0, field: "de", code: "control_chars" }, { index: 0, field: "es", code: "control_chars" }, { index: 1, field: "example", code: "control_chars" }]); });
+test("kein Objekt", () => { const r = validate([null, 5, "x", []]); assert.deepStrictEqual(r.errors.map((e) => e.code), ["not_object", "not_object", "not_object", "not_object"]); assert.deepStrictEqual(r.errors.map((e) => e.index), [0, 1, 2, 3]); });
+test("keine Liste: TypeError", () => { for (const b of [null, undefined, {}, "x", 3]) assert.throws(() => validate(b), TypeError); });
+test("Fehler nach Index sortiert", () => { const r = validate([{ de: "", es: "" }, { de: "a", es: "" }]); assert.deepStrictEqual(r.errors.map((e) => [e.index, e.field]), [[0, "de"], [0, "es"], [1, "es"]]); });
+test("Duplikat zaehlt nicht bei leeren Feldern", () => { const r = validate([{ de: "", es: "" }, { de: "", es: "" }]); assert.ok(r.errors.every((e) => e.code === "empty")); });
+test("Eingabe unveraendert", () => { const l = [{ de: "A", es: "b" }]; validate(l); assert.deepStrictEqual(l, [{ de: "A", es: "b" }]); });
+test("Zahlen als de sind leer-Fehler", () => assert.equal(validate([{ de: 5, es: "x" }]).errors[0].code, "empty"));

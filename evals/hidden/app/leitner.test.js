@@ -1,0 +1,15 @@
+const test = require("node:test"); const assert = require("node:assert");
+const { schedule, dueCards } = require("./leitner"); const DAY = 86400000; const NOW = 1_700_000_000_000;
+test("neue Karte richtig: Box 2, 2 Tage", () => { const c = schedule({}, true, NOW); assert.equal(c.box, 2); assert.equal(c.due, NOW + 2 * DAY); assert.equal(c.reps, 1); assert.equal(c.lapses, 0); });
+test("neue Karte falsch: Box 1, 1 Tag", () => { const c = schedule({}, false, NOW); assert.equal(c.box, 1); assert.equal(c.due, NOW + DAY); assert.equal(c.lapses, 1); });
+test("Intervalle je Box", () => { const want = { 2: 2, 3: 4, 4: 8, 5: 16 }; for (const [b, d] of Object.entries(want)) assert.equal(schedule({ box: Number(b) - 1 }, true, NOW).due, NOW + d * DAY); });
+test("Box 5 bleibt 5", () => { const c = schedule({ box: 5 }, true, NOW); assert.equal(c.box, 5); assert.equal(c.due, NOW + 16 * DAY); });
+test("falsch setzt auf Box 1", () => assert.equal(schedule({ box: 4 }, false, NOW).box, 1));
+test("reps und lapses zaehlen", () => { let c = {}; c = schedule(c, true, NOW); c = schedule(c, false, NOW); c = schedule(c, true, NOW); assert.equal(c.reps, 3); assert.equal(c.lapses, 1); });
+test("Eingabe bleibt unveraendert", () => { const c = Object.freeze({ box: 2, due: 5, reps: 1, lapses: 0, id: "x" }); const r = schedule(c, true, NOW); assert.equal(r.id, "x"); assert.equal(c.box, 2); });
+test("ungueltige Box", () => { for (const b of [0, 6, 1.5, "2", -1, NaN]) assert.throws(() => schedule({ box: b }, true, NOW), RangeError); });
+test("dueCards filtert und sortiert", () => { const cs = [{ id: 1, box: 2, due: 300 }, { id: 2, box: 1, due: 100 }, { id: 3, box: 3, due: 900 }, { id: 4, box: 1, due: 300 }]; assert.deepStrictEqual(dueCards(cs, 300).map((c) => c.id), [2, 4, 1]); });
+test("dueCards genau an der Grenze", () => assert.equal(dueCards([{ id: 1, box: 1, due: 10 }], 10).length, 1));
+test("dueCards veraendert die Eingabe nicht", () => { const cs = [{ id: 1, box: 2, due: 5 }, { id: 2, box: 1, due: 1 }]; dueCards(cs, 9); assert.equal(cs[0].id, 1); });
+test("dueCards leer", () => assert.deepStrictEqual(dueCards([], 5), []));
+test("Box 1 gleiche Faelligkeit nach Box sortiert", () => assert.deepStrictEqual(dueCards([{ id: "a", box: 3, due: 1 }, { id: "b", box: 1, due: 1 }], 1).map((c) => c.id), ["b", "a"]));
