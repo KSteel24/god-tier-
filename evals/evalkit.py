@@ -123,6 +123,7 @@ def gate_subcommands(cmd):
     out = []
     for seg in re.split(r"&&|\|\||;|\n|\|", cmd):
         m = re.match(r"\s*(?:\w+=\S+\s+)*(?:python3?|py)\s+(?:-\S+\s+)*\S*debug_gate\.py\s*(.*)", seg)
+        if not m and "debug_gate.py" in cmd: m = re.match(r"\s*(?:\"?\$\{?G\}?\"?|\$GATE|\$gate)\s*(.*)", seg)  # Aufruf über Variable
         if not m: continue
         toks = re.sub(r"\d*>+&?\S*", " ", m.group(1)).split(); j = 0
         while j < len(toks) and toks[j] == "--state": j += 2
