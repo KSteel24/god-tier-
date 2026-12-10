@@ -2,7 +2,7 @@
 Aufruf: python3 mutate.py <Skillordner> <Skript> <Testdatei> <Mutantendatei|-> [--no-kit] [--timeout N]
 Je Mutant wird ein Textmuster im Skript ersetzt und die Testdatei per python3 -B -I ausgefuehrt. Scheitert sie, ist der
 Mutant gefangen. Ein Muster, das im Skript nicht (mehr) vorkommt, zaehlt als Problem, nie als gefangen.
-Exit 0 nur, wenn alles gefangen ist; sonst 1. Die Mutantendatei definiert M = {Name: (alt, neu)}, '-' heisst keine."""
+Exit 0 nur, wenn alles gefangen ist; sonst 1. Die Mutantendatei definiert M = {Name: (alt, neu)} und optional EQUIV = {Name: Begruendung} fuer begruendet aequivalente Mutanten (nicht als Problem gezaehlt, aber ausgegeben) und optional SKIP = {Kernmutantennamen, die fuer dieses Gate aequivalent sind, z. B. 'kit: before ignoriert' ohne before-Hook}; '-' heisst keine."""
 import shutil, subprocess, sys, tempfile
 from pathlib import Path
 
@@ -16,11 +16,11 @@ def main(argv):
         return 2
     G, script, tests, mfile = Path(args[0]), args[1], args[2], args[3]
     src = (G / "scripts" / script).read_text(encoding="utf-8")
-    M = {}
+    M = {}; skip = set(); equiv = {}
     if mfile != "-":
-        ns = {}; exec(Path(mfile).read_text(encoding="utf-8"), ns); M.update(ns["M"])
+        ns = {}; exec(Path(mfile).read_text(encoding="utf-8"), ns); M.update(ns["M"]); skip = set(ns.get("SKIP", ())); equiv = dict(ns.get("EQUIV", {}))
     if "--no-kit" not in argv:
-        kn = {}; exec((Path(__file__).parent / "kit_mutants.py").read_text(encoding="utf-8"), kn); M.update(kn["KIT_M"])
+        kn = {}; exec((Path(__file__).parent / "kit_mutants.py").read_text(encoding="utf-8"), kn); M.update({k: v for k, v in kn["KIT_M"].items() if k not in skip})
     problems = []
     for name, (old, new) in M.items():
         if src.count(old) < 1:
@@ -36,6 +36,8 @@ def main(argv):
                 caught = True
         finally:
             shutil.rmtree(work, ignore_errors=True)
+        if not caught and name in equiv:
+            print("ÄQUIVALENT " + name + " (" + equiv[name] + ")"); continue
         if not caught:
             problems.append(name)
         print(("GEFANGEN  " if caught else "ÜBERLEBT  ") + name)

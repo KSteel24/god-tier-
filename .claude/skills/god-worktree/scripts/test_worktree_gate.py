@@ -33,9 +33,17 @@ class Robust:
     def test_robust_reset_and_directory_path(self):
         self.simple(); self.assertEqual(self.run_cmd("reset")[0], 0); self.assertFalse(Path(self.state).exists())
         os.mkdir(self.state); self.assertEqual(self.run_cmd("reset")[0], 2)
-    def test_robust_reset_of_corrupt_state_works(self):
+    def test_robust_reset_of_corrupt_state_needs_force(self):
         Path(self.state).parent.mkdir(parents=True, exist_ok=True); Path(self.state).write_text("{kaputt", encoding="utf-8")
+        rc, out = self.run_cmd("reset"); self.assertEqual(rc, 1); self.assertIn("--force", out); self.assertTrue(Path(self.state).exists())
+        self.assertEqual(self.run_cmd("reset", "--force")[0], 0); self.assertFalse(Path(self.state).exists())
+    def test_robust_reset_of_valid_json_with_events_list_works(self):
+        Path(self.state).parent.mkdir(parents=True, exist_ok=True); Path(self.state).write_text('{"events": [], "kaputt": 1}', encoding="utf-8")
         self.assertEqual(self.run_cmd("reset")[0], 0); self.assertFalse(Path(self.state).exists())
+    def test_robust_reset_refuses_foreign_files_with_events_word(self):
+        Path(self.state).parent.mkdir(parents=True, exist_ok=True)
+        for text in ('{"events":{"click":1},"name":"app"}', '{"name": "x", /* Kommentar */ "events": 1}', "[" * 1000, "{" + '"events"' + " kaputt"):
+            Path(self.state).write_text(text, encoding="utf-8"); self.assertEqual(self.run_cmd("reset")[0], 1, text[:30]); self.assertTrue(Path(self.state).exists())
     def test_robust_parallel_calls_keep_all_events(self):
         self.simple(); base = len(json.loads(Path(self.state).read_text(encoding="utf-8"))["events"])
         ts = [threading.Thread(target=lambda: self.mod.main(["--state", self.state, *self.simple_args("p")])) for _ in range(20)]
@@ -64,6 +72,27 @@ class Robust:
         rc, out = self.simple("MARKER-7"); self.assertEqual(rc, 0)
         events = json.loads(Path(self.state).read_text(encoding="utf-8"))["events"]
         self.assertIn("MARKER-7", events[-1]["text"], "simple() muss Text bis ins Ereignisprotokoll tragen (siehe scripts/kit/README.md)")
+    def test_robust_reset_refuses_foreign_file_without_force(self):
+        Path(self.state).parent.mkdir(parents=True, exist_ok=True); Path(self.state).write_text("meine wichtige Datei", encoding="utf-8")
+        rc, out = self.run_cmd("reset"); self.assertEqual(rc, 1); self.assertTrue(Path(self.state).exists())
+        rc, out = self.run_cmd("reset", "--force"); self.assertEqual(rc, 0); self.assertFalse(Path(self.state).exists())
+    def test_robust_reset_refuses_foreign_json_without_force(self):
+        Path(self.state).parent.mkdir(parents=True, exist_ok=True); Path(self.state).write_text('{"name": "fremd"}', encoding="utf-8")
+        self.assertEqual(self.run_cmd("reset")[0], 1); self.assertTrue(Path(self.state).exists())
+    def test_robust_bidi_and_c1_characters_removed(self):
+        rc, out = self.simple("a\u202eb\u2028c\u0085d\u200be"); self.assertEqual(rc, 0)
+        text = json.loads(Path(self.state).read_text(encoding="utf-8"))["events"][-1]["text"]
+        for ch in ("\u202e", "\u2028", "\u0085", "\u200b"):
+            self.assertNotIn(ch, text); self.assertNotIn(ch, out)
+    def test_robust_long_text_is_truncated(self):
+        rc, out = self.simple("x" * 10000); self.assertEqual(rc, 0)
+        self.assertLess(len(json.loads(Path(self.state).read_text(encoding="utf-8"))["events"][-1]["text"]), 3000)
+    def test_robust_num_accepts_only_short_ascii_integers(self):
+        import argparse
+        self.assertEqual(self.mod.num("-12"), -12); self.assertEqual(self.mod.num("007"), 7)
+        for bad in ("\u0663", "1_0", "+3", "3.0", "", "1" * 10, " 3"):
+            with self.assertRaises(argparse.ArgumentTypeError): self.mod.num(bad)
+
 
 
 class Worktree(Robust, unittest.TestCase):
