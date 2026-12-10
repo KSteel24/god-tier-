@@ -7,13 +7,11 @@ Skills ohne Code (Prüfskript `scripts/vet-scan.sh` außerhalb der Skills), kost
 | `stop-slop` | Stop Slop | KI-Schreibmuster entfernen |
 | `local-memory` | Claude-Mem | Gedächtnis in einer lesbaren `MEMORY.md` |
 | `observer-lite` | Task Observer | Verbesserungsvorschläge, ändert nie selbst |
-| `ui-ux-core` | UI/UX Pro Max | Kompakte Design-Regeln |
+| `ui-ux-core` | eigene | 5 harte Prüfkriterien (Kontrast, Tap-Ziele, Labels, Überlauf, lokal) |
 | `skill-vetting` | find-skills | Skills finden und prüfen, nie automatisch installieren |
-| `app-builder` | eigene | Apps feature-weise bauen: Architektur zuerst, Datenschutz ab Entwurf |
 | `universal-shield` | eigene | Verbraucher- und Datenschutzrecht (EU/DE/US): Fallen, Fristen, versandfertiges Schreiben |
 | `pre-mortem-oracle` | eigene | Scheiterns-Simulation vor Entscheidungen, fünf kostenlose Gegenmittel |
 | `workshop-dispatcher` | eigene | `TASKS.md` als Brücke zwischen iPhone-Ideen und PC-Abarbeitung |
-| `god-secops` | eigene | Fachskill Sicherheit und Datenschutz (Eval offen) |
 | `test-driven-development` (archiviert, ersetzt durch `god-tdd`), `systematic-debugging` (archiviert, ersetzt durch `god-debug`), `verification-before-completion` (archiviert, ersetzt durch `god-verify`), `writing-plans` (archiviert, ersetzt durch `god-plan`), `requesting-code-review` (archiviert 2026-12-10, Überschneidung mit `/code-review` und `god-review-receive`), `receiving-code-review` (archiviert, ersetzt durch `god-review-receive`), `finishing-a-development-branch` (archiviert, ersetzt durch `god-branch-finish`), `dispatching-parallel-agents` (archiviert, ersetzt durch `god-dispatch`), `using-git-worktrees` (archiviert, ersetzt durch `god-worktree`) | superpowers (MIT) | Entwicklungsdisziplin, nur Markdown |
 
 ## Sicherheitsprinzipien

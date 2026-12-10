@@ -173,3 +173,5 @@ ded526d20d59a4be80e62729f731c09501c05e0f5c3e79290bc2c6385769fcdc  scripts/dispat
 24c3673a6c0c18facb081468ebdc0401729d872c6ad629e73e8edf799e9a4ce6  SKILL.md
 
 Update 2026-12-10 (Ausmisten, Entscheidung Sir): `requesting-code-review`, `god-engineer`, `god-polymath`, `god-researcher`, `god-strategist`, `god-creator`, `god-automator` stillgelegt (archive/skills). Frühere Einträge zu diesen Skills gelten nur noch für das Archiv.
+
+Stand 2026-12-10: `god-secops` und `app-builder` sind nach `archive/skills/` verschoben, `ui-ux-core` ist auf 5 Prüfkriterien gekürzt (Prosa in `archive/skills/ui-ux-core-prosa`). Die Herkunftsangaben oben gelten für die archivierten Fassungen.

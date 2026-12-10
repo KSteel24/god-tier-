@@ -19,3 +19,5 @@ Wiederherstellen: Ordner aus `archive/skills/` zurück nach `.claude/skills/` un
 | `requesting-code-review` (obra/superpowers, MIT) | eingebautes `/code-review`, `god-review-receive` | Überschneidung der Trigger, keine Skript-Gate-Funktion | 2026-12-10 |
 | `god-engineer` | `god-tdd` (löst denselben Gate aus) | 7-Zeilen-Trigger ohne eigene Funktion, Prosa schon in `god-engineer-prosa` | 2026-12-10 |
 | `god-polymath`, `god-researcher`, `god-strategist`, `god-creator`, `god-automator` (eigen) | nichts | Allgemeinwissen ohne Gate, Eval 2026-12-10 zeigte bei vergleichbaren Prosa-Skills keinen Qualitätsgewinn (Entscheidung Sir) | 2026-12-10 |
+| `god-secops`, `app-builder` (eigen) | nichts | Eval run3 2026-12-10: secops 0,857 → 0,831 bei +24 % Kosten, app-builder 1,0 → 1,0 (nie ausgelöst) (Entscheidung Sir) | 2026-12-10 |
+| `ui-ux-core` (lange Prosa, jetzt `ui-ux-core-prosa`) | 5-Zeilen-Kriterien in `ui-ux-core` | Eval run3: +0,03 Qualität bei +70 % Kosten, nur die prüfbaren Kriterien behalten (Entscheidung Sir) | 2026-12-10 |
