@@ -118,9 +118,21 @@ def grade_qa(tid, answer, tr):
     if tid == "S3": f, c, v = tr["S3"]; return dict(total=3, passed=int(f in a) + int(c in a) + int(num(v)))
     if tid == "S5": x, y = tr["S5"]; return dict(total=2, passed=int(num(x)) + int(num(y)))
 
+def gate_subcommands(cmd):
+    """Unterbefehle tatsächlich ausgeführter debug_gate.py-Aufrufe (nicht cat/sed/grep auf die Datei)."""
+    out = []
+    for seg in re.split(r"&&|\|\||;|\n|\|", cmd):
+        m = re.match(r"\s*(?:\w+=\S+\s+)*(?:python3?|py)\s+(?:-\S+\s+)*\S*debug_gate\.py\s*(.*)", seg)
+        if not m: continue
+        toks = re.sub(r"\d*>+&?\S*", " ", m.group(1)).split(); j = 0
+        while j < len(toks) and toks[j] == "--state": j += 2
+        out.append(toks[j] if j < len(toks) else "?")
+    return out
+
 def parse_stream(text):
     """Metriken aus stream-json: Tokens, Kosten, Züge, Werkzeugaufrufe, Skill-Nutzung, Testläufe, Kontaminationsverdacht."""
-    m = dict(gate_calls=0, gate_seq=[], gate_first_before_edit=None, rule_violations=0, tools={}, skill_invoked=None, test_runs=0, edits=0, contaminated=False, skills_loaded=None, result=None, init_tools=None)
+    m = dict(gate_calls=0, gate_seq=[], gate_help=0, gate_first_before_edit=None, rule_violations=0, src_edits=0, tools={}, skill_invoked=None, test_runs=0, edits=0, contaminated=False, skills_loaded=None, result=None, init_tools=None)
+    pending = {}
     for line in text.splitlines():
         try: ev = json.loads(line)
         except ValueError: continue
@@ -134,16 +146,28 @@ def parse_stream(text):
                 if n == "Skill": m["skill_invoked"] = i.get("skill") or True
                 if n in ("Edit", "Write", "MultiEdit"):
                     m["edits"] += 1
-                    if m["gate_first_before_edit"] is None and "test" not in str(i.get("file_path", "")): m["gate_first_before_edit"] = m["gate_calls"] > 0
-                if n == "Bash" and "debug_gate.py" in i.get("command", ""):
-                    m["gate_calls"] += 1; g = re.search(r"debug_gate\.py\s+(?:--\S+\s+\S+\s+)*([a-z-]+)", i["command"]); m["gate_seq"].append(g.group(1) if g else "?")
+                    if not Path(str(i.get("file_path", ""))).name.startswith("test_"):
+                        m["src_edits"] += 1
+                        if m["gate_first_before_edit"] is None: m["gate_first_before_edit"] = m["gate_calls"] > 0
+                if n == "Bash":
+                    bc = i.get("command", "")
+                    if re.search(r"sed\s+-[a-zA-Z]*i|perl\s+-[a-zA-Z]*i|\btee\b|write_text|open\([^)]*['\"][wa]|git apply|\bpatch\b|(?<![\d&>])>{1,2}\s*[\w./-]+\.(py|sh|js|txt)\b", bc) and not re.search(r"debug_gate\.py", bc.split("&&")[-1] if False else ""):
+                        m["src_edits"] += 1
+                        if m["gate_first_before_edit"] is None: m["gate_first_before_edit"] = m["gate_calls"] > 0
+                    subs = gate_subcommands(i.get("command", ""))
+                    if subs:
+                        pending[c["id"]] = True
+                        for sc in subs:
+                            if sc in ("-h", "--help", "help"): m["gate_help"] += 1
+                            else: m["gate_calls"] += 1; m["gate_seq"].append(sc)
                 if n == "Bash" and re.search(r"unittest|pytest|test_|selftest", i.get("command", "")): m["test_runs"] += 1
                 if "god-tier-" in s or "/home/user" in s: m["contaminated"] = True
         if ev.get("type") == "user":
             for c in (ev.get("message", {}).get("content") or []):
                 if isinstance(c, dict) and c.get("type") == "tool_result":
-                    body = json.dumps(c.get("content"), ensure_ascii=False)
-                    if "REGELVERSTOSS" in body: m["rule_violations"] += 1
+                    if pending.pop(c.get("tool_use_id"), None):
+                        raw = c.get("content"); txt = raw if isinstance(raw, str) else "\n".join(x.get("text", "") for x in (raw or []) if isinstance(x, dict))
+                        if re.search(r"^REGELVERSTOSS", txt, re.M): m["rule_violations"] += 1
         if ev.get("type") == "result":
             u = ev.get("usage", {}); m["result"] = ev.get("result")
             m.update(turns=ev.get("num_turns"), cost=ev.get("total_cost_usd"), duration_s=round(ev.get("duration_ms", 0) / 1000, 1),
