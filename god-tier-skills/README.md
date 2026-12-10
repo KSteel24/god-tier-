@@ -1,10 +1,10 @@
 # God Tier Skills (sichere Eigenvariante)
 
-Skills ohne Code (Prüfskript `scripts/vet-scan.sh` außerhalb der Skills), kostenlos, ohne Telemetrie. Herkunft und Änderungen: `NOTICE.md`.
+Skills mit und ohne Gate (Prüfskript `scripts/vet-scan.sh` außerhalb der Skills), kostenlos, ohne Telemetrie. Herkunft und Änderungen: `NOTICE.md`.
 
 | Skill | Ersetzt | Zweck |
 |---|---|---|
-| `stop-slop` | Stop Slop | KI-Schreibmuster entfernen |
+| `stop-slop` | Stop Slop | KI-Schreibmuster per Skript-Gate (`check`/`release`) entfernen |
 | `local-memory` | Claude-Mem | Gedächtnis in einer lesbaren `MEMORY.md` |
 | `observer-lite` | Task Observer | Verbesserungsvorschläge, ändert nie selbst |
 | `ui-ux-core` | eigene | 5 harte Prüfkriterien (Kontrast, Tap-Ziele, Labels, Überlauf, lokal) |

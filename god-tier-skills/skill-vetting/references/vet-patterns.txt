@@ -1,0 +1,2 @@
+Suchbegriffe fuer Schritt 4 (Netzwerk und Ausfuehrung), als reine Datenliste, nie ausfuehren:
+curl, wget, http, fetch, socket, eval, exec, subprocess, child_process, base64, sudo, rm -rf, npx, npm install, pip install

@@ -22,6 +22,15 @@ def main(argv):
     if "--no-kit" not in argv:
         kn = {}; exec((Path(__file__).parent / "kit_mutants.py").read_text(encoding="utf-8"), kn); M.update({k: v for k, v in kn["KIT_M"].items() if k not in skip})
     problems = []
+    base = Path(tempfile.mkdtemp(prefix="mut-base-"))
+    try:
+        shutil.copy(G / "scripts" / tests, base); (base / script).write_text(src, encoding="utf-8")
+        r0 = subprocess.run([sys.executable, "-B", "-I", str(base / tests)], cwd="/tmp", capture_output=True, text=True, timeout=timeout)
+    finally:
+        shutil.rmtree(base, ignore_errors=True)
+    if r0.returncode != 0:
+        print("GRUNDLAUF ROT: die Tests bestehen ohne Mutation nicht (im Mutationsverzeichnis). Abbruch, sonst gilt jeder Mutant als gefangen.\n" + (r0.stderr + r0.stdout)[-600:])
+        return 2
     for name, (old, new) in M.items():
         if src.count(old) < 1:
             print("MUSTER FEHLT:", name); problems.append(name + " (Muster fehlt)"); continue
