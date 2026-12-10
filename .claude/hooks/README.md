@@ -13,6 +13,13 @@ Erkannt werden direkte Befehle, `;`/`&&`/`|`-Ketten, `$(…)`, Backticks, `sh/ba
 
 **Grenzen:** verschleierte Dateinamen, eigene Skriptdateien, fremde Programme und der Weg über ein anderes Werkzeug sieht der Wächter nicht. Er schützt gegen Versehen und Gewohnheit, nicht gegen Absicht. Der Git-Hook aus `scripts/install-hooks.sh` bleibt die zweite Schicht.
 
+## Global (iPhone und Cloud)
+Startet eine Cloud-Sitzung im Heimverzeichnis und hängt das Repo nur als zusätzliches Verzeichnis an, liest Claude Code dessen `.claude/settings.json` nicht, der Wächter greift dann nicht. Darum gibt es zwei weitere Wege:
+- `python3 -B -I scripts/install-global-guard.py [--check|--uninstall|--quiet]` kopiert den Wächter nach `~/.claude/hooks/` und trägt die Hooks in `~/.claude/settings.json` ein (gemergt, idempotent, defekte Datei bleibt unberührt). Der Hook-Befehl bricht still ab (Exit 0), wenn die Wächter-Datei fehlt, damit nie alles blockiert.
+- Setup-Skript der Umgebung `god-tier-Apps` ruft den Installer bei jedem frischen Container auf (greift nur, wenn das Skript auf dem ausgecheckten Branch liegt).
+- PC: `sync-global.ps1` kopiert den Wächter und trägt die Hooks in `~\.claude\settings.json` ein.
+Ein SessionStart-Hook in der Projekt-Settings hilft hier nicht: Er wird aus demselben Grund nicht gelesen.
+
 ## Prüfen
 ```
 python3 -B -I .claude/hooks/test_pretool_guard.py

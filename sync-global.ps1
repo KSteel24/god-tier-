@@ -13,6 +13,8 @@
     stillgelegte Skills duerfen nicht mehr aktiv sein. Bei Abweichung Exit-Code 1. Im DryRun uebersprungen.
   - settings.json wird gemerged: permissions.deny/ask (Vereinigung), defaultMode und env
     kommen aus dem Repo, alle uebrigen globalen Einstellungen (model, theme, ...) bleiben.
+  - PreToolUse-Waechter: .claude\hooks\pretool_guard.py wird nach ~\.claude\hooks\ kopiert, die Hook-Eintraege
+    (Bash, Edit|Write|MultiEdit|NotebookEdit) werden in settings.json eingetragen (fremde Hooks bleiben).
   - Mit -DryRun wird nur angezeigt, was passieren wuerde.
   - Dateien, die nur global in einem Skill-Ordner des Repos liegen (das Repo hat sie entfernt oder umbenannt),
     werden gemeldet (UEBRIG). Mit -Prune werden genau diese Dateien nach Backup entfernt, nie andere.
@@ -164,6 +166,19 @@ foreach ($list in 'deny', 'ask') {
     Set-Prop $perm $list ([string[]]$merged)
 }
 Set-Prop $gSet 'permissions' $perm
+
+# hooks: PreToolUse-Waechter global (Eintraege mit pretool_guard.py werden ersetzt, fremde Hooks bleiben)
+$guardCmd = 'f="$HOME/.claude/hooks/pretool_guard.py"; [ -f "$f" ] || exit 0; exec python3 -B -I "$f"'
+$hooks = Get-Prop $gSet 'hooks'
+if (-not $hooks) { $hooks = [pscustomobject]@{} }
+$pre = @(Get-Prop $hooks 'PreToolUse') | Where-Object { $_ }
+$pre = @($pre | Where-Object { -not (@(Get-Prop $_ 'hooks' | ForEach-Object { Get-Prop $_ 'command' }) -match 'pretool_guard\.py') })
+foreach ($m in 'Bash', 'Edit|Write|MultiEdit|NotebookEdit') {
+    $pre += [pscustomobject]@{ matcher = $m; hooks = @([pscustomobject]@{ type = 'command'; command = $guardCmd }) }
+}
+Set-Prop $hooks 'PreToolUse' $pre
+Set-Prop $gSet 'hooks' $hooks
+Sync-File (Join-Path $repo '.claude\hooks\pretool_guard.py') (Join-Path $global 'hooks\pretool_guard.py')
 
 $json = $gSet | ConvertTo-Json -Depth 20
 if (Test-Path -LiteralPath $gPath) {

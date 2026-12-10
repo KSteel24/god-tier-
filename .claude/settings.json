@@ -86,7 +86,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -B -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/pretool_guard.py\""
+            "command": "f=\"$CLAUDE_PROJECT_DIR/.claude/hooks/pretool_guard.py\"; [ -f \"$f\" ] || exit 0; exec python3 -B -I \"$f\""
           }
         ]
       },
@@ -95,7 +95,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -B -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/pretool_guard.py\""
+            "command": "f=\"$CLAUDE_PROJECT_DIR/.claude/hooks/pretool_guard.py\"; [ -f \"$f\" ] || exit 0; exec python3 -B -I \"$f\""
           }
         ]
       }
