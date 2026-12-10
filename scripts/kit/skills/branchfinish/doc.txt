@@ -1,0 +1,1 @@
+Deterministisches Gate fuer god-branch-finish: Tests, Basis, Menue, Entscheidung von Sir, Merge/PR, Bereinigung. Keine Git-Aufrufe, keine Netzzugriffe: prueft nur die gemeldeten Angaben.

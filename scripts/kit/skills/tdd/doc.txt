@@ -1,0 +1,2 @@
+TDD-Zustandsautomat. Protokolliert gemeldete Exit-Codes und erzwingt die Reihenfolge
+ROT -> GRUEN -> (REFACTOR) -> Suite. Kein Netz, keine Ausfuehrung von Testbefehlen.

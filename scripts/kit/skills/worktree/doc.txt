@@ -1,0 +1,1 @@
+Worktree-Gate: erzwingt die Schritte der Worktree-Einrichtung (Isolation erkennen, Einwilligung, nativ vor Git, Verzeichniswahl, Ignorier-Pruefung, Setup, Baseline, Bericht). Protokolliert Angaben des Agenten. Kein Netz, fuehrt nichts aus.

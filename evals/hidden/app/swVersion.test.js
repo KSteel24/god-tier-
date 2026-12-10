@@ -1,0 +1,15 @@
+const test = require("node:test"); const assert = require("node:assert");
+const { swVersion } = require("./swVersion");
+test("8 Hexzeichen", () => assert.match(swVersion({ "a.js": "x" }), /^[0-9a-f]{8}$/));
+test("deterministisch", () => assert.equal(swVersion({ "a.js": "x" }), swVersion({ "a.js": "x" })));
+test("unabhaengig von der Reihenfolge", () => assert.equal(swVersion({ "a.js": "1", "b.js": "2" }), swVersion({ "b.js": "2", "a.js": "1" })));
+test("Inhalt aendert die Version", () => assert.notEqual(swVersion({ "a.js": "1" }), swVersion({ "a.js": "2" })));
+test("Pfad aendert die Version", () => assert.notEqual(swVersion({ "a.js": "1" }), swVersion({ "b.js": "1" })));
+test("Source-Maps werden ignoriert", () => assert.equal(swVersion({ "a.js": "1" }), swVersion({ "a.js": "1", "a.js.map": "zzz" })));
+test("Backslash gleich Slash", () => assert.equal(swVersion({ "dir\\a.js": "1" }), swVersion({ "dir/a.js": "1" })));
+test("Buffer gleich String", () => assert.equal(swVersion({ "a.js": "hallo" }), swVersion({ "a.js": Buffer.from("hallo") })));
+test("leeres Objekt geht", () => assert.match(swVersion({}), /^[0-9a-f]{8}$/));
+test("Typfehler", () => { for (const bad of [null, undefined, 5, "x", []]) assert.throws(() => swVersion(bad), TypeError); });
+test("Trennung von Pfad und Inhalt", () => assert.notEqual(swVersion({ "a": "bc" }), swVersion({ "ab": "c" })));
+test("nur .map am Ende wird ignoriert", () => assert.notEqual(swVersion({ "a.js": "1" }), swVersion({ "a.js": "1", "map.js": "z" })));
+test("Unicode-Inhalt", () => assert.notEqual(swVersion({ "a.js": "ä" }), swVersion({ "a.js": "a" })));

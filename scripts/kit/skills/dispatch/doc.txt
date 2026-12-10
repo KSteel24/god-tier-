@@ -1,0 +1,1 @@
+Gate fuer god-dispatch: erzwingt Reihenfolge und Regeln der parallelen Beauftragung aus Angaben des Agents, fuehrt selbst nichts aus.

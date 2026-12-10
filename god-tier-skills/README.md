@@ -1,32 +1,21 @@
 # God Tier Skills (sichere Eigenvariante)
 
-Skills ohne Code (Prüfskript `scripts/vet-scan.sh` außerhalb der Skills), kostenlos, ohne Telemetrie. Herkunft und Änderungen: `NOTICE.md`.
+Skills mit und ohne Gate (Prüfskript `scripts/vet-scan.sh` außerhalb der Skills), kostenlos, ohne Telemetrie. Herkunft und Änderungen: `NOTICE.md`.
 
 | Skill | Ersetzt | Zweck |
 |---|---|---|
-| `stop-slop` | Stop Slop | KI-Schreibmuster entfernen |
+| `stop-slop` | Stop Slop | KI-Schreibmuster per Skript-Gate (`check`/`release`) entfernen |
 | `local-memory` | Claude-Mem | Gedächtnis in einer lesbaren `MEMORY.md` |
 | `observer-lite` | Task Observer | Verbesserungsvorschläge, ändert nie selbst |
-| `ui-ux-core` | UI/UX Pro Max | Kompakte Design-Regeln |
+| `ui-ux-core` | eigene | 5 harte Prüfkriterien (Kontrast, Tap-Ziele, Labels, Überlauf, lokal) |
 | `skill-vetting` | find-skills | Skills finden und prüfen, nie automatisch installieren |
-| `app-builder` | eigene | Apps feature-weise bauen: Architektur zuerst, Datenschutz ab Entwurf |
-| `ios-pwa-standard` | eigene | iOS-PWA Technik: Reset, Safe Areas, Standalone, Service-Worker-Updates, Abnahme |
-| `ios-pwa-design` | eigene | iOS-PWA Layout, Design, Animation: Tab-Bar, Sheets, Milchglas, Bewegung |
-| `behoerden-schild` | eigene | Bescheide, Widerspruch, Bußgeld, Miete: Frist retten, Schreiben liefern |
-| `finanz-kompass-de` | eigene | Haushalts-Finanzen: Euro-Hebel, Steuer, Abos, Versicherungen |
-| `skill-forge` | eigene | Neue Skills nach unserem Standard bauen und verifizieren |
-| `negotiation-shark` | eigene | Verhandlung: BATNA, Ziel und Schmerzgrenze, 3 versandfertige Stufen |
-| `feynman-accelerator` | eigene | Lernen: Pareto-Kern, Erklärung ohne Jargon, Mini-Test |
-| `life-os-optimizer` | eigene | Zeitfresser: eliminieren vor automatisieren, kostenlose lokale Lösung |
-| `god-buyer` | eigene | Kaufberater: Abo-/Cloud-Zwang-Filter, 3 Optionen, Realitäts-Check, Fazit |
-| `universal-shield` | eigene | Verbraucher- und Datenschutzschild: Rechtsraum, Fristen, versandfertiges Schreiben |
-| `pre-mortem-oracle` | eigene | 6-Monats-Scheiterns-Simulation und 5 kostenlose Gegenmittel |
+| `universal-shield` | eigene | Verbraucher- und Datenschutzrecht (EU/DE/US): Fallen, Fristen, versandfertiges Schreiben |
+| `pre-mortem-oracle` | eigene | Scheiterns-Simulation vor Entscheidungen, fünf kostenlose Gegenmittel |
 | `workshop-dispatcher` | eigene | `TASKS.md` als Brücke zwischen iPhone-Ideen und PC-Abarbeitung |
-| `god-engineer`, `god-secops`, `god-researcher`, `god-strategist`, `god-creator`, `god-automator`, `god-polymath`, `token-surgeon` | eigene | Acht universelle Fachskills und Token-Disziplin |
-| `test-driven-development`, `systematic-debugging`, `verification-before-completion`, `writing-plans`, `requesting-code-review`, `receiving-code-review`, `finishing-a-development-branch`, `dispatching-parallel-agents`, `using-git-worktrees` | superpowers (MIT) | Entwicklungsdisziplin, nur Markdown |
+| `test-driven-development` (archiviert, ersetzt durch `god-tdd`), `systematic-debugging` (archiviert, ersetzt durch `god-debug`), `verification-before-completion` (archiviert, ersetzt durch `god-verify`), `writing-plans` (archiviert, ersetzt durch `god-plan`), `requesting-code-review` (archiviert 2026-12-10, Überschneidung mit `/code-review` und `god-review-receive`), `receiving-code-review` (archiviert, ersetzt durch `god-review-receive`), `finishing-a-development-branch` (archiviert, ersetzt durch `god-branch-finish`), `dispatching-parallel-agents` (archiviert, ersetzt durch `god-dispatch`), `using-git-worktrees` (archiviert, ersetzt durch `god-worktree`) | superpowers (MIT) | Entwicklungsdisziplin, nur Markdown |
 
 ## Sicherheitsprinzipien
-- Skills sind nur Markdown. Keine Hooks, keine Binärdateien. Ausnahmen im Repo (Werkzeuge außerhalb der Skills, lesend, kein Netz, je mit Selbsttest): `scripts/vet-scan.sh` für `skill-vetting` und `scripts/precommit-scan.sh` (Zero-Data-Leak vor jedem Commit: Secrets, IPs, E-Mails, Telefonnummern, lokale Pfade; zeigt nie den Wert, erkennt auch unbekannte Formate per Entropie, `.leakignore` für Ausnahmen, `--tree` für Bestandsaudit, `--install-hook` blockiert Commits freiwillig).
+- Skills sind nur Markdown. Keine Hooks, keine Binärdateien. Ausnahmen im Repo, jeweils lokal, ohne Netz und kein Teil eines Skills: (1) `scripts/vet-scan.sh` (nur `grep`, lesend, Selbsttest) und `god-skill-assimilator/scripts/validate_skill.py`; (2) die Bauwerkzeuge `scripts/kit/` (Baukasten, Mutationsläufer, Selbsttest) und `scripts/parity_check.py` (Parity-Beleg). Sie werden nicht synchronisiert und führen nie Fremdcode aus.
 - Kein Netzwerk, keine Telemetrie, kein Konto, keine Zahlung.
 - Nichts wird ohne Zustimmung gespeichert. Secrets sind ausdrücklich ausgeschlossen.
 - Kein Skill ändert andere Skills, Settings oder `CLAUDE.md`.

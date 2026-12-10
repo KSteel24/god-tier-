@@ -1,0 +1,3 @@
+Debug-Protokoll als Zustandsautomat. Erzwingt: Beweise vor Hypothese, eine Hypothese zugleich,
+bestaetigte Ursache und scheiternder Test vor dem Fix, Stopp nach 3 gescheiterten Fixes.
+Protokolliert Angaben des Agenten. Kein Netz, fuehrt nichts aus.

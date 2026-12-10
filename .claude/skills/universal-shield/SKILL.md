@@ -1,30 +1,29 @@
 ---
 name: universal-shield
-description: Verbraucher- und Datenschutzschild mit Rechtsraum-Erkennung (EU/DSGVO, DE/BGB, US/international, strengster Standard gilt). Entlarvt Fristen- und Klauselfallen, liefert ein versandfertiges Schreiben. Nutzen bei Verträgen, Abos, Kündigung, Widerruf, Mahnung, Datenauskunft, AGB. Keine Rechtsberatung.
+description: Verbraucher- und Datenschutzrecht für Verträge, Abos, Kündigungen, Widerruf, Mängel, Datenauskunft und Löschung. Erkennt die Rechtsordnung, entlarvt Fristen und Klauselfallen und liefert ein versandfertiges Schreiben mit Platzhaltern. Nutzen bei AGB, Vertragstexten, Mahnungen, Abo-Fallen, Auskunftsersuchen.
 ---
 
 # Universal Shield
 
-Ziel: Sir bekommt in einem Durchgang Befund, Frist und ein Schreiben, das er sofort versendet. Kein Netz, kein Code.
+Orientierung, keine Rechtsberatung. Keine Frist und kein Paragraf gilt ungeprüft: Norm vor dem Versand gegen die Primärquelle (gesetze-im-internet.de, eur-lex.europa.eu) prüfen.
 
-## 1. Anonymisierung zuerst (Pflicht, vor allem anderen)
-Echte Namen, Adressen, IBAN, Vertrags- und Kundennummern nicht verarbeiten. Enthält die Eingabe welche: stoppen, Sir bitten, lokal durch `<NAME>`, `<ADRESSE>`, `<IBAN>`, `<VERTRAGSNR>` zu ersetzen. Das Schreiben enthält nur diese Platzhalter; Sir ersetzt sie lokal vor dem Versand.
+## 1. Anonymisieren (zuerst, Pflicht)
+Echte Namen, Anschriften, Kunden- und Vertragsnummern, IBAN, Geburtsdaten nicht verarbeiten. Nutzer ersetzt sie lokal durch `<NAME>`, `<ANSCHRIFT>`, `<VERTRAGSNR>`, `<IBAN>`, `<DATUM>`. Echte Werte setzt der Nutzer erst im fertigen Schreiben ein.
 
-## 2. Rechtsraum erkennen
-Anbieterland, Vertragssprache, Wohnsitz, gewähltes Recht, Gerichtsstand lesen. Dann gilt für Verbraucher die strengste anwendbare Ebene, nie die Klausel des Anbieters:
-- Sir in DE/EU: zwingendes Verbraucherrecht und DSGVO gelten trotz Drittland-Rechtswahl (Art. 6 Rom I, Art. 3 DSGVO).
-- Reihenfolge der Prüfung: DSGVO, BGB (§§ 305 ff. AGB, 312 ff. Fernabsatz, 355 Widerruf, 437 ff. Mängel), EU-Richtlinien, erst dann US (FTC, CCPA/CPRA) und andere.
-- Unsicher, welche Norm greift: als `[prüfen]` markieren, nicht raten.
+## 2. Rechtsordnung bestimmen
+Sitz des Anbieters, Wohnsitz des Nutzers, Rechtswahl- und Gerichtsstandsklausel, Zielmarkt. Nutzer in der EU: Verbraucherrecht seines Wohnsitzstaats bleibt zwingend, auch bei Rechtswahl eines Drittlands. Bei mehreren Ordnungen gilt der strengste Verbraucher- und Privacy-Maßstab als Verhandlungsbasis.
+- EU/DSGVO: Auskunft Art. 15, Frist einen Monat (Art. 12 Abs. 3), Berichtigung Art. 16, Löschung Art. 17, Widerspruch Art. 21, Beschwerde bei der Aufsicht Art. 77.
+- DE/BGB: Widerruf Fernabsatz 14 Tage (§§ 312g, 355), Gewährleistung Waren 2 Jahre, Beweislastumkehr 1 Jahr (§ 477), Kündigungsbutton (§ 312k), Laufzeitgrenzen und Verlängerung (§ 309 Nr. 9), Verbraucherstreitbeilegung.
+- US/International: bundesstaatliches Recht beachten (Kalifornien CCPA/CPRA, FTC-Regeln zu Abos). Kein EU-Schutz annehmen, wenn Anbieter und Nutzer außerhalb liegen.
 
-## 3. Fallen entlarven (Tabelle: Klausel | Risiko | Frist | Gegenzug)
-- Laufzeit und Verlängerung: nach Erstlaufzeit monatlich kündbar (§ 309 Nr. 9 BGB), Kündigungsbutton Pflicht (§ 312k BGB).
-- Widerruf 14 Tage ab Erhalt (§ 355 BGB); fehlende Belehrung verlängert auf 12 Monate plus 14 Tage (§ 356 Abs. 3).
-- Mängelrechte 2 Jahre, Beweislastumkehr 12 Monate (§ 477 BGB). Regelverjährung 3 Jahre zum Jahresende (§§ 195, 199).
-- DSGVO: Auskunft Art. 15, Löschung Art. 17, Widerspruch Art. 21, Antwortfrist 1 Monat (Art. 12 Abs. 3), Beschwerde bei Aufsichtsbehörde (Art. 77).
-- Warnzeichen: Schiedsklausel, einseitige Preis- und AGB-Änderung, Haftungsausschluss für Vorsatz, Daten-Weitergabe an Dritte, Fristen unter 7 Tagen, Fax-oder-Post-Zwang.
+## 3. Fallen entlarven
+Tabelle: Klausel, Risiko, Hebel. Prüfen auf: automatische Verlängerung, lange Kündigungsfristen, einseitige Preis- oder Leistungsänderung, Haftungsausschluss für Vorsatz und grobe Fahrlässigkeit, Verzicht auf Widerruf, Gerichtsstand fern vom Wohnort, Schiedsklausel, Datenweitergabe an Dritte, Einwilligung im Kleingedruckten, Beweislast beim Nutzer, Fristen mit Zugangs- statt Absendedatum, Vorkasse.
 
-## 4. Lieferung
-1. Befund in max. 5 Zeilen, riskanteste Klausel zuerst.
-2. Fristenliste mit Datum (heutiges Datum nutzen, Fristende nennen, Einschreiben-Laufzeit einrechnen).
-3. Versandfertiges Schreiben: Betreff, Sachverhalt, Rechtsgrundlage mit Paragraf, klare Forderung, Fristsetzung, Zustellnachweis (Einschreiben oder E-Mail mit Lesebestätigung). Knapp, sachlich, ohne Drohkulisse, Ton nach `stop-slop`.
-4. Eine Zeile: "Keine Rechtsberatung; bei hohem Streitwert Verbraucherzentrale oder Anwalt."
+## 4. Fristen
+Jede Frist mit Beginn, Ende und Zustellnachweis nennen (Einschreiben mit Rückschein, E-Mail mit Lesebestätigung plus Kopie, Fax-Protokoll). Absendedatum und Zugang trennen. Ablauf in den Kalender, einen Tag früher erinnern.
+
+## 5. Schreiben liefern
+Fertiger Text mit Platzhaltern: Betreff mit Vertragsnummer, Sachverhalt in drei Sätzen, Rechtsgrundlage, konkrete Forderung, Frist mit Datum, Folge bei Fristablauf (Beschwerde, Verbraucherzentrale, Schlichtung, Klage). Sachlich, ohne Drohung und Beleidigung.
+
+## Grenzen
+Keine Prozessführung, keine Garantie auf Erfolg, keine Erfindung von Normen. Unsicher oder hoher Streitwert: Verbraucherzentrale oder Anwalt, Rechtsschutz prüfen.

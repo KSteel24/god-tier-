@@ -1,0 +1,5 @@
+Schreibmuster-Gate als Zustandsautomat. 'check <Datei>' prueft einen Text deterministisch gegen die harten Regeln
+(Gedankenstriche, Einleitungs- und Schlussfloskeln, Kontrastschablone, rhetorische Frage mit Antwort, Fuellwoerter,
+Ankuendigungen, gleich lange Satzfolgen) und zeichnet Pruefsumme und Befundzahl auf. 'release <Datei>' gibt nur den
+Text frei, der zuletzt geprueft wurde, unveraendert und ohne Befund. Zitate (Zeilen mit '>') und Codebloecke sind
+ausgenommen, hoechstens 30 Prozent des Textes. Nicht pruefbar: Dreierlisten aus Reflex, Doppelungen. Kein Netz.

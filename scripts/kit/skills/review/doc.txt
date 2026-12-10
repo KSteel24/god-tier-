@@ -1,0 +1,1 @@
+Gate fuer god-review-receive: erzwingt Reihenfolge und Regeln beim Umgang mit Review-Rueckmeldung aus Angaben des Agents, fuehrt selbst nichts aus.
