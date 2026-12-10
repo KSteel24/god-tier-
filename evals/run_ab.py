@@ -29,7 +29,7 @@ def cell(skill, tid, arm, rep, tag, truths, base):
     if skill == "god-debug":  # Gate-Endzustand: lief `check` sauber?
         sp = next(iter(work.rglob(".debug-state.json")), None)
         if sp:
-            rr = subprocess.run(["python3", "-B", "-I", str(REPO / ".claude/skills/god-debug/scripts/debug_gate.py"), "--state", str(sp), "check"], capture_output=True, text=True)
+            rr = subprocess.run(["python3", "-B", "-I", str(k.REPO / ".claude/skills/god-debug/scripts/debug_gate.py"), "--state", str(sp), "check"], capture_output=True, text=True)
             gate_state = dict(rc=rr.returncode, out=(rr.stdout + rr.stderr)[-200:])
     m = k.parse_stream(out); m.update(skill=skill, task=tid, arm=arm, rep=rep, wall_s=round(time.time() - t0, 1), stderr=err, gate_state=gate_state)
     if kind == "audit": g = k.grade_audit(tid, m.get("result")); m.update(passed=g["passed"], total=g["total"], hits=g["hits"], goal=round(g["passed"] / g["total"], 3))
