@@ -45,6 +45,14 @@ Nach `god-debug`: Reproduktion, Hypothese, Messung, Ursache, Test, Fix. Nie rate
 ## Performance
 Messen vor Optimieren: Profil, nicht Bauchgefühl. Größten Anteil zuerst. Zeit-, Speicher- und I/O-Komplexität benennen. Cache nur mit definierter Invalidierung.
 
+### Speed-Pass (Reihenfolge nach Hebel, jeder Schritt mit Vorher/Nachher-Messwert)
+1. Datenzugriff: pro Seite Abfragen zählen, N+1 durch Join oder Batch ersetzen (`EXPLAIN`, Abfragezähler im Test).
+2. Indizes auf Spalten aus WHERE, JOIN, ORDER BY. Schreiblast und Speicher gegenrechnen, ungenutzte Indizes streichen.
+3. Selten ändernde Daten (Einstellungen, Menüs) cachen: Schlüssel, TTL und Invalidierung vorab festlegen. Lokal-first: Speicher im Prozess oder SQLite statt Fremddienst.
+4. Bilder und schwere Module unterhalb des sichtbaren Bereichs lazy laden (`loading="lazy"`, dynamischer Import), feste Maße gegen Layoutsprung, oben im Bild nie lazy.
+5. Optimistic UI nur für reversible, selten scheiternde Aktionen (Like, Häkchen): sofort anzeigen, bei Serverfehler zurückrollen und melden. Nie bei Zahlung, Löschen oder Rechten.
+Erst messen, dann Schritt wählen: ein Schritt ohne Messwert ist Raten.
+
 ## Tests
 - Pyramide: viele schnelle Einheitstests, wenige Integrationstests, wenige End-to-End-Tests.
 - Test beschreibt Verhalten, nicht Implementierung. Ein Grund zum Scheitern pro Test.
