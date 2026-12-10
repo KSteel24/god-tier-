@@ -19,8 +19,12 @@ def archive(ref, paths, dest):
 def add_skill(work, skill):
     """Arm B: genau ein Skill (aktueller Stand) als Projekt-Skill im Arbeitsverzeichnis."""
     dst = Path(work, ".claude/skills", skill); dst.parent.mkdir(parents=True, exist_ok=True)
-    tmp = Path(tempfile.mkdtemp()); archive("HEAD", [f".claude/skills/{skill}"], tmp)
-    shutil.copytree(tmp / "dotclaude/skills" / skill, dst); shutil.rmtree(tmp)
+    tmp = Path(tempfile.mkdtemp())
+    if (REPO / ".claude/skills" / skill).exists():
+        archive("HEAD", [f".claude/skills/{skill}"], tmp); shutil.copytree(tmp / "dotclaude/skills" / skill, dst)
+    else:  # stillgelegter Skill: Stand aus archive/skills
+        shutil.copytree(REPO / "archive/skills" / skill, dst)
+    shutil.rmtree(tmp)
 
 def build(kind, tid, arm, skill, work):
     work = Path(work); shutil.rmtree(work, ignore_errors=True); work.mkdir(parents=True)

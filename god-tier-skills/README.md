@@ -13,7 +13,7 @@ Skills ohne Code (Prüfskript `scripts/vet-scan.sh` außerhalb der Skills), kost
 | `universal-shield` | eigene | Verbraucher- und Datenschutzrecht (EU/DE/US): Fallen, Fristen, versandfertiges Schreiben |
 | `pre-mortem-oracle` | eigene | Scheiterns-Simulation vor Entscheidungen, fünf kostenlose Gegenmittel |
 | `workshop-dispatcher` | eigene | `TASKS.md` als Brücke zwischen iPhone-Ideen und PC-Abarbeitung |
-| `god-engineer`, `god-secops`, `god-researcher`, `god-strategist`, `god-creator`, `god-automator`, `god-polymath`, `token-surgeon` | eigene | Acht universelle Fachskills und Token-Disziplin |
+| `god-engineer`, `god-secops`, `god-researcher`, `god-strategist`, `god-creator`, `god-automator`, `god-polymath` | eigene | Sieben universelle Fachskills (`god-engineer` nur noch Trigger auf den TDD-Gate) |
 | `test-driven-development` (archiviert, ersetzt durch `god-tdd`), `systematic-debugging` (archiviert, ersetzt durch `god-debug`), `verification-before-completion` (archiviert, ersetzt durch `god-verify`), `writing-plans` (archiviert, ersetzt durch `god-plan`), `requesting-code-review`, `receiving-code-review` (archiviert, ersetzt durch `god-review-receive`), `finishing-a-development-branch` (archiviert, ersetzt durch `god-branch-finish`), `dispatching-parallel-agents` (archiviert, ersetzt durch `god-dispatch`), `using-git-worktrees` (archiviert, ersetzt durch `god-worktree`) | superpowers (MIT) | Entwicklungsdisziplin, nur Markdown |
 
 ## Sicherheitsprinzipien
