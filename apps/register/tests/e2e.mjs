@@ -78,6 +78,22 @@ await step('Umbenennen und Öffnungszähler (OFT)', async () => {
   assert.match(await page.locator('.lcard').first().innerText(), /Spickzettel/);
   await page.getByRole('button', { name: '← Zurück' }).click();
 });
+await step('Bestehende Links im Eingang werden beim Start automatisch sortiert', async () => {
+  const c2 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const p2 = await c2.newPage();
+  await p2.goto(base);
+  await p2.getByText('Noch leer').waitFor();
+  const mk = (id, url, domain, title, tags) => ({ id, url, domain, title, tags, fach: 'inbox', createdAt: 1, trashedAt: null });
+  await p2.evaluate((lib) => new Promise((res, rej) => {
+    const r = indexedDB.open('register', 1);
+    r.onsuccess = () => { const t = r.result.transaction('kv', 'readwrite'); t.objectStore('kv').put(lib, 'lib'); t.oncomplete = res; t.onerror = rej; };
+  }), { links: [mk('a', 'https://kochblatt.example/suppe', 'kochblatt.example', 'Suppe', ['kochen']), mk('b', 'https://wanderportal.example/x', 'wanderportal.example', 'X', ['reisen']), mk('c', 'https://zufall.example/y', 'zufall.example', 'Y', [])] });
+  await p2.reload();
+  await p2.locator('#toast').getByText('2 Links aus dem Eingang automatisch sortiert.').waitFor();
+  await p2.getByRole('button', { name: /Fach kochen, 1 Links/ }).waitFor();
+  await p2.getByText('1 UNSORTIERT IM EINGANG').waitFor();
+  await c2.close();
+});
 await step('Neuladen behält Daten', async () => {
   await page.waitForTimeout(400); // Speichern abwarten, IndexedDB schreibt asynchron
   await page.reload();

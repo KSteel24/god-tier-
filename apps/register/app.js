@@ -199,6 +199,9 @@ async function init() {
   if (saved && Array.isArray(saved.links)) lib = saved;
   meta = await load('meta', meta);
   lib = purge(lib, Date.now());
+  const before = lib;
+  const auto = sortInbox(lib);
+  lib = auto.lib;
   persist();
   const p = new URLSearchParams(location.search);
   const shared = [p.get('url'), p.get('text')].filter(Boolean).join(' ');
@@ -210,6 +213,7 @@ async function init() {
     render();
     toast(r.added.length ? 'Link im Eingang abgelegt.' : 'Link war schon im Register.');
   } else { await save('lib', lib); render(); }
+  if (auto.moved) toast(`${auto.moved} Links aus dem Eingang automatisch sortiert.`, 'Rückgängig', () => commit(before));
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 init();
