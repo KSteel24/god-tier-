@@ -1,5 +1,6 @@
 import { extractUrls, normalizeUrl, domainOf } from './links.js';
 import { autoTags } from './tags.js';
+import { fachByDomain } from './domains.js';
 
 export const TRASH_DAYS = 30;
 const DAY = 86400000;
@@ -11,6 +12,8 @@ const TAG_FACH = { kochen: 'kochen', reisen: 'reisen', code: 'code', kaufen: 'ka
 function fachFor(lib, domain, tags) {
   const r = lib.rules || {};
   if (Object.hasOwn(r, domain) && typeof r[domain] === 'string') return r[domain];
+  const byDom = fachByDomain(domain);
+  if (byDom) return byDom;
   for (const t of tags) if (Object.hasOwn(TAG_FACH, t)) return TAG_FACH[t];
   return 'inbox';
 }
@@ -68,6 +71,19 @@ export function move(lib, id, fach) {
   const rules = { ...(lib.rules || {}) };
   if (fach === 'inbox') delete rules[l.domain]; else rules[l.domain] = fach;
   return { ...patch(lib, id, (x) => ({ ...x, fach })), rules };
+}
+export function domainGroups(lib) {
+  const m = new Map();
+  for (const l of lib.links) if (l.fach === 'inbox' && l.trashedAt == null) m.set(l.domain, (m.get(l.domain) || 0) + 1);
+  return [...m].map(([domain, count]) => ({ domain, count })).sort((a, b) => b.count - a.count || a.domain.localeCompare(b.domain));
+}
+export function moveDomain(lib, domain, fach) {
+  const f = String(fach).trim();
+  if (!f || f === 'inbox') return { lib, moved: 0 };
+  let moved = 0;
+  const links = lib.links.map((l) => { if (l.domain === domain && l.fach === 'inbox' && l.trashedAt == null) { moved++; return { ...l, fach: f }; } return l; });
+  if (!moved) return { lib, moved: 0 };
+  return { lib: { ...lib, links, rules: { ...(lib.rules || {}), [domain]: f } }, moved };
 }
 export function sortInbox(lib) {
   let moved = 0;

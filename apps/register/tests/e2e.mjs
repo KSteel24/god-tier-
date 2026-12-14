@@ -128,6 +128,31 @@ await step('Share-Target-Parameter legt Link ab', async () => {
   assert.equal(new URL(page.url()).search, '');
 });
 await page.waitForTimeout(1200);
+await step('Papierkorb zeigt gelöschte Links und stellt sie wieder her', async () => {
+  await page.getByRole('button', { name: /Fach lesen, 2 Links/ }).click();
+  await page.locator('.lcard').first().click();
+  await page.getByRole('button', { name: 'Löschen' }).click();
+  await page.getByRole('button', { name: '← Zurück' }).click();
+  await page.getByRole('button', { name: /PAPIERKORB \(1\)/ }).click();
+  await page.getByText('Nach 30 Tagen endgültig gelöscht.').waitFor();
+  await page.getByRole('button', { name: 'Wiederherstellen' }).click();
+  await page.getByRole('button', { name: '← Zurück' }).click();
+  await page.getByRole('button', { name: /PAPIERKORB \(0\)/ }).waitFor();
+});
+await step('Nach Domain sortieren verschiebt alle Links einer Domain', async () => {
+  await page.getByRole('button', { name: /LINK ABLEGEN/ }).click();
+  await page.locator('#paste').fill('https://dom.example/1 https://dom.example/2 https://dom.example/3 https://einzel.example/1');
+  await page.getByRole('button', { name: 'Ablegen', exact: true }).click();
+  await page.getByText(/UNSORTIERT IM EINGANG/).click();
+  await page.getByRole('button', { name: 'Nach Domain' }).click();
+  await page.getByText('5 OFFEN').waitFor();
+  await page.locator('.dom', { hasText: 'dom.example' }).getByRole('button', { name: 'Lesen', exact: true }).click();
+  await page.locator('#toast').getByText('3 Links von dom.example nach lesen.').waitFor();
+  await page.getByText('2 OFFEN').waitFor();
+  await page.getByRole('button', { name: '← Zurück' }).click();
+  await page.getByRole('button', { name: '← Zurück' }).click();
+  await page.getByRole('button', { name: /Fach lesen, 5 Links/ }).waitFor();
+});
 await page.screenshot({ path: process.env.SHOT || '/tmp/register-home.png' });
 assert.deepEqual(errors, [], 'Konsolenfehler: ' + errors.join(' | '));
 console.log('ALLE PRÜFUNGEN OK, keine Konsolenfehler');

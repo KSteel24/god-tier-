@@ -64,3 +64,5 @@ dialog[open]{animation:sheet .35s cubic-bezier(.2,.9,.3,1.1)}
 @keyframes toastin{from{opacity:0;transform:translate(-50%,-20px)}to{opacity:1;transform:translate(-50%,0)}}
 @keyframes drift{from{transform:translateX(-9px)}to{transform:translateX(9px)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.dom{display:flex;flex-direction:column;gap:8px;padding:12px;border:2px solid var(--ink);border-radius:12px;background:var(--paper)}
+.dom .row{display:flex;justify-content:space-between;font-size:14px;word-break:break-all}

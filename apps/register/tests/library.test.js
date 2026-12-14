@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { empty, addFromText, remove, restore, purge, move, touch, rename, sortInbox, search, byFach, exportJson, importJson, TRASH_DAYS } from '../core/library.js';
+import { empty, addFromText, remove, restore, purge, move, touch, rename, sortInbox, domainGroups, moveDomain, search, byFach, exportJson, importJson, TRASH_DAYS } from '../core/library.js';
 
 const DAY = 86400000;
 const seed = () => addFromText(empty(), 'https://wanderportal.example/huettenwanderung-allgaeu\nhttps://rustnotizen.example/lebenszeiten https://kochblatt.example/linsen-dal', 1000).lib;
@@ -150,4 +150,46 @@ test('sicherung_enthaelt_regeln', () => {
   lib = move(lib, lib.links[0].id, 'lesen');
   const r = importJson(empty(), exportJson(lib));
   assert.equal(addFromText(r, 'https://zufall.example/zwei', 2).added[0].fach, 'lesen');
+});
+
+const one = (u) => addFromText(empty(), u, 1).added[0];
+test('woerterbuch_youtube_ist_video', () => {
+  assert.equal(one('https://www.youtube.com/watch?v=abc123').fach, 'video');
+});
+test('woerterbuch_gilt_fuer_unterdomains_nicht_fuer_aehnliche', () => {
+  assert.equal(one('https://de.wikipedia.org/wiki/Berlin').fach, 'lesen');
+  assert.equal(one('https://shop.amazon.de/dp/123').fach, 'kaufen');
+});
+test('woerterbuch_social_netzwerke', () => {
+  assert.equal(one('https://www.instagram.com/p/abc').fach, 'social');
+  assert.equal(one('https://x.com/user/status/1').fach, 'social');
+});
+test('gelernte_regel_schlaegt_woerterbuch', () => {
+  let lib = addFromText(empty(), 'https://www.youtube.com/watch?v=1', 1).lib;
+  lib = move(lib, lib.links[0].id, 'lernen');
+  assert.equal(addFromText(lib, 'https://www.youtube.com/watch?v=2', 2).added[0].fach, 'lernen');
+});
+const unsorted = () => addFromText(empty(), 'https://a.example/1 https://a.example/2 https://a.example/3 https://b.example/1 https://c.example/1 https://c.example/2', 1).lib;
+test('domainGroups_zaehlt_nur_eingang_absteigend', () => {
+  const g = domainGroups(unsorted());
+  assert.deepEqual(g.map((x) => [x.domain, x.count]), [['a.example', 3], ['c.example', 2], ['b.example', 1]]);
+});
+test('domainGroups_ignoriert_sortierte_und_geloeschte', () => {
+  let lib = unsorted();
+  lib = remove(lib, lib.links[0].id, 5);
+  lib = move(lib, lib.links[3].id, 'lesen');
+  assert.deepEqual(domainGroups(lib).map((x) => [x.domain, x.count]), [['a.example', 2], ['c.example', 2]]);
+});
+test('moveDomain_verschiebt_alle_und_lernt', () => {
+  const r = moveDomain(unsorted(), 'a.example', 'lesen');
+  assert.equal(r.moved, 3);
+  assert.equal(byFach(r.lib).lesen.length, 3);
+  assert.equal(byFach(r.lib).inbox.length, 3);
+  assert.equal(addFromText(r.lib, 'https://a.example/9', 2).added[0].fach, 'lesen');
+});
+test('moveDomain_ins_eingang_oder_leer_tut_nichts', () => {
+  const lib = unsorted();
+  assert.equal(moveDomain(lib, 'a.example', 'inbox').moved, 0);
+  assert.equal(moveDomain(lib, 'a.example', '').moved, 0);
+  assert.equal(moveDomain(lib, 'gibts.nicht', 'lesen').moved, 0);
 });

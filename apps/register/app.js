@@ -1,8 +1,9 @@
-import { empty, addFromText, remove, restore, purge, move, touch, rename, sortInbox, search, byFach, exportJson, importJson } from './core/library.js';
+import { empty, addFromText, remove, restore, purge, move, touch, rename, sortInbox, domainGroups, moveDomain, search, byFach, exportJson, importJson } from './core/library.js';
 import { coverSvg } from './cover-svg.js';
 import { load, save, persist } from './store.js';
 
 const DEFAULT_FAECHER = ['lesen', 'reisen', 'code', 'kochen', 'kaufen'];
+const CHIP_FAECHER = [...DEFAULT_FAECHER, 'video', 'social', 'gesundheit'];
 const DAY = 86400000;
 const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
@@ -48,7 +49,7 @@ function sorted(list) {
 }
 function faecher() {
   const used = Object.keys(byFach(lib)).filter((f) => f !== 'inbox');
-  return [...new Set([...DEFAULT_FAECHER, ...used])];
+  return [...new Set([...CHIP_FAECHER, ...used])];
 }
 
 /* ---------- Ansichten ---------- */
@@ -108,22 +109,39 @@ function fachView() {
   const items = sorted(byFach(lib)[view.fach] || []);
   return [h('header', { class: 'top' }, h('h1', {}, view.fach === 'inbox' ? 'Eingang' : view.fach), h('span', { class: 'mono' }, `${items.length} LINKS`)),
     h('div', { class: 'btns' }, h('button', { type: 'button', class: 'back', onclick: () => go('home') }, '← Zurück'),
-      view.fach === 'inbox' && items.length ? h('button', { type: 'button', class: 'back', onclick: () => { const r = sortInbox(lib); commit(r.lib); toast(r.moved ? `${r.moved} automatisch sortiert.` : 'Nichts erkannt. Verschiebe einen Link per Hand, Register merkt sich die Domain.'); } }, 'Eingang sortieren') : null), seg(),
+      view.fach === 'inbox' && items.length ? h('button', { type: 'button', class: 'back', onclick: () => { const r = sortInbox(lib); commit(r.lib); toast(r.moved ? `${r.moved} automatisch sortiert.` : 'Nichts erkannt. Verschiebe einen Link per Hand, Register merkt sich die Domain.'); } }, 'Eingang sortieren') : null,
+      view.fach === 'inbox' && items.length ? h('button', { type: 'button', class: 'back', onclick: () => go('domains') }, 'Nach Domain') : null), seg(),
     items.length ? grid(items) : emptyBox(view.fach === 'inbox' ? 'Eingang leer' : 'Fach leer', 'Alles sortiert.')];
 }
 function trashView() {
   const items = lib.links.filter((l) => l.trashedAt != null).sort((a, b) => b.trashedAt - a.trashedAt);
-  const rows = items.map((l) => h('div', { class: 'warn' }, h('span', {}, `${l.title} · ${l.domain}`), h('button', { type: 'button', onclick: () => commit(restore(lib, l.id)) }, 'Zurück')));
+  const rows = items.map((l) => h('div', { class: 'warn' }, h('span', {}, `${l.title} · ${l.domain}`), h('button', { type: 'button', onclick: () => commit(restore(lib, l.id)) }, 'Wiederherstellen')));
   return [h('header', { class: 'top' }, h('h1', {}, 'Papierkorb'), h('span', { class: 'mono' }, `${items.length}`)),
     h('div', {}, h('button', { type: 'button', class: 'back', onclick: () => go('home') }, '← Zurück')),
     h('p', { class: 'mono' }, 'Nach 30 Tagen endgültig gelöscht.'), items.length ? rows : emptyBox('Papierkorb leer', 'Gelöschte Links bleiben hier 30 Tage.')];
 }
 
+function domainsView() {
+  const groups = domainGroups(lib);
+  const total = groups.reduce((n, g) => n + g.count, 0);
+  const rows = groups.slice(0, 60).map((g) => h('div', { class: 'dom' },
+    h('div', { class: 'row mono' }, h('span', {}, g.domain), h('span', {}, `${g.count}`)),
+    h('div', { class: 'btns' }, faecher().map((f) => h('button', { type: 'button', class: 'btn', onclick: () => {
+      const before = lib; const r = moveDomain(lib, g.domain, f);
+      commit(r.lib); toast(`${r.moved} Links von ${g.domain} nach ${f}.`, 'Rückgängig', () => commit(before));
+    } }, cap(f))))));
+  return [h('header', { class: 'top' }, h('h1', {}, 'Nach Domain'), h('span', { class: 'mono' }, `${total} OFFEN`)),
+    h('div', {}, h('button', { type: 'button', class: 'back', onclick: () => go('fach', 'inbox') }, '← Zurück')),
+    h('p', { class: 'mono' }, 'Ein Tipp sortiert alle Links einer Domain und merkt sie sich für später.'),
+    rows.length ? rows : emptyBox('Eingang leer', 'Nichts mehr zu sortieren.'),
+    groups.length > 60 ? h('p', { class: 'mono' }, `+ ${groups.length - 60} weitere Domains, nach dem Sortieren erscheinen sie hier.`) : null];
+}
+
 function render(keepFocus) {
   const hadFocus = keepFocus && document.activeElement?.id === 'q';
   const pos = hadFocus ? document.activeElement.selectionStart : 0;
-  app.replaceChildren(...(view.name === 'fach' ? fachView() : view.name === 'trash' ? trashView() : home()),
-    h('button', { type: 'button', class: 'fab', onclick: openAdd }, h('i', { 'aria-hidden': 'true' }, '+'), 'LINK ABLEGEN'));
+  app.replaceChildren(...[view.name === 'fach' ? fachView() : view.name === 'trash' ? trashView() : view.name === 'domains' ? domainsView() : home(),
+    h('button', { type: 'button', class: 'fab', onclick: openAdd }, h('i', { 'aria-hidden': 'true' }, '+'), 'LINK ABLEGEN')].flat(Infinity).filter(Boolean));
   if (hadFocus) { const i = document.getElementById('q'); i.focus(); i.setSelectionRange(pos, pos); }
 }
 function go(name, fach = null) { view = { name, fach }; q = ''; window.scrollTo(0, 0); render(); }
