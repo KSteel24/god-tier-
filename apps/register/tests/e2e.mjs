@@ -94,6 +94,25 @@ await step('Bestehende Links im Eingang werden beim Start automatisch sortiert',
   await p2.getByText('1 UNSORTIERT IM EINGANG').waitFor();
   await c2.close();
 });
+await step('Alles sortieren: Wörterbuch, dann Rest in Domain-Gruppen', async () => {
+  const c3 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const p3 = await c3.newPage();
+  await p3.goto(base);
+  await p3.getByText('Noch leer').waitFor();
+  const mk = (id, domain) => ({ id, url: `https://${domain}/${id}`, domain, title: id, tags: [], fach: 'inbox', createdAt: 1, trashedAt: null });
+  await p3.evaluate((lib) => new Promise((res, rej) => {
+    const r = indexedDB.open('register', 1);
+    r.onsuccess = () => { const t = r.result.transaction('kv', 'readwrite'); t.objectStore('kv').put(lib, 'lib'); t.objectStore('kv').put({ lastBackup: 0 }, 'meta'); t.oncomplete = res; t.onerror = rej; };
+  }), { links: [mk('a1', 'blog.example'), mk('a2', 'blog.example'), mk('a3', 'blog.example'), mk('b1', 'www.youtube.com'), mk('c1', 'solo.example')] });
+  await p3.reload();
+  await p3.locator('#toast').getByText('4 Links aus dem Eingang automatisch sortiert.').waitFor();
+  await p3.getByRole('button', { name: /ALLES JETZT SORTIEREN/ }).click();
+  await p3.locator('#toast').getByText('0 sortiert (0 bekannt, 0 in 0 Gruppen), 1 offen.').waitFor();
+  await p3.getByRole('button', { name: /Fach blog, 3 Links/ }).waitFor();
+  await p3.getByRole('button', { name: /Fach video, 1 Links/ }).waitFor();
+  await p3.getByText('1 UNSORTIERT IM EINGANG').waitFor();
+  await c3.close();
+});
 await step('Neuladen behält Daten', async () => {
   await page.waitForTimeout(400); // Speichern abwarten, IndexedDB schreibt asynchron
   await page.reload();

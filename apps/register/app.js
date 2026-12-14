@@ -1,10 +1,11 @@
-import { empty, addFromText, remove, restore, purge, move, touch, rename, sortInbox, domainGroups, moveDomain, search, byFach, exportJson, importJson } from './core/library.js';
+import { empty, addFromText, remove, restore, purge, move, touch, rename, sortInbox, domainGroups, moveDomain, autoGroup, search, byFach, exportJson, importJson } from './core/library.js';
 import { coverSvg } from './cover-svg.js';
 import { load, save, persist } from './store.js';
 
 const DEFAULT_FAECHER = ['lesen', 'reisen', 'code', 'kochen', 'kaufen'];
 const CHIP_FAECHER = [...DEFAULT_FAECHER, 'video', 'social', 'gesundheit'];
 const DAY = 86400000;
+const VERSION = 'v6';
 const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
 let lib = empty();
@@ -87,7 +88,9 @@ function home() {
     kids.push(h('div', { class: 'warn' }, h('span', {}, meta.lastBackup ? 'Letzte Sicherung ist älter als 7 Tage.' : 'Noch keine Sicherung angelegt.'), h('button', { type: 'button', onclick: openBackup }, 'Sichern')));
   const inbox = (by.inbox || []).length;
   if (inbox) kids.push(h('button', { type: 'button', class: 'inbox', onclick: () => go('fach', 'inbox') }, h('span', {}, `${inbox} UNSORTIERT IM EINGANG`), h('span', { 'aria-hidden': 'true' }, '→')));
-  const list = faecher().filter((f) => (by[f] || []).length || DEFAULT_FAECHER.includes(f));
+  if (inbox) kids.push(h('button', { type: 'button', class: 'inbox dark', onclick: sortAll }, h('span', {}, 'ALLES JETZT SORTIEREN'), h('span', { 'aria-hidden': 'true' }, '⚡')));
+  const list = faecher().filter((f) => (by[f] || []).length || DEFAULT_FAECHER.includes(f))
+    .sort((a, b) => (by[b] || []).length - (by[a] || []).length);
   if (total === 0) kids.push(emptyBox('Noch leer', 'Link ablegen: Text mit Links einfügen. Register sortiert sie selbst in Fächer.'));
   else {
     const st = h('div', { class: 'stack' }, list.slice(0, 40).map((f, i) => {
@@ -102,8 +105,16 @@ function home() {
     kids.push(st);
   }
   const trash = lib.links.filter((l) => l.trashedAt != null).length;
-  kids.push(h('div', { class: 'foot' }, h('button', { type: 'button', onclick: () => go('trash') }, `PAPIERKORB (${trash})`), h('button', { type: 'button', onclick: openBackup }, 'SICHERUNG')));
+  kids.push(h('div', { class: 'foot' }, h('button', { type: 'button', onclick: () => go('trash') }, `PAPIERKORB (${trash})`), h('button', { type: 'button', onclick: openBackup }, 'SICHERUNG'), h('span', { class: 'mono' }, VERSION)));
   return kids;
+}
+function sortAll() {
+  const before = lib;
+  const a = sortInbox(lib);
+  const b = autoGroup(a.lib, 3);
+  const rest = (byFach(b.lib).inbox || []).length;
+  commit(b.lib);
+  toast(`${a.moved + b.moved} sortiert (${a.moved} bekannt, ${b.moved} in ${b.groups} Gruppen), ${rest} offen.`, 'Rückgängig', () => commit(before));
 }
 function fachView() {
   const items = sorted(byFach(lib)[view.fach] || []);
@@ -219,7 +230,11 @@ async function init() {
   lib = purge(lib, Date.now());
   const before = lib;
   const auto = sortInbox(lib);
-  lib = auto.lib;
+  let grouped = { lib: auto.lib, moved: 0, groups: 0 };
+  if (!meta.fullSortDone) grouped = autoGroup(auto.lib, 3);
+  lib = grouped.lib;
+  const movedAtStart = auto.moved + grouped.moved;
+  if (!meta.fullSortDone) { meta = { ...meta, fullSortDone: true }; await save('meta', meta); }
   persist();
   const p = new URLSearchParams(location.search);
   const shared = [p.get('url'), p.get('text')].filter(Boolean).join(' ');
@@ -231,7 +246,7 @@ async function init() {
     render();
     toast(r.added.length ? 'Link im Eingang abgelegt.' : 'Link war schon im Register.');
   } else { await save('lib', lib); render(); }
-  if (auto.moved) toast(`${auto.moved} Links aus dem Eingang automatisch sortiert.`, 'Rückgängig', () => commit(before));
+  if (movedAtStart) toast(`${movedAtStart} Links aus dem Eingang automatisch sortiert.`, 'Rückgängig', () => commit(before));
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 init();

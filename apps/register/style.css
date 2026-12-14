@@ -66,3 +66,5 @@ dialog[open]{animation:sheet .35s cubic-bezier(.2,.9,.3,1.1)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .dom{display:flex;flex-direction:column;gap:8px;padding:12px;border:2px solid var(--ink);border-radius:12px;background:var(--paper)}
 .dom .row{display:flex;justify-content:space-between;font-size:14px;word-break:break-all}
+.inbox.dark{background:var(--ink);color:var(--paper)}
+.foot .mono{align-self:center;color:var(--mute)}

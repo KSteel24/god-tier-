@@ -85,6 +85,24 @@ export function moveDomain(lib, domain, fach) {
   if (!moved) return { lib, moved: 0 };
   return { lib: { ...lib, links, rules: { ...(lib.rules || {}), [domain]: f } }, moved };
 }
+export function domainLabel(domain) {
+  const p = String(domain).toLowerCase().split('.').filter(Boolean);
+  if (p.length <= 1) return p[0] || 'inbox';
+  const n = p.length;
+  const label = n >= 3 && p[n - 1].length === 2 && p[n - 2].length <= 3 ? p[n - 3] : p[n - 2];
+  return label.replace(/[^a-z0-9äöüß-]/g, '') || 'inbox';
+}
+export function autoGroup(lib, min = 3) {
+  let r = { lib, moved: 0 }, moved = 0, groups = 0;
+  for (const g of domainGroups(lib)) {
+    if (g.count < min) break;
+    const f = domainLabel(g.domain);
+    if (f === 'inbox') continue;
+    r = moveDomain(r.lib, g.domain, f);
+    if (r.moved) { moved += r.moved; groups++; }
+  }
+  return { lib: r.lib, moved, groups };
+}
 export function sortInbox(lib) {
   let moved = 0;
   const links = lib.links.map((l) => {

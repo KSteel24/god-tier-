@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { empty, addFromText, remove, restore, purge, move, touch, rename, sortInbox, domainGroups, moveDomain, search, byFach, exportJson, importJson, TRASH_DAYS } from '../core/library.js';
+import { empty, addFromText, remove, restore, purge, move, touch, rename, sortInbox, domainGroups, moveDomain, autoGroup, domainLabel, search, byFach, exportJson, importJson, TRASH_DAYS } from '../core/library.js';
 
 const DAY = 86400000;
 const seed = () => addFromText(empty(), 'https://wanderportal.example/huettenwanderung-allgaeu\nhttps://rustnotizen.example/lebenszeiten https://kochblatt.example/linsen-dal', 1000).lib;
@@ -192,4 +192,27 @@ test('moveDomain_ins_eingang_oder_leer_tut_nichts', () => {
   assert.equal(moveDomain(lib, 'a.example', 'inbox').moved, 0);
   assert.equal(moveDomain(lib, 'a.example', '').moved, 0);
   assert.equal(moveDomain(lib, 'gibts.nicht', 'lesen').moved, 0);
+});
+
+test('domainLabel_nimmt_hauptnamen', () => {
+  assert.equal(domainLabel('kochblatt.example'), 'kochblatt');
+  assert.equal(domainLabel('news.bbc.co.uk'), 'bbc');
+  assert.equal(domainLabel('localhost'), 'localhost');
+});
+test('autoGroup_gruppiert_grosse_domains_in_eigenes_fach', () => {
+  const r = autoGroup(unsorted(), 2);
+  assert.equal(r.moved, 5);
+  assert.equal(r.groups, 2);
+  assert.equal(byFach(r.lib).a.length, 3);
+  assert.equal(byFach(r.lib).c.length, 2);
+  assert.equal(byFach(r.lib).inbox.length, 1);
+});
+test('autoGroup_lernt_regel_fuer_neue_links', () => {
+  const r = autoGroup(unsorted(), 2);
+  assert.equal(addFromText(r.lib, 'https://a.example/neu', 9).added[0].fach, 'a');
+});
+test('autoGroup_ohne_treffer_aendert_nichts', () => {
+  const lib = unsorted();
+  assert.deepEqual(autoGroup(lib, 10).lib, lib);
+  assert.equal(autoGroup(lib, 10).moved, 0);
 });
