@@ -114,6 +114,29 @@ await step('Alles sortieren: Wörterbuch, dann Rest in Domain-Gruppen', async ()
   await p3.getByText('1 UNSORTIERT IM EINGANG').waitFor();
   await c3.close();
 });
+await step('Viele Links: Tab-Leiste bleibt beim Wechsel unten, Liste lädt in Häppchen', async () => {
+  const c5 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const p5 = await c5.newPage();
+  await p5.goto(base);
+  await p5.getByText('Noch leer').waitFor();
+  const links = Array.from({ length: 400 }, (_, i) => ({ id: 'x' + i, url: `https://z${i % 50}.example/${i}`, domain: `z${i % 50}.example`, title: 'T' + i, tags: [], fach: 'inbox', createdAt: i, trashedAt: null }));
+  await p5.evaluate((lib) => new Promise((res, rej) => {
+    const r = indexedDB.open('register', 1);
+    r.onsuccess = () => { const t = r.result.transaction('kv', 'readwrite'); t.objectStore('kv').put(lib, 'lib'); t.objectStore('kv').put({ lastBackup: 1, fullSortDone: true }, 'meta'); t.oncomplete = res; t.onerror = rej; };
+  }), { links });
+  await p5.reload();
+  await p5.getByText('400 EINTRÄGE').waitFor();
+  await p5.getByRole('button', { name: /^Eingang/ }).click();
+  const bottom = await p5.evaluate(() => document.querySelector('.tabbar').getBoundingClientRect().bottom - innerHeight);
+  assert.ok(Math.abs(bottom) < 1, 'Tab-Leiste verschoben: ' + bottom);
+  await p5.locator('.lcard').first().waitFor();
+  const first = await p5.locator('.lcard').count();
+  assert.ok(first <= 48, 'zu viele Karten auf einmal: ' + first);
+  await p5.getByRole('button', { name: /Mehr anzeigen/ }).click();
+  assert.ok((await p5.locator('.lcard').count()) > first);
+  assert.equal(await p5.locator('.lcard svg.drift, .lcard .drift').count(), 0);
+  await c5.close();
+});
 await step('Neuladen behält Daten', async () => {
   await page.waitForTimeout(400); // Speichern abwarten, IndexedDB schreibt asynchron
   await page.reload();
@@ -134,9 +157,30 @@ await step('kaputte Sicherung ändert nichts', async () => {
   await page.keyboard.press('Escape');
   await page.getByText('6 EINTRÄGE').waitFor();
 });
+await step('Umzug per Kopieren und Einfügen (Safari zur Home-Bildschirm-App)', async () => {
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base.replace(/\/$/, '') });
+  await more(page, /^Sicherung/);
+  await page.getByRole('button', { name: 'Alles kopieren' }).click();
+  await page.locator('#toast').getByText(/6 Links kopiert/).waitFor();
+  const clip = await page.evaluate(() => navigator.clipboard.readText());
+  assert.equal(JSON.parse(clip).links.length, 6);
+  await page.keyboard.press('Escape');
+  const c4 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const p4 = await c4.newPage();
+  await p4.goto(base);
+  await p4.getByText('Noch leer').waitFor();
+  await more(p4, /^Sicherung/);
+  await p4.locator('#pasteBackup').fill('kein json');
+  await p4.getByRole('button', { name: 'Aus Text wiederherstellen' }).click();
+  await p4.locator('#toast').getByText(/nicht lesbar/).waitFor();
+  await p4.locator('#pasteBackup').fill(clip);
+  await p4.getByRole('button', { name: 'Aus Text wiederherstellen' }).click();
+  await p4.getByText('6 EINTRÄGE').waitFor();
+  await c4.close();
+});
 await step('Sicherung exportieren und wieder einlesen', async () => {
   await more(page, /^Sicherung/);
-  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Sicherung speichern' }).click()]);
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Als Datei speichern' }).click()]);
   const file = await dl.path();
   const body = JSON.parse(await readFile(file, 'utf8'));
   assert.equal(body.app, 'register'); assert.equal(body.links.length, 6);

@@ -2,11 +2,11 @@ import { coverFor } from './core/cover.js';
 const NS = 'http://www.w3.org/2000/svg';
 const el = (n, a = {}, p) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); p?.append(e); return e; };
 
-export function coverSvg(domain, h = 104) {
+export function coverSvg(domain, h = 104, animate = false) {
   const c = coverFor(domain);
   const svg = el('svg', { viewBox: '0 0 170 104', preserveAspectRatio: 'xMinYMax slice', width: '100%', height: String(h), 'aria-hidden': 'true' });
   el('rect', { width: 170, height: 104, fill: c.bg }, svg);
-  const g = el('g', { class: 'drift', fill: 'none', stroke: c.fg }, svg);
+  const g = el('g', animate ? { class: 'drift', fill: 'none', stroke: c.fg } : { fill: 'none', stroke: c.fg }, svg);
   const P = {
     waves: () => { const q = el('g', { 'stroke-width': 5, 'stroke-linecap': 'round' }, g); for (const y of [30, 60, 90]) el('path', { d: `M-10 ${y} Q11 ${y - 20} 32 ${y} T75 ${y} T118 ${y} T160 ${y} T200 ${y}` }, q); },
     grid: () => el('path', { 'stroke-width': 2, opacity: .6, d: 'M-10 26H190M-10 52H190M-10 78H190M24 0V104M48 0V104M72 0V104M96 0V104M120 0V104M144 0V104' }, g),

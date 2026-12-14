@@ -5,8 +5,9 @@ import { load, save, persist } from './store.js';
 const DEFAULT_FAECHER = ['lesen', 'reisen', 'code', 'kochen', 'kaufen'];
 const CHIP_FAECHER = [...DEFAULT_FAECHER, 'video', 'social', 'gesundheit'];
 const DAY = 86400000;
-const VERSION = 'v7';
+const VERSION = 'v9';
 const app = document.getElementById('app');
+const tabsEl = document.getElementById('tabs');
 const toastEl = document.getElementById('toast');
 let lib = empty();
 let meta = { lastBackup: 0 };
@@ -63,10 +64,23 @@ function linkCard(l, i) {
   return h('button', { type: 'button', class: 'lcard', onclick: () => openSheet(l.id), 'aria-label': `${l.title}, ${l.domain}` },
     coverSvg(l.domain), h('div', { class: 'b' }, h('div', { class: 't' }, l.title), h('div', { class: 'd' }, l.domain)));
 }
+const PAGE = 48;
 function grid(list) {
-  const g = h('div', { class: 'grid' }, list.map((l) => linkCard(l)));
-  [...g.children].forEach((c, i) => c.style.setProperty('--i', Math.min(i, 12)));
-  return g;
+  const g = h('div', { class: 'grid' });
+  const wrap = h('div', { class: 'gridwrap' }, g);
+  let shown = 0;
+  const more = () => {
+    const next = list.slice(shown, shown + PAGE);
+    next.forEach((l, k) => { const c = linkCard(l); if (shown + k < 12) c.style.setProperty('--i', shown + k); else c.classList.add('static'); g.append(c); });
+    shown += next.length;
+    sentinel.hidden = shown >= list.length;
+    sentinel.textContent = `Mehr anzeigen (${list.length - shown})`;
+  };
+  const sentinel = h('button', { type: 'button', class: 'btn more', onclick: more }, '');
+  wrap.append(sentinel);
+  more();
+  if ('IntersectionObserver' in window) new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting) && !sentinel.hidden) more(); }, { rootMargin: '600px' }).observe(sentinel);
+  return wrap;
 }
 function emptyBox(t, s) { return h('div', { class: 'empty' }, h('b', {}, t), h('div', {}, s)); }
 function searchBox() {
@@ -89,7 +103,7 @@ function home() {
   if (inbox) kids.push(h('button', { type: 'button', class: 'inbox', onclick: () => go('fach', 'inbox') }, h('span', {}, `${inbox} UNSORTIERT IM EINGANG`), h('span', { 'aria-hidden': 'true' }, '→')));
   const list = faecher().filter((f) => (by[f] || []).length || DEFAULT_FAECHER.includes(f))
     .sort((a, b) => (by[b] || []).length - (by[a] || []).length);
-  if (total === 0) kids.push(emptyBox('Noch leer', 'Link ablegen: Text mit Links einfügen. Register sortiert sie selbst in Fächer.'));
+  if (total === 0) kids.push(emptyBox('Noch leer', isStandalone() ? 'Schon Links in Safari? Dort Mehr, Sicherung, „Alles kopieren“. Hier Mehr, Sicherung, einfügen. Neue Links: Plus unten.' : 'Link ablegen: Text mit Links einfügen. Register sortiert sie selbst in Fächer.'));
   else {
     const st = h('div', { class: 'stack' }, list.slice(0, 40).map((f, i) => {
       const items = by[f] || [];
@@ -148,7 +162,8 @@ function render(keepFocus) {
   const hadFocus = keepFocus && document.activeElement?.id === 'q';
   const pos = hadFocus ? document.activeElement.selectionStart : 0;
   app.replaceChildren(...[view.name === 'fach' ? fachView() : view.name === 'trash' ? trashView() : view.name === 'domains' ? domainsView() : home(),
-    tabbar()].flat(Infinity).filter(Boolean));
+    ].flat(Infinity).filter(Boolean));
+  tabsEl.replaceChildren(tabbar());
   if (hadFocus) { const i = document.getElementById('q'); i.focus(); i.setSelectionRange(pos, pos); }
 }
 let depth = 0;
@@ -205,7 +220,7 @@ function openMore() {
     row('Papierkorb', String(trash), () => go('trash')),
     row('Eingang jetzt sortieren', String(inbox), sortAll),
     row('Eingang nach Domain', '', () => go('domains')),
-    row('Sicherung', backupDue() ? '! fällig' : new Date(meta.lastBackup).toLocaleDateString('de-DE'), openBackup),
+    row('Sicherung', backupDue() ? '! fällig' : meta.lastBackup ? new Date(meta.lastBackup).toLocaleDateString('de-DE') : 'noch nie', openBackup),
     h('div', { class: 'mono' }, `REGISTER ${VERSION} · ALLE DATEN LIEGEN NUR AUF DIESEM GERÄT`)]);
 }
 
@@ -217,6 +232,7 @@ function dialog(content) {
   d.addEventListener('close', () => d.remove());
   document.body.append(d);
   d.showModal();
+  if (!d.querySelector('textarea[autofocus]')) { d.setAttribute('tabindex', '-1'); d.focus({ preventScroll: true }); }
   return d;
 }
 function openAdd() {
@@ -240,7 +256,7 @@ function openSheet(id) {
   const chips = [...faecher(), 'inbox'].map((f) => h('button', { type: 'button', class: 'btn' + (l.fach === f ? ' on' : ''), onclick: () => { d.close(); commit(move(lib, id, f)); } }, f === 'inbox' ? 'Eingang' : cap(f)));
   const rn = h('input', { type: 'text', id: 'rn', 'aria-label': 'Titel', value: l.title, maxlength: 200, class: 'search' });
   const nf = h('input', { type: 'text', id: 'nf', 'aria-label': 'Neues Fach', placeholder: 'Neues Fach', maxlength: 24, class: 'search' });
-  const d = dialog([h('div', {}, coverSvg(l.domain, 120)), h('h2', {}, l.title), h('div', { class: 'url' }, l.url),
+  const d = dialog([h('div', {}, coverSvg(l.domain, 120, true)), h('h2', {}, l.title), h('div', { class: 'url' }, l.url),
     h('form', { class: 'btns', onsubmit: (e) => { e.preventDefault(); d.close(); commit(rename(lib, id, rn.value)); } }, rn, h('button', { type: 'submit', class: 'btn' }, 'Umbenennen')),
     l.tags.length ? h('div', { class: 'tags' }, l.tags.map((t) => h('span', {}, t))) : null,
     h('div', { class: 'btns' }, h('a', { class: 'btn dark', href: l.url, target: '_blank', rel: 'noopener noreferrer', onclick: () => commit(touch(lib, id, Date.now())) }, 'Öffnen ↗')),
@@ -258,11 +274,26 @@ function openBackup() {
     if (next === lib) toast('Datei nicht lesbar oder nicht von Register. Nichts geändert.');
     else { d.close(); await commit(next); toast(`${next.links.length - before} Links übernommen.`); }
   });
+  const pb = h('textarea', { id: 'pasteBackup', 'aria-label': 'Kopierte Sicherung einfügen', placeholder: 'Kopierte Sicherung hier einfügen' });
   const when = meta.lastBackup ? new Date(meta.lastBackup).toLocaleString('de-DE') : 'noch nie';
   const d = dialog([h('h2', {}, 'Sicherung'), h('div', { class: 'mono' }, `LETZTE SICHERUNG: ${when}`),
-    h('p', {}, 'Alle Daten liegen nur auf diesem Gerät. Die Sicherungsdatei kannst du in „Dateien“ oder iCloud Drive ablegen.'),
-    h('div', { class: 'btns' }, h('button', { type: 'button', class: 'btn dark', onclick: doExport }, 'Sicherung speichern')),
-    h('div', { class: 'mono' }, 'WIEDERHERSTELLEN'), file]);
+    h('p', {}, 'Alle Daten liegen nur auf diesem Gerät. Zum Umzug (zum Beispiel von Safari in die App vom Home-Bildschirm): hier kopieren, in der anderen Version unter Mehr, Sicherung einfügen.'),
+    h('div', { class: 'btns' }, h('button', { type: 'button', class: 'btn dark', onclick: doCopy }, 'Alles kopieren'), h('button', { type: 'button', class: 'btn', onclick: doExport }, 'Als Datei speichern')),
+    h('div', { class: 'mono' }, 'WIEDERHERSTELLEN'), pb,
+    h('div', { class: 'btns' }, h('button', { type: 'button', class: 'btn', onclick: () => {
+      const before = lib.links.length;
+      const next = importJson(lib, pb.value.trim());
+      if (next === lib) toast('Text nicht lesbar oder nicht von Register. Nichts geändert.');
+      else { d.close(); commit(next); toast(`${next.links.length - before} Links übernommen.`); }
+    } }, 'Aus Text wiederherstellen')),
+    h('div', { class: 'mono' }, 'ODER DATEI'), file]);
+}
+async function doCopy() {
+  try { await navigator.clipboard.writeText(exportJson(lib)); }
+  catch { toast('Kopieren gesperrt. Nimm „Als Datei speichern“.'); return; }
+  meta = { ...meta, lastBackup: Date.now() };
+  await save('meta', meta);
+  toast(`${lib.links.length} Links kopiert. In der anderen Version: Mehr, Sicherung, einfügen.`);
 }
 async function doExport() {
   const blob = new Blob([exportJson(lib)], { type: 'application/json' });
