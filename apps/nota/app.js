@@ -9,6 +9,7 @@ import {
 } from "./core/library.js";
 import { coverSpec } from "./core/cover.js";
 import { dragOffset, shouldClose, canStartDrag } from "./core/gesture.js";
+import { DEFAULT_NAME, toInput, fromInput, presets, isDue, dueNotes, fmtRemind, shortcutUrl } from "./core/remind.js";
 import { openStore } from "./store.js";
 import { renderCover } from "./cover-svg.js";
 import { haptic } from "./haptics.js";
@@ -96,6 +97,15 @@ const lastBackup = () => Number(localStorage.getItem("nota.backup") || 0);
 const markBackup = () => localStorage.setItem("nota.backup", String(Date.now()));
 const backupDue = () => live().length >= 3 && Date.now() - lastBackup() > 14 * DAY;
 
+/* ---------- Apple Erinnerungen über einen Kurzbefehl ---------- */
+const shortcutName = () => localStorage.getItem("nota.shortcut") || DEFAULT_NAME;
+function openShortcut(note) {
+  const a = h("a", { href: shortcutUrl(shortcutName(), note), class: "sr-only", tabindex: "-1", "aria-hidden": "true" });
+  document.body.append(a);
+  a.click();
+  a.remove();
+}
+
 /* ---------- Karten und Raster ---------- */
 function meta(n, hideFach) {
   const prog = checklistProgress(n.body);
@@ -103,6 +113,7 @@ function meta(n, hideFach) {
   return h("span", { class: "d" },
     n.pinned ? h("i", { class: "chip sig" }, "FIX") : null,
     f && f !== hideFach ? h("i", { class: "chip fachchip" }, f.toUpperCase()) : null,
+    n.remind ? h("i", { class: "chip rem" + (isDue(n, Date.now()) ? " sig" : "") }, isDue(n, Date.now()) ? "FÄLLIG" : fmtRemind(n.remind, Date.now())) : null,
     prog.total ? h("i", { class: "chip" }, `${prog.done}/${prog.total}`) : null,
     h("span", {}, relDate(n.updated, Date.now())),
   );
@@ -190,6 +201,10 @@ function viewHome() {
     pins.forEach((n, i) => g.append(card(n, i, i < 4)));
     root.append(g);
   }
+  const due = dueNotes(list, Date.now());
+  if (due.length)
+    root.append(h("button", { type: "button", class: "inbox due", onclick: () => go("fach", "_faellig", true) },
+      h("span", {}, "FÄLLIG"), h("span", {}, `${due.length} →`)));
   const named = groups.filter((g) => g.fach);
   if (named.length) {
     root.append(h("div", { class: "mono mute lbl" }, "FÄCHER"));
@@ -266,6 +281,15 @@ function viewSearch() {
 }
 
 function viewFach() {
+  if (view.arg === "_faellig") {
+    const due = dueNotes(live(), Date.now());
+    const r = h("div", { class: "view" },
+      h("button", { type: "button", class: "back", onclick: () => history.back() }, "← REGISTER"),
+      head("FÄLLIG", `${due.length}`),
+    );
+    r.append(due.length ? noteGrid(due) : empty("NICHTS FÄLLIG", "Alle Erinnerungen liegen in der Zukunft."));
+    return r;
+  }
   const tag = view.arg === "_none" ? "" : view.arg;
   const list = inFach(live(), tag);
   const root = h("div", { class: "view" },
@@ -484,6 +508,10 @@ function openEditor(src, isNew = false) {
   const tags = h("div", { class: "tags", "aria-label": "Tags" });
   const fachBtn = h("button", { type: "button", id: "fachbtn", class: "btn fachrow", "aria-expanded": "false", "aria-controls": "fachpanel" });
   const fachPanel = h("div", { id: "fachpanel", class: "fachpanel", hidden: true });
+  const remBtn = h("button", { type: "button", id: "rembtn", class: "btn fachrow", "aria-expanded": "false", "aria-controls": "rempanel" });
+  const remPanel = h("div", { id: "rempanel", class: "fachpanel", hidden: true });
+  const remState = h("span", { id: "remstate", class: "mono mute" });
+  const remSend = h("button", { type: "button", id: "remsend", class: "btn sig", hidden: true }, "AN ERINNERUNGEN SENDEN");
   const info = h("span", { class: "mono mute" });
   const title = h("input", { id: "t", class: "ttl", type: "text", maxlength: 200, placeholder: "TITEL", autocomplete: "off", value: n.title, autofocus: isNew });
   const body = h("textarea", { id: "b", maxlength: 200000, placeholder: "Schreib los. #tag legt ein Fach an. - [ ] für Checklisten.", autocapitalize: "sentences" }, n.body);
@@ -502,6 +530,11 @@ function openEditor(src, isNew = false) {
     info.textContent = `${wordCount(`${n.title} ${n.body}`)} WÖRTER`;
     const f = fachOf(n);
     fachBtn.textContent = `FACH: ${f ? f.toUpperCase() : "OHNE FACH"}${n.fach ? "" : " · AUTO"}`;
+    const now = Date.now();
+    remBtn.textContent = `ERINNERUNG: ${n.remind ? fmtRemind(n.remind, now) : "AUS"}`;
+    remSend.hidden = !n.remind;
+    remSend.textContent = n.sent ? "ERNEUT SENDEN" : "AN ERINNERUNGEN SENDEN";
+    remState.textContent = n.remind && n.sent ? `GESENDET ${fmtRemind(n.sent, now)}` : "";
   };
 
   async function save() {
@@ -593,6 +626,42 @@ function openEditor(src, isNew = false) {
     fachBtn.setAttribute("aria-expanded", String(open));
     haptic("light");
   });
+  const setRemind = (ts) => {
+    n.remind = ts;
+    n.sent = null;
+    dirty = true;
+    haptic("selection");
+    remPanel.hidden = true;
+    remBtn.setAttribute("aria-expanded", "false");
+    sync();
+    save();
+  };
+  const buildRemPanel = () => {
+    const now = Date.now();
+    const input = h("input", { id: "remin", class: "field", type: "datetime-local", "aria-label": "Datum und Uhrzeit", value: toInput(n.remind || presets(now)[0].ts) });
+    const ok = h("button", { type: "button", id: "remok", class: "btn dark", onclick: () => { const ts = fromInput(input.value); if (ts) setRemind(ts); else haptic("warning"); } }, "SETZEN");
+    remPanel.replaceChildren(
+      h("div", { class: "btns" }, ...presets(now).map((p) => h("button", { type: "button", class: "btn rpreset", onclick: () => setRemind(p.ts) }, p.label))),
+      h("div", { class: "btns" }, input, ok),
+      h("button", { type: "button", id: "remoff", class: "btn", onclick: () => setRemind(null) }, "AUS"),
+    );
+  };
+  remBtn.addEventListener("click", () => {
+    const open = remPanel.hidden;
+    if (open) buildRemPanel();
+    remPanel.hidden = !open;
+    remBtn.setAttribute("aria-expanded", String(open));
+    haptic("light");
+  });
+  remSend.addEventListener("click", async () => {
+    if (!n.remind) return;
+    n.sent = Date.now();
+    dirty = true;
+    sync();
+    haptic("success");
+    await save();
+    openShortcut(n);
+  });
   const addItem = () => {
     const [a, b] = lineBounds(body.value, body.selectionStart);
     if (/^[ \t]*[-*] \[[ xX]\] /.test(body.value.slice(a, b))) body.setRangeText("\n- [ ] ", b, b, "end");
@@ -630,6 +699,7 @@ function openEditor(src, isNew = false) {
       h("label", { for: "b", class: "sr-only" }, "Text"), body,
       tags,
       fachBtn, fachPanel,
+      remBtn, remPanel, remSend, remState,
       h("div", { class: "meta" }, info, st),
       h("div", { class: "btns" }, pin,
         h("button", { type: "button", class: "btn", onclick: addItem }, "+ PUNKT"),
@@ -674,10 +744,38 @@ function openMore() {
       h("button", { type: "button", class: "mrow", onclick: exportBackup }, h("span", {}, "SICHERUNG SPEICHERN"), h("small", {}, last ? relDate(last, Date.now()) : "NIE")),
       h("button", { type: "button", class: "mrow", onclick: copyBackup }, h("span", {}, "ALLES KOPIEREN"), h("small", {}, "JSON")),
       h("button", { type: "button", class: "mrow", onclick: () => { closeSheet(dlg, { handoff: true }); openRestore(); } }, h("span", {}, "WIEDERHERSTELLEN"), h("small", {}, "DATEI / TEXT")),
+      h("button", { type: "button", class: "mrow", onclick: () => { closeSheet(dlg, { handoff: true }); openRemindSetup(); } }, h("span", {}, "ERINNERUNGEN EINRICHTEN"), h("small", {}, "KURZBEFEHL")),
       h("button", { type: "button", class: "mrow", onclick: () => { closeSheet(dlg, { handoff: true }); openTrash(); } }, h("span", {}, `PAPIERKORB (${trashedNotes(notes).length})`), h("small", {}, `${TRASH_DAYS} TAGE`)),
       h("p", { class: "mono mute" }, `NOTA v${VERSION} · ALLE DATEN BLEIBEN AUF DIESEM GERÄT. KEINE KONTEN, KEINE ANALYSE, KEIN NETZ.`),
     ));
   }, refresh);
+}
+
+function openRemindSetup() {
+  openSheet("Erinnerungen einrichten", (dlg) => {
+    const name = h("input", { id: "scname", class: "field", type: "text", maxlength: 60, autocomplete: "off", autocapitalize: "none", spellcheck: "false", "aria-label": "Name des Kurzbefehls", value: shortcutName() });
+    name.addEventListener("input", () => {
+      const v = name.value.trim();
+      if (v && v !== DEFAULT_NAME) localStorage.setItem("nota.shortcut", v);
+      else localStorage.removeItem("nota.shortcut");
+    });
+    dlg.append(h("div", { class: "sheet" },
+      h("h2", { class: "sh" }, "ERINNERUNGEN"),
+      h("p", { class: "mono mute" }, "NOTA SENDET AN DIE KURZBEFEHLE-APP AUF DIESEM GERÄT. NICHTS VERLÄSST DAS GERÄT."),
+      h("ol", { class: "steps" },
+        h("li", {}, "KURZBEFEHLE ÖFFNEN, + TIPPEN, NAMEN UNTEN EINTRAGEN."),
+        h("li", {}, "AKTION „WÖRTERBUCH AUS EINGABE ABRUFEN“ HINZUFÜGEN."),
+        h("li", {}, "DREIMAL „WERT FÜR SCHLÜSSEL ABRUFEN“: titel, notiz, iso."),
+        h("li", {}, "AKTION „DATUM AUS EINGABE ABRUFEN“ AUF DEN WERT iso ANWENDEN."),
+        h("li", {}, "„NEUE ERINNERUNG HINZUFÜGEN“: TITEL = titel, NOTIZ = notiz, FÄLLIG = DATUM."),
+        h("li", {}, "HIER TEST SENDEN TIPPEN. DIE ERINNERUNG ERSCHEINT IN APPLE ERINNERUNGEN."),
+      ),
+      h("label", { for: "scname", class: "mono mute" }, "NAME DES KURZBEFEHLS"), name,
+      h("div", { class: "btns" },
+        h("button", { type: "button", class: "btn", onclick: () => closeSheet(dlg) }, "SCHLIESSEN"),
+        h("button", { type: "button", class: "btn dark", onclick: () => openShortcut({ title: "Nota Test", body: "Wenn diese Erinnerung erscheint, funktioniert die Verbindung.", remind: Date.now() + 5 * 60e3 }) }, "TEST SENDEN")),
+    ));
+  });
 }
 
 async function exportBackup() {

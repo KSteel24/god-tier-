@@ -10,7 +10,7 @@ const mk = (id, over = {}) => ({ ...newNote(id, 1000), ...over });
 
 test("newNote: leere Notiz mit ID und Zeitstempeln", () => {
   const n = newNote("a", 5);
-  assert.deepEqual(n, { id: "a", title: "", body: "", pinned: false, fach: "", created: 5, updated: 5, deleted: null });
+  assert.deepEqual(n, { id: "a", title: "", body: "", pinned: false, fach: "", remind: null, sent: null, created: 5, updated: 5, deleted: null });
 });
 
 test("extractTags: klein, eindeutig, ohne reine Zahlen und URL-Anker", () => {

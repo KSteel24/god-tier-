@@ -52,7 +52,7 @@ test("parseBackup: __proto__ vergiftet nichts und wird nicht übernommen", () =>
   assert.equal(r.ok, true);
   assert.equal(({}).x, undefined);
   assert.equal(Object.hasOwn(r.notes[0], "extra"), false);
-  assert.deepEqual(Object.keys(r.notes[0]).sort(), ["body", "created", "deleted", "fach", "id", "pinned", "title", "updated"]);
+  assert.deepEqual(Object.keys(r.notes[0]).sort(), ["body", "created", "deleted", "fach", "id", "pinned", "remind", "sent", "title", "updated"]);
 });
 
 test("parseBackup kürzt Titel auf 200 und Text auf 200000 Zeichen", () => {
@@ -99,4 +99,15 @@ test("parseBackup: fach wird bereinigt, fehlendes Feld ergibt leer, Überlänge 
   const r = parseBackup(roh("__proto__"));
   assert.equal(Object.getPrototypeOf(r.notes[0]), Object.prototype);
   assert.equal(r.notes[0].fach, "__proto__");
+});
+
+test("parseBackup: remind und sent nur als positive Zahl, sonst leer", () => {
+  const roh = (remind, sent) => JSON.stringify({ app: "nota", v: 1, notes: [{ id: "a", title: "", body: "", remind, sent, created: 1, updated: 1 }] });
+  const r = parseBackup(roh("morgen", 5)).notes[0];
+  assert.deepEqual([r.remind, r.sent], [null, 5]);
+  const s = parseBackup(roh(1800000000000, "x")).notes[0];
+  assert.deepEqual([s.remind, s.sent], [1800000000000, null]);
+  for (const bad of [0, -1, NaN, null, {}, [], true]) assert.equal(parseBackup(roh(bad, bad)).notes[0].remind, null);
+  const alt = parseBackup(JSON.stringify({ app: "nota", v: 1, notes: [{ id: "a", created: 1, updated: 1 }] })).notes[0];
+  assert.deepEqual([alt.remind, alt.sent], [null, null]);
 });

@@ -521,6 +521,93 @@ try {
   }
   check("Sprache gesetzt und Zoom nicht gesperrt", await page.evaluate(() => document.documentElement.lang === "de" && !/user-scalable=no|maximum-scale=1(\.0)?\b/.test(document.querySelector('meta[name="viewport"]').content)));
 
+  // Erinnerung: setzen, an Apple Erinnerungen senden (Kurzbefehl-Link), fällig, einrichten
+  await page.evaluate(() => {
+    window.__links = [];
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest?.("a[href^='shortcuts:']");
+      if (a) { window.__links.push(a.getAttribute("href")); e.preventDefault(); }
+    }, true);
+  });
+  const lastLink = async () => (await page.evaluate(() => window.__links.at(-1))) ?? "";
+  const linkAfter = async (click) => {
+    const n = await page.evaluate(() => window.__links.length);
+    await click();
+    await page.waitForFunction((k) => window.__links.length > k, n, { timeout: 3000 }).catch(() => {});
+    return lastLink();
+  };
+  await page.getByRole("button", { name: "Register", exact: true }).click();
+  await page.getByRole("button", { name: "Neue Notiz" }).click();
+  await page.waitForSelector("dialog[open]");
+  await page.fill("#t", "Zahnarzt & Co");
+  await page.fill("#b", "Termin 9 Uhr\nBrille mitnehmen");
+  await sleep(700);
+  check("Erinnerung steht zunächst auf AUS", (await page.locator("#rembtn").innerText()).includes("AUS"));
+  check("Senden ist ohne Erinnerung nicht sichtbar", await page.locator("#remsend").isHidden());
+  await page.locator("#rembtn").click();
+  check("Erinnerungs-Auswahl öffnet sich mit drei Schnellwahlen oder weniger", (await page.locator("#rempanel .rpreset").count()) >= 2 && (await page.locator("#rempanel .rpreset").count()) <= 3);
+  check("Auswahl-Knöpfe sind mindestens 44 px hoch", await page.evaluate(() => [...document.querySelectorAll("#rempanel button, #rempanel input")].every((e) => e.getBoundingClientRect().height >= 43.5)));
+  await shot(page, "erinnerung");
+  await page.locator("#rempanel .rpreset", { hasText: "MORGEN 09:00" }).click();
+  check("Schnellwahl setzt die Erinnerung", (await page.locator("#rembtn").innerText()).includes("MORGEN 09:00"), await page.locator("#rembtn").innerText());
+  check("Senden wird sichtbar", await page.locator("#remsend").isVisible());
+  const link = await linkAfter(() => page.locator("#remsend").click());
+  check("Senden öffnet den Kurzbefehl-Link mit Standardnamen", link.startsWith("shortcuts://run-shortcut?name=Nota%20Erinnerung&input=text&text="), link.slice(0, 90));
+  const payload = JSON.parse(new URL(link).searchParams.get("text"));
+  check("Link enthält Titel, Notiz und Fälligkeit", payload.titel === "Zahnarzt & Co" && payload.notiz.includes("Brille mitnehmen") && /^\d{4}-\d{2}-\d{2}T09:00:00$/.test(payload.iso), JSON.stringify(payload));
+  check("Nach dem Senden steht GESENDET", (await page.locator("#remstate").innerText()).includes("GESENDET"));
+  await sleep(700);
+  await page.locator("#rembtn").click();
+  await page.fill("#remin", "2020-01-01T08:00");
+  await page.locator("#remok").click();
+  check("Vergangene Zeit wird übernommen und Gesendet zurückgesetzt", (await page.locator("#rembtn").innerText()).includes("01.01.2020") && !(await page.locator("#remstate").innerText()).includes("GESENDET"), await page.locator("#rembtn").innerText());
+  await sleep(700);
+  await page.getByRole("button", { name: "Fertig" }).click();
+  await page.waitForSelector("dialog[open]", { state: "detached" });
+  await page.getByRole("button", { name: "Alle", exact: true }).click();
+  await sleep(500);
+  check("Karte zeigt FÄLLIG im Chip", (await page.locator(".lcard", { hasText: "Zahnarzt" }).innerText()).includes("FÄLLIG"));
+  await page.getByRole("button", { name: "Register", exact: true }).click();
+  await page.waitForSelector(".inbox.due");
+  check("Register zeigt FÄLLIG 1", (await page.locator(".inbox.due").innerText()).replace(/\s+/g, " ").includes("FÄLLIG 1"), await page.locator(".inbox.due").innerText());
+  await page.locator(".inbox.due").click();
+  await page.waitForSelector(".lcard");
+  check("FÄLLIG-Liste zeigt die Notiz unter Überschrift FÄLLIG", (await page.locator("h1").innerText()) === "FÄLLIG" && (await page.locator(".lcard").count()) === 1);
+  await page.locator(".lcard").first().click();
+  await page.waitForSelector("dialog[open]");
+  await sleep(450);
+  await page.locator("#rembtn").click();
+  await page.locator("#remoff").click();
+  check("AUS löscht die Erinnerung", (await page.locator("#rembtn").innerText()).includes("AUS") && (await page.locator("#remsend").isHidden()));
+  await sleep(700);
+  await page.getByRole("button", { name: "Fertig" }).click();
+  await page.waitForSelector("dialog[open]", { state: "detached" });
+  await page.getByRole("button", { name: "Register", exact: true }).click();
+  await sleep(500);
+  check("Ohne Fälligkeit verschwindet die FÄLLIG-Zeile", (await page.locator(".inbox.due").count()) === 0);
+  await page.getByRole("button", { name: "Mehr", exact: true }).click();
+  await page.waitForSelector("dialog[open]");
+  await page.getByRole("button", { name: /ERINNERUNGEN EINRICHTEN/ }).click();
+  await page.waitForSelector("#scname");
+  await sleep(450);
+  await shot(page, "einrichtung");
+  check("Einrichtung zeigt Anleitung mit mindestens 5 Schritten", (await page.locator("dialog[open] ol li").count()) >= 5);
+  check("Standardname ist Nota Erinnerung", (await page.inputValue("#scname")) === "Nota Erinnerung");
+  await page.fill("#scname", "Mein Befehl");
+  const testLink = await linkAfter(() => page.getByRole("button", { name: /TEST SENDEN/ }).click());
+  check("Test sendet an den eigenen Namen", testLink.startsWith("shortcuts://run-shortcut?name=Mein%20Befehl&"), testLink.slice(0, 80));
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("dialog[open]", { state: "detached" });
+  await page.reload();
+  await page.waitForSelector(".fach, .empty");
+  await page.getByRole("button", { name: "Mehr", exact: true }).click();
+  await page.waitForSelector("dialog[open]");
+  await page.getByRole("button", { name: /ERINNERUNGEN EINRICHTEN/ }).click();
+  await page.waitForSelector("#scname");
+  check("Gewählter Name bleibt nach Neuladen", (await page.inputValue("#scname")) === "Mein Befehl");
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("dialog[open]", { state: "detached" });
+
   // Bewegung aus bei reduced-motion
   await page.getByRole("button", { name: "Alle", exact: true }).click();
   await page.waitForSelector(".lcard");

@@ -1,13 +1,13 @@
 // Notiz-Kern: reine Logik ohne DOM, ohne Speicher. Alles hier ist per `node --test` prüfbar.
 
-/** @typedef {{id:string,title:string,body:string,pinned:boolean,fach:string,created:number,updated:number,deleted:number|null}} Note */
+/** @typedef {{id:string,title:string,body:string,pinned:boolean,fach:string,remind:number|null,sent:number|null,created:number,updated:number,deleted:number|null}} Note */
 
 const TAG_RE = /(^|\s)#([\p{L}\p{N}_-]{1,32})(?![\p{L}\p{N}_-])/gu;
 const CHECK_RE = /^[ \t]*[-*][ \t]\[([ xX])\]/gm;
 const DAY = 864e5;
 
 export function newNote(id, now) {
-  return { id, title: "", body: "", pinned: false, fach: "", created: now, updated: now, deleted: null };
+  return { id, title: "", body: "", pinned: false, fach: "", remind: null, sent: null, created: now, updated: now, deleted: null };
 }
 
 /** `#tag` am Anfang oder nach Leerraum; mindestens ein Buchstabe; klein; eindeutig. Anker in URLs zählen nicht. */

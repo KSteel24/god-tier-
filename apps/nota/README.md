@@ -4,6 +4,7 @@ Lokale Notiz-PWA im freigegebenen Design **Register** (Schweizer Karteikasten: G
 
 ## Funktionen
 - **Register:** jede Notiz liegt in genau einem Fach (überlappender Stapel mit Anzahl und "+n HEUTE"). Rangfolge: im Editor gewähltes Fach, erster `#tag`, automatisches Stichwort (kochen, reisen, code, kaufen, sport, geld, arbeit, ideen, lernen), sonst "OHNE FACH". Angeheftete Notizen liegen oben.
+- **Erinnerung:** pro Notiz Datum und Uhrzeit (Schnellwahl IN 1 STD, HEUTE 18:00, MORGEN 09:00). Fällige Notizen zeigt das Register als FÄLLIG. "An Erinnerungen senden" startet per `shortcuts://` einen Kurzbefehl, der in Apple Erinnerungen eine Aufgabe anlegt (Anleitung unter Mehr, einmal einrichten). Nota selbst benachrichtigt nicht: eine PWA kann Apple Erinnerungen nicht direkt ansprechen, und Web-Push bräuchte einen Server.
 - **Ablage:** ALLE (NEU) und jede Fach-Ansicht gliedern nach FIX, HEUTE, DIESE WOCHE, DIESEN MONAT, ÄLTER. Karten zeigen ihr Fach als Chip.
 - **Alle:** NEU, ALT, A-Z, FIX. **Suche:** alle Wörter müssen passen, `#tag` sucht exakt im Fach.
 - **Editor als Sheet:** Autospeichern nach 400 ms, Checklisten (`- [ ]`, Enter setzt die Liste fort, HAKEN schaltet um), erzeugtes Cover je Notiz (sechs Muster, aus der ID).

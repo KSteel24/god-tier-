@@ -15,6 +15,7 @@ export function buildBackup(notes, now) {
   return JSON.stringify({ app: "nota", v: 1, exportedAt: now, notes }, null, 1);
 }
 
+const stamp = (x) => (typeof x === "number" && Number.isFinite(x) && x > 0 ? x : null);
 const num = (x) => (typeof x === "number" && Number.isFinite(x) && x >= 0 ? x : 0);
 
 function clean(raw) {
@@ -28,6 +29,8 @@ function clean(raw) {
     body: typeof raw.body === "string" ? raw.body.slice(0, LIMITS.body) : "",
     pinned: raw.pinned === true,
     fach: normFach(raw.fach),
+    remind: stamp(raw.remind),
+    sent: stamp(raw.sent),
     created: num(raw.created),
     updated: num(raw.updated),
     deleted: del,

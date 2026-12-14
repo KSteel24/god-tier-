@@ -171,3 +171,10 @@ dialog:focus,dialog:focus-visible{outline:none}
 .fachpanel[hidden]{display:none}
 .fachpanel .btns>.field{flex:2 1 0;border:2px solid var(--ink);border-radius:10px;background:var(--paper);padding:0 12px;font-size:16px;outline:0}
 .fachpanel .fchoice{flex:0 0 auto}
+.inbox.due{background:var(--ink);color:var(--paper)}
+.chip.rem{background:var(--paper)}
+.chip.rem.sig{background:var(--sig)}
+.sheet .steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;font:700 12px/1.4 var(--mono)}
+.sheet .sh{margin:0}
+#remstate{min-height:0}
+#remsend[hidden]{display:none}
