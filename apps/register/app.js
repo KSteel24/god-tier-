@@ -5,7 +5,7 @@ import { load, save, persist } from './store.js';
 const DEFAULT_FAECHER = ['lesen', 'reisen', 'code', 'kochen', 'kaufen'];
 const CHIP_FAECHER = [...DEFAULT_FAECHER, 'video', 'social', 'gesundheit'];
 const DAY = 86400000;
-const VERSION = 'v6';
+const VERSION = 'v7';
 const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
 let lib = empty();
@@ -84,11 +84,9 @@ function home() {
     kids.push(r.length ? grid(r) : emptyBox('Nichts gefunden', 'Anderen Begriff versuchen, die Suche prüft Titel, Domain, Tags und Fach.'));
     return kids;
   }
-  if (Date.now() - meta.lastBackup > 7 * DAY && total > 0)
-    kids.push(h('div', { class: 'warn' }, h('span', {}, meta.lastBackup ? 'Letzte Sicherung ist älter als 7 Tage.' : 'Noch keine Sicherung angelegt.'), h('button', { type: 'button', onclick: openBackup }, 'Sichern')));
   const inbox = (by.inbox || []).length;
+  if (!isStandalone() && !meta.hideInstall) kids.push(installCard());
   if (inbox) kids.push(h('button', { type: 'button', class: 'inbox', onclick: () => go('fach', 'inbox') }, h('span', {}, `${inbox} UNSORTIERT IM EINGANG`), h('span', { 'aria-hidden': 'true' }, '→')));
-  if (inbox) kids.push(h('button', { type: 'button', class: 'inbox dark', onclick: sortAll }, h('span', {}, 'ALLES JETZT SORTIEREN'), h('span', { 'aria-hidden': 'true' }, '⚡')));
   const list = faecher().filter((f) => (by[f] || []).length || DEFAULT_FAECHER.includes(f))
     .sort((a, b) => (by[b] || []).length - (by[a] || []).length);
   if (total === 0) kids.push(emptyBox('Noch leer', 'Link ablegen: Text mit Links einfügen. Register sortiert sie selbst in Fächer.'));
@@ -104,8 +102,6 @@ function home() {
     }));
     kids.push(st);
   }
-  const trash = lib.links.filter((l) => l.trashedAt != null).length;
-  kids.push(h('div', { class: 'foot' }, h('button', { type: 'button', onclick: () => go('trash') }, `PAPIERKORB (${trash})`), h('button', { type: 'button', onclick: openBackup }, 'SICHERUNG'), h('span', { class: 'mono' }, VERSION)));
   return kids;
 }
 function sortAll() {
@@ -119,7 +115,7 @@ function sortAll() {
 function fachView() {
   const items = sorted(byFach(lib)[view.fach] || []);
   return [h('header', { class: 'top' }, h('h1', {}, view.fach === 'inbox' ? 'Eingang' : view.fach), h('span', { class: 'mono' }, `${items.length} LINKS`)),
-    h('div', { class: 'btns' }, h('button', { type: 'button', class: 'back', onclick: () => go('home') }, '← Zurück'),
+    h('div', { class: 'btns' }, h('button', { type: 'button', class: 'back', onclick: back }, '← Zurück'),
       view.fach === 'inbox' && items.length ? h('button', { type: 'button', class: 'back', onclick: () => { const r = sortInbox(lib); commit(r.lib); toast(r.moved ? `${r.moved} automatisch sortiert.` : 'Nichts erkannt. Verschiebe einen Link per Hand, Register merkt sich die Domain.'); } }, 'Eingang sortieren') : null,
       view.fach === 'inbox' && items.length ? h('button', { type: 'button', class: 'back', onclick: () => go('domains') }, 'Nach Domain') : null), seg(),
     items.length ? grid(items) : emptyBox(view.fach === 'inbox' ? 'Eingang leer' : 'Fach leer', 'Alles sortiert.')];
@@ -128,7 +124,7 @@ function trashView() {
   const items = lib.links.filter((l) => l.trashedAt != null).sort((a, b) => b.trashedAt - a.trashedAt);
   const rows = items.map((l) => h('div', { class: 'warn' }, h('span', {}, `${l.title} · ${l.domain}`), h('button', { type: 'button', onclick: () => commit(restore(lib, l.id)) }, 'Wiederherstellen')));
   return [h('header', { class: 'top' }, h('h1', {}, 'Papierkorb'), h('span', { class: 'mono' }, `${items.length}`)),
-    h('div', {}, h('button', { type: 'button', class: 'back', onclick: () => go('home') }, '← Zurück')),
+    h('div', {}, h('button', { type: 'button', class: 'back', onclick: back }, '← Zurück')),
     h('p', { class: 'mono' }, 'Nach 30 Tagen endgültig gelöscht.'), items.length ? rows : emptyBox('Papierkorb leer', 'Gelöschte Links bleiben hier 30 Tage.')];
 }
 
@@ -142,7 +138,7 @@ function domainsView() {
       commit(r.lib); toast(`${r.moved} Links von ${g.domain} nach ${f}.`, 'Rückgängig', () => commit(before));
     } }, cap(f))))));
   return [h('header', { class: 'top' }, h('h1', {}, 'Nach Domain'), h('span', { class: 'mono' }, `${total} OFFEN`)),
-    h('div', {}, h('button', { type: 'button', class: 'back', onclick: () => go('fach', 'inbox') }, '← Zurück')),
+    h('div', {}, h('button', { type: 'button', class: 'back', onclick: back }, '← Zurück')),
     h('p', { class: 'mono' }, 'Ein Tipp sortiert alle Links einer Domain und merkt sie sich für später.'),
     rows.length ? rows : emptyBox('Eingang leer', 'Nichts mehr zu sortieren.'),
     groups.length > 60 ? h('p', { class: 'mono' }, `+ ${groups.length - 60} weitere Domains, nach dem Sortieren erscheinen sie hier.`) : null];
@@ -152,10 +148,66 @@ function render(keepFocus) {
   const hadFocus = keepFocus && document.activeElement?.id === 'q';
   const pos = hadFocus ? document.activeElement.selectionStart : 0;
   app.replaceChildren(...[view.name === 'fach' ? fachView() : view.name === 'trash' ? trashView() : view.name === 'domains' ? domainsView() : home(),
-    h('button', { type: 'button', class: 'fab', onclick: openAdd }, h('i', { 'aria-hidden': 'true' }, '+'), 'LINK ABLEGEN')].flat(Infinity).filter(Boolean));
+    tabbar()].flat(Infinity).filter(Boolean));
   if (hadFocus) { const i = document.getElementById('q'); i.focus(); i.setSelectionRange(pos, pos); }
 }
-function go(name, fach = null) { view = { name, fach }; q = ''; window.scrollTo(0, 0); render(); }
+let depth = 0;
+function swap(dir) {
+  render();
+  app.classList.remove('in-fwd', 'in-back');
+  void app.offsetWidth;
+  app.classList.add(dir === 'back' ? 'in-back' : 'in-fwd');
+}
+function go(name, fach = null) {
+  view = { name, fach }; q = ''; window.scrollTo(0, 0);
+  depth++;
+  history.pushState({ view, n: depth }, '');
+  swap('fwd');
+}
+function back() {
+  if (depth > 0) history.back();
+  else { view = { name: 'home', fach: null }; q = ''; history.replaceState({ view, n: 0 }, ''); swap('back'); }
+}
+window.addEventListener('popstate', (e) => {
+  const st = e.state;
+  const prev = depth;
+  depth = st?.n || 0;
+  view = st?.view || { name: 'home', fach: null };
+  q = ''; document.querySelector('dialog')?.close();
+  window.scrollTo(0, 0);
+  swap(depth < prev ? 'back' : 'fwd');
+});
+const isStandalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+function installCard() {
+  return h('div', { class: 'warn install' },
+    h('span', {}, 'Als App öffnen: Teilen-Symbol in Safari, dann „Zum Home-Bildschirm“.'),
+    h('button', { type: 'button', onclick: async () => { meta = { ...meta, hideInstall: true }; await save('meta', meta); render(); } }, 'Ausblenden'));
+}
+const ico = (d) => { const n = 'http://www.w3.org/2000/svg'; const s = document.createElementNS(n, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('width', '24'); s.setAttribute('height', '24'); s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '2.2'); s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round'); s.setAttribute('aria-hidden', 'true'); const p = document.createElementNS(n, 'path'); p.setAttribute('d', d); s.append(p); return s; };
+const backupDue = () => lib.links.length > 0 && Date.now() - meta.lastBackup > 7 * DAY;
+function tabbar() {
+  const inbox = (byFach(lib).inbox || []).length;
+  const on = (n, f) => view.name === n && (f == null || view.fach === f);
+  const tab = (label, icon, active, fn, badge) => h('button', { type: 'button', class: 'tab' + (active ? ' on' : ''), onclick: fn, 'aria-label': label, 'aria-current': active ? 'page' : null },
+    ico(icon), h('span', {}, label), badge ? h('b', { class: 'badge' }, badge > 99 ? '99+' : badge) : null);
+  return h('nav', { class: 'tabbar', 'aria-label': 'Hauptmenü' },
+    tab('Register', 'M4 6h16M4 12h16M4 18h16', on('home') && !q, () => { if (view.name !== 'home') go('home'); else window.scrollTo({ top: 0, behavior: 'smooth' }); }),
+    tab('Eingang', 'M4 13l3-8h10l3 8v6H4zM4 13h5l1 2h4l1-2h5', on('fach', 'inbox') || on('domains'), () => go('fach', 'inbox'), inbox),
+    h('button', { type: 'button', class: 'tab plus', onclick: openAdd, 'aria-label': 'Link ablegen' }, ico('M12 5v14M5 12h14')),
+    tab('Suche', 'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4', false, () => { if (view.name !== 'home') go('home'); setTimeout(() => document.getElementById('q')?.focus(), 60); }),
+    tab('Mehr', 'M5 12h.01M12 12h.01M19 12h.01', false, openMore, backupDue() ? '!' : 0));
+}
+function openMore() {
+  const trash = lib.links.filter((l) => l.trashedAt != null).length;
+  const inbox = (byFach(lib).inbox || []).length;
+  const row = (t, s, fn) => h('button', { type: 'button', class: 'mrow', onclick: () => { document.querySelector('dialog')?.close(); fn(); } }, h('span', {}, t), h('span', { class: 'mono' }, s));
+  dialog([h('h2', {}, 'Mehr'),
+    row('Papierkorb', String(trash), () => go('trash')),
+    row('Eingang jetzt sortieren', String(inbox), sortAll),
+    row('Eingang nach Domain', '', () => go('domains')),
+    row('Sicherung', backupDue() ? '! fällig' : new Date(meta.lastBackup).toLocaleDateString('de-DE'), openBackup),
+    h('div', { class: 'mono' }, `REGISTER ${VERSION} · ALLE DATEN LIEGEN NUR AUF DIESEM GERÄT`)]);
+}
 
 /* ---------- Dialoge ---------- */
 function dialog(content) {
@@ -236,6 +288,7 @@ async function init() {
   const movedAtStart = auto.moved + grouped.moved;
   if (!meta.fullSortDone) { meta = { ...meta, fullSortDone: true }; await save('meta', meta); }
   persist();
+  history.replaceState({ view, n: 0 }, '');
   const p = new URLSearchParams(location.search);
   const shared = [p.get('url'), p.get('text')].filter(Boolean).join(' ');
   if (shared) {

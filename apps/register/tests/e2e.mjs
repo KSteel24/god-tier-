@@ -23,12 +23,13 @@ const page = await ctx.newPage();
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 page.on('pageerror', (e) => errors.push(String(e)));
 let n = 0;
+const more = async (pg, label) => { await pg.getByRole('button', { name: 'Mehr', exact: true }).click(); await pg.getByRole('button', { name: label }).click(); };
 const step = async (name, fn) => { await fn(); console.log('OK  ' + ++n + ' ' + name); };
 
 await page.goto(base);
 await step('leerer Zustand', async () => { await page.getByText('Noch leer').waitFor(); });
 await step('Links ablegen, automatisch sortiert, Duplikat erkannt', async () => {
-  await page.getByRole('button', { name: /LINK ABLEGEN/ }).click();
+  await page.getByRole('button', { name: /Link ablegen/ }).click();
   await page.locator('#paste').fill('siehe https://wanderportal.example/huettenwanderung-allgaeu.\nhttps://kochblatt.example/linsen-dal?utm_source=x\nhttps://rustnotizen.example/lebenszeiten\nhttps://kochblatt.example/linsen-dal/\nhttps://zufall.example/eins https://nochwas.example/zwei');
   await page.getByRole('button', { name: 'Ablegen', exact: true }).click();
   await page.locator('#toast').getByText('5 abgelegt, 3 automatisch sortiert, 2 im Eingang.').waitFor();
@@ -50,7 +51,7 @@ await step('Verschieben lehrt Domain-Regel, nächster Link sortiert sich selbst'
   await page.getByRole('button', { name: 'Lesen', exact: true }).click();
   await page.getByRole('button', { name: '← Zurück' }).click();
   await page.getByRole('button', { name: /Fach lesen, 1 Links/ }).waitFor();
-  await page.getByRole('button', { name: /LINK ABLEGEN/ }).click();
+  await page.getByRole('button', { name: /Link ablegen/ }).click();
   await page.locator('#paste').fill('https://zufall.example/drei');
   await page.getByRole('button', { name: 'Ablegen', exact: true }).click();
   await page.getByRole('button', { name: /Fach lesen, 2 Links/ }).waitFor();
@@ -106,7 +107,7 @@ await step('Alles sortieren: Wörterbuch, dann Rest in Domain-Gruppen', async ()
   }), { links: [mk('a1', 'blog.example'), mk('a2', 'blog.example'), mk('a3', 'blog.example'), mk('b1', 'www.youtube.com'), mk('c1', 'solo.example')] });
   await p3.reload();
   await p3.locator('#toast').getByText('4 Links aus dem Eingang automatisch sortiert.').waitFor();
-  await p3.getByRole('button', { name: /ALLES JETZT SORTIEREN/ }).click();
+  await more(p3, /^Eingang jetzt sortieren/);
   await p3.locator('#toast').getByText('0 sortiert (0 bekannt, 0 in 0 Gruppen), 1 offen.').waitFor();
   await p3.getByRole('button', { name: /Fach blog, 3 Links/ }).waitFor();
   await p3.getByRole('button', { name: /Fach video, 1 Links/ }).waitFor();
@@ -127,14 +128,14 @@ await step('Offline-Start über Service Worker', async () => {
   await ctx.setOffline(false);
 });
 await step('kaputte Sicherung ändert nichts', async () => {
-  await page.getByRole('button', { name: 'SICHERUNG' }).click();
+  await more(page, /^Sicherung/);
   await page.locator('#imp').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{kaputt') });
   await page.locator('#toast').getByText(/nicht lesbar/).waitFor();
   await page.keyboard.press('Escape');
   await page.getByText('6 EINTRÄGE').waitFor();
 });
 await step('Sicherung exportieren und wieder einlesen', async () => {
-  await page.getByRole('button', { name: 'SICHERUNG' }).click();
+  await more(page, /^Sicherung/);
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Sicherung speichern' }).click()]);
   const file = await dl.path();
   const body = JSON.parse(await readFile(file, 'utf8'));
@@ -152,14 +153,30 @@ await step('Papierkorb zeigt gelöschte Links und stellt sie wieder her', async 
   await page.locator('.lcard').first().click();
   await page.getByRole('button', { name: 'Löschen' }).click();
   await page.getByRole('button', { name: '← Zurück' }).click();
-  await page.getByRole('button', { name: /PAPIERKORB \(1\)/ }).click();
+  await more(page, /^Papierkorb/);
   await page.getByText('Nach 30 Tagen endgültig gelöscht.').waitFor();
   await page.getByRole('button', { name: 'Wiederherstellen' }).click();
   await page.getByRole('button', { name: '← Zurück' }).click();
-  await page.getByRole('button', { name: /PAPIERKORB \(0\)/ }).waitFor();
+  await page.getByRole('button', { name: 'Mehr', exact: true }).click();
+  await page.getByRole('button', { name: /^Papierkorb 0/ }).waitFor();
+  await page.keyboard.press('Escape');
+});
+await step('Wisch-zurück: Browserverlauf führt durch die Ansichten', async () => {
+  await page.getByText(/UNSORTIERT IM EINGANG/).click();
+  await page.getByRole('button', { name: 'Nach Domain' }).click();
+  await page.goBack();
+  await page.getByRole('button', { name: 'Nach Domain' }).waitFor();
+  await page.goBack();
+  await page.getByText(/EINTRÄGE/).waitFor();
+});
+await step('Tab-Leiste: Eingang mit Zähler, Suche fokussiert', async () => {
+  await page.getByRole('button', { name: /^Eingang/ }).click();
+  await page.getByText(/LINKS$/).first().waitFor();
+  await page.getByRole('button', { name: 'Suche', exact: true }).click();
+  await page.waitForFunction(() => document.activeElement?.id === 'q');
 });
 await step('Nach Domain sortieren verschiebt alle Links einer Domain', async () => {
-  await page.getByRole('button', { name: /LINK ABLEGEN/ }).click();
+  await page.getByRole('button', { name: /Link ablegen/ }).click();
   await page.locator('#paste').fill('https://dom.example/1 https://dom.example/2 https://dom.example/3 https://einzel.example/1');
   await page.getByRole('button', { name: 'Ablegen', exact: true }).click();
   await page.getByText(/UNSORTIERT IM EINGANG/).click();
