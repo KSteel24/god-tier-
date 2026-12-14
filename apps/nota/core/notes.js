@@ -1,13 +1,13 @@
 // Notiz-Kern: reine Logik ohne DOM, ohne Speicher. Alles hier ist per `node --test` prüfbar.
 
-/** @typedef {{id:string,title:string,body:string,pinned:boolean,created:number,updated:number,deleted:number|null}} Note */
+/** @typedef {{id:string,title:string,body:string,pinned:boolean,fach:string,created:number,updated:number,deleted:number|null}} Note */
 
 const TAG_RE = /(^|\s)#([\p{L}\p{N}_-]{1,32})(?![\p{L}\p{N}_-])/gu;
 const CHECK_RE = /^[ \t]*[-*][ \t]\[([ xX])\]/gm;
 const DAY = 864e5;
 
 export function newNote(id, now) {
-  return { id, title: "", body: "", pinned: false, created: now, updated: now, deleted: null };
+  return { id, title: "", body: "", pinned: false, fach: "", created: now, updated: now, deleted: null };
 }
 
 /** `#tag` am Anfang oder nach Leerraum; mindestens ein Buchstabe; klein; eindeutig. Anker in URLs zählen nicht. */
@@ -78,29 +78,6 @@ export function searchNotes(notes, query) {
     const tags = noteTags(n);
     return terms.every((t) => (t.startsWith("#") ? tags.includes(t.slice(1)) : hay.includes(t)));
   });
-}
-
-const sameDay = (a, b) => {
-  const x = new Date(a);
-  const y = new Date(b);
-  return x.getFullYear() === y.getFullYear() && x.getMonth() === y.getMonth() && x.getDate() === y.getDate();
-};
-
-export function groupByTag(notes, now) {
-  const map = new Map();
-  for (const n of notes) {
-    for (const tag of noteTags(n)) {
-      const g = map.get(tag) ?? { tag, count: 0, today: 0 };
-      g.count++;
-      if (sameDay(n.updated, now)) g.today++;
-      map.set(tag, g);
-    }
-  }
-  return [...map.values()].sort((a, b) => b.count - a.count || (a.tag < b.tag ? -1 : 1));
-}
-
-export function untagged(notes) {
-  return notes.filter((n) => noteTags(n).length === 0);
 }
 
 const midnightUTC = (t) => {

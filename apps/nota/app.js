@@ -1,8 +1,9 @@
 // Nota: Oberfläche. Nutzertext landet ausschließlich über textContent im DOM, nie über innerHTML.
 import {
   newNote, noteTags, wordCount, snippet, checklistProgress, displayTitle,
-  sortNotes, searchNotes, groupByTag, untagged, relDate,
+  sortNotes, searchNotes, relDate,
 } from "./core/notes.js";
+import { normFach, fachOf, groupByFach, inFach, fachNames, dateSections } from "./core/ablage.js";
 import {
   moveToTrash, restoreNote, isPurgeable, activeNotes, trashedNotes, buildBackup, parseBackup, mergeNotes, TRASH_DAYS,
 } from "./core/library.js";
@@ -95,16 +96,18 @@ const markBackup = () => localStorage.setItem("nota.backup", String(Date.now()))
 const backupDue = () => live().length >= 3 && Date.now() - lastBackup() > 14 * DAY;
 
 /* ---------- Karten und Raster ---------- */
-function meta(n) {
+function meta(n, hideFach) {
   const prog = checklistProgress(n.body);
+  const f = fachOf(n);
   return h("span", { class: "d" },
     n.pinned ? h("i", { class: "chip sig" }, "FIX") : null,
+    f && f !== hideFach ? h("i", { class: "chip fachchip" }, f.toUpperCase()) : null,
     prog.total ? h("i", { class: "chip" }, `${prog.done}/${prog.total}`) : null,
     h("span", {}, relDate(n.updated, Date.now())),
   );
 }
 
-function card(n, i, rise) {
+function card(n, i, rise, hideFach) {
   const lines = n.body.split("\n").map((l) => l.trim()).filter(Boolean);
   const rest = snippet((n.title.trim() ? lines : lines.slice(1)).join("\n"), 90);
   const b = h("button", {
@@ -112,20 +115,20 @@ function card(n, i, rise) {
     onclick: () => { haptic("selection"); openEditor(n); },
   },
     renderCover(coverSpec(n.id, displayTitle(n))),
-    h("span", { class: "b" }, h("span", { class: "t" }, displayTitle(n)), rest ? h("span", { class: "sn" }, rest) : null, meta(n)),
+    h("span", { class: "b" }, h("span", { class: "t" }, displayTitle(n)), rest ? h("span", { class: "sn" }, rest) : null, meta(n, hideFach)),
   );
   if (rise) b.style.setProperty("--i", String(i));
   return b;
 }
 
-function noteGrid(list, rise = true) {
+function noteGrid(list, rise = true, hideFach) {
   const wrap = h("div", { class: "view" });
   const grid = h("div", { class: "grid" });
   let shown = 0;
   const more = h("button", { type: "button", class: "more" });
   const fill = () => {
     const next = list.slice(shown, shown + CHUNK);
-    next.forEach((n, k) => grid.append(card(n, shown + k, rise && shown + k < 12)));
+    next.forEach((n, k) => grid.append(card(n, shown + k, rise && shown + k < 12, hideFach)));
     shown += next.length;
     more.hidden = shown >= list.length;
     more.textContent = `MEHR ANZEIGEN (${list.length - shown})`;
@@ -133,6 +136,17 @@ function noteGrid(list, rise = true) {
   more.addEventListener("click", fill);
   fill();
   wrap.append(grid, more);
+  return wrap;
+}
+
+function sectioned(list, hideFach) {
+  const wrap = h("div", { class: "view" });
+  dateSections(list, Date.now()).forEach((s, i) => {
+    wrap.append(
+      h("div", { class: "mono mute lbl sec", "data-sec": s.key }, `${s.label} · ${s.notes.length}`),
+      noteGrid(s.notes, i === 0, hideFach),
+    );
+  });
   return wrap;
 }
 
@@ -163,7 +177,8 @@ function viewHome() {
     root.append(empty("NOCH LEER", "Tippe auf + und schreibe los. Mit #tag legst du ein Fach an."));
     return root;
   }
-  const none = untagged(list);
+  const groups = groupByFach(list, Date.now());
+  const none = inFach(list, "");
   if (none.length)
     root.append(h("button", { type: "button", class: "inbox", onclick: () => go("fach", "_none", true) },
       h("span", {}, "OHNE FACH"), h("span", {}, `${none.length} →`)));
@@ -174,28 +189,28 @@ function viewHome() {
     pins.forEach((n, i) => g.append(card(n, i, i < 4)));
     root.append(g);
   }
-  const groups = groupByTag(list, Date.now());
-  if (groups.length) {
+  const named = groups.filter((g) => g.fach);
+  if (named.length) {
     root.append(h("div", { class: "mono mute lbl" }, "FÄCHER"));
     const stack = h("div", { class: "stack" });
     const more = h("button", { type: "button", class: "more" });
     let shown = 0;
     const fill = () => {
-      groups.slice(shown, shown + FACH_CHUNK).forEach((g, k) => {
+      named.slice(shown, shown + FACH_CHUNK).forEach((g, k) => {
         const i = shown + k;
         const b = h("button", {
-          type: "button", class: `fach c${i % 3}${i < 12 ? " rise" : ""}`, "aria-label": `Fach ${g.tag}, ${g.count} Notizen`,
-          onclick: () => { haptic("selection"); go("fach", g.tag, true); },
+          type: "button", class: `fach c${i % 3}${i < 12 ? " rise" : ""}`, "aria-label": `Fach ${g.fach}, ${g.count} Notizen`,
+          onclick: () => { haptic("selection"); go("fach", g.fach, true); },
         },
           h("span", { class: "row mono" }, h("span", {}, `FACH ${String(i + 1).padStart(2, "0")}`), h("span", {}, g.today ? `+${g.today} HEUTE` : "")),
-          h("span", { class: "row" }, h("span", { class: "name" }, g.tag.toUpperCase()), h("span", { class: "count" }, String(g.count))),
+          h("span", { class: "row" }, h("span", { class: "name" }, g.fach.toUpperCase()), h("span", { class: "count" }, String(g.count))),
         );
         if (i < 12) b.style.setProperty("--i", String(i));
         stack.append(b);
       });
-      shown = Math.min(groups.length, shown + FACH_CHUNK);
-      more.hidden = shown >= groups.length;
-      more.textContent = `MEHR FÄCHER (${groups.length - shown})`;
+      shown = Math.min(named.length, shown + FACH_CHUNK);
+      more.hidden = shown >= named.length;
+      more.textContent = `MEHR FÄCHER (${named.length - shown})`;
     };
     more.addEventListener("click", fill);
     fill();
@@ -210,7 +225,7 @@ function viewAll() {
   const body = h("div", { class: "view" });
   const draw = () => {
     const sorted = sortNotes(list, sort);
-    body.replaceChildren(sorted.length ? noteGrid(sorted) : empty(sort === "fix" ? "NICHTS ANGEHEFTET" : "NOCH LEER", sort === "fix" ? "Tippe im Editor auf FIX, dann liegt die Notiz hier." : "Tippe auf + und schreibe die erste Notiz."));
+    body.replaceChildren(sorted.length ? (sort === "neu" ? sectioned(sorted) : noteGrid(sorted)) : empty(sort === "fix" ? "NICHTS ANGEHEFTET" : "NOCH LEER", sort === "fix" ? "Tippe im Editor auf FIX, dann liegt die Notiz hier." : "Tippe auf + und schreibe die erste Notiz."));
   };
   const seg = h("div", { class: "seg", role: "group", "aria-label": "Sortierung" });
   for (const [k, label] of [["neu", "NEU"], ["alt", "ALT"], ["az", "A–Z"], ["fix", "FIX"]]) {
@@ -250,13 +265,13 @@ function viewSearch() {
 }
 
 function viewFach() {
-  const tag = view.arg;
-  const list = tag === "_none" ? untagged(live()) : live().filter((n) => noteTags(n).includes(tag));
+  const tag = view.arg === "_none" ? "" : view.arg;
+  const list = inFach(live(), tag);
   const root = h("div", { class: "view" },
     h("button", { type: "button", class: "back", onclick: () => history.back() }, "← REGISTER"),
-    head(tag === "_none" ? "OHNE FACH" : "#" + tag.toUpperCase(), `${list.length}`),
+    head(tag ? tag.toUpperCase() : "OHNE FACH", `${list.length}`),
   );
-  root.append(list.length ? noteGrid(sortNotes(list, "neu")) : empty("LEER", "In diesem Fach liegt nichts mehr."));
+  root.append(list.length ? sectioned(list, tag) : empty("LEER", "In diesem Fach liegt nichts mehr."));
   return root;
 }
 
@@ -368,6 +383,8 @@ function openEditor(src, isNew = false) {
 
   const st = h("span", { class: "mono st", id: "st" }, persisted ? "GESPEICHERT" : "NEU");
   const tags = h("div", { class: "tags", "aria-label": "Tags" });
+  const fachBtn = h("button", { type: "button", id: "fachbtn", class: "btn fachrow", "aria-expanded": "false", "aria-controls": "fachpanel" });
+  const fachPanel = h("div", { id: "fachpanel", class: "fachpanel", hidden: true });
   const info = h("span", { class: "mono mute" });
   const title = h("input", { id: "t", class: "ttl", type: "text", maxlength: 200, placeholder: "TITEL", autocomplete: "off", value: n.title, autofocus: isNew });
   const body = h("textarea", { id: "b", maxlength: 200000, placeholder: "Schreib los. #tag legt ein Fach an. - [ ] für Checklisten.", autocapitalize: "sentences" }, n.body);
@@ -384,6 +401,8 @@ function openEditor(src, isNew = false) {
     paintCover();
     tags.replaceChildren(...noteTags(n).map((t) => h("span", {}, "#" + t)));
     info.textContent = `${wordCount(`${n.title} ${n.body}`)} WÖRTER`;
+    const f = fachOf(n);
+    fachBtn.textContent = `FACH: ${f ? f.toUpperCase() : "OHNE FACH"}${n.fach ? "" : " · AUTO"}`;
   };
 
   async function save() {
@@ -447,6 +466,34 @@ function openEditor(src, isNew = false) {
     dirty = true;
     save();
   });
+  const setFach = (value) => {
+    n.fach = normFach(value);
+    dirty = true;
+    haptic("selection");
+    fachPanel.hidden = true;
+    fachBtn.setAttribute("aria-expanded", "false");
+    sync();
+    save();
+  };
+  const buildFachPanel = () => {
+    const names = fachNames([...live().filter((x) => x.id !== n.id), n]);
+    const input = h("input", { id: "fnew", class: "field", type: "text", maxlength: 24, placeholder: "NEUES FACH", autocomplete: "off", autocapitalize: "none", spellcheck: "false", "aria-label": "Neues Fach" });
+    const ok = h("button", { type: "button", id: "fok", class: "btn dark", onclick: () => { if (normFach(input.value)) setFach(input.value); } }, "OK");
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); ok.click(); } });
+    fachPanel.replaceChildren(
+      h("div", { class: "btns" }, ...names.map((name) =>
+        h("button", { type: "button", class: "btn fchoice", "aria-pressed": String(normFach(n.fach) === name), onclick: () => setFach(name) }, name.toUpperCase()))),
+      h("div", { class: "btns" }, input, ok),
+      h("button", { type: "button", id: "fauto", class: "btn", onclick: () => setFach("") }, "AUTO: FACH AUS TAG ODER STICHWORT"),
+    );
+  };
+  fachBtn.addEventListener("click", () => {
+    const open = fachPanel.hidden;
+    if (open) buildFachPanel();
+    fachPanel.hidden = !open;
+    fachBtn.setAttribute("aria-expanded", String(open));
+    haptic("light");
+  });
   const addItem = () => {
     const [a, b] = lineBounds(body.value, body.selectionStart);
     if (/^[ \t]*[-*] \[[ xX]\] /.test(body.value.slice(a, b))) body.setRangeText("\n- [ ] ", b, b, "end");
@@ -483,6 +530,7 @@ function openEditor(src, isNew = false) {
       h("label", { for: "t", class: "sr-only" }, "Titel"), title,
       h("label", { for: "b", class: "sr-only" }, "Text"), body,
       tags,
+      fachBtn, fachPanel,
       h("div", { class: "meta" }, info, st),
       h("div", { class: "btns" }, pin,
         h("button", { type: "button", class: "btn", onclick: addItem }, "+ PUNKT"),

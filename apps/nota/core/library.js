@@ -1,4 +1,5 @@
 // Papierkorb und Sicherung: reine Logik. Importierte Daten sind Fremdeingabe und werden Feld für Feld neu aufgebaut.
+import { normFach } from "./ablage.js";
 
 const DAY = 864e5;
 export const TRASH_DAYS = 30;
@@ -26,6 +27,7 @@ function clean(raw) {
     title: typeof raw.title === "string" ? raw.title.slice(0, LIMITS.title) : "",
     body: typeof raw.body === "string" ? raw.body.slice(0, LIMITS.body) : "",
     pinned: raw.pinned === true,
+    fach: normFach(raw.fach),
     created: num(raw.created),
     updated: num(raw.updated),
     deleted: del,

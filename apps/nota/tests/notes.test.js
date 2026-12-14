@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   newNote, extractTags, noteTags, wordCount, snippet, checklistProgress,
-  displayTitle, sortNotes, searchNotes, groupByTag, untagged, relDate,
+  displayTitle, sortNotes, searchNotes, relDate,
 } from "../core/notes.js";
 
 const D = 864e5;
@@ -10,7 +10,7 @@ const mk = (id, over = {}) => ({ ...newNote(id, 1000), ...over });
 
 test("newNote: leere Notiz mit ID und Zeitstempeln", () => {
   const n = newNote("a", 5);
-  assert.deepEqual(n, { id: "a", title: "", body: "", pinned: false, created: 5, updated: 5, deleted: null });
+  assert.deepEqual(n, { id: "a", title: "", body: "", pinned: false, fach: "", created: 5, updated: 5, deleted: null });
 });
 
 test("extractTags: klein, eindeutig, ohne reine Zahlen und URL-Anker", () => {
@@ -77,27 +77,6 @@ test("searchNotes: alle Wörter, #tag exakt", () => {
   assert.equal(searchNotes(n, "#koch").length, 0);
   assert.equal(searchNotes(n, "#kochen").length, 1);
   assert.equal(searchNotes(n, "   ").length, 1);
-});
-
-test("groupByTag: Anzahl, heute, sortiert nach Anzahl dann Name", () => {
-  const now = new Date(2026, 11, 14, 12).getTime();
-  const gestern = new Date(2026, 11, 13, 12).getTime();
-  const n = [
-    mk("a", { body: "#b", updated: now }),
-    mk("b", { body: "#b #a", updated: gestern }),
-    mk("c", { body: "#a", updated: gestern }),
-    mk("d", { body: "#c", updated: gestern }),
-  ];
-  assert.deepEqual(groupByTag(n, now), [
-    { tag: "a", count: 2, today: 0 },
-    { tag: "b", count: 2, today: 1 },
-    { tag: "c", count: 1, today: 0 },
-  ]);
-});
-
-test("untagged: nur Notizen ohne Tag", () => {
-  const n = [mk("a", { body: "#x" }), mk("b", { body: "nix" })];
-  assert.deepEqual(untagged(n).map((x) => x.id), ["b"]);
 });
 
 test("relDate: ungültig ergibt Strich, nie 1970", () => {

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, statSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -14,7 +14,8 @@ const get = (p, init) => worker.fetch(new Request("https://nota.example" + p, in
 
 const SHIPPED = ["index.html", "boot.js", "style.css", "app.js", "store.js", "cover-svg.js", "haptics.js", "sw.js",
   "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "maskable-512.png", "apple-touch-icon.png",
-  "core/notes.js", "core/library.js", "core/cover.js"];
+  "core/notes.js", "core/library.js", "core/cover.js", "core/ablage.js",
+  ...readdirSync(path.join(ROOT, "splash")).map((f) => "splash/" + f)];
 
 test("jede ausgelieferte Datei kommt byteidentisch an, mit passendem Typ", async () => {
   for (const f of SHIPPED) {
@@ -79,4 +80,17 @@ test("Worker enthält genau die ausgelieferten Dateien", () => {
   assert.deepEqual(keys, [...SHIPPED].sort());
   assert.ok(statSync(out).size < 900_000, "Worker-Datei bleibt klein genug für den Free-Plan");
   assert.ok(readdirSync(ROOT).includes("deploy"));
+});
+
+test("Bau in den App-Ordner nimmt die Ausgabedatei nicht selbst mit", () => {
+  const self = path.join(ROOT, "worker.js");
+  try {
+    const build = () => execFileSync("python3", ["-B", path.join(ROOT, "deploy/build-worker.py"), self], { stdio: "pipe" });
+    build();
+    build(); // zweiter Bau: die Ausgabedatei liegt nun im Ordner
+    const keys = [...readFileSync(self, "utf8").matchAll(/"(\/[^"]+)": \{/g)].map((m) => m[1].slice(1)).sort();
+    assert.deepEqual(keys, [...SHIPPED].sort());
+  } finally {
+    rmSync(self, { force: true });
+  }
 });

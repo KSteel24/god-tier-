@@ -162,3 +162,10 @@ dialog:focus,dialog:focus-visible{outline:none}
   #boot{display:none}
 }
 @media (max-width:360px){h1{font-size:34px}.fach .name,.fach .count{font-size:25px}}
+.sec{margin:14px 0 -2px;padding-top:2px;border-top:2px solid var(--ink)}
+.fachchip{background:var(--paper)}
+.fachrow{width:100%;justify-content:space-between}
+.fachpanel{display:flex;flex-direction:column;gap:8px;padding:10px;border:2px dashed var(--ink);border-radius:10px;background:var(--bg)}
+.fachpanel[hidden]{display:none}
+.fachpanel .btns>.field{flex:2 1 0;border:2px solid var(--ink);border-radius:10px;background:var(--paper);padding:0 12px;font-size:16px;outline:0}
+.fachpanel .fchoice{flex:0 0 auto}

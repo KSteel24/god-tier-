@@ -42,7 +42,7 @@ def security_headers():
     return headers
 
 
-def collect():
+def collect(skip=None):
     files = {}
     for folder, dirs, names in os.walk(ROOT):
         dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
@@ -53,6 +53,8 @@ def collect():
             if ext not in TYPES:
                 sys.exit(f"Unbekannter Dateityp, bitte erlauben oder ausschließen: {name}")
             path = os.path.join(folder, name)
+            if skip and os.path.realpath(path) == skip:
+                continue
             key = "/" + os.path.relpath(path, ROOT).replace(os.sep, "/")
             files[key] = {"t": TYPES[ext], "b": base64.b64encode(open(path, "rb").read()).decode()}
     return files
@@ -76,7 +78,7 @@ export default {
 
 if len(sys.argv) != 2:
     sys.exit(__doc__)
-files = collect()
+files = collect(os.path.realpath(sys.argv[1]))
 out = TEMPLATE.replace("__FILES__", json.dumps(files, sort_keys=True)).replace("__SEC__", json.dumps(security_headers()))
 open(sys.argv[1], "w", encoding="utf-8").write(out)
 print(len(files), "Dateien,", len(out), "Bytes")

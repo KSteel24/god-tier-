@@ -52,7 +52,7 @@ test("parseBackup: __proto__ vergiftet nichts und wird nicht übernommen", () =>
   assert.equal(r.ok, true);
   assert.equal(({}).x, undefined);
   assert.equal(Object.hasOwn(r.notes[0], "extra"), false);
-  assert.deepEqual(Object.keys(r.notes[0]).sort(), ["body", "created", "deleted", "id", "pinned", "title", "updated"]);
+  assert.deepEqual(Object.keys(r.notes[0]).sort(), ["body", "created", "deleted", "fach", "id", "pinned", "title", "updated"]);
 });
 
 test("parseBackup kürzt Titel auf 200 und Text auf 200000 Zeichen", () => {
@@ -88,4 +88,15 @@ test("mergeNotes: neueres updated gewinnt, Neues kommt dazu", () => {
   assert.equal(m.find((n) => n.id === "a").title, "neu");
   assert.equal(m.length, 2);
   assert.equal(mergeNotes([b], [a]).find((n) => n.id === "a").title, "neu");
+});
+
+test("parseBackup: fach wird bereinigt, fehlendes Feld ergibt leer, Überlänge gekürzt", () => {
+  const roh = (fach) => JSON.stringify({ app: "nota", v: 1, notes: [{ id: "a", title: "", body: "", fach, created: 1, updated: 1 }] });
+  assert.equal(parseBackup(roh("  Köche N! ")).notes[0].fach, "köche-n");
+  assert.equal(parseBackup(roh("x".repeat(80))).notes[0].fach.length, 24);
+  assert.equal(parseBackup(roh(42)).notes[0].fach, "");
+  assert.equal(parseBackup(roh(undefined)).notes[0].fach, "");
+  const r = parseBackup(roh("__proto__"));
+  assert.equal(Object.getPrototypeOf(r.notes[0]), Object.prototype);
+  assert.equal(r.notes[0].fach, "__proto__");
 });

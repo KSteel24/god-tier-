@@ -85,21 +85,36 @@ try {
   check("Autospeichern meldet GESPEICHERT", (await page.locator("#st").innerText()).includes("GESPEICHERT"));
   await shot(page, "editor");
   check("Tags erscheinen als Chips", (await page.locator(".sheet .tags").innerText()).includes("kochen"));
+  const fb = await page.locator("#fachbtn").innerText();
+  check("Editor zeigt ein Fach: KOCHEN, automatisch", fb.includes("KOCHEN") && fb.includes("AUTO"), fb);
+  check("Fach-Auswahl ist zu", await page.locator("#fachpanel").isHidden());
+  await page.locator("#fachbtn").click();
+  check("Fach-Auswahl öffnet sich", await page.locator("#fachpanel").isVisible());
+  check("Auswahl-Knöpfe sind mindestens 44 px hoch", await page.evaluate(() =>
+    [...document.querySelectorAll("#fachpanel button, #fachpanel input")].every((e) => e.getBoundingClientRect().height >= 43.5)));
+  await shot(page, "fach");
+  await page.fill("#fnew", "Reise Plan!");
+  await page.locator("#fok").click();
+  const fb2 = await page.locator("#fachbtn").innerText();
+  check("Neues Fach gesetzt, nicht mehr AUTO", fb2.includes("REISE-PLAN") && !fb2.includes("AUTO"), fb2);
+  check("Auswahl schließt nach Wahl", await page.locator("#fachpanel").isHidden());
+  await sleep(700);
   await page.getByRole("button", { name: "Fertig" }).click();
   await page.waitForSelector("dialog[open]", { state: "detached" });
 
   // Fach-Stapel
   await sleep(300);
   const fachText = await page.locator(".fach").first().innerText();
-  check("Fach-Stapel zeigt KOCHEN", fachText.includes("KOCHEN"), fachText);
-  check("zwei Fächer (kochen, wochenende)", (await page.locator(".fach").count()) === 2);
+  check("Fach-Stapel zeigt das gewählte Fach REISE-PLAN", fachText.includes("REISE-PLAN"), fachText);
+  check("genau ein Fach trotz zweier Tags", (await page.locator(".fach").count()) === 1);
+  check("Fach-Zähler ist 1", (await page.locator(".fach .count").first().innerText()) === "1");
   check("+n HEUTE sichtbar", fachText.includes("HEUTE"), fachText);
   await shot(page, "home");
 
   // Persistenz
   await page.reload();
   await page.waitForSelector(".fach");
-  check("Neuladen behält die Notiz", (await page.locator(".fach").count()) === 2);
+  check("Neuladen behält Notiz und Fach", (await page.locator(".fach").count()) === 1 && (await page.locator(".fach").first().innerText()).includes("REISE-PLAN"));
 
   // Alle: Karte, Checklisten-Fortschritt, Sortierung
   const tabTop = () => page.evaluate(() => Math.round(document.querySelector(".tabbar").getBoundingClientRect().top));
@@ -112,6 +127,9 @@ try {
   await sleep(350);
   const card = await page.locator(".lcard").first().innerText();
   check("Karte zeigt Titel", card.includes("Brot backen"), card);
+  check("Karte zeigt Fach-Chip", card.includes("REISE-PLAN"), card);
+  const sec = await page.locator(".sec").allInnerTexts();
+  check("ALLE gliedert in Abschnitt HEUTE · 1", sec.length === 1 && sec[0] === "HEUTE · 1", JSON.stringify(sec));
   check("Karte zeigt Checklisten-Fortschritt 1/2", card.includes("1/2"), card);
   check("Tab-Leiste bleibt beim Wechsel fest", (await tabTop()) === top0, `${top0} vs ${await tabTop()}`);
   check("Tab-Leiste liegt außerhalb von #app", await page.evaluate(() => !document.getElementById("app").contains(document.querySelector(".tabbar"))));
@@ -124,6 +142,29 @@ try {
   check("FIX-Filter ohne angeheftete zeigt leeren Zustand", (await page.locator(".empty").count()) === 1);
   await page.getByRole("button", { name: "NEU", exact: true }).click();
   await shot(page, "all");
+
+  // Fach zurück auf AUTO
+  await page.locator(".lcard").first().click();
+  await page.waitForSelector("dialog[open]");
+  await page.locator("#fachbtn").click();
+  await page.locator("#fauto").click();
+  const fb3 = await page.locator("#fachbtn").innerText();
+  check("AUTO setzt Fach aus erstem Tag zurück", fb3.includes("KOCHEN") && fb3.includes("AUTO"), fb3);
+  await sleep(700);
+  await page.getByRole("button", { name: "Fertig" }).click();
+  await page.waitForSelector("dialog[open]", { state: "detached" });
+  await sleep(300);
+  check("Karte zeigt nun KOCHEN", (await page.locator(".lcard").first().innerText()).includes("KOCHEN"));
+  await page.getByRole("button", { name: "Register" }).click();
+  await page.waitForSelector(".fach");
+  const f4 = await page.locator(".fach").allInnerTexts();
+  check("Register: genau ein Fach KOCHEN", f4.length === 1 && f4[0].includes("KOCHEN"), JSON.stringify(f4));
+  await page.locator(".fach").first().click();
+  await page.waitForSelector(".sec");
+  check("Fach-Ansicht gliedert nach Zeit, Karte ohne Fach-Chip", (await page.locator(".sec").count()) === 1 && (await page.locator(".lcard .fachchip").count()) === 0);
+  await page.getByRole("button", { name: "Alle" }).click();
+  await page.waitForSelector(".lcard");
+  await sleep(350);
 
   // Anheften im Editor
   await page.locator(".lcard").first().click();

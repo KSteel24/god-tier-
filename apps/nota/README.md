@@ -3,7 +3,8 @@
 Lokale Notiz-PWA im freigegebenen Design **Register** (Schweizer Karteikasten: Grau, Ink, Papier, Signalorange, Arial Black plus Mono, 2px-Konturen, harte Schatten, Tab-Leiste mit erhobenem Plus, Bottom-Sheets). Kein Build, keine Abhängigkeiten, keine Konten, keine Telemetrie, kein Netz.
 
 ## Funktionen
-- **Register:** `#tag` im Text legt ein Fach an (überlappender Stapel mit Anzahl und "+n HEUTE"), "OHNE FACH" sammelt den Rest, angeheftete Notizen liegen oben.
+- **Register:** jede Notiz liegt in genau einem Fach (überlappender Stapel mit Anzahl und "+n HEUTE"). Rangfolge: im Editor gewähltes Fach, erster `#tag`, automatisches Stichwort (kochen, reisen, code, kaufen, sport, geld, arbeit, ideen, lernen), sonst "OHNE FACH". Angeheftete Notizen liegen oben.
+- **Ablage:** ALLE (NEU) und jede Fach-Ansicht gliedern nach FIX, HEUTE, DIESE WOCHE, DIESEN MONAT, ÄLTER. Karten zeigen ihr Fach als Chip.
 - **Alle:** NEU, ALT, A-Z, FIX. **Suche:** alle Wörter müssen passen, `#tag` sucht exakt im Fach.
 - **Editor als Sheet:** Autospeichern nach 400 ms, Checklisten (`- [ ]`, Enter setzt die Liste fort, HAKEN schaltet um), erzeugtes Cover je Notiz (sechs Muster, aus der ID).
 - **Papierkorb:** 30 Tage, Rückgängig direkt nach dem Löschen.
@@ -26,3 +27,5 @@ Aufbau: `core/` reine Logik ohne DOM (`notes.js`, `library.js`, `cover.js`), `st
 
 ## Datenschutz
 Nutzertext wird nur per `textContent` gerendert. CSP `default-src 'none'`. Keine Fremd-Schriften, kein CDN, keine externen Anfragen (vom E2E-Test geprüft). Speicher nur lokal (IndexedDB). Löschen ist weich, endgültig nach 30 Tagen oder per "LEEREN".
+
+**Startbilder (iOS):** `splash/` enthält Orange mit N-Zeichen für 11 iPhone-Größen (erzeugt mit `python3 tools/make-splash.py`, die `<link>`-Zeilen stehen in `index.html`). Ohne sie zeigt iOS beim Start Schwarz.
