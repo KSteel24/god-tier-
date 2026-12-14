@@ -1,0 +1,292 @@
+// Browser-Durchlauf (Playwright, Chromium) gegen einen lokalen Server. Aufruf: node tests/e2e.mjs [Screenshot-Ordner]
+import http from "node:http";
+import { readFile, mkdir } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+import { contrast } from "../core/cover.js";
+
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright");
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const SHOTS = process.argv[2] || null;
+const PORT = 4173;
+const ORIGIN = `http://localhost:${PORT}`;
+const MIME = {
+  ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
+  ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png",
+};
+
+const server = http.createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, ORIGIN);
+    let p = path.normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, "");
+    if (p.endsWith("/") || p === ".") p = path.join(p, "index.html");
+    const file = path.join(ROOT, p);
+    if (!file.startsWith(ROOT) || file.includes(`${path.sep}tests${path.sep}`)) throw new Error("nope");
+    const buf = await readFile(file);
+    res.writeHead(200, { "content-type": MIME[path.extname(file)] || "application/octet-stream", "cache-control": "no-cache" });
+    res.end(buf);
+  } catch {
+    res.writeHead(404);
+    res.end("nicht gefunden");
+  }
+});
+await new Promise((r) => server.listen(PORT, r));
+
+let failed = 0;
+let passed = 0;
+const check = (name, ok, info = "") => {
+  if (ok) passed++;
+  else failed++;
+  console.log(`${ok ? "ok  " : "FAIL"} ${name}${!ok && info ? " :: " + info : ""}`);
+};
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const shot = async (page, name) => {
+  if (!SHOTS) return;
+  await sleep(650);
+  await mkdir(SHOTS, { recursive: true });
+  await page.screenshot({ path: path.join(SHOTS, name + ".png") });
+};
+
+const browser = await chromium.launch();
+const ctx = await browser.newContext({
+  viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true,
+  permissions: ["clipboard-read", "clipboard-write"],
+});
+const page = await ctx.newPage();
+const errors = [];
+const foreign = [];
+page.on("pageerror", (e) => errors.push(String(e)));
+page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+page.on("request", (r) => {
+  const u = r.url();
+  if (!u.startsWith(ORIGIN) && !u.startsWith("data:") && !u.startsWith("blob:")) foreign.push(u);
+});
+
+try {
+  // Start und Hülle
+  await page.goto(ORIGIN + "/");
+  check("Start-Wischer vorhanden", (await page.locator("#boot").count()) === 1);
+  await page.waitForFunction(() => { const b = document.getElementById("boot"); return !b || getComputedStyle(b).visibility === "hidden"; }, null, { timeout: 4000 }).catch(() => {});
+  const bootGone = await page.evaluate(() => { const b = document.getElementById("boot"); return !b || getComputedStyle(b).visibility === "hidden"; });
+  check("Start-Wischer verschwindet", bootGone);
+  check("genau ein h1", (await page.locator("h1").count()) === 1);
+  check("main vorhanden", (await page.locator("main#app").count()) === 1);
+  check("Tab-Leiste hat 5 Knöpfe", (await page.locator(".tabbar .tab").count()) === 5);
+  check("leerer Zustand sichtbar", (await page.locator(".empty").innerText()).includes("NOCH LEER"));
+
+  // Notiz anlegen, Autospeichern
+  await page.getByRole("button", { name: "Neue Notiz" }).click();
+  await page.waitForSelector("dialog[open]");
+  await page.fill("#t", "Brot backen");
+  await page.fill("#b", "Teig ansetzen\n- [ ] Mehl\n- [x] Hefe\n#kochen #Wochenende");
+  await sleep(700);
+  check("Autospeichern meldet GESPEICHERT", (await page.locator("#st").innerText()).includes("GESPEICHERT"));
+  await shot(page, "editor");
+  check("Tags erscheinen als Chips", (await page.locator(".sheet .tags").innerText()).includes("kochen"));
+  await page.getByRole("button", { name: "Fertig" }).click();
+  await page.waitForSelector("dialog[open]", { state: "detached" });
+
+  // Fach-Stapel
+  await sleep(300);
+  const fachText = await page.locator(".fach").first().innerText();
+  check("Fach-Stapel zeigt KOCHEN", fachText.includes("KOCHEN"), fachText);
+  check("zwei Fächer (kochen, wochenende)", (await page.locator(".fach").count()) === 2);
+  check("+n HEUTE sichtbar", fachText.includes("HEUTE"), fachText);
+  await shot(page, "home");
+
+  // Persistenz
+  await page.reload();
+  await page.waitForSelector(".fach");
+  check("Neuladen behält die Notiz", (await page.locator(".fach").count()) === 2);
+
+  // Alle: Karte, Checklisten-Fortschritt, Sortierung
+  const tabTop = () => page.evaluate(() => Math.round(document.querySelector(".tabbar").getBoundingClientRect().top));
+  const top0 = await tabTop();
+  await page.getByRole("button", { name: "Alle" }).click();
+  check("Wechsel Register nach Alle schiebt vorwärts", await page.evaluate(() => document.getElementById("app").classList.contains("in-fwd")));
+  const mid = await tabTop();
+  check("Tab-Leiste bleibt auch mitten im Wechsel fest", mid === top0, `${top0} vs ${mid}`);
+  await page.waitForSelector(".lcard");
+  await sleep(350);
+  const card = await page.locator(".lcard").first().innerText();
+  check("Karte zeigt Titel", card.includes("Brot backen"), card);
+  check("Karte zeigt Checklisten-Fortschritt 1/2", card.includes("1/2"), card);
+  check("Tab-Leiste bleibt beim Wechsel fest", (await tabTop()) === top0, `${top0} vs ${await tabTop()}`);
+  check("Tab-Leiste liegt außerhalb von #app", await page.evaluate(() => !document.getElementById("app").contains(document.querySelector(".tabbar"))));
+  check("Tab-Leiste hat keinen transformierten Vorfahren", await page.evaluate(() => {
+    for (let e = document.querySelector(".tabbar"); e && e !== document.documentElement; e = e.parentElement)
+      if (getComputedStyle(e).transform !== "none" && e.classList.contains("tabbar") === false) return false;
+    return true;
+  }));
+  await page.getByRole("button", { name: "FIX", exact: true }).click();
+  check("FIX-Filter ohne angeheftete zeigt leeren Zustand", (await page.locator(".empty").count()) === 1);
+  await page.getByRole("button", { name: "NEU", exact: true }).click();
+  await shot(page, "all");
+
+  // Anheften im Editor
+  await page.locator(".lcard").first().click();
+  await page.waitForSelector("dialog[open]");
+  await page.getByRole("button", { name: "Anheften" }).click();
+  await sleep(500);
+  check("Anheften schaltet aria-pressed", (await page.getByRole("button", { name: "Anheften" }).getAttribute("aria-pressed")) === "true");
+  check("Anheften stempelt (Klasse stamp)", await page.getByRole("button", { name: "Anheften" }).evaluate((e) => e.classList.contains("stamp")));
+  await page.getByRole("button", { name: "Fertig" }).click();
+  await page.waitForSelector("dialog[open]", { state: "detached" });
+  await page.getByRole("button", { name: "FIX", exact: true }).click();
+  check("FIX-Filter zeigt die angeheftete Notiz", (await page.locator(".lcard").count()) === 1);
+  await page.getByRole("button", { name: "NEU", exact: true }).click();
+
+  await page.getByRole("button", { name: "Register", exact: true }).click();
+  check("Wechsel Alle nach Register schiebt rückwärts", await page.evaluate(() => document.getElementById("app").classList.contains("in-back")));
+  // Suche
+  await page.getByRole("button", { name: "Suche" }).click();
+  await page.waitForSelector("#q");
+  await page.fill("#q", "mehl hefe");
+  await sleep(150);
+  check("Suche findet über mehrere Wörter", (await page.locator(".lcard").count()) === 1);
+  await page.fill("#q", "#kochen");
+  await sleep(150);
+  check("Suche #tag findet", (await page.locator(".lcard").count()) === 1);
+  await page.fill("#q", "#koch");
+  await sleep(150);
+  check("Suche #koch (Teilwort) findet nichts", (await page.locator(".lcard").count()) === 0);
+  await page.fill("#q", "");
+  await shot(page, "search");
+
+  // Kein Überlauf, Tippflächen
+  for (const [w, h] of [[375, 667], [390, 844]]) {
+    await page.setViewportSize({ width: w, height: h });
+    for (const tab of ["Register", "Alle", "Suche"]) {
+      await page.getByRole("button", { name: tab, exact: true }).click();
+      await sleep(300);
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      check(`kein Überlauf ${w}px in ${tab}`, over <= 0, String(over));
+    }
+  }
+  await page.getByRole("button", { name: "Register", exact: true }).click();
+  await sleep(300);
+  const small = await page.evaluate(() =>
+    [...document.querySelectorAll("button, input, textarea, a")]
+      .filter((e) => e.offsetParent !== null || getComputedStyle(e).position === "fixed")
+      .map((e) => ({ n: (e.getAttribute("aria-label") || e.textContent || e.id).trim().slice(0, 20), r: e.getBoundingClientRect() }))
+      .filter((x) => x.r.width > 0 && (x.r.height < 43.5 || x.r.width < 43.5))
+      .map((x) => `${x.n} ${Math.round(x.r.width)}x${Math.round(x.r.height)}`));
+  check("alle Tippflächen mindestens 44 px", small.length === 0, small.join("; "));
+  check("Kontrast Nebentext auf Grund mindestens 4,5:1", contrast("#4A524F", "#E4E6E1") >= 4.5);
+  check("Kontrast Ink auf Papier mindestens 4,5:1", contrast("#111111", "#F7F7F4") >= 4.5);
+
+  // Löschen, Rückgängig, Papierkorb
+  await page.getByRole("button", { name: "Alle", exact: true }).click();
+  await page.waitForSelector(".lcard");
+  await page.locator(".lcard").first().click();
+  await page.waitForSelector("dialog[open]");
+  await page.getByRole("button", { name: "Löschen" }).click();
+  await page.waitForSelector("dialog[open]", { state: "detached" });
+  await page.waitForSelector("#toast:not([hidden])");
+  check("Toast bietet Rückgängig", (await page.locator("#toast").innerText()).includes("RÜCKGÄNGIG"));
+  await sleep(500);
+  check("gelöschte Notiz verschwindet aus der Liste", (await page.locator(".lcard").count()) === 0);
+  await page.locator("#toast button").click();
+  await sleep(400);
+  check("Rückgängig bringt die Notiz zurück", (await page.locator(".lcard").count()) === 1);
+  await page.locator(".lcard").first().click();
+  await page.waitForSelector("dialog[open]");
+  await page.getByRole("button", { name: "Löschen" }).click();
+  await page.waitForSelector("dialog[open]", { state: "detached" });
+  await page.getByRole("button", { name: "Mehr", exact: true }).click();
+  await page.waitForSelector("dialog[open]");
+  await shot(page, "mehr");
+  check("Mehr zeigt Papierkorb (1)", (await page.locator("dialog[open]").innerText()).includes("PAPIERKORB (1)"));
+  await page.getByRole("button", { name: /PAPIERKORB/ }).click();
+  await page.waitForSelector("dialog[open] .trow");
+  await page.getByRole("button", { name: /zurück holen/i }).first().click();
+  await sleep(400);
+  const nowActive = await page.evaluate(() => document.querySelectorAll("dialog[open] .trow").length);
+  check("Wiederherstellen leert den Papierkorb", nowActive === 0, String(nowActive));
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("dialog[open]", { state: "detached" });
+
+  // Sicherung: kopieren, Müll ablehnen, zusammenführen
+  await page.getByRole("button", { name: "Mehr", exact: true }).click();
+  await page.waitForSelector("dialog[open]");
+  await page.getByRole("button", { name: /ALLES KOPIEREN/ }).click();
+  await sleep(300);
+  const clip = await page.evaluate(() => navigator.clipboard.readText());
+  let parsed = null;
+  try { parsed = JSON.parse(clip); } catch {}
+  check("Zwischenablage enthält Nota-Sicherung", parsed?.app === "nota" && parsed.notes.length === 1, clip.slice(0, 60));
+  await page.getByRole("button", { name: /WIEDERHERSTELLEN/ }).click();
+  await page.waitForSelector("#rb");
+  await page.fill("#rb", "das ist kein json");
+  await page.getByRole("button", { name: /ZUSAMMENFÜHREN/ }).click();
+  check("Müll wird abgelehnt (role=alert)", (await page.locator("dialog[open] [role=alert]").innerText()).length > 3);
+  const changed = JSON.stringify({ ...parsed, notes: [{ ...parsed.notes[0], title: "Brot neu", updated: parsed.notes[0].updated + 5000 }, { id: "zz", title: "Importiert", body: "#import", created: 5, updated: 6 }] });
+  await page.fill("#rb", changed);
+  await page.getByRole("button", { name: /ZUSAMMENFÜHREN/ }).click();
+  await page.waitForSelector("dialog[open]", { state: "detached" });
+  await page.getByRole("button", { name: "Alle", exact: true }).click();
+  await sleep(350);
+  const titles = await page.locator(".lcard .t").allInnerTexts();
+  check("Zusammenführen: neuere Fassung und neue Notiz", titles.includes("Brot neu") && titles.includes("Importiert"), titles.join("|"));
+
+  // Start räumt Papierkorb auf: 40 Tage alt verschwindet, 5 Tage alt bleibt
+  await page.evaluate(async () => {
+    const db = await new Promise((res) => { const r = indexedDB.open("nota", 1); r.onsuccess = () => res(r.result); });
+    const tx = db.transaction("notes", "readwrite");
+    const st = tx.objectStore("notes");
+    const mk = (id, ago) => ({ id, title: id, body: "", pinned: false, created: 1, updated: 1, deleted: Date.now() - ago * 864e5 });
+    st.put(mk("alt-40", 40));
+    st.put(mk("neu-5", 5));
+    await new Promise((r) => (tx.oncomplete = r));
+  });
+  await page.reload();
+  await page.waitForSelector(".fach, .empty");
+  await page.getByRole("button", { name: "Mehr", exact: true }).click();
+  await page.waitForSelector("dialog[open]");
+  check("Start entfernt Papierkorb-Einträge über 30 Tage", (await page.locator("dialog[open]").innerText()).includes("PAPIERKORB (1)"), (await page.locator("dialog[open]").innerText()).slice(0, 200));
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("dialog[open]", { state: "detached" });
+
+  // Bewegung aus bei reduced-motion
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const anim = await page.evaluate(() => getComputedStyle(document.querySelector(".lcard")).animationName);
+  check("reduced-motion schaltet Animationen ab", anim === "none", anim);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+
+  // Offline
+  await page.goto(ORIGIN + "/");
+  await page.waitForFunction(() => navigator.serviceWorker?.controller || navigator.serviceWorker?.ready.then(() => true), null, { timeout: 5000 }).catch(() => {});
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 5000 }).catch(() => {});
+  check("Service Worker steuert die Seite", await page.evaluate(() => !!navigator.serviceWorker.controller));
+  await ctx.setOffline(true);
+  await page.reload();
+  await page.waitForSelector(".fach, .empty", { timeout: 5000 }).catch(() => {});
+  check("Offline-Start zeigt gespeicherte Daten", (await page.locator(".fach").count()) >= 1);
+  await ctx.setOffline(false);
+
+  // Manifest
+  const man = await (await page.request.get(ORIGIN + "/manifest.webmanifest")).json();
+  check("Manifest standalone mit 192, 512 und maskable", man.display === "standalone"
+    && man.icons.some((i) => i.sizes === "192x192") && man.icons.some((i) => i.sizes === "512x512")
+    && man.icons.some((i) => i.purpose === "maskable"));
+  for (const i of man.icons.filter((x) => x.src.endsWith(".png"))) {
+    const r = await page.request.get(ORIGIN + "/" + i.src);
+    check(`Icon ${i.src} lädt`, r.ok());
+  }
+
+  check("keine fremden Anfragen", foreign.length === 0, foreign.join(", "));
+  check("keine Konsolen- oder Seitenfehler", errors.length === 0, errors.join(" | "));
+} catch (e) {
+  failed++;
+  console.log("FAIL Abbruch ::", e.message.split("\n")[0]);
+  await shot(page, "abbruch").catch(() => {});
+} finally {
+  await browser.close();
+  server.close();
+}
+console.log(`\n${passed} ok, ${failed} fehlgeschlagen`);
+process.exit(failed ? 1 : 0);
