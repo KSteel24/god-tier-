@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { empty, addFromText, remove, restore, purge, move, touch, rename, search, byFach, exportJson, importJson, TRASH_DAYS } from '../core/library.js';
+import { empty, addFromText, remove, restore, purge, move, touch, rename, sortInbox, search, byFach, exportJson, importJson, TRASH_DAYS } from '../core/library.js';
 
 const DAY = 86400000;
 const seed = () => addFromText(empty(), 'https://wanderportal.example/huettenwanderung-allgaeu\nhttps://rustnotizen.example/lebenszeiten https://kochblatt.example/linsen-dal', 1000).lib;
@@ -60,9 +60,9 @@ test('search_findet_domain_und_tag_mehrere_begriffe', () => {
 });
 test('move_setzt_fach', () => {
   const lib = seed();
-  const r = move(lib, lib.links[0].id, 'reisen');
-  assert.equal(byFach(r).reisen.length, 1);
-  assert.equal(byFach(r).inbox.length, 2);
+  const r = move(lib, lib.links[0].id, 'lesen');
+  assert.equal(byFach(r).lesen.length, 1);
+  assert.equal(byFach(r).reisen, undefined);
 });
 test('sicherung_hin_und_zurueck', () => {
   const lib = seed();
@@ -108,4 +108,46 @@ test('rename_aktualisiert_die_suche', () => {
   const lib = seed();
   const r = rename(lib, lib.links[0].id, 'Zebrastreifen');
   assert.equal(search(r, 'zebra').length, 1);
+});
+
+test('auto_sortiert_nach_tag_in_fach', () => {
+  const f = byFach(seed());
+  assert.equal(f.reisen.length, 1);
+  assert.equal(f.code.length, 1);
+  assert.equal(f.kochen.length, 1);
+  assert.equal(f.inbox, undefined);
+});
+test('unbekanntes_bleibt_im_eingang', () => {
+  const r = addFromText(empty(), 'https://zufall.example/eins', 1);
+  assert.equal(r.lib.links[0].fach, 'inbox');
+});
+test('manuelles_verschieben_lernt_domain_regel', () => {
+  let lib = addFromText(empty(), 'https://zufall.example/eins', 1).lib;
+  lib = move(lib, lib.links[0].id, 'lesen');
+  const r = addFromText(lib, 'https://zufall.example/zwei', 2);
+  assert.equal(r.added[0].fach, 'lesen');
+});
+test('gelernte_regel_schlaegt_tag', () => {
+  let lib = addFromText(empty(), 'https://kochblatt.example/a', 1).lib;
+  lib = move(lib, lib.links[0].id, 'lesen');
+  assert.equal(addFromText(lib, 'https://kochblatt.example/b-rezept', 2).added[0].fach, 'lesen');
+});
+test('zurueck_in_eingang_vergisst_regel', () => {
+  let lib = addFromText(empty(), 'https://zufall.example/eins', 1).lib;
+  lib = move(move(lib, lib.links[0].id, 'lesen'), lib.links[0].id, 'inbox');
+  assert.equal(addFromText(lib, 'https://zufall.example/zwei', 2).added[0].fach, 'inbox');
+});
+test('sortInbox_sortiert_alten_eingang_nach', () => {
+  let lib = addFromText(empty(), 'https://zufall.example/eins https://kochblatt.example/suppe', 1).lib;
+  lib = { ...lib, links: lib.links.map((l) => ({ ...l, fach: 'inbox' })) };
+  const r = sortInbox(lib);
+  assert.equal(r.moved, 1);
+  assert.equal(byFach(r.lib).kochen.length, 1);
+  assert.equal(byFach(r.lib).inbox.length, 1);
+});
+test('sicherung_enthaelt_regeln', () => {
+  let lib = addFromText(empty(), 'https://zufall.example/eins', 1).lib;
+  lib = move(lib, lib.links[0].id, 'lesen');
+  const r = importJson(empty(), exportJson(lib));
+  assert.equal(addFromText(r, 'https://zufall.example/zwei', 2).added[0].fach, 'lesen');
 });

@@ -27,12 +27,15 @@ const step = async (name, fn) => { await fn(); console.log('OK  ' + ++n + ' ' + 
 
 await page.goto(base);
 await step('leerer Zustand', async () => { await page.getByText('Noch leer').waitFor(); });
-await step('Links ablegen, Duplikat erkannt', async () => {
+await step('Links ablegen, automatisch sortiert, Duplikat erkannt', async () => {
   await page.getByRole('button', { name: /LINK ABLEGEN/ }).click();
-  await page.locator('#paste').fill('siehe https://wanderportal.example/huettenwanderung-allgaeu.\nhttps://kochblatt.example/linsen-dal?utm_source=x\nhttps://rustnotizen.example/lebenszeiten\nhttps://kochblatt.example/linsen-dal/');
+  await page.locator('#paste').fill('siehe https://wanderportal.example/huettenwanderung-allgaeu.\nhttps://kochblatt.example/linsen-dal?utm_source=x\nhttps://rustnotizen.example/lebenszeiten\nhttps://kochblatt.example/linsen-dal/\nhttps://zufall.example/eins https://nochwas.example/zwei');
   await page.getByRole('button', { name: 'Ablegen', exact: true }).click();
-  await page.locator('#toast').getByText('3 neu im Eingang abgelegt.').waitFor();
-  await page.getByText('3 UNSORTIERT IM EINGANG').waitFor();
+  await page.locator('#toast').getByText('5 abgelegt, 3 automatisch sortiert, 2 im Eingang.').waitFor();
+  await page.getByText('2 UNSORTIERT IM EINGANG').waitFor();
+  await page.getByRole('button', { name: /Fach kochen, 1 Links/ }).waitFor();
+  await page.getByRole('button', { name: /Fach reisen, 1 Links/ }).waitFor();
+  await page.getByRole('button', { name: /Fach code, 1 Links/ }).waitFor();
 });
 await step('Suche filtert', async () => {
   await page.locator('#q').fill('KOCHBLATT');
@@ -41,25 +44,31 @@ await step('Suche filtert', async () => {
   await page.getByText('Nichts gefunden').waitFor();
   await page.locator('#q').fill('');
 });
-await step('Karte in Fach verschieben', async () => {
-  await page.getByText('3 UNSORTIERT IM EINGANG').click();
-  await page.locator('.lcard', { hasText: 'kochblatt' }).click();
-  await page.getByRole('button', { name: 'Kochen', exact: true }).click();
-  await page.getByRole('button', { name: '← Zurück' }).click();
-  await page.getByRole('button', { name: /Fach kochen, 1 Links/ }).waitFor();
-});
-await step('Löschen und Rückgängig', async () => {
+await step('Verschieben lehrt Domain-Regel, nächster Link sortiert sich selbst', async () => {
   await page.getByText('2 UNSORTIERT IM EINGANG').click();
+  await page.locator('.lcard', { hasText: 'zufall' }).click();
+  await page.getByRole('button', { name: 'Lesen', exact: true }).click();
+  await page.getByRole('button', { name: '← Zurück' }).click();
+  await page.getByRole('button', { name: /Fach lesen, 1 Links/ }).waitFor();
+  await page.getByRole('button', { name: /LINK ABLEGEN/ }).click();
+  await page.locator('#paste').fill('https://zufall.example/drei');
+  await page.getByRole('button', { name: 'Ablegen', exact: true }).click();
+  await page.getByRole('button', { name: /Fach lesen, 2 Links/ }).waitFor();
+});
+await step('Löschen, Rückgängig, Eingang sortieren ohne Treffer', async () => {
+  await page.getByText('1 UNSORTIERT IM EINGANG').click();
   await page.locator('.lcard').first().click();
   await page.getByRole('button', { name: 'Löschen' }).click();
   await page.locator('#toast').getByRole('button', { name: 'Rückgängig' }).click();
-  assert.equal(await page.locator('.lcard').count(), 2);
+  assert.equal(await page.locator('.lcard').count(), 1);
+  await page.getByRole('button', { name: 'Eingang sortieren' }).click();
+  await page.locator('#toast').getByText(/Nichts erkannt/).waitFor();
 });
 await step('Umbenennen und Öffnungszähler (OFT)', async () => {
   await page.getByRole('button', { name: '← Zurück' }).click();
-  await page.getByText('2 UNSORTIERT IM EINGANG').click();
-  await page.locator('.lcard', { hasText: 'rustnotizen' }).click();
-  await page.locator('#rn').fill('Rust Lebenszeiten Spickzettel');
+  await page.getByRole('button', { name: /Fach lesen, 2 Links/ }).click();
+  await page.locator('.lcard', { hasText: 'Drei' }).click();
+  await page.locator('#rn').fill('Spickzettel drei');
   await page.getByRole('button', { name: 'Umbenennen' }).click();
   await page.locator('.lcard', { hasText: 'Spickzettel' }).click();
   const [pop] = await Promise.all([page.waitForEvent('popup'), page.getByRole('link', { name: /Öffnen/ }).click()]);
@@ -72,14 +81,14 @@ await step('Umbenennen und Öffnungszähler (OFT)', async () => {
 await step('Neuladen behält Daten', async () => {
   await page.waitForTimeout(400); // Speichern abwarten, IndexedDB schreibt asynchron
   await page.reload();
-  await page.getByText('3 EINTRÄGE').waitFor();
+  await page.getByText('6 EINTRÄGE').waitFor();
 });
 await step('Offline-Start über Service Worker', async () => {
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload(); // erste Kontrolle durch den Worker
   await ctx.setOffline(true);
   await page.reload();
-  await page.getByText('3 EINTRÄGE').waitFor();
+  await page.getByText('6 EINTRÄGE').waitFor();
   await ctx.setOffline(false);
 });
 await step('kaputte Sicherung ändert nichts', async () => {
@@ -87,19 +96,19 @@ await step('kaputte Sicherung ändert nichts', async () => {
   await page.locator('#imp').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{kaputt') });
   await page.locator('#toast').getByText(/nicht lesbar/).waitFor();
   await page.keyboard.press('Escape');
-  await page.getByText('3 EINTRÄGE').waitFor();
+  await page.getByText('6 EINTRÄGE').waitFor();
 });
 await step('Sicherung exportieren und wieder einlesen', async () => {
   await page.getByRole('button', { name: 'SICHERUNG' }).click();
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Sicherung speichern' }).click()]);
   const file = await dl.path();
   const body = JSON.parse(await readFile(file, 'utf8'));
-  assert.equal(body.app, 'register'); assert.equal(body.links.length, 3);
+  assert.equal(body.app, 'register'); assert.equal(body.links.length, 6);
   await page.keyboard.press('Escape');
 });
 await step('Share-Target-Parameter legt Link ab', async () => {
   await page.goto(base + '?url=' + encodeURIComponent('https://bahnreisen.example/interrail') + '&title=' + encodeURIComponent('Interrail Plan'));
-  await page.getByText('4 EINTRÄGE').waitFor();
+  await page.getByText('7 EINTRÄGE').waitFor();
   assert.equal(new URL(page.url()).search, '');
 });
 await page.waitForTimeout(1200);

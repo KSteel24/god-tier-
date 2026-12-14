@@ -4,7 +4,16 @@ import { autoTags } from './tags.js';
 export const TRASH_DAYS = 30;
 const DAY = 86400000;
 
-export function empty() { return { app: 'register', v: 1, links: [] }; }
+export function empty() { return { app: 'register', v: 1, links: [], rules: {} }; }
+
+// Tag -> Fach. Gelernte Domain-Regeln (aus manuellem Verschieben) schlagen die Tags.
+const TAG_FACH = { kochen: 'kochen', reisen: 'reisen', code: 'code', kaufen: 'kaufen', news: 'lesen', lernen: 'lesen', video: 'video', gesundheit: 'gesundheit' };
+function fachFor(lib, domain, tags) {
+  const r = lib.rules || {};
+  if (Object.hasOwn(r, domain) && typeof r[domain] === 'string') return r[domain];
+  for (const t of tags) if (Object.hasOwn(TAG_FACH, t)) return TAG_FACH[t];
+  return 'inbox';
+}
 
 function hash(s) {
   let h = 0x811c9dc5;
@@ -33,7 +42,9 @@ export function addFromText(lib, text, now, meta = {}) {
       continue;
     }
     const title = (urls.length === 1 && meta.title) || titleFromUrl(url);
-    const link = { id, url, domain: domainOf(url), title, tags: autoTags(url, title), fach: 'inbox', createdAt: now, trashedAt: null };
+    const domain = domainOf(url);
+    const tags = autoTags(url, title);
+    const link = { id, url, domain, title, tags, fach: fachFor(lib, domain, tags), createdAt: now, trashedAt: null };
     links.push(link);
     added.push(link);
   }
@@ -51,7 +62,24 @@ export function rename(lib, id, title) {
   const t = String(title).trim().slice(0, 200);
   return t ? patch(lib, id, (l) => ({ ...l, title: t })) : lib;
 }
-export const move = (lib, id, fach) => patch(lib, id, (l) => ({ ...l, fach }));
+export function move(lib, id, fach) {
+  const l = lib.links.find((x) => x.id === id);
+  if (!l) return lib;
+  const rules = { ...(lib.rules || {}) };
+  if (fach === 'inbox') delete rules[l.domain]; else rules[l.domain] = fach;
+  return { ...patch(lib, id, (x) => ({ ...x, fach })), rules };
+}
+export function sortInbox(lib) {
+  let moved = 0;
+  const links = lib.links.map((l) => {
+    if (l.fach !== 'inbox' || l.trashedAt != null) return l;
+    const fach = fachFor(lib, l.domain, l.tags);
+    if (fach === 'inbox') return l;
+    moved++;
+    return { ...l, fach };
+  });
+  return { lib: { ...lib, links }, moved };
+}
 export function purge(lib, now) {
   return { ...lib, links: lib.links.filter((l) => l.trashedAt == null || now - l.trashedAt < TRASH_DAYS * DAY) };
 }
@@ -71,7 +99,7 @@ export function byFach(lib) {
   return out;
 }
 
-export function exportJson(lib) { return JSON.stringify({ app: 'register', v: 1, links: lib.links }, null, 1); }
+export function exportJson(lib) { return JSON.stringify({ app: 'register', v: 1, links: lib.links, rules: lib.rules || {} }, null, 1); }
 const valid = (l) => l && typeof l === 'object' && typeof l.id === 'string' && typeof l.url === 'string' && normalizeUrl(l.url) !== ''
   && typeof l.domain === 'string' && typeof l.title === 'string' && Array.isArray(l.tags)
   && typeof l.fach === 'string' && typeof l.createdAt === 'number';
@@ -81,5 +109,7 @@ export function importJson(lib, json) {
   if (!data || data.app !== 'register' || !Array.isArray(data.links) || !data.links.every(valid)) return lib;
   const have = new Set(lib.links.map((l) => l.id));
   const add = data.links.filter((l) => !have.has(l.id)).map((l) => ({ ...l, trashedAt: l.trashedAt ?? null }));
-  return { ...lib, links: [...lib.links, ...add] };
+  const rules = { ...(lib.rules || {}) };
+  if (data.rules && typeof data.rules === 'object') for (const [k, v] of Object.entries(data.rules)) if (typeof v === 'string' && k !== '__proto__' && !Object.hasOwn(rules, k)) rules[k] = v;
+  return { ...lib, links: [...lib.links, ...add], rules };
 }

@@ -1,4 +1,4 @@
-import { empty, addFromText, remove, restore, purge, move, touch, rename, search, byFach, exportJson, importJson } from './core/library.js';
+import { empty, addFromText, remove, restore, purge, move, touch, rename, sortInbox, search, byFach, exportJson, importJson } from './core/library.js';
 import { coverSvg } from './cover-svg.js';
 import { load, save, persist } from './store.js';
 
@@ -87,7 +87,7 @@ function home() {
   const inbox = (by.inbox || []).length;
   if (inbox) kids.push(h('button', { type: 'button', class: 'inbox', onclick: () => go('fach', 'inbox') }, h('span', {}, `${inbox} UNSORTIERT IM EINGANG`), h('span', { 'aria-hidden': 'true' }, '→')));
   const list = faecher().filter((f) => (by[f] || []).length || DEFAULT_FAECHER.includes(f));
-  if (total === 0) kids.push(emptyBox('Noch leer', 'Link ablegen: Text mit Links einfügen oder aus Safari teilen.'));
+  if (total === 0) kids.push(emptyBox('Noch leer', 'Link ablegen: Text mit Links einfügen. Register sortiert sie selbst in Fächer.'));
   else {
     const st = h('div', { class: 'stack' }, list.slice(0, 40).map((f, i) => {
       const items = by[f] || [];
@@ -107,7 +107,8 @@ function home() {
 function fachView() {
   const items = sorted(byFach(lib)[view.fach] || []);
   return [h('header', { class: 'top' }, h('h1', {}, view.fach === 'inbox' ? 'Eingang' : view.fach), h('span', { class: 'mono' }, `${items.length} LINKS`)),
-    h('div', {}, h('button', { type: 'button', class: 'back', onclick: () => go('home') }, '← Zurück')), seg(),
+    h('div', { class: 'btns' }, h('button', { type: 'button', class: 'back', onclick: () => go('home') }, '← Zurück'),
+      view.fach === 'inbox' && items.length ? h('button', { type: 'button', class: 'back', onclick: () => { const r = sortInbox(lib); commit(r.lib); toast(r.moved ? `${r.moved} automatisch sortiert.` : 'Nichts erkannt. Verschiebe einen Link per Hand, Register merkt sich die Domain.'); } }, 'Eingang sortieren') : null), seg(),
     items.length ? grid(items) : emptyBox(view.fach === 'inbox' ? 'Eingang leer' : 'Fach leer', 'Alles sortiert.')];
 }
 function trashView() {
@@ -147,9 +148,10 @@ function openAdd() {
 }
 function finishAdd(r, text) {
   const found = r.added.length;
+  const auto = r.added.filter((l) => l.fach !== 'inbox').length;
   commit(r.lib);
   if (!found) toast(/https?:\/\//i.test(text) ? 'Alle Links sind schon im Register.' : 'Kein Link im Text gefunden.');
-  else toast(`${found} neu im Eingang abgelegt.`, 'Rückgängig', () => commit({ ...lib, links: lib.links.filter((l) => !r.added.some((a) => a.id === l.id)) }));
+  else toast(`${found} abgelegt, ${auto} automatisch sortiert${found - auto ? `, ${found - auto} im Eingang` : ''}.`, 'Rückgängig', () => commit({ ...lib, links: lib.links.filter((l) => !r.added.some((a) => a.id === l.id)) }));
 }
 function openSheet(id) {
   const l = lib.links.find((x) => x.id === id);
