@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Baut aus apps/nota ein einzelnes Cloudflare-Worker-Modul (Free-Plan, workers.dev).
 
-Aufruf:  python3 -B deploy/build-worker.py <ausgabe.mjs>
+Aufruf:  python3 -B deploy/build-worker.py worker.js   (Dateiname muss "worker.js" heißen, passend zu main_module)
 Die Sicherheits-Header kommen aus ../_headers (Block "/*"), damit es nur eine Quelle gibt.
 Hochladen (der Token wird vom Proxy eingesetzt, nie im Klartext hier):
   curl -X PUT https://api.cloudflare.com/client/v4/accounts/<ACCOUNT>/workers/scripts/nota \
     -F 'metadata={"main_module":"worker.js","compatibility_date":"2026-12-01"};type=application/json' \
-    -F 'worker.js=@<ausgabe.mjs>;type=application/javascript+module'
+    -F 'worker.js=@worker.js;type=application/javascript+module'
+  curl -X POST .../accounts/<ACCOUNT>/workers/scripts/nota/subdomain -d '{"enabled":true,"previews_enabled":false}'
 Danach in sw.js die Cache-Nummer erhöhen, damit Geräte die neue Version holen.
 """
 import base64
