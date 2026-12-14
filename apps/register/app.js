@@ -1,4 +1,4 @@
-import { empty, addFromText, remove, restore, purge, move, search, byFach, exportJson, importJson } from './core/library.js';
+import { empty, addFromText, remove, restore, purge, move, touch, rename, search, byFach, exportJson, importJson } from './core/library.js';
 import { coverSvg } from './cover-svg.js';
 import { load, save, persist } from './store.js';
 
@@ -42,6 +42,7 @@ function sorted(list) {
   const a = list.slice();
   if (sort === 'az') a.sort((x, y) => x.title.localeCompare(y.title, 'de'));
   else if (sort === 'old') a.sort((x, y) => x.createdAt - y.createdAt);
+  else if (sort === 'oft') a.sort((x, y) => (y.opens || 0) - (x.opens || 0) || y.createdAt - x.createdAt);
   else a.sort((x, y) => y.createdAt - x.createdAt);
   return a;
 }
@@ -52,7 +53,7 @@ function faecher() {
 
 /* ---------- Ansichten ---------- */
 function seg() {
-  const opt = [['az', 'A–Z'], ['new', 'NEU'], ['old', 'ALT']];
+  const opt = [['az', 'A–Z'], ['new', 'NEU'], ['old', 'ALT'], ['oft', 'OFT']];
   return h('div', { class: 'seg', role: 'group', 'aria-label': 'Sortierung' },
     opt.map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(sort === k), onclick: () => { sort = k; render(); } }, l)));
 }
@@ -154,10 +155,12 @@ function openSheet(id) {
   const l = lib.links.find((x) => x.id === id);
   if (!l) return;
   const chips = [...faecher(), 'inbox'].map((f) => h('button', { type: 'button', class: 'btn' + (l.fach === f ? ' on' : ''), onclick: () => { d.close(); commit(move(lib, id, f)); } }, f === 'inbox' ? 'Eingang' : cap(f)));
+  const rn = h('input', { type: 'text', id: 'rn', 'aria-label': 'Titel', value: l.title, maxlength: 200, class: 'search' });
   const nf = h('input', { type: 'text', id: 'nf', 'aria-label': 'Neues Fach', placeholder: 'Neues Fach', maxlength: 24, class: 'search' });
   const d = dialog([h('div', {}, coverSvg(l.domain, 120)), h('h2', {}, l.title), h('div', { class: 'url' }, l.url),
+    h('form', { class: 'btns', onsubmit: (e) => { e.preventDefault(); d.close(); commit(rename(lib, id, rn.value)); } }, rn, h('button', { type: 'submit', class: 'btn' }, 'Umbenennen')),
     l.tags.length ? h('div', { class: 'tags' }, l.tags.map((t) => h('span', {}, t))) : null,
-    h('div', { class: 'btns' }, h('a', { class: 'btn dark', href: l.url, target: '_blank', rel: 'noopener noreferrer' }, 'Öffnen ↗')),
+    h('div', { class: 'btns' }, h('a', { class: 'btn dark', href: l.url, target: '_blank', rel: 'noopener noreferrer', onclick: () => commit(touch(lib, id, Date.now())) }, 'Öffnen ↗')),
     h('div', { class: 'mono' }, 'FACH WECHSELN'), h('div', { class: 'btns' }, chips),
     h('form', { class: 'btns', onsubmit: (e) => { e.preventDefault(); const f = nf.value.trim().toLowerCase().replace(/[^a-z0-9äöüß -]/g, ''); if (f) { d.close(); commit(move(lib, id, f)); } } },
       nf, h('button', { type: 'submit', class: 'btn' }, 'Anlegen')),

@@ -55,6 +55,20 @@ await step('Löschen und Rückgängig', async () => {
   await page.locator('#toast').getByRole('button', { name: 'Rückgängig' }).click();
   assert.equal(await page.locator('.lcard').count(), 2);
 });
+await step('Umbenennen und Öffnungszähler (OFT)', async () => {
+  await page.getByRole('button', { name: '← Zurück' }).click();
+  await page.getByText('2 UNSORTIERT IM EINGANG').click();
+  await page.locator('.lcard', { hasText: 'rustnotizen' }).click();
+  await page.locator('#rn').fill('Rust Lebenszeiten Spickzettel');
+  await page.getByRole('button', { name: 'Umbenennen' }).click();
+  await page.locator('.lcard', { hasText: 'Spickzettel' }).click();
+  const [pop] = await Promise.all([page.waitForEvent('popup'), page.getByRole('link', { name: /Öffnen/ }).click()]);
+  await pop.close();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'OFT' }).click();
+  assert.match(await page.locator('.lcard').first().innerText(), /Spickzettel/);
+  await page.getByRole('button', { name: '← Zurück' }).click();
+});
 await step('Neuladen behält Daten', async () => {
   await page.waitForTimeout(400); // Speichern abwarten, IndexedDB schreibt asynchron
   await page.reload();

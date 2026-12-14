@@ -46,6 +46,11 @@ const patch = (lib, id, fn) => {
 };
 export const remove = (lib, id, now) => patch(lib, id, (l) => ({ ...l, trashedAt: now }));
 export const restore = (lib, id) => patch(lib, id, (l) => ({ ...l, trashedAt: null }));
+export const touch = (lib, id, now) => patch(lib, id, (l) => ({ ...l, opens: (l.opens || 0) + 1, openedAt: now }));
+export function rename(lib, id, title) {
+  const t = String(title).trim().slice(0, 200);
+  return t ? patch(lib, id, (l) => ({ ...l, title: t })) : lib;
+}
 export const move = (lib, id, fach) => patch(lib, id, (l) => ({ ...l, fach }));
 export function purge(lib, now) {
   return { ...lib, links: lib.links.filter((l) => l.trashedAt == null || now - l.trashedAt < TRASH_DAYS * DAY) };

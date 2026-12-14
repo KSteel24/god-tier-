@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { empty, addFromText, remove, restore, purge, move, search, byFach, exportJson, importJson, TRASH_DAYS } from '../core/library.js';
+import { empty, addFromText, remove, restore, purge, move, touch, rename, search, byFach, exportJson, importJson, TRASH_DAYS } from '../core/library.js';
 
 const DAY = 86400000;
 const seed = () => addFromText(empty(), 'https://wanderportal.example/huettenwanderung-allgaeu\nhttps://rustnotizen.example/lebenszeiten https://kochblatt.example/linsen-dal', 1000).lib;
@@ -79,4 +79,33 @@ test('import_lehnt_fremde_url_schemata_ab', () => {
   const lib = seed();
   const evil = JSON.stringify({ app: 'register', v: 1, links: [{ id: 'x', url: 'javascript:alert(1)', domain: 'x', title: 't', tags: [], fach: 'inbox', createdAt: 1 }] });
   assert.deepEqual(importJson(lib, evil), lib);
+});
+
+test('touch_zaehlt_oeffnungen', () => {
+  const lib = seed();
+  const id = lib.links[0].id;
+  const r = touch(touch(lib, id, 50), id, 60);
+  const l = r.links.find((x) => x.id === id);
+  assert.equal(l.opens, 2);
+  assert.equal(l.openedAt, 60);
+});
+test('touch_unbekannte_id_aendert_nichts', () => {
+  const lib = seed();
+  assert.deepEqual(touch(lib, 'nix', 1), lib);
+});
+test('rename_setzt_titel_getrimmt', () => {
+  const lib = seed();
+  const id = lib.links[0].id;
+  assert.equal(rename(lib, id, '  Neuer Titel ').links.find((x) => x.id === id).title, 'Neuer Titel');
+});
+test('rename_leer_oder_zu_lang_wird_begrenzt', () => {
+  const lib = seed();
+  const id = lib.links[0].id;
+  assert.deepEqual(rename(lib, id, '   '), lib);
+  assert.equal(rename(lib, id, 'x'.repeat(500)).links.find((l) => l.id === id).title.length, 200);
+});
+test('rename_aktualisiert_die_suche', () => {
+  const lib = seed();
+  const r = rename(lib, lib.links[0].id, 'Zebrastreifen');
+  assert.equal(search(r, 'zebra').length, 1);
 });
