@@ -149,12 +149,12 @@ dialog:focus,dialog:focus-visible{outline:none}
 @keyframes flash{0%{background:var(--sig)}100%{background:transparent}}
 
 /* Start-Wischer: orange, vier Buchstaben steigen, dann fährt die Fläche nach oben weg */
-#boot{position:fixed;inset:0;z-index:100;background:var(--sig);display:grid;place-items:center;pointer-events:none;animation:bootOut .5s cubic-bezier(.7,0,.2,1) .95s forwards}
+#boot{position:fixed;inset:0;z-index:100;background:var(--sig);display:grid;place-items:center;pointer-events:none;will-change:transform;transform:translate3d(0,0,0);animation:bootOut .45s cubic-bezier(.55,0,1,.45) .95s forwards}
 #boot .bw{display:flex;overflow:hidden;padding:0 .04em;font:900 clamp(72px,26vw,140px)/1.05 var(--head);letter-spacing:-.04em;color:var(--ink)}
 #boot b{display:block;font-weight:900;transform:translateY(110%);animation:bootLetter .42s var(--pop) forwards;animation-delay:calc(var(--k,0)*70ms + 80ms)}
 #boot b:nth-child(2){--k:1}#boot b:nth-child(3){--k:2}#boot b:nth-child(4){--k:3}
 @keyframes bootLetter{to{transform:none}}
-@keyframes bootOut{to{transform:translateY(-100%);visibility:hidden}}
+@keyframes bootOut{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,-101%,0);visibility:hidden}}
 .no-boot #boot{display:none}
 
 @media (prefers-reduced-motion:reduce){
