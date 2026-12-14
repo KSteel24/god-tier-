@@ -652,6 +652,9 @@ function openEditor(src, isNew = false) {
         refresh();
       });
     } else refresh();
+    // Tastatur: nach dem Neuaufbau der Liste den Fokus zur geöffneten Karte zurückgeben
+    if (!document.activeElement || document.activeElement === document.body)
+      appEl.querySelector(`[data-id="${CSS.escape(n.id)}"]`)?.focus({ preventScroll: true });
   });
 }
 
@@ -832,7 +835,7 @@ function settleBoot() {
 async function init() {
   settleBoot();
   store = await openStore();
-  notes = await store.all();
+  notes = (await store.all()).map((n) => (typeof n.fach === "string" ? n : { ...n, fach: "" }));
   const now = Date.now();
   const gone = notes.filter((n) => isPurgeable(n, now));
   if (gone.length) {

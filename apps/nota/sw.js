@@ -1,5 +1,5 @@
 /* Nota Service Worker: Hülle offline. Bei jeder Auslieferung CACHE erhöhen, dann räumt "activate" den alten Cache ab. */
-const CACHE = "nota-v4";
+const CACHE = "nota-v5";
 const FILES = [
   "./", "index.html", "boot.js", "style.css", "app.js", "store.js", "cover-svg.js", "haptics.js",
   "core/notes.js", "core/library.js", "core/cover.js", "core/ablage.js", "core/gesture.js",

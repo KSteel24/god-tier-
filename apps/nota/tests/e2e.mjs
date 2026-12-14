@@ -4,6 +4,7 @@ import { readFile, mkdir } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import os from "node:os";
 import { contrast } from "../core/cover.js";
 
 const require = createRequire(import.meta.url);
@@ -17,6 +18,7 @@ const MIME = {
   ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png",
 };
 
+let swSuffix = ""; // simuliert eine neue Version von sw.js
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, ORIGIN);
@@ -24,7 +26,8 @@ const server = http.createServer(async (req, res) => {
     if (p.endsWith("/") || p === ".") p = path.join(p, "index.html");
     const file = path.join(ROOT, p);
     if (!file.startsWith(ROOT) || file.includes(`${path.sep}tests${path.sep}`)) throw new Error("nope");
-    const buf = await readFile(file);
+    let buf = await readFile(file);
+    if (swSuffix && file.endsWith(`${path.sep}sw.js`)) buf = Buffer.concat([buf, Buffer.from(swSuffix)]);
     res.writeHead(200, { "content-type": MIME[path.extname(file)] || "application/octet-stream", "cache-control": "no-cache" });
     res.end(buf);
   } catch {
@@ -426,7 +429,101 @@ try {
   check("Bei reduzierter Bewegung gleitet nichts", (await anims()).waapi === 0);
   await page.emulateMedia({ reducedMotion: "no-preference" });
 
+  // Sicherung: Datei speichern, Datei wiederherstellen, zu große Datei
+  await page.getByRole("button", { name: "Mehr", exact: true }).click();
+  await page.waitForSelector("dialog[open]");
+  await sleep(400);
+  const dl = await Promise.all([
+    page.waitForEvent("download", { timeout: 4000 }).catch(() => null),
+    page.getByRole("button", { name: /SICHERUNG SPEICHERN/ }).click(),
+  ]);
+  if (dl[0]) {
+    const p = await dl[0].path();
+    const j = JSON.parse(await readFile(p, "utf8"));
+    check("Sicherung als Datei: Nota-Format, Notizen enthalten", j.app === "nota" && j.v === 1 && j.notes.length >= 2 && j.notes.every((n) => typeof n.fach === "string"), JSON.stringify(Object.keys(j)));
+    check("Dateiname nota-JJJJ-MM-TT.json", /^nota-\d{4}-\d{2}-\d{2}\.json$/.test(dl[0].suggestedFilename()), dl[0].suggestedFilename());
+  } else check("Sicherung als Datei oder Teilen meldet Erfolg", /SICHERUNG (GETEILT|GESPEICHERT)/.test(await page.locator("#toast").innerText()));
+  check("Sicherung setzt den Merker (kein Hinweis mehr fällig)", (await page.evaluate(() => Number(localStorage.getItem("nota.backup")))) > 0);
+  await page.getByRole("button", { name: /WIEDERHERSTELLEN/ }).click().catch(async () => {
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Mehr", exact: true }).click();
+    await page.getByRole("button", { name: /WIEDERHERSTELLEN/ }).click();
+  });
+  await page.waitForSelector("#rf", { state: "attached" });
+  await sleep(400);
+  const big = Buffer.alloc(12_000_001, 32);
+  await page.setInputFiles("#rf", { name: "gross.json", mimeType: "application/json", buffer: big });
+  await sleep(300);
+  check("Zu große Datei wird abgelehnt", (await page.locator("dialog[open] .err").innerText()).includes("ZU GROSS") && (await page.inputValue("#rb")) === "");
+  const backup = JSON.stringify({ app: "nota", v: 1, notes: [{ id: "datei-1", title: "Aus Datei", body: "kommt per Datei", fach: "import", created: 1, updated: Date.now() }] });
+  await page.setInputFiles("#rf", { name: "nota.json", mimeType: "application/json", buffer: Buffer.from(backup) });
+  await page.waitForFunction(() => document.getElementById("rb").value.includes("Aus Datei"), null, { timeout: 3000 }).catch(() => {});
+  check("Datei füllt das Textfeld", (await page.inputValue("#rb")).includes("Aus Datei"));
+  check("Fehlermeldung verschwindet nach gültiger Datei", (await page.locator("dialog[open] .err").innerText()) === "");
+  await page.getByRole("button", { name: /ZUSAMMENFÜHREN/ }).click();
+  await page.waitForSelector("dialog[open]", { state: "detached" });
+  await page.getByRole("button", { name: "Alle", exact: true }).click();
+  await sleep(500);
+  check("Wiederherstellen per Datei bringt die Notiz mit Fach-Chip", (await page.locator(".lcard", { hasText: "Aus Datei" }).innerText()).includes("IMPORT"));
+
+  // Tastatur und Fokus
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press("Tab");
+  const ring = await page.evaluate(() => { const s = getComputedStyle(document.activeElement); return { style: s.outlineStyle, width: s.outlineWidth }; });
+  check("Tastaturfokus ist sichtbar (3 px Rahmen)", ring.style !== "none" && ring.width === "3px", JSON.stringify(ring));
+  await page.locator(".lcard").first().focus();
+  await page.keyboard.press("Enter");
+  await page.waitForSelector("dialog[open]");
+  await sleep(450);
+  check("Sheet fängt den Fokus (Tab bleibt im Dialog)", await (async () => {
+    for (let i = 0; i < 25; i++) {
+      await page.keyboard.press("Tab");
+      if (!(await page.evaluate(() => { const a = document.activeElement; return a === document.body || !!a?.closest("dialog"); }))) return false;
+    }
+    return true;
+  })());
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("dialog[open]", { state: "detached" });
+  await sleep(100);
+  check("Nach Escape kehrt der Fokus zur Karte zurück", await page.evaluate(() => document.activeElement?.classList?.contains("lcard") === true));
+  await page.getByRole("button", { name: "Mehr", exact: true }).click();
+  await page.waitForSelector("dialog[open]");
+  await page.getByRole("button", { name: /WIEDERHERSTELLEN/ }).click();
+  await page.waitForSelector("#rf", { state: "attached" });
+  await sleep(450);
+  let onFile = false;
+  for (let i = 0; i < 8 && !onFile; i++) {
+    await page.keyboard.press("Tab");
+    onFile = await page.evaluate(() => document.activeElement?.id === "rf");
+  }
+  check("Datei-Auswahl per Tastatur erreichbar", onFile);
+  const labelRing = await page.evaluate(() => { const l = document.querySelector('label[for="rf"]'); const s = getComputedStyle(l); return { style: s.outlineStyle, width: s.outlineWidth }; });
+  check("Fokus auf der Datei-Auswahl ist am Knopf sichtbar", labelRing.style !== "none" && labelRing.width === "3px", JSON.stringify(labelRing));
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("dialog[open]", { state: "detached" });
+
+  // Zugänglichkeit: Namen, Sprache, Zoom
+  const unnamed = async () => page.evaluate(() => {
+    const bad = [];
+    for (const e of document.querySelectorAll("button, a[href], input, textarea, select")) {
+      if (e.closest("[hidden]") || e.type === "hidden") continue;
+      const labels = e.labels ? [...e.labels].map((l) => l.textContent).join(" ") : "";
+      const name = (e.getAttribute("aria-label") || labels || e.textContent || e.getAttribute("title") || "").trim();
+      if (!name) bad.push(e.outerHTML.slice(0, 80));
+    }
+    return bad;
+  });
+  for (const tab of ["Register", "Alle", "Suche"]) {
+    await page.getByRole("button", { name: tab, exact: true }).click();
+    await sleep(350);
+    const bad = await unnamed();
+    check(`Alle Bedienelemente haben einen Namen (${tab})`, bad.length === 0, bad.join(" | "));
+  }
+  check("Sprache gesetzt und Zoom nicht gesperrt", await page.evaluate(() => document.documentElement.lang === "de" && !/user-scalable=no|maximum-scale=1(\.0)?\b/.test(document.querySelector('meta[name="viewport"]').content)));
+
   // Bewegung aus bei reduced-motion
+  await page.getByRole("button", { name: "Alle", exact: true }).click();
+  await page.waitForSelector(".lcard");
   await page.emulateMedia({ reducedMotion: "reduce" });
   const anim = await page.evaluate(() => getComputedStyle(document.querySelector(".lcard")).animationName);
   check("reduced-motion schaltet Animationen ab", anim === "none", anim);
@@ -444,6 +541,18 @@ try {
   await page.waitForSelector(".fach, .empty", { timeout: 5000 }).catch(() => {});
   check("Offline-Start zeigt gespeicherte Daten", (await page.locator(".fach").count()) >= 1);
   await ctx.setOffline(false);
+
+  // Neue Version: Toast, Laden, Neustart
+  swSuffix = "\n// neue Version";
+  await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()));
+  await page.waitForFunction(() => /NEUE VERSION/.test(document.getElementById("toast")?.innerText ?? ""), null, { timeout: 8000 }).catch(() => {});
+  check("Neue Version zeigt Toast mit LADEN", /NEUE VERSION[\s\S]*LADEN/.test(await page.locator("#toast").innerText()), await page.locator("#toast").innerText());
+  const reloaded = page.waitForEvent("load", { timeout: 8000 }).then(() => true).catch(() => false);
+  await page.locator("#toast button").click();
+  check("LADEN aktiviert die neue Version und lädt neu", await reloaded);
+  swSuffix = "";
+  await page.waitForSelector(".fach, .empty", { timeout: 5000 }).catch(() => {});
+  check("Nach dem Update sind die Daten da", (await page.locator(".fach").count()) >= 1);
 
   // Manifest
   const man = await (await page.request.get(ORIGIN + "/manifest.webmanifest")).json();

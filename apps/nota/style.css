@@ -16,6 +16,7 @@ button{cursor:pointer}
 .view{display:flex;flex-direction:column;gap:14px}
 :focus:not(:focus-visible){outline:none}
 :focus-visible{outline:3px solid var(--sig);outline-offset:2px}
+label.btn:has(+ input:focus-visible){outline:3px solid var(--sig);outline-offset:2px}
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .mono{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.02em}
 .mute{color:var(--mute)}
