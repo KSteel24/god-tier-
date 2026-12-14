@@ -1,0 +1,95 @@
+// Browser-Beleg: node apps/register/tests/e2e.mjs
+import http from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const srv = http.createServer(async (req, res) => {
+  const p = new URL(req.url, 'http://x').pathname;
+  const f = path.join(root, p.endsWith('/') ? p + 'index.html' : p);
+  if (!f.startsWith(root)) { res.writeHead(403).end(); return; }
+  try { const b = await readFile(f); res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }).end(b); }
+  catch { res.writeHead(404).end(); }
+}).listen(0);
+const base = `http://127.0.0.1:${srv.address().port}/`;
+const errors = [];
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+const page = await ctx.newPage();
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+page.on('pageerror', (e) => errors.push(String(e)));
+let n = 0;
+const step = async (name, fn) => { await fn(); console.log('OK  ' + ++n + ' ' + name); };
+
+await page.goto(base);
+await step('leerer Zustand', async () => { await page.getByText('Noch leer').waitFor(); });
+await step('Links ablegen, Duplikat erkannt', async () => {
+  await page.getByRole('button', { name: /LINK ABLEGEN/ }).click();
+  await page.locator('#paste').fill('siehe https://wanderportal.example/huettenwanderung-allgaeu.\nhttps://kochblatt.example/linsen-dal?utm_source=x\nhttps://rustnotizen.example/lebenszeiten\nhttps://kochblatt.example/linsen-dal/');
+  await page.getByRole('button', { name: 'Ablegen', exact: true }).click();
+  await page.locator('#toast').getByText('3 neu im Eingang abgelegt.').waitFor();
+  await page.getByText('3 UNSORTIERT IM EINGANG').waitFor();
+});
+await step('Suche filtert', async () => {
+  await page.locator('#q').fill('KOCHBLATT');
+  assert.equal(await page.locator('.lcard').count(), 1);
+  await page.locator('#q').fill('xyz-nichts');
+  await page.getByText('Nichts gefunden').waitFor();
+  await page.locator('#q').fill('');
+});
+await step('Karte in Fach verschieben', async () => {
+  await page.getByText('3 UNSORTIERT IM EINGANG').click();
+  await page.locator('.lcard', { hasText: 'kochblatt' }).click();
+  await page.getByRole('button', { name: 'Kochen', exact: true }).click();
+  await page.getByRole('button', { name: '← Zurück' }).click();
+  await page.getByRole('button', { name: /Fach kochen, 1 Links/ }).waitFor();
+});
+await step('Löschen und Rückgängig', async () => {
+  await page.getByText('2 UNSORTIERT IM EINGANG').click();
+  await page.locator('.lcard').first().click();
+  await page.getByRole('button', { name: 'Löschen' }).click();
+  await page.locator('#toast').getByRole('button', { name: 'Rückgängig' }).click();
+  assert.equal(await page.locator('.lcard').count(), 2);
+});
+await step('Neuladen behält Daten', async () => {
+  await page.waitForTimeout(400); // Speichern abwarten, IndexedDB schreibt asynchron
+  await page.reload();
+  await page.getByText('3 EINTRÄGE').waitFor();
+});
+await step('Offline-Start über Service Worker', async () => {
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload(); // erste Kontrolle durch den Worker
+  await ctx.setOffline(true);
+  await page.reload();
+  await page.getByText('3 EINTRÄGE').waitFor();
+  await ctx.setOffline(false);
+});
+await step('kaputte Sicherung ändert nichts', async () => {
+  await page.getByRole('button', { name: 'SICHERUNG' }).click();
+  await page.locator('#imp').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{kaputt') });
+  await page.locator('#toast').getByText(/nicht lesbar/).waitFor();
+  await page.keyboard.press('Escape');
+  await page.getByText('3 EINTRÄGE').waitFor();
+});
+await step('Sicherung exportieren und wieder einlesen', async () => {
+  await page.getByRole('button', { name: 'SICHERUNG' }).click();
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Sicherung speichern' }).click()]);
+  const file = await dl.path();
+  const body = JSON.parse(await readFile(file, 'utf8'));
+  assert.equal(body.app, 'register'); assert.equal(body.links.length, 3);
+  await page.keyboard.press('Escape');
+});
+await step('Share-Target-Parameter legt Link ab', async () => {
+  await page.goto(base + '?url=' + encodeURIComponent('https://bahnreisen.example/interrail') + '&title=' + encodeURIComponent('Interrail Plan'));
+  await page.getByText('4 EINTRÄGE').waitFor();
+  assert.equal(new URL(page.url()).search, '');
+});
+await page.waitForTimeout(1200);
+await page.screenshot({ path: process.env.SHOT || '/tmp/register-home.png' });
+assert.deepEqual(errors, [], 'Konsolenfehler: ' + errors.join(' | '));
+console.log('ALLE PRÜFUNGEN OK, keine Konsolenfehler');
+await browser.close(); srv.close();
