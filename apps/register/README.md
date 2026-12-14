@@ -18,3 +18,6 @@ Lokale Link-PWA. Karteikarten-Stapel, Eingang, Suche, erzeugte Vorschaubilder, A
 ## Aufbau
 `core/` reine Logik (links, cover, tags, library), `store.js` IndexedDB, `cover-svg.js` Bilder, `app.js` Oberfläche, `sw.js` Offline.
 Konzept-Referenz: mymind (bildorientierte Karten, automatische Tags, Suche statt Ordnerzwang). Kein Code oder Design übernommen.
+
+## Hosting (kostenlos, aktiv)
+Cloudflare Worker `register` (Free-Plan, 100.000 Anfragen pro Tag), Adresse `https://register.<konto-subdomain>.workers.dev`. Der Worker liefert nur die statischen App-Dateien mit Sicherheits-Headern (CSP, nosniff, no-referrer, noindex) aus und speichert nichts. Neu bauen und hochladen: `deploy/build-worker.py`, Befehl im Kopf der Datei. Danach in der Datei `sw.js` die Cache-Nummer erhöhen, damit Geräte die neue Version holen.
