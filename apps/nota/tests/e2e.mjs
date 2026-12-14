@@ -290,6 +290,142 @@ try {
   await page.keyboard.press("Escape");
   await page.waitForSelector("dialog[open]", { state: "detached" });
 
+  // Sheet wegwischen (echte Touch-Ereignisse)
+  const swipe = (sel, from, dy, ms) => page.evaluate(async ({ sel, from, dy, ms }) => {
+    const el = document.querySelector(sel);
+    const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const target = from === "text" ? document.querySelector(sel + " textarea") : el;
+    const y0 = from === "text" ? target.getBoundingClientRect().top + 30 : r.top + 14;
+    const mkT = (y) => new Touch({ identifier: 7, target, clientX: x, clientY: y, pageX: x, pageY: y });
+    const fire = (type, y) => {
+      const list = type === "touchend" ? [] : [mkT(y)];
+      target.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: list, targetTouches: list, changedTouches: [mkT(y)] }));
+    };
+    const wait = (n) => new Promise((res) => setTimeout(res, n));
+    fire("touchstart", y0);
+    const steps = 8;
+    for (let i = 1; i <= steps; i++) { await wait(ms / steps); fire("touchmove", y0 + (dy * i) / steps); }
+    const mid = new DOMMatrix(getComputedStyle(el).transform).m42;
+    fire("touchend", y0 + dy);
+    return mid;
+  }, { sel, from, dy, ms });
+  await page.getByRole("button", { name: "Alle", exact: true }).click();
+  await page.waitForSelector(".lcard");
+  await sleep(400);
+  const openFirst = async () => { await page.locator(".lcard").first().click(); await page.waitForSelector("dialog[open]"); await sleep(450); };
+  await openFirst();
+  const midShort = await swipe("dialog[open]", "grip", 70, 700);
+  await sleep(450);
+  check("Sheet folgt dem Finger (mitten im Wisch verschoben)", midShort > 20, String(midShort));
+  check("Kurzer langsamer Wisch lässt das Sheet offen", (await page.locator("dialog[open]").count()) === 1);
+  check("Sheet federt zurück auf 0", (await page.evaluate(() => Math.round(new DOMMatrix(getComputedStyle(document.querySelector("dialog[open]")).transform).m42))) === 0);
+  await swipe("dialog[open]", "grip", -80, 300);
+  check("Wisch nach oben bewegt nichts", (await page.locator("dialog[open]").count()) === 1);
+  await swipe("dialog[open]", "text", 200, 400);
+  await sleep(450);
+  check("Wisch im Textfeld schließt nicht", (await page.locator("dialog[open]").count()) === 1);
+  const historyBefore = await page.evaluate(() => history.length);
+  await swipe("dialog[open]", "grip", 160, 500);
+  await page.waitForSelector("dialog[open]", { state: "detached", timeout: 2000 }).catch(() => {});
+  check("Langer Wisch schließt das Sheet", (await page.locator("dialog[open]").count()) === 0);
+  check("Verlauf bleibt in Ordnung (Zurück öffnet nichts Altes)", (await page.evaluate(() => history.state?.sheet !== true)) && (await page.evaluate(() => history.length)) <= historyBefore);
+  await openFirst();
+  await swipe("dialog[open]", "grip", 60, 90);
+  await page.waitForSelector("dialog[open]", { state: "detached", timeout: 2000 }).catch(() => {});
+  check("Schneller kurzer Wisch schließt das Sheet", (await page.locator("dialog[open]").count()) === 0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openFirst();
+  await swipe("dialog[open]", "grip", 160, 400);
+  await sleep(100);
+  check("Bei reduzierter Bewegung schließt der Wisch sofort", (await page.locator("dialog[open]").count()) === 0);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+
+  // Karten gleiten (Web Animations) statt zu springen
+  const anims = () => page.evaluate(() => {
+    const all = document.getAnimations().filter((a) => a.effect?.target?.closest?.("#app"));
+    return {
+      waapi: all.filter((a) => !("animationName" in a) && !("transitionProperty" in a)).length,
+      rise: all.filter((a) => a.animationName === "rise").length,
+    };
+  });
+  const clean = () => page.evaluate(() => [...document.querySelectorAll(".lcard, .fach")].every((e) => {
+    const m = new DOMMatrix(getComputedStyle(e).transform);
+    return e.style.transform === "" && Math.abs(m.m41) < 0.5 && Math.abs(m.m42) < 0.5 && m.a === 1 && m.d === 1;
+  }));
+  const pinLast = async () => {
+    await page.locator(".lcard").last().click();
+    await page.waitForSelector("dialog[open]");
+    await sleep(450);
+    await page.getByRole("button", { name: "Anheften" }).click();
+    await sleep(500);
+    await page.getByRole("button", { name: "Fertig" }).click();
+    await page.waitForSelector("dialog[open]", { state: "detached" });
+  };
+  await page.getByRole("button", { name: "Alle", exact: true }).click();
+  await page.waitForSelector(".lcard");
+  await sleep(800);
+  const lastTitle = await page.locator(".lcard .t").last().innerText();
+  await pinLast();
+  await sleep(60);
+  const a1 = await anims();
+  check("Karte gleitet an neuen Platz (Animation läuft)", a1.waapi >= 1, JSON.stringify(a1));
+  check("Einstiegsanimation läuft beim Aktualisieren nicht erneut", a1.rise === 0, JSON.stringify(a1));
+  await sleep(700);
+  check("Nach dem Gleiten bleibt keine Transformation stehen", await clean());
+  const firstTitle = await page.locator(".lcard .t").first().innerText();
+  check("Karte steht nach dem Gleiten am neuen Platz (FIX oben)", firstTitle === lastTitle, `${firstTitle} vs ${lastTitle}`);
+  await page.getByRole("button", { name: "Neue Notiz" }).click();
+  await page.waitForSelector("dialog[open]");
+  await page.fill("#t", "Gleit-Test");
+  await sleep(700);
+  await page.getByRole("button", { name: "Fertig" }).click();
+  await page.waitForSelector("dialog[open]", { state: "detached" });
+  await sleep(60);
+  check("Neue Karte blendet ein", (await anims()).waapi >= 1);
+  await sleep(700);
+  check("Nach dem Einblenden keine Transformation", await clean());
+  await page.getByRole("button", { name: "Register", exact: true }).click();
+  await page.waitForSelector(".fach");
+  await sleep(900);
+  const countBefore = await page.locator(".fach .count").first().innerText();
+  await page.locator(".fach").first().click();
+  await page.waitForSelector(".lcard");
+  await sleep(500);
+  await page.locator(".lcard").first().click();
+  await page.waitForSelector("dialog[open]");
+  await sleep(450);
+  await page.locator("#fachbtn").click();
+  await page.fill("#fnew", "gleiten");
+  await page.locator("#fok").click();
+  await sleep(600);
+  await page.getByRole("button", { name: "Fertig" }).click();
+  await page.waitForSelector("dialog[open]", { state: "detached" });
+  await page.getByRole("button", { name: "Register", exact: true }).click();
+  await page.waitForSelector(".fach");
+  await sleep(900);
+  const names = await page.locator(".fach .name").allInnerTexts();
+  check("Fach GLEITEN entsteht im Register", names.includes("GLEITEN"), names.join("|"));
+  await page.locator(".fach").first().click();
+  await page.waitForSelector(".lcard");
+  await sleep(500);
+  await page.locator(".lcard").first().click();
+  await page.waitForSelector("dialog[open]");
+  await sleep(450);
+  await page.locator("#fachbtn").click();
+  await page.locator("#fauto").click();
+  await sleep(600);
+  await page.getByRole("button", { name: "Fertig" }).click();
+  await page.waitForSelector("dialog[open]", { state: "detached" });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByRole("button", { name: "Alle", exact: true }).click();
+  await page.waitForSelector(".lcard");
+  await sleep(300);
+  await pinLast();
+  await sleep(60);
+  check("Bei reduzierter Bewegung gleitet nichts", (await anims()).waapi === 0);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+
   // Bewegung aus bei reduced-motion
   await page.emulateMedia({ reducedMotion: "reduce" });
   const anim = await page.evaluate(() => getComputedStyle(document.querySelector(".lcard")).animationName);

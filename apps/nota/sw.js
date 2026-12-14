@@ -1,8 +1,8 @@
 /* Nota Service Worker: Hülle offline. Bei jeder Auslieferung CACHE erhöhen, dann räumt "activate" den alten Cache ab. */
-const CACHE = "nota-v3";
+const CACHE = "nota-v4";
 const FILES = [
   "./", "index.html", "boot.js", "style.css", "app.js", "store.js", "cover-svg.js", "haptics.js",
-  "core/notes.js", "core/library.js", "core/cover.js", "core/ablage.js",
+  "core/notes.js", "core/library.js", "core/cover.js", "core/ablage.js", "core/gesture.js",
   "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "maskable-512.png", "apple-touch-icon.png",
 ];
 

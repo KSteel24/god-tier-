@@ -14,7 +14,7 @@ const get = (p, init) => worker.fetch(new Request("https://nota.example" + p, in
 
 const SHIPPED = ["index.html", "boot.js", "style.css", "app.js", "store.js", "cover-svg.js", "haptics.js", "sw.js",
   "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "maskable-512.png", "apple-touch-icon.png",
-  "core/notes.js", "core/library.js", "core/cover.js", "core/ablage.js",
+  "core/notes.js", "core/library.js", "core/cover.js", "core/ablage.js", "core/gesture.js",
   ...readdirSync(path.join(ROOT, "splash")).map((f) => "splash/" + f)];
 
 test("jede ausgelieferte Datei kommt byteidentisch an, mit passendem Typ", async () => {

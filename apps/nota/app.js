@@ -8,6 +8,7 @@ import {
   moveToTrash, restoreNote, isPurgeable, activeNotes, trashedNotes, buildBackup, parseBackup, mergeNotes, TRASH_DAYS,
 } from "./core/library.js";
 import { coverSpec } from "./core/cover.js";
+import { dragOffset, shouldClose, canStartDrag } from "./core/gesture.js";
 import { openStore } from "./store.js";
 import { renderCover } from "./cover-svg.js";
 import { haptic } from "./haptics.js";
@@ -199,7 +200,7 @@ function viewHome() {
       named.slice(shown, shown + FACH_CHUNK).forEach((g, k) => {
         const i = shown + k;
         const b = h("button", {
-          type: "button", class: `fach c${i % 3}${i < 12 ? " rise" : ""}`, "aria-label": `Fach ${g.fach}, ${g.count} Notizen`,
+          type: "button", class: `fach c${i % 3}${i < 12 ? " rise" : ""}`, "data-fach": g.fach, "aria-label": `Fach ${g.fach}, ${g.count} Notizen`,
           onclick: () => { haptic("selection"); go("fach", g.fach, true); },
         },
           h("span", { class: "row mono" }, h("span", {}, `FACH ${String(i + 1).padStart(2, "0")}`), h("span", {}, g.today ? `+${g.today} HEUTE` : "")),
@@ -278,9 +279,47 @@ function viewFach() {
 /* ---------- Rendern und Navigation ---------- */
 const ORDER = { home: 0, fach: 0.5, all: 1, search: 3 };
 
-function render(dir) {
+const EASE = "cubic-bezier(.2,.9,.3,1)";
+const keyOf = (el) => el.dataset.id ?? "f:" + el.dataset.fach;
+
+/** Positionen und Zähler der Karten und Fächer, bevor die Ansicht neu aufgebaut wird. */
+function snapshot() {
+  const map = new Map();
+  for (const el of appEl.querySelectorAll("[data-id], [data-fach]")) {
+    const r = el.getBoundingClientRect();
+    map.set(keyOf(el), { top: r.top, left: r.left, bottom: r.bottom, count: el.querySelector(".count")?.textContent ?? null });
+  }
+  return map;
+}
+
+/** Karten gleiten von der alten zur neuen Position, neue blenden ein, Zähler ticken. Endet immer bei transform: none. */
+function glide(before) {
+  const vh = innerHeight;
+  for (const el of appEl.querySelectorAll("[data-id], [data-fach]")) {
+    const old = before.get(keyOf(el));
+    const r = el.getBoundingClientRect();
+    if (!old) {
+      if (r.top < vh && r.bottom > 0)
+        el.animate([{ opacity: 0, transform: "translateY(14px) scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 280, easing: EASE });
+      continue;
+    }
+    const dx = old.left - r.left;
+    const dy = old.top - r.top;
+    const seen = (old.bottom > 0 && old.top < vh) || (r.bottom > 0 && r.top < vh);
+    if (seen && (Math.abs(dx) > 2 || Math.abs(dy) > 2))
+      el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: Math.min(350, 240 + Math.abs(dy) * 0.1), easing: EASE });
+    const c = el.querySelector(".count");
+    if (seen && c && old.count !== null && c.textContent !== old.count)
+      c.animate([{ transform: `translateY(${Number(c.textContent) > Number(old.count) ? "45%" : "-45%"})`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 260, easing: EASE });
+  }
+}
+
+function render(dir, before) {
   const v = { home: viewHome, all: viewAll, search: viewSearch, fach: viewFach }[view.name]();
+  const slide = !!before && before.size > 0 && !calm();
+  appEl.classList.toggle("no-rise", slide);
   appEl.replaceChildren(v);
+  if (slide) glide(before);
   if (dir && !calm()) {
     appEl.classList.remove("in-fwd", "in-back");
     void appEl.offsetWidth;
@@ -316,7 +355,7 @@ function renderTabs() {
 }
 
 function refresh() {
-  render();
+  render(undefined, calm() ? null : snapshot());
   renderTabs();
 }
 
@@ -341,11 +380,71 @@ function openSheet(label, build, onClose) {
     handoffNext = false;
   } else history.pushState({ sheet: true }, "");
   d.showModal();
+  enableSwipe(d);
   if (!d.querySelector("[autofocus]")) {
     d.setAttribute("tabindex", "-1");
     d.focus({ preventScroll: true });
   }
   return d;
+}
+
+/* Wisch nach unten schließt das Sheet: folgt dem Finger, schließt ab 120 px oder bei schnellem Wisch, sonst Rückfedern. */
+function enableSwipe(d) {
+  let y0 = 0;
+  let off = 0;
+  let active = false;
+  let leaving = false;
+  let samples = [];
+  const reset = () => {
+    d.style.transition = d.style.transform = ""; // animation bleibt "none", sonst spielt sheetUp erneut
+    d.style.removeProperty("--bd");
+  };
+  d.addEventListener("touchstart", (e) => {
+    if (leaving || e.touches.length !== 1) return;
+    active = canStartDrag(e.touches[0].clientY, d.getBoundingClientRect().top, d.scrollTop);
+    if (!active) return;
+    y0 = e.touches[0].clientY;
+    off = 0;
+    samples = [[performance.now(), y0]];
+  }, { passive: true });
+  d.addEventListener("touchmove", (e) => {
+    if (!active || leaving) return;
+    const y = e.touches[0].clientY;
+    off = dragOffset(y - y0);
+    samples.push([performance.now(), y]);
+    if (!off) return;
+    e.preventDefault();
+    if (calm()) return;
+    d.style.animation = "none";
+    d.style.transition = "none";
+    d.style.transform = `translateY(${off}px)`;
+    d.style.setProperty("--bd", String(Math.max(0, 1 - off / Math.max(1, d.offsetHeight))));
+  }, { passive: false });
+  const end = (cancelled) => {
+    if (!active) return;
+    active = false;
+    const now = performance.now();
+    const old = samples.find(([t]) => now - t <= 120) ?? samples[0];
+    const last = samples[samples.length - 1];
+    const vy = last[0] > old[0] ? (last[1] - old[1]) / (last[0] - old[0]) : 0;
+    if (!cancelled && shouldClose(off, vy)) {
+      leaving = true;
+      haptic("light");
+      if (calm()) return closeSheet(d);
+      d.style.transition = "transform .22s cubic-bezier(.5,0,1,.6)";
+      d.style.transform = `translateY(${d.offsetHeight}px)`;
+      d.style.setProperty("--bd", "0");
+      setTimeout(() => closeSheet(d), 220);
+      return;
+    }
+    if (!off || calm()) return reset();
+    d.style.transition = "transform .28s var(--ease)";
+    d.style.transform = "translateY(0)";
+    d.style.setProperty("--bd", "1");
+    setTimeout(reset, 300);
+  };
+  d.addEventListener("touchend", () => end(false), { passive: true });
+  d.addEventListener("touchcancel", () => end(true), { passive: true });
 }
 
 function closeSheet(d, opts = {}) {
