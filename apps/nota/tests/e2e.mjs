@@ -593,6 +593,9 @@ try {
   await sleep(450);
   await shot(page, "einrichtung");
   check("Einrichtung zeigt Anleitung mit mindestens 5 Schritten", (await page.locator("dialog[open] ol li").count()) >= 5);
+  const steps = (await page.locator("dialog[open] ol li").allInnerTexts()).join(" | ");
+  check("Anleitung nennt die echten Aktionen (Variable festlegen, Wecker, Datumsangaben)", /VARIABLE FESTLEGEN/.test(steps) && /WECKER/.test(steps) && /DATUMSANGABEN/.test(steps) && /KURZBEFEHLEINGABE/.test(steps), steps.slice(0, 200));
+  check("Anleitung benennt die Variablen Titel, Notiz, Iso, Datum", ["Titel", "Notiz", "Iso", "Datum"].every((v) => steps.includes(v)), steps.slice(0, 200));
   check("Standardname ist Nota Erinnerung", (await page.inputValue("#scname")) === "Nota Erinnerung");
   await page.fill("#scname", "Mein Befehl");
   check("Test senden ist ein echter Link", await page.evaluate(() => { const a = document.getElementById("testsend"); return a?.tagName === "A" && a.getAttribute("href")?.startsWith("shortcuts://run-shortcut?name=Mein%20Befehl"); }));

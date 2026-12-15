@@ -14,7 +14,7 @@ import { openStore } from "./store.js";
 import { renderCover } from "./cover-svg.js";
 import { haptic } from "./haptics.js";
 
-const VERSION = "1.6.0";
+const VERSION = "1.8.0";
 const CHUNK = 48;
 const FACH_CHUNK = 24;
 const DAY = 864e5;
@@ -769,10 +769,11 @@ function openRemindSetup() {
       h("p", { class: "mono mute" }, "NOTA SENDET AN DIE KURZBEFEHLE-APP AUF DIESEM GERÄT. NICHTS VERLÄSST DAS GERÄT."),
       h("ol", { class: "steps" },
         h("li", {}, "KURZBEFEHLE ÖFFNEN, + TIPPEN, NAMEN UNTEN EINTRAGEN."),
-        h("li", {}, "AKTION „WÖRTERBUCH AUS EINGABE ABRUFEN“ HINZUFÜGEN."),
-        h("li", {}, "DREIMAL „WERT FÜR SCHLÜSSEL ABRUFEN“: titel, notiz, iso."),
-        h("li", {}, "AKTION „DATUM AUS EINGABE ABRUFEN“ AUF DEN WERT iso ANWENDEN."),
-        h("li", {}, "„NEUE ERINNERUNG HINZUFÜGEN“: TITEL = titel, NOTIZ = notiz, FÄLLIG = DATUM."),
+        h("li", {}, "„WÖRTERBUCH AUS KURZBEFEHLEINGABE ABRUFEN“ HINZUFÜGEN."),
+        h("li", {}, "„WERT FÜR titel IN WÖRTERBUCH ABRUFEN“, DANACH „VARIABLE FESTLEGEN“ MIT NAMEN Titel."),
+        h("li", {}, "DASSELBE FÜR notiz (VARIABLE Notiz) UND iso (VARIABLE Iso)."),
+        h("li", {}, "„DATUMSANGABEN AUS Iso ABRUFEN“, DANACH „VARIABLE FESTLEGEN“ MIT NAMEN Datum."),
+        h("li", {}, "„NEUE ERINNERUNG HINZUFÜGEN“: AUF › TIPPEN. TITEL = Titel, WECKER = Datum, NOTIZEN = Notiz."),
         h("li", {}, "HIER TEST SENDEN TIPPEN. DIE ERINNERUNG ERSCHEINT IN APPLE ERINNERUNGEN."),
       ),
       h("label", { for: "scname", class: "mono mute" }, "NAME DES KURZBEFEHLS"), name,
