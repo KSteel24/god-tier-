@@ -1,0 +1,7 @@
+{
+  "name": "nota",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "scripts": { "test": "node --test tests/", "e2e": "node tests/e2e.mjs" }
+}
