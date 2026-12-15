@@ -69,3 +69,4 @@
 2026-12-15 [pwa] Nota ABGENOMMEN (Sir: "bin zufrieden"), Code-Stand c718fc2, 1.8.0; live v7, v8 nicht deployt. Details und Deploy-Schritte in docs/pwa-register.md. Branch unmerged (Option 3).
 2026-12-15 [pwa] Nota v8 (1.8.0) live deployt auf Sirs Ja, per API belegt (Skript enthält Build, Route aktiv). Register aktualisiert.
 2026-12-15 [entscheidung] Nota-Branch: Sir delegierte erneut, gewählt Option 2: PR #12 gegen claude/main-jarvis-v3 (rein additiv, konfliktfrei laut merge-tree, Branch 17 voraus und 58 hinter der Basis). Merge macht Sir. Löst den Eintrag vom 2026-12-14 (Option 3) ab. Gate branchfinish nicht durchgespielt (Basis nicht ausdrücklich bestätigt).
+2026-12-15 [pwa] PR #12 gemerged (Merge-Commit f1f8df9) in claude/main-jarvis-v3 auf Sirs Befehl; Nota, docs/pwa-register.md und Abnahme-Regel stehen jetzt in der Basis. Feature-Branch bleibt bestehen.
