@@ -551,6 +551,7 @@ try {
   await page.locator("#rempanel .rpreset", { hasText: "MORGEN 09:00" }).click();
   check("Schnellwahl setzt die Erinnerung", (await page.locator("#rembtn").innerText()).includes("MORGEN 09:00"), await page.locator("#rembtn").innerText());
   check("Senden wird sichtbar", await page.locator("#remsend").isVisible());
+  check("Senden ist ein echter Link (Antippen navigiert direkt, ohne Skript)", await page.evaluate(() => { const a = document.getElementById("remsend"); return a?.tagName === "A" && a.getAttribute("href")?.startsWith("shortcuts://run-shortcut?name="); }));
   const link = await linkAfter(() => page.locator("#remsend").click());
   check("Senden öffnet den Kurzbefehl-Link mit Standardnamen", link.startsWith("shortcuts://run-shortcut?name=Nota%20Erinnerung&input=text&text="), link.slice(0, 90));
   const payload = JSON.parse(new URL(link).searchParams.get("text"));
@@ -594,7 +595,8 @@ try {
   check("Einrichtung zeigt Anleitung mit mindestens 5 Schritten", (await page.locator("dialog[open] ol li").count()) >= 5);
   check("Standardname ist Nota Erinnerung", (await page.inputValue("#scname")) === "Nota Erinnerung");
   await page.fill("#scname", "Mein Befehl");
-  const testLink = await linkAfter(() => page.getByRole("button", { name: /TEST SENDEN/ }).click());
+  check("Test senden ist ein echter Link", await page.evaluate(() => { const a = document.getElementById("testsend"); return a?.tagName === "A" && a.getAttribute("href")?.startsWith("shortcuts://run-shortcut?name=Mein%20Befehl"); }));
+  const testLink = await linkAfter(() => page.locator("#testsend").click());
   check("Test sendet an den eigenen Namen", testLink.startsWith("shortcuts://run-shortcut?name=Mein%20Befehl&"), testLink.slice(0, 80));
   await page.keyboard.press("Escape");
   await page.waitForSelector("dialog[open]", { state: "detached" });

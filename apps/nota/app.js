@@ -14,7 +14,7 @@ import { openStore } from "./store.js";
 import { renderCover } from "./cover-svg.js";
 import { haptic } from "./haptics.js";
 
-const VERSION = "1.0.0";
+const VERSION = "1.6.0";
 const CHUNK = 48;
 const FACH_CHUNK = 24;
 const DAY = 864e5;
@@ -99,11 +99,14 @@ const backupDue = () => live().length >= 3 && Date.now() - lastBackup() > 14 * D
 
 /* ---------- Apple Erinnerungen über einen Kurzbefehl ---------- */
 const shortcutName = () => localStorage.getItem("nota.shortcut") || DEFAULT_NAME;
-function openShortcut(note) {
-  const a = h("a", { href: shortcutUrl(shortcutName(), note), class: "sr-only", tabindex: "-1", "aria-hidden": "true" });
-  document.body.append(a);
-  a.click();
-  a.remove();
+/** Echter Link-Knopf: das Antippen navigiert selbst (iOS blockiert Skript-Navigation zu fremden Schemata ohne frische Nutzeraktion). Der Link wird beim Antippen noch einmal frisch gesetzt. */
+function shortcutLink(attrs, label, makeNote, onTap) {
+  const a = h("a", { ...attrs, href: shortcutUrl(shortcutName(), makeNote()) }, label);
+  a.addEventListener("click", () => {
+    a.href = shortcutUrl(shortcutName(), makeNote());
+    onTap?.();
+  });
+  return a;
 }
 
 /* ---------- Karten und Raster ---------- */
@@ -511,7 +514,14 @@ function openEditor(src, isNew = false) {
   const remBtn = h("button", { type: "button", id: "rembtn", class: "btn fachrow", "aria-expanded": "false", "aria-controls": "rempanel" });
   const remPanel = h("div", { id: "rempanel", class: "fachpanel", hidden: true });
   const remState = h("span", { id: "remstate", class: "mono mute" });
-  const remSend = h("button", { type: "button", id: "remsend", class: "btn sig", hidden: true }, "AN ERINNERUNGEN SENDEN");
+  const remSend = shortcutLink({ id: "remsend", class: "btn sig", hidden: true }, "AN ERINNERUNGEN SENDEN", () => n, () => {
+    if (!n.remind) return;
+    n.sent = Date.now();
+    dirty = true;
+    sync();
+    haptic("success");
+    save();
+  });
   const info = h("span", { class: "mono mute" });
   const title = h("input", { id: "t", class: "ttl", type: "text", maxlength: 200, placeholder: "TITEL", autocomplete: "off", value: n.title, autofocus: isNew });
   const body = h("textarea", { id: "b", maxlength: 200000, placeholder: "Schreib los. #tag legt ein Fach an. - [ ] für Checklisten.", autocapitalize: "sentences" }, n.body);
@@ -533,6 +543,7 @@ function openEditor(src, isNew = false) {
     const now = Date.now();
     remBtn.textContent = `ERINNERUNG: ${n.remind ? fmtRemind(n.remind, now) : "AUS"}`;
     remSend.hidden = !n.remind;
+    remSend.href = shortcutUrl(shortcutName(), n);
     remSend.textContent = n.sent ? "ERNEUT SENDEN" : "AN ERINNERUNGEN SENDEN";
     remState.textContent = n.remind && n.sent ? `GESENDET ${fmtRemind(n.sent, now)}` : "";
   };
@@ -653,15 +664,6 @@ function openEditor(src, isNew = false) {
     remBtn.setAttribute("aria-expanded", String(open));
     haptic("light");
   });
-  remSend.addEventListener("click", async () => {
-    if (!n.remind) return;
-    n.sent = Date.now();
-    dirty = true;
-    sync();
-    haptic("success");
-    await save();
-    openShortcut(n);
-  });
   const addItem = () => {
     const [a, b] = lineBounds(body.value, body.selectionStart);
     if (/^[ \t]*[-*] \[[ xX]\] /.test(body.value.slice(a, b))) body.setRangeText("\n- [ ] ", b, b, "end");
@@ -758,7 +760,10 @@ function openRemindSetup() {
       const v = name.value.trim();
       if (v && v !== DEFAULT_NAME) localStorage.setItem("nota.shortcut", v);
       else localStorage.removeItem("nota.shortcut");
+      test.href = shortcutUrl(shortcutName(), testNote());
     });
+    const testNote = () => ({ title: "Nota Test", body: "Wenn diese Erinnerung erscheint, funktioniert die Verbindung.", remind: Date.now() + 5 * 60e3 });
+    const test = shortcutLink({ id: "testsend", class: "btn dark" }, "TEST SENDEN", testNote, haptic.bind(null, "light"));
     dlg.append(h("div", { class: "sheet" },
       h("h2", { class: "sh" }, "ERINNERUNGEN"),
       h("p", { class: "mono mute" }, "NOTA SENDET AN DIE KURZBEFEHLE-APP AUF DIESEM GERÄT. NICHTS VERLÄSST DAS GERÄT."),
@@ -773,7 +778,8 @@ function openRemindSetup() {
       h("label", { for: "scname", class: "mono mute" }, "NAME DES KURZBEFEHLS"), name,
       h("div", { class: "btns" },
         h("button", { type: "button", class: "btn", onclick: () => closeSheet(dlg) }, "SCHLIESSEN"),
-        h("button", { type: "button", class: "btn dark", onclick: () => openShortcut({ title: "Nota Test", body: "Wenn diese Erinnerung erscheint, funktioniert die Verbindung.", remind: Date.now() + 5 * 60e3 }) }, "TEST SENDEN")),
+        test),
+      h("p", { class: "mono mute" }, "ÖFFNET SICH NICHTS: NAME MUSS EXAKT STIMMEN (GROSS UND KLEIN), UND DER KURZBEFEHL MUSS EXISTIEREN."),
     ));
   });
 }
