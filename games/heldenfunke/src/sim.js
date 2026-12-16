@@ -2,9 +2,11 @@
 import { mulberry32 } from './rng.js';
 import { generateFloor } from './floor.js';
 import { getHero } from './heroes.js';
-import { blocked, solidAt } from './collide.js';
+import { blocked, solidAt, PLAYER_R } from './collide.js';
+import { hurtPlayer, resolveCombat } from './combat.js';
+import { spawnEnemies, stepEnemy } from './enemies.js';
 
-export const PLAYER_R = 5;
+export { hurtPlayer, PLAYER_R };
 export const SHOT_SPEED = 140;
 export const MAX_HP = 12;
 
@@ -26,15 +28,6 @@ export function newGame(heroId, seed) {
     shots: [], enemies: [], pickups: [], time: 0, score: 0, fired: 0,
     over: false, won: false, doorsOpen: true, exit: false,
   };
-}
-
-// Gibt false zurück, solange der Spieler unverwundbar ist.
-export function hurtPlayer(state, halfHearts) {
-  const p = state.player;
-  if (p.invuln > 0) return false;
-  p.hp = Math.max(0, p.hp - halfHearts);
-  p.invuln = p.stats.invulnTime;
-  return true;
 }
 
 function movePlayer(state, input, dt) {
@@ -76,6 +69,34 @@ function moveShots(state, dt) {
   });
 }
 
+const ARRIVAL = { N: [104, 12], S: [104, 100], W: [12, 56], E: [196, 56] };
+const OPPOSITE = { N: 'S', S: 'N', W: 'E', E: 'W' };
+const STEP = { N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0] };
+
+// Betritt einen Raum; `side` ist die Tür des neuen Raums, an der der Spieler ankommt.
+export function enterRoom(state, index, side) {
+  const room = state.floor.rooms[index];
+  state.roomIndex = index;
+  state.shots = [];
+  state.enemies = [];
+  room.visited = true;
+  if (side) [state.player.x, state.player.y] = ARRIVAL[side];
+  if (room.type === 'normal' && !room.cleared) {
+    state.enemies = spawnEnemies(state.rng, room, state.hero.labors[state.labor].mix);
+  }
+  state.doorsOpen = state.enemies.length === 0;
+}
+
+function doorExit(state) {
+  const p = state.player, room = currentRoom(state);
+  const near = { N: p.y <= PLAYER_R + 1 && Math.abs(p.x - 104) <= 10, S: p.y >= 112 - PLAYER_R - 1 && Math.abs(p.x - 104) <= 10,
+    W: p.x <= PLAYER_R + 1 && Math.abs(p.y - 56) <= 10, E: p.x >= 208 - PLAYER_R - 1 && Math.abs(p.y - 56) <= 10 };
+  const d = room.doors.find((n) => near[n]);
+  if (!d) return;
+  const next = state.floor.rooms.findIndex((r) => r.x === room.x + STEP[d][0] && r.y === room.y + STEP[d][1]);
+  enterRoom(state, next, OPPOSITE[d]);
+}
+
 export function step(state, input, dt) {
   if (state.over) return;
   const p = state.player;
@@ -84,5 +105,11 @@ export function step(state, input, dt) {
   p.cooldown -= dt;
   movePlayer(state, input, dt);
   firePlayer(state, input);
+  for (const e of state.enemies) stepEnemy(e, state, dt);
   moveShots(state, dt);
+  resolveCombat(state);
+  const room = currentRoom(state);
+  if (state.enemies.length === 0 && !state.doorsOpen) { state.doorsOpen = true; room.cleared = true; }
+  if (state.doorsOpen) doorExit(state);
+  if (p.hp <= 0) state.over = true;
 }

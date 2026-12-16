@@ -2,6 +2,7 @@
 export const TILE = 16;
 export const W = 208;
 export const H = 112;
+export const PLAYER_R = 5;
 
 export function solidAt(layout, x, y) {
   if (x < 0 || y < 0 || x >= W || y >= H) return true;
