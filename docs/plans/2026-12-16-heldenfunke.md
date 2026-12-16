@@ -16,7 +16,7 @@
 - Raum 13 x 7 Kacheln zu 16 px, logische Auflösung 224 x 144 (R2, R10).
 - Keine Netzzugriffe, keine Fremd-Fonts, keine CDNs, keine Bilddateien für Sprites (R10, R12).
 - Jede Datei höchstens 200 Zeilen, eine Verantwortung je Datei.
-- Testbefehl für alles: `node --test games/heldenfunke/tests/` (Erwartet: alle PASS).
+- Testbefehl für alles: `node --test games/heldenfunke/tests/*.test.js` (Erwartet: alle PASS).
 
 ## Prüffokus
 
@@ -219,7 +219,7 @@ Erwartet: FAIL mit "Cannot find module"
 
 - [ ] **Schritt 4: Tests ausführen, sie müssen bestehen**
 
-Ausführen: `node --test games/heldenfunke/tests/`
+Ausführen: `node --test games/heldenfunke/tests/*.test.js`
 Erwartet: PASS (alle bisherigen Tests)
 
 - [ ] **Schritt 5: Commit**
@@ -260,7 +260,7 @@ Jedes Muster hält seinen Zustand im Boss-Objekt (`boss.mode`, `boss.t`). Der Au
 
 - [ ] **Schritt 4: Tests ausführen, sie müssen bestehen**
 
-Ausführen: `node --test games/heldenfunke/tests/`
+Ausführen: `node --test games/heldenfunke/tests/*.test.js`
 Erwartet: PASS (alle bisherigen Tests)
 
 - [ ] **Schritt 5: Commit**
@@ -300,7 +300,7 @@ Die gewählte Gabe in `step` verdrahten. Gaben: Hephaistos Hammer (Schaden +1), 
 
 - [ ] **Schritt 4: Tests ausführen, sie müssen bestehen**
 
-Ausführen: `node --test games/heldenfunke/tests/`
+Ausführen: `node --test games/heldenfunke/tests/*.test.js`
 Erwartet: PASS (alle bisherigen Tests)
 
 - [ ] **Schritt 5: Commit**
@@ -345,7 +345,7 @@ Store nutzt IndexedDB, bei Fehler `localStorage`. `heroList` zeigt für gesperrt
 
 - [ ] **Schritt 4: Tests ausführen, sie müssen bestehen**
 
-Ausführen: `node --test games/heldenfunke/tests/`
+Ausführen: `node --test games/heldenfunke/tests/*.test.js`
 Erwartet: PASS (alle bisherigen Tests)
 
 - [ ] **Schritt 5: Commit**
@@ -396,7 +396,7 @@ Erwartet: keine Konsolenfehler, Screenshot zeigt Raum, Herzen und Minikarte
 
 - [ ] **Schritt 5: Tests ausführen, sie müssen bestehen**
 
-Ausführen: `node --test games/heldenfunke/tests/`
+Ausführen: `node --test games/heldenfunke/tests/*.test.js`
 Erwartet: PASS (alle Tests)
 
 - [ ] **Schritt 6: Commit**
@@ -443,7 +443,7 @@ Erwartet: Seite lädt offline, Canvas sichtbar, keine Konsolenfehler
 
 - [ ] **Schritt 5: Tests ausführen, sie müssen bestehen**
 
-Ausführen: `node --test games/heldenfunke/tests/`
+Ausführen: `node --test games/heldenfunke/tests/*.test.js`
 Erwartet: PASS (alle Tests)
 
 - [ ] **Schritt 6: Commit**
