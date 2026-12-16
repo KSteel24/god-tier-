@@ -20,7 +20,9 @@ symlinkSync(join(root, "node_modules"), join(work, "node_modules"), "dir");
 
 const r = spawnSync("npx", ["next", "build"], {
   cwd: work, stdio: "inherit",
-  env: { ...process.env, NEXT_PUBLIC_MODE: "local", NEXT_TELEMETRY_DISABLED: "1" },
+  env: { ...process.env, NEXT_PUBLIC_MODE: "local",
+    // Optionaler Unterpfad, z. B. BASE_PATH=/god-tier- für GitHub Pages.
+    NEXT_PUBLIC_BASE: process.env.BASE_PATH ?? "", NEXT_TELEMETRY_DISABLED: "1" },
 });
 if (r.status !== 0) process.exit(r.status ?? 1);
 if (!existsSync(join(work, "out/index.html"))) { console.error("Export fehlt: out/index.html"); process.exit(1); }

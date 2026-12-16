@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const isProd = process.env.NODE_ENV === "production";
 const isLocal = process.env.NEXT_PUBLIC_MODE === "local";
+const basePath = process.env.NEXT_PUBLIC_BASE ?? "";
 
 // CSP nur in Produktion: der Dev-Server braucht eval und WebSockets (HMR).
 const csp = [
@@ -23,7 +24,7 @@ const config: NextConfig = {
   reactStrictMode: true,
   serverExternalPackages: ["better-sqlite3"],
   // Statischer Build für das iPhone: Header kommen dort aus public/_headers.
-  ...(isLocal ? { output: "export" as const } : {
+  ...(isLocal ? { output: "export" as const, ...(basePath ? { basePath } : {}) } : {
   async headers() {
     const common = [
       { key: "X-Content-Type-Options", value: "nosniff" },

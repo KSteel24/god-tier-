@@ -39,6 +39,7 @@ npm run build:local   # erzeugt dist-local/ (nur statische Dateien)
 
 `dist-local/` wird auf einen beliebigen statischen Host mit HTTPS gelegt (Veröffentlichung nur nach Freigabe). Dann in Safari öffnen und „Zum Home-Bildschirm“ wählen.
 
+- Unterpfad-Hosting (z. B. GitHub Pages): `BASE_PATH=/god-tier- npm run build:local`. Auf GitHub Pages gelten die Header aus `_headers` nicht, die CSP fehlt dort.
 - Daten liegen nur auf dem iPhone (IndexedDB), nach jeder Änderung gespeichert. Sicherung: Reisen → „Sicherung speichern“ (JSON-Datei) und „Wiederherstellen“.
 - Orte hinzufügen: **+** in der Liste, Text oder Link einfügen („Aus Zwischenablage einfügen“). Erkannt werden Kartenlinks mit Koordinaten, Zeilen mit 📍 und Hashtags wie #bar.
 - Kein Seitenabruf (Browser-Sperre) und keine Bild-KI. Kurzbefehl-Rezept: „Text aus Bild extrahieren“ (Screenshot) oder „Inhalte von URL abrufen“ (Seitentext), Ergebnis „In Zwischenablage kopieren“, dann in der App einfügen.

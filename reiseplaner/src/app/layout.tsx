@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { BASE } from "@/lib/base.ts";
 import RegisterSW from "@/components/RegisterSW.tsx";
 import "./globals.css";
 
@@ -11,17 +12,17 @@ export const metadata: Metadata = {
   description: "Private Reiseplanung mit Karte",
   robots: { index: false, follow: false },
   // Im Server-Modus liefert src/app/manifest.ts das Manifest, im statischen Build public/manifest.webmanifest.
-  ...(process.env.NEXT_PUBLIC_MODE === "local" ? { manifest: "/manifest.webmanifest" } : {}),
+  ...(process.env.NEXT_PUBLIC_MODE === "local" ? { manifest: `${BASE}/manifest.webmanifest` } : {}),
   appleWebApp: {
     capable: true,
     title: "Reiseplaner",
     statusBarStyle: "black-translucent",
-    startupImage: [{ url: "/icons/splash-1206x2622.png", media: IPHONE_17_PRO }],
+    startupImage: [{ url: `${BASE}/icons/splash-1206x2622.png`, media: IPHONE_17_PRO }],
   },
   formatDetection: { telephone: false },
   icons: {
-    icon: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
-    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    icon: [{ url: `${BASE}/icons/icon-192.png`, sizes: "192x192", type: "image/png" }],
+    apple: [{ url: `${BASE}/icons/apple-touch-icon.png`, sizes: "180x180", type: "image/png" }],
   },
 };
 
