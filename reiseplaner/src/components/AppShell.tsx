@@ -2,6 +2,8 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { dayColor } from "@/lib/category-style.ts";
+import type { DataSource } from "@/lib/data-source.ts";
+import { openSource } from "@/lib/source.ts";
 import { MAX_DAYS, MIN_DAYS } from "@/lib/route.ts";
 import { filterSpots, groupByDay } from "@/lib/spots-view.ts";
 import type { Snap } from "@/lib/sheet.ts";
@@ -9,6 +11,7 @@ import { CATEGORIES, type Category, type Spot, type Trip } from "@/lib/types.ts"
 import BottomNav, { type Tab } from "./BottomNav.tsx";
 import BottomSheet from "./BottomSheet.tsx";
 import CategoryFilter from "./CategoryFilter.tsx";
+import ImportDialog from "./ImportDialog.tsx";
 import SpotCard from "./SpotCard.tsx";
 import TripsPanel from "./TripsPanel.tsx";
 
@@ -18,12 +21,6 @@ const MapView = dynamic(() => import("./MapView.tsx"), {
 });
 
 const STORE_KEY = "reiseplaner.trip";
-
-async function getJson<T>(url: string): Promise<T> {
-  const res = await fetch(url, { credentials: "same-origin", cache: "no-store" });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return (await res.json()) as T;
-}
 
 export default function AppShell() {
   const [trips, setTrips] = useState<Trip[]>([]);
@@ -37,10 +34,20 @@ export default function AppShell() {
   const [loaded, setLoaded] = useState(false);
   const [days, setDays] = useState(3);
   const [optimizing, setOptimizing] = useState(false);
+  const [source, setSource] = useState<DataSource | null>(null);
+  const [importing, setImporting] = useState(false);
+
+  useEffect(() => {
+    openSource().then(setSource, (e: unknown) => {
+      setError(e instanceof Error ? e.message : "Daten konnten nicht geladen werden.");
+      setLoaded(true);
+    });
+  }, []);
 
   const refresh = useCallback(async () => {
+    if (!source) return;
     try {
-      const list = await getJson<Trip[]>("/api/trips");
+      const list = await source.listTrips();
       setTrips(list);
       setTripId((cur) => {
         const stored = Number(localStorage.getItem(STORE_KEY));
@@ -53,19 +60,19 @@ export default function AppShell() {
     } finally {
       setLoaded(true);
     }
-  }, []);
+  }, [source]);
 
   useEffect(() => { void refresh(); }, [refresh]);
 
   useEffect(() => {
-    if (tripId === null) { setSpots([]); return; }
+    if (tripId === null || !source) { setSpots([]); return; }
     localStorage.setItem(STORE_KEY, String(tripId));
     let cancelled = false;
-    getJson<Spot[]>(`/api/spots?tripId=${tripId}`)
+    source.listSpots(tripId)
       .then((s) => { if (!cancelled) { setSpots(s); setError(null); } })
       .catch(() => { if (!cancelled) setError("Orte konnten nicht geladen werden."); });
     return () => { cancelled = true; };
-  }, [tripId]);
+  }, [tripId, source]);
 
   // Nach einem Import per Kurzbefehl zurück in die App: neu laden.
   useEffect(() => {
@@ -76,8 +83,8 @@ export default function AppShell() {
 
   const reloadSpots = useCallback(async () => {
     await refresh();
-    if (tripId !== null) setSpots(await getJson<Spot[]>(`/api/spots?tripId=${tripId}`).catch(() => spots));
-  }, [refresh, tripId, spots]);
+    if (tripId !== null && source) setSpots(await source.listSpots(tripId).catch(() => spots));
+  }, [refresh, tripId, spots, source]);
 
   const visible = useMemo(() => filterSpots(spots, active), [spots, active]);
   const groups = useMemo(() => groupByDay(visible), [visible]);
@@ -96,22 +103,15 @@ export default function AppShell() {
   );
 
   async function optimize() {
-    if (tripId === null || spots.length === 0 || optimizing) return;
+    if (!source || tripId === null || spots.length === 0 || optimizing) return;
     if (spots.some((s) => s.day !== null) && !window.confirm("Die bestehende Tageszuordnung wird überschrieben. Fortfahren?")) return;
     setOptimizing(true);
     try {
-      const res = await fetch("/api/optimize", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tripId, days }),
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      setSpots((await res.json()) as Spot[]);
+      setSpots(await source.optimize(tripId, days));
       setTrips((list) => list.map((t) => (t.id === tripId ? { ...t, days } : t)));
       setError(null);
-    } catch {
-      setError("Tagesroute konnte nicht berechnet werden.");
+    } catch (e) {
+      setError(source.mode === "local" && e instanceof Error && e.message.startsWith("Speichern") ? e.message : "Tagesroute konnte nicht berechnet werden.");
     } finally {
       setOptimizing(false);
     }
@@ -127,17 +127,35 @@ export default function AppShell() {
   };
 
   async function createTrip(name: string, destination: string) {
-    const res = await fetch("/api/trips", {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, destination }),
-    });
-    if (!res.ok) { setError("Reise konnte nicht angelegt werden."); return; }
-    const created = (await res.json()) as Trip;
+    if (!source) return;
+    let created: Trip;
+    try {
+      created = await source.createTrip(name, destination);
+    } catch (e) {
+      setError(e instanceof Error && e.message.startsWith("Speichern") ? e.message : "Reise konnte nicht angelegt werden.");
+      return;
+    }
     await refresh();
     setTripId(created.id);
     setTab("map");
+  }
+
+  const local = source?.mode === "local";
+
+  async function importText(text: string) {
+    if (!source?.importText) throw new Error("Import ist nur im lokalen Modus verfügbar.");
+    try {
+      return await source.importText(text, tripId ?? undefined);
+    } finally {
+      await reloadSpots(); // auch nach Schreibfehler zeigt die App den Zustand im Speicher
+    }
+  }
+
+  async function restore(json: string) {
+    if (!source?.restoreBackup) return;
+    await source.restoreBackup(json);
+    setSelected(null);
+    await reloadSpots();
   }
 
   const subtitle = trip
@@ -164,6 +182,15 @@ export default function AppShell() {
             title={trip?.name ?? "Keine Reise"}
             subtitle={subtitle}
             actions={
+              <>
+              {local ? (
+                <button type="button" onClick={() => setImporting(true)} aria-label="Orte hinzufügen"
+                  className="grid size-11 place-items-center rounded-full text-ink active:bg-surface-2">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                </button>
+              ) : null}
               <button
                 type="button"
                 onClick={() => void reloadSpots()}
@@ -174,6 +201,7 @@ export default function AppShell() {
                   <path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" />
                 </svg>
               </button>
+              </>
             }
           >
             {error ? (
@@ -194,7 +222,9 @@ export default function AppShell() {
             ) : visible.length === 0 ? (
               <p className="py-6 text-center text-base text-muted">
                 {spots.length === 0
-                  ? "Noch keine Orte. Teile einen Link, Text oder Screenshot über den Kurzbefehl."
+                  ? local
+                    ? "Noch keine Orte. Tippe auf + und füge einen Link oder Text ein."
+                    : "Noch keine Orte. Teile einen Link, Text oder Screenshot über den Kurzbefehl."
                   : "Keine Orte in dieser Auswahl."}
               </p>
             ) : (
@@ -238,8 +268,12 @@ export default function AppShell() {
           activeId={tripId}
           onSelect={(id) => { setTripId(id); setSelected(null); setTab("map"); }}
           onCreate={createTrip}
+          local={local}
+          onExport={() => source?.exportBackup?.() ?? ""}
+          onRestore={restore}
         />
       )}
+      {importing && local ? <ImportDialog onImport={importText} onClose={() => setImporting(false)} /> : null}
 
       <BottomNav tab={tab} onTab={setTab} />
     </div>

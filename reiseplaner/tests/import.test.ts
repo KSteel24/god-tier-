@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createTrip, getLatestTrip, listSpots, openDb } from "../src/lib/db.ts";
+import { openDb } from "../src/lib/db.ts";
+import { sqliteStore } from "../src/lib/sqlite-store.ts";
 import { runImport, type ImportDeps } from "../src/lib/import.ts";
 import type { GeoHit } from "../src/lib/geocode.ts";
 
@@ -11,7 +12,7 @@ const hash = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) %
 function setup(over: Partial<ImportDeps> = {}) {
   const geocodeCalls: { name: string; hint?: string; destination?: string }[] = [];
   const deps: ImportDeps = {
-    db: openDb(":memory:"),
+    store: sqliteStore(openDb(":memory:")),
     geocode: async (name, o) => {
       geocodeCalls.push({ name, ...o });
       if (name === "Nirgendwo") return null;
@@ -37,7 +38,7 @@ test("javascript:-Link wird nie als source_url gespeichert", async () => {
   const r = await runImport({ url: "javascript:alert(1)", text: "📍 Bar X #bar" }, deps);
   assert.equal(r.status, 200);
   assert.equal(body(r).spots[0].sourceUrl, null);
-  assert.equal(listSpots(deps.db, body(r).tripId)[0].sourceUrl, null);
+  assert.equal((await deps.store.listSpots(body(r).tripId))[0].sourceUrl, null);
 });
 
 test("https-Link wird als source_url gespeichert", async () => {
@@ -51,29 +52,29 @@ test("doppelter Import legt keinen zweiten Spot an", async () => {
   const again = await runImport({ text: "📍Bar X #bar" }, deps);
   assert.equal(body(first).spots[0].duplicate, false);
   assert.equal(body(again).spots[0].duplicate, true);
-  assert.equal(listSpots(deps.db, body(first).tripId).length, 1);
+  assert.equal((await deps.store.listSpots(body(first).tripId)).length, 1);
 });
 
 test("unbekannte tripId liefert 404, numerischer String wird akzeptiert", async () => {
   const { deps } = setup();
   assert.equal((await runImport({ text: "📍A", tripId: 999 }, deps)).status, 404);
-  const t = createTrip(deps.db, "Rom");
+  const t = (await deps.store.createTrip("Rom"));
   const r = await runImport({ text: "📍Bar X", tripId: String(t.id) }, deps);
   assert.equal(body(r).tripId, t.id);
 });
 
 test("ohne tripId: neueste Reise, sonst wird eine angelegt", async () => {
   const { deps } = setup();
-  assert.equal(getLatestTrip(deps.db), null);
+  assert.equal(await deps.store.getLatestTrip(), null);
   const r = await runImport({ text: "📍Bar X" }, deps);
-  assert.equal(getLatestTrip(deps.db)?.id, body(r).tripId);
-  const later = createTrip(deps.db, "Neu");
+  assert.equal((await deps.store.getLatestTrip())?.id, body(r).tripId);
+  const later = (await deps.store.createTrip("Neu"));
   assert.equal(body(await runImport({ text: "📍Bar Y" }, deps)).tripId, later.id);
 });
 
 test("Reiseziel wird als Geocoding-Kontext genutzt, Hinweis aus der Caption ebenfalls", async () => {
   const { deps, geocodeCalls } = setup();
-  const t = createTrip(deps.db, "Reise", "Lissabon");
+  const t = (await deps.store.createTrip("Reise", "Lissabon"));
   await runImport({ text: "📍Bar X, Alfama", tripId: t.id }, deps);
   assert.deepEqual(geocodeCalls[0], { name: "Bar X", hint: "Alfama", destination: "Lissabon" });
 });

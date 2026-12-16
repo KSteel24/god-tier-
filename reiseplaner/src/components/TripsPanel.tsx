@@ -1,5 +1,5 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import type { Trip } from "@/lib/types.ts";
 
 interface Props {
@@ -7,15 +7,45 @@ interface Props {
   activeId: number | null;
   onSelect: (id: number) => void;
   onCreate: (name: string, destination: string) => Promise<void>;
+  local?: boolean;
+  onExport?: () => string;
+  onRestore?: (json: string) => Promise<void>;
 }
 
 const input = "min-h-11 w-full rounded-xl border border-line bg-surface-2 px-3 text-base text-ink";
 
-export default function TripsPanel({ trips, activeId, onSelect, onCreate }: Props) {
+export default function TripsPanel({ trips, activeId, onSelect, onCreate, local, onExport, onRestore }: Props) {
   const [name, setName] = useState("");
   const [destination, setDestination] = useState("");
   const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const file = useRef<HTMLInputElement>(null);
   const endpoint = typeof window === "undefined" ? "" : `${window.location.origin}/api/import-shortcut`;
+
+  function exportFile() {
+    const url = URL.createObjectURL(new Blob([onExport?.() ?? ""], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `reiseplaner-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    setMsg("Sicherung erstellt. Speichere sie in Dateien oder iCloud Drive.");
+  }
+
+  async function restoreFile(f: File | undefined) {
+    if (!f || !onRestore) return;
+    try {
+      if (f.size > 10 * 1024 * 1024) throw new Error("Sicherung abgelehnt: Datei zu groß.");
+      const json = await f.text();
+      if (!window.confirm("Alle aktuellen Reisen und Orte werden durch die Sicherung ersetzt. Fortfahren?")) return;
+      await onRestore(json);
+      setMsg("Sicherung wiederhergestellt.");
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Wiederherstellung fehlgeschlagen.");
+    } finally {
+      if (file.current) file.current.value = "";
+    }
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -74,14 +104,27 @@ export default function TripsPanel({ trips, activeId, onSelect, onCreate }: Prop
         </button>
       </form>
 
-      <section className="mt-6 rounded-2xl border border-line bg-surface p-4">
-        <h3 className="text-lg font-semibold">Orte per Kurzbefehl hinzufügen</h3>
-        <p className="mt-2 text-base text-muted">
-          Kurzbefehle-App: Aktion „Inhalte von URL abrufen“, Methode POST, JSON mit url, text, imageBase64, tripId und
-          Header <code>Authorization: Bearer &lt;IMPORT_TOKEN&gt;</code>.
-        </p>
-        <p className="mt-2 break-all rounded-lg bg-surface-2 p-2 font-mono text-sm select-all">{endpoint}</p>
-      </section>
+      {local ? (
+        <section className="mt-6 rounded-2xl border border-line bg-surface p-4">
+          <h3 className="text-lg font-semibold">Sicherung</h3>
+          <p className="mt-2 text-base text-muted">Alle Daten liegen nur auf diesem iPhone. Sichere sie regelmäßig als Datei.</p>
+          <div className="mt-3 flex gap-2">
+            <button type="button" onClick={exportFile} className="min-h-11 flex-1 rounded-xl border border-line bg-surface-2 font-semibold">Sicherung speichern</button>
+            <button type="button" onClick={() => file.current?.click()} className="min-h-11 flex-1 rounded-xl border border-line bg-surface-2 font-semibold">Wiederherstellen</button>
+          </div>
+          <input ref={file} type="file" accept="application/json,.json" className="hidden" aria-label="Sicherungsdatei" onChange={(e) => void restoreFile(e.target.files?.[0])} />
+          {msg ? <p role="status" className="mt-3 text-base">{msg}</p> : null}
+        </section>
+      ) : (
+  <section className="mt-6 rounded-2xl border border-line bg-surface p-4">
+          <h3 className="text-lg font-semibold">Orte per Kurzbefehl hinzufügen</h3>
+          <p className="mt-2 text-base text-muted">
+            Kurzbefehle-App: Aktion „Inhalte von URL abrufen“, Methode POST, JSON mit url, text, imageBase64, tripId und
+            Header <code>Authorization: Bearer &lt;IMPORT_TOKEN&gt;</code>.
+          </p>
+          <p className="mt-2 break-all rounded-lg bg-surface-2 p-2 font-mono text-sm select-all">{endpoint}</p>
+        </section>
+      )}
     </div>
   );
 }

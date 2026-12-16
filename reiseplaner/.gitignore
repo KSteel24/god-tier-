@@ -9,3 +9,5 @@ data/
 *.db-shm
 next-env.d.ts
 *.tsbuildinfo
+.local-build/
+dist-local/

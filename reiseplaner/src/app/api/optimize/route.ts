@@ -1,5 +1,6 @@
-import { applyPlan, getDb, getTrip, listSpots } from "@/lib/db.ts";
+import { getDb } from "@/lib/db.ts";
 import { fromSameOrigin, readJsonCapped } from "@/lib/http.ts";
+import { sqliteStore } from "@/lib/sqlite-store.ts";
 import { MAX_DAYS, MIN_DAYS, planDays } from "@/lib/route.ts";
 
 export const runtime = "nodejs";
@@ -16,13 +17,13 @@ export async function POST(req: Request) {
   const v = body.value as Record<string, unknown> | null;
   const tripId = Number(v?.tripId);
   if (!Number.isSafeInteger(tripId) || tripId < 1) return json(400, { error: "tripId erforderlich." });
-  const db = getDb();
-  const trip = getTrip(db, tripId);
+  const store = sqliteStore(getDb());
+  const trip = await store.getTrip(tripId);
   if (!trip) return json(404, { error: "Reise nicht gefunden." });
   const days = v?.days === undefined ? trip.days : v.days;
   if (typeof days !== "number" || !Number.isInteger(days) || days < MIN_DAYS || days > MAX_DAYS) {
     return json(400, { error: `days muss eine Ganzzahl von ${MIN_DAYS} bis ${MAX_DAYS} sein.` });
   }
-  applyPlan(db, tripId, planDays(listSpots(db, tripId), days), days);
-  return json(200, listSpots(db, tripId));
+  await store.applyPlan(tripId, planDays(await store.listSpots(tripId), days), days);
+  return json(200, await store.listSpots(tripId));
 }

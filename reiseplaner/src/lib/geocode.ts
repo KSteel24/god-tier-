@@ -49,7 +49,10 @@ async function query(name: string, opts: GeocodeOptions): Promise<GeoHit | null>
   }
   const params = new URLSearchParams({ q: parts.join(", "), format: "jsonv2", limit: "1" });
   const res = await (opts.fetchFn ?? fetch)(`${ENDPOINT}?${params}`, {
-    headers: { "User-Agent": USER_AGENT, "Accept-Language": "de,en;q=0.5" },
+    // Browser verbieten das Setzen von User-Agent; dort identifiziert Nominatim über den Referer.
+    headers: typeof window === "undefined"
+      ? { "User-Agent": USER_AGENT, "Accept-Language": "de,en;q=0.5" }
+      : { "Accept-Language": "de,en;q=0.5" },
     signal: AbortSignal.timeout(opts.timeoutMs ?? 8000),
   });
   if (!res.ok) throw new Error(`Nominatim HTTP ${res.status}`);

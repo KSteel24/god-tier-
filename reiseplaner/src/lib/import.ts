@@ -1,11 +1,11 @@
-import { createTrip, getLatestTrip, getTrip, insertSpot, type Db } from "./db.ts";
 import { extractCandidates, MAX_CANDIDATES, type Candidate } from "./extract.ts";
 import { categoryFromOsm, type GeoHit } from "./geocode.ts";
-import { pageMeta } from "./safe-fetch.ts";
+import { pageMeta } from "./page-meta.ts";
+import type { Store } from "./store.ts";
 import type { Trip } from "./types.ts";
 
 export interface ImportDeps {
-  db: Db;
+  store: Store;
   geocode: (name: string, o: { hint?: string; destination?: string }) => Promise<GeoHit | null>;
   fetchPage: (url: string) => Promise<string>;
   /** null = kein lokales LLM konfiguriert. */
@@ -74,9 +74,9 @@ const httpUrl = (s: string | undefined): string | null => {
   }
 };
 
-function resolveTrip(db: Db, tripId: number | undefined): Trip | null {
-  if (tripId !== undefined) return getTrip(db, tripId);
-  return getLatestTrip(db) ?? createTrip(db, DEFAULT_TRIP);
+async function resolveTrip(store: Store, tripId: number | undefined): Promise<Trip | null> {
+  if (tripId !== undefined) return store.getTrip(tripId);
+  return (await store.getLatestTrip()) ?? store.createTrip(DEFAULT_TRIP);
 }
 
 function merge(a: Candidate[], b: Candidate[]): Candidate[] {
@@ -93,7 +93,7 @@ export async function runImport(payload: unknown, deps: ImportDeps): Promise<Imp
   const p = parse(payload);
   if ("error" in p) return { status: p.status, body: { error: p.error } };
 
-  const trip = resolveTrip(deps.db, p.tripId);
+  const trip = await resolveTrip(deps.store, p.tripId);
   if (!trip) return { status: 404, body: { error: "Reise nicht gefunden." } };
 
   const sourceUrl = httpUrl(p.url);
@@ -151,7 +151,7 @@ export async function runImport(payload: unknown, deps: ImportDeps): Promise<Imp
       c.category === "other" && hit?.osmCategory && hit.osmKind
         ? (categoryFromOsm(hit.osmCategory, hit.osmKind) ?? "other")
         : c.category;
-    const { spot, duplicate } = insertSpot(deps.db, {
+    const { spot, duplicate } = await deps.store.insertSpot({
       tripId: trip.id, name: c.name, category, lat, lon,
       address: hit?.address ?? null, osmType: hit?.osmType ?? null, osmId: hit?.osmId ?? null, sourceUrl,
     });

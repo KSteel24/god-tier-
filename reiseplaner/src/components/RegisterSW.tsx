@@ -5,7 +5,8 @@ import { useEffect } from "react";
 export default function RegisterSW() {
   useEffect(() => {
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => undefined);
+      navigator.serviceWorker
+        .register(process.env.NEXT_PUBLIC_MODE === "local" ? "/sw.js?local=1" : "/sw.js", { scope: "/" }).catch(() => undefined);
     }
   }, []);
   return null;

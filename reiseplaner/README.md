@@ -30,6 +30,22 @@ Node ≥ 22. Entwicklung: `npm run dev` (localhost, ohne Service Worker und CSP)
 
 Der Service Worker und "Zum Home-Bildschirm" brauchen HTTPS. Privat und ohne öffentliche Adresse: Server im eigenen VPN (z. B. Tailscale, `tailscale serve --bg 3000`) betreiben. Safari öffnen, Teilen, "Zum Home-Bildschirm". Nie ohne Passwort ins offene Internet stellen (kein Schutz gegen Passwort-Raten).
 
+## iPhone-Modus ohne Server (alles auf dem Gerät)
+Für das iPhone 17 Pro (402×874 pt, Dynamic Island, Home-Indikator) gibt es einen statischen Build ohne PC und ohne Server:
+
+```bash
+npm run build:local   # erzeugt dist-local/ (nur statische Dateien)
+```
+
+`dist-local/` wird auf einen beliebigen statischen Host mit HTTPS gelegt (Veröffentlichung nur nach Freigabe). Dann in Safari öffnen und „Zum Home-Bildschirm“ wählen.
+
+- Daten liegen nur auf dem iPhone (IndexedDB), nach jeder Änderung gespeichert. Sicherung: Reisen → „Sicherung speichern“ (JSON-Datei) und „Wiederherstellen“.
+- Orte hinzufügen: **+** in der Liste, Text oder Link einfügen („Aus Zwischenablage einfügen“). Erkannt werden Kartenlinks mit Koordinaten, Zeilen mit 📍 und Hashtags wie #bar.
+- Kein Seitenabruf (Browser-Sperre) und keine Bild-KI. Kurzbefehl-Rezept: „Text aus Bild extrahieren“ (Screenshot) oder „Inhalte von URL abrufen“ (Seitentext), Ergebnis „In Zwischenablage kopieren“, dann in der App einfügen.
+- Externe Verbindungen: Kacheln von tile.openstreetmap.org und Ortssuche bei nominatim.openstreetmap.org (Ortsnamen gehen dorthin). Sonst nichts.
+- Offline: App-Shell und Daten starten ohne Netz; Kartenkacheln und neue Ortssuche brauchen Netz.
+- Grenze: Ein Import per „URL öffnen“ in Safari landet eventuell nicht im installierten Home-Bildschirm-Eintrag (iOS trennt den Speicher). Nicht auf einem echten Gerät geprüft.
+
 ## Kurzbefehl
 
 Aktion "Inhalte von URL abrufen":
