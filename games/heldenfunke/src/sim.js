@@ -2,14 +2,15 @@
 import { mulberry32 } from './rng.js';
 import { generateFloor } from './floor.js';
 import { getHero } from './heroes.js';
-import { blocked, solidAt, PLAYER_R } from './collide.js';
+import { blocked, solidAt, PLAYER_R, MAX_HP } from './collide.js';
 import { hurtPlayer, resolveCombat } from './combat.js';
 import { spawnEnemies, stepEnemy } from './enemies.js';
 import { spawnBoss, stepBoss } from './patterns.js';
 
-export { hurtPlayer, PLAYER_R };
+import { GIFTS, pickGift, applyGift, rollDrop } from './items.js';
+
+export { hurtPlayer, PLAYER_R, MAX_HP };
 export const SHOT_SPEED = 140;
-export const MAX_HP = 12;
 
 export function currentRoom(state) {
   return state.floor.rooms[state.roomIndex];
@@ -26,7 +27,7 @@ export function newGame(heroId, seed) {
       x: 104, y: 56, vx: 0, vy: 0, hp: s.hearts * 2, maxHp: s.hearts * 2, invuln: 0, cooldown: 0,
       stats: { damage: s.damage, rate: s.rate, speed: s.speed, range: s.range, shots: 1, rear: false, invulnTime: 1 },
     },
-    shots: [], enemies: [], pickups: [], time: 0, score: 0, fired: 0,
+    shots: [], enemies: [], pickups: [], gifts: [], time: 0, score: 0, fired: 0,
     over: false, won: false, doorsOpen: true, exit: false,
   };
 }
@@ -77,10 +78,17 @@ const STEP = { N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0] };
 // Betritt einen Raum; `side` ist die Tür des neuen Raums, an der der Spieler ankommt.
 export function enterRoom(state, index, side) {
   const room = state.floor.rooms[index];
+  const first = !room.visited;
   state.roomIndex = index;
   state.shots = [];
   state.enemies = [];
   room.visited = true;
+  room.pickups ??= [];
+  if (first && room.type === 'treasure') {
+    const g = pickGift(state.rng, state.gifts);
+    if (g) room.pickups.push({ type: 'gift', id: g.id, x: 104, y: 56 });
+  }
+  state.pickups = room.pickups;
   if (side) [state.player.x, state.player.y] = ARRIVAL[side];
   if (room.type === 'normal' && !room.cleared) {
     state.enemies = spawnEnemies(state.rng, room, state.hero.labors[state.labor].mix);
@@ -98,6 +106,18 @@ function doorExit(state) {
   if (!d) return;
   const next = state.floor.rooms.findIndex((r) => r.x === room.x + STEP[d][0] && r.y === room.y + STEP[d][1]);
   enterRoom(state, next, OPPOSITE[d]);
+}
+
+function collectPickups(state) {
+  const p = state.player;
+  state.pickups = state.pickups.filter((k) => {
+    if (Math.hypot(k.x - p.x, k.y - p.y) >= 10) return true;
+    if (k.type === 'gift') { applyGift(p, GIFTS.find((g) => g.id === k.id)); state.gifts.push(k.id); return false; }
+    if (p.hp >= p.maxHp) return true;
+    p.hp = Math.min(p.maxHp, p.hp + k.amount);
+    return false;
+  });
+  currentRoom(state).pickups = state.pickups;
 }
 
 function nextLabor(state) {
@@ -126,7 +146,10 @@ export function step(state, input, dt) {
   if (state.enemies.length === 0 && !state.doorsOpen) {
     state.doorsOpen = true; room.cleared = true;
     if (room.type === 'boss') state.exit = true;
+    const drop = room.type === 'normal' ? rollDrop(state.rng) : 'none';
+    if (drop !== 'none') state.pickups.push({ type: 'heart', amount: drop === 'half' ? 1 : 2, x: 104, y: 56 });
   }
+  collectPickups(state);
   if (state.exit && room.type === 'boss' && Math.hypot(p.x - 104, p.y - 56) < 10) nextLabor(state);
   else if (state.doorsOpen) doorExit(state);
   if (p.hp <= 0) state.over = true;
