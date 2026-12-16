@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Offline</title>
+<style>
+  body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px;
+    font: 16px/1.5 -apple-system, system-ui, sans-serif; background: #f4f1ec; color: #1c1917; text-align: center; }
+  @media (prefers-color-scheme: dark) { body { background: #14120f; color: #f5f1ea; } }
+  button { min-height: 44px; padding: 0 20px; border-radius: 22px; border: 0; background: #b83a1e; color: #fff; font: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Keine Verbindung</h1>
+  <p>Der Reiseplaner erreicht deinen Server gerade nicht. Prüfe WLAN oder VPN.</p>
+  <button type="button" onclick="location.reload()">Erneut versuchen</button>
+</main>
+</body>
+</html>
