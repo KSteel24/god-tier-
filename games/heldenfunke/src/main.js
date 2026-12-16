@@ -136,3 +136,4 @@ window.__heldenfunke = { state: () => state, hero: (id) => getHero(id) };
 save = await store.load();
 setMuted(save.muted); $('muteBtn').textContent = save.muted ? 'Ton aus' : 'Ton an';
 resize(); showMenu(); requestAnimationFrame(frame);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
