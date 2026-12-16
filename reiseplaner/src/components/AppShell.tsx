@@ -1,6 +1,8 @@
 "use client";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { dayColor } from "@/lib/category-style.ts";
+import { MAX_DAYS, MIN_DAYS } from "@/lib/route.ts";
 import { filterSpots, groupByDay } from "@/lib/spots-view.ts";
 import type { Snap } from "@/lib/sheet.ts";
 import { CATEGORIES, type Category, type Spot, type Trip } from "@/lib/types.ts";
@@ -33,6 +35,8 @@ export default function AppShell() {
   const [tab, setTab] = useState<Tab>("map");
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [days, setDays] = useState(3);
+  const [optimizing, setOptimizing] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
@@ -83,6 +87,35 @@ export default function AppShell() {
     return c;
   }, [spots]);
   const trip = trips.find((t) => t.id === tripId) ?? null;
+  const tripDays = trip?.days;
+  useEffect(() => { if (tripDays) setDays(tripDays); }, [tripId, tripDays]);
+  const routes = useMemo(
+    () => groups.filter((g) => g.day !== null && g.spots.length > 1)
+      .map((g) => ({ day: g.day as number, points: g.spots.map((s) => [s.lat, s.lon] as [number, number]) })),
+    [groups],
+  );
+
+  async function optimize() {
+    if (tripId === null || spots.length === 0 || optimizing) return;
+    if (spots.some((s) => s.day !== null) && !window.confirm("Die bestehende Tageszuordnung wird überschrieben. Fortfahren?")) return;
+    setOptimizing(true);
+    try {
+      const res = await fetch("/api/optimize", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tripId, days }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      setSpots((await res.json()) as Spot[]);
+      setTrips((list) => list.map((t) => (t.id === tripId ? { ...t, days } : t)));
+      setError(null);
+    } catch {
+      setError("Tagesroute konnte nicht berechnet werden.");
+    } finally {
+      setOptimizing(false);
+    }
+  }
 
   const toggle = (c: Category) =>
     setActive((cur) => { const n = new Set(cur); if (!n.delete(c)) n.add(c); return n; });
@@ -117,6 +150,7 @@ export default function AppShell() {
         spots={visible}
         selectedId={selected}
         onSelect={select}
+        routes={routes}
         onBackground={() => { setSelected(null); setSnap((s) => (s === "full" ? "half" : s)); }}
         fitKey={`${tripId}:${spots.length === 0 ? "leer" : "voll"}`}
       />
@@ -164,16 +198,37 @@ export default function AppShell() {
                   : "Keine Orte in dieser Auswahl."}
               </p>
             ) : (
-              groups.map((g) => (
+              <>
+              {spots.length > 0 ? (
+                <div className="mb-3 flex items-center gap-2 rounded-2xl border border-line bg-surface-2 p-2">
+                  <div role="group" aria-label="Anzahl Tage" className="flex items-center">
+                    <button type="button" aria-label="Einen Tag weniger" disabled={days <= MIN_DAYS} onClick={() => setDays((d) => Math.max(MIN_DAYS, d - 1))}
+                      className="grid size-11 place-items-center rounded-full text-2xl text-ink disabled:opacity-40 active:bg-surface">−</button>
+                    <span aria-live="polite" className="min-w-[4.5rem] text-center text-base font-semibold">{days} {days === 1 ? "Tag" : "Tage"}</span>
+                    <button type="button" aria-label="Einen Tag mehr" disabled={days >= MAX_DAYS} onClick={() => setDays((d) => Math.min(MAX_DAYS, d + 1))}
+                      className="grid size-11 place-items-center rounded-full text-2xl text-ink disabled:opacity-40 active:bg-surface">+</button>
+                  </div>
+                  <button type="button" onClick={() => void optimize()} disabled={optimizing}
+                    className="min-h-11 flex-1 rounded-xl bg-accent px-3 font-semibold text-accent-ink disabled:opacity-50">
+                    {optimizing ? "Berechne …" : "Tagesroute optimieren"}
+                  </button>
+                </div>
+              ) : null}
+              {groups.map((g) => (
                 <section key={g.label} className="mb-4" aria-label={g.label}>
-                  <h3 className="sticky top-0 bg-surface py-2 text-sm font-semibold tracking-wide text-muted uppercase">{g.label}</h3>
+                  <h3 className="sticky top-0 flex items-center gap-2 bg-surface py-2 text-sm font-semibold tracking-wide text-muted uppercase">
+                    {g.day !== null ? <span aria-hidden="true" className="inline-block h-1.5 w-5 rounded-full" style={{ background: dayColor(g.day) }} /> : null}
+                    {g.label}
+                    {g.km !== null && g.spots.length > 1 ? <span className="font-normal normal-case">· {g.km.toLocaleString("de-DE")} km</span> : null}
+                  </h3>
                   <ul className="space-y-2">
                     {g.spots.map((s) => (
                       <SpotCard key={s.id} spot={s} selected={s.id === selected} onSelect={() => select(s.id)} />
                     ))}
                   </ul>
                 </section>
-              ))
+              ))}
+              </>
             )}
           </BottomSheet>
         </>

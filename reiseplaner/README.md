@@ -2,8 +2,12 @@
 
 Private, mobile-first Reiseplaner-PWA für das iPhone. Vollbild-Karte (Leaflet + OpenStreetMap), schwebende Kategorie-Filter, hochziehbares Bottom-Sheet mit Tagesliste, Bottom-Navigation. Daten liegen lokal in SQLite, keine Telemetrie, kein Konto.
 
-**Stand:** Layout, PWA, Webhook `/api/import-shortcut`, Extraktion, Geocoding, Apple-/Google-Maps-Buttons.
-**Offen:** "Tagesroute optimieren" und manueller Upload-Button (Schema-Felder `day`/`position` sind vorbereitet).
+**Stand:** Layout, PWA, Webhook `/api/import-shortcut`, Extraktion, Geocoding, Apple-/Google-Maps-Buttons, Tagesroute optimieren.
+**Offen:** manueller Upload-Button.
+
+## Tagesroute
+
+Im Sheet Tage wählen (1 bis 14) und "Tagesroute optimieren" tippen. Die Spots werden nach Nähe gruppiert (k-Means, Nähe vor Ausgewogenheit, höchstens das 1,5-Fache des Durchschnitts je Tag), die Reihenfolge je Tag per Nächster-Nachbar plus 2-opt verkürzt (Luftlinie, kein Straßen-Routing). Tage werden von West nach Ost nummeriert. Bestehende Tageszuordnung wird nach Rückfrage überschrieben. Auf der Karte zeigt eine Linie je Tag die Reihenfolge, die Tagesüberschrift die Luftlinien-Strecke.
 
 ## Start
 

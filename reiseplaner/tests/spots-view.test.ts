@@ -24,3 +24,10 @@ test("groupByDay: Tage aufsteigend, nicht eingeplante zuletzt, leere Gruppen ent
   ]);
   assert.deepEqual(groupByDay([]), []);
 });
+
+test("groupByDay liefert die Streckenlänge je Tag, nicht eingeplante haben keine", () => {
+  const at = (id: number, lat: number, day: number | null): Spot => ({ ...spot(id, "bar", day), lat, lon: 0 });
+  const g = groupByDay([at(1, 0, 1), at(2, 1, 1), at(3, 5, null)]);
+  assert.equal(g[0].km, 111.2);
+  assert.equal(g[1].km, null);
+});

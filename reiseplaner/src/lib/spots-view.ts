@@ -1,9 +1,12 @@
+import { pathLengthKm } from "./route.ts";
 import type { Category, Spot } from "./types.ts";
 
 export interface DayGroup {
   day: number | null;
   label: string;
   spots: Spot[];
+  /** Luftlinie entlang der Tagesreihenfolge in km, null bei nicht eingeplanten Spots. */
+  km: number | null;
 }
 
 /** Leere Auswahl zeigt alle Kategorien. */
@@ -20,8 +23,8 @@ export function groupByDay(spots: Spot[]): DayGroup[] {
     byDay.set(s.day, list);
   }
   const days = [...byDay.keys()].filter((d): d is number => d !== null).sort((a, b) => a - b);
-  const groups: DayGroup[] = days.map((d) => ({ day: d, label: `Tag ${d}`, spots: byDay.get(d)! }));
+  const groups: DayGroup[] = days.map((d) => ({ day: d, label: `Tag ${d}`, spots: byDay.get(d)!, km: pathLengthKm(byDay.get(d)!) }));
   const open = byDay.get(null);
-  if (open) groups.push({ day: null, label: "Noch nicht eingeplant", spots: open });
+  if (open) groups.push({ day: null, label: "Noch nicht eingeplant", spots: open, km: null });
   return groups;
 }

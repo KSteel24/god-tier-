@@ -122,3 +122,16 @@ function findDuplicate(db: Db, s: NewSpot): Spot | null {
     .get(s.tripId, s.name, s.lat, s.lon) as SpotRow | undefined;
   return row ? toSpot(row) : null;
 }
+/** Schreibt Tag und Position der Spots dieser Reise und die Tageszahl der Reise in einer Transaktion. */
+export function applyPlan(db: Db, tripId: number, plan: { id: number; day: number; position: number }[], days: number): void {
+  const upd = db.prepare("UPDATE spots SET day = ?, position = ? WHERE id = ? AND trip_id = ?");
+  db.transaction(() => {
+    for (const p of plan) {
+      if (!Number.isInteger(p.day) || p.day < 1 || !Number.isInteger(p.position) || p.position < 0) {
+        throw new RangeError("Ungültiger Plan-Eintrag");
+      }
+      upd.run(p.day, p.position, p.id, tripId);
+    }
+    db.prepare("UPDATE trips SET days = ? WHERE id = ?").run(days, tripId);
+  })();
+}

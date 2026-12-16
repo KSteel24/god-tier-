@@ -2,7 +2,7 @@
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { useEffect, useRef } from "react";
-import { CATEGORY_STYLE } from "@/lib/category-style.ts";
+import { CATEGORY_STYLE, dayColor } from "@/lib/category-style.ts";
 import type { Spot } from "@/lib/types.ts";
 
 interface Props {
@@ -10,6 +10,8 @@ interface Props {
   selectedId: number | null;
   onSelect: (id: number) => void;
   onBackground: () => void;
+  /** Tagesrouten als Linien (Reihenfolge = Besuchsreihenfolge). */
+  routes: { day: number; points: [number, number][] }[];
   /** Wechselt beim Reisewechsel und beim ersten Laden: Karte passt sich dann den Spots an. */
   fitKey: string;
 }
@@ -25,10 +27,11 @@ const icon = (spot: Spot, selected: boolean) => {
   });
 };
 
-export default function MapView({ spots, selectedId, onSelect, onBackground, fitKey }: Props) {
+export default function MapView({ spots, selectedId, onSelect, onBackground, routes, fitKey }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
+  const routeLayer = useRef<L.LayerGroup | null>(null);
   const handlers = useRef({ onSelect, onBackground });
   const latest = useRef(spots);
   handlers.current = { onSelect, onBackground };
@@ -42,10 +45,11 @@ export default function MapView({ spots, selectedId, onSelect, onBackground, fit
       .attribution({ position: "bottomright", prefix: false })
       .addAttribution('© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>-Mitwirkende')
       .addTo(m);
+    routeLayer.current = L.layerGroup().addTo(m);
     layer.current = L.layerGroup().addTo(m);
     m.on("click", () => handlers.current.onBackground());
     map.current = m;
-    return () => { m.remove(); map.current = null; layer.current = null; };
+    return () => { m.remove(); map.current = null; layer.current = null; routeLayer.current = null; };
   }, []);
 
   useEffect(() => {
@@ -58,6 +62,15 @@ export default function MapView({ spots, selectedId, onSelect, onBackground, fit
         .addTo(group);
     }
   }, [spots, selectedId]);
+
+  useEffect(() => {
+    const group = routeLayer.current;
+    if (!group) return;
+    group.clearLayers();
+    for (const r of routes) {
+      L.polyline(r.points, { color: dayColor(r.day), weight: 4, opacity: 0.85, interactive: false }).addTo(group);
+    }
+  }, [routes]);
 
   useEffect(() => {
     const m = map.current;

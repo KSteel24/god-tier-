@@ -11,3 +11,7 @@ export const CATEGORY_STYLE: Record<Category, { color: string; icon: string }> =
 
 /** Kategorien, die als Filter erscheinen (Reihenfolge der Chips). */
 export const FILTERS: Category[] = ["food", "cafe", "sights", "bar"];
+
+/** Linienfarbe je Reisetag (zyklisch), unterscheidbar auch ohne Rot-Grün-Sicht. */
+const DAY_COLORS = ["#2563eb", "#d97706", "#7c3aed", "#0891b2", "#be123c", "#4d7c0f", "#475569"];
+export const dayColor = (day: number): string => DAY_COLORS[(day - 1) % DAY_COLORS.length];
