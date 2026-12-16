@@ -5,6 +5,7 @@ import { getHero } from './heroes.js';
 import { blocked, solidAt, PLAYER_R } from './collide.js';
 import { hurtPlayer, resolveCombat } from './combat.js';
 import { spawnEnemies, stepEnemy } from './enemies.js';
+import { spawnBoss, stepBoss } from './patterns.js';
 
 export { hurtPlayer, PLAYER_R };
 export const SHOT_SPEED = 140;
@@ -83,6 +84,8 @@ export function enterRoom(state, index, side) {
   if (side) [state.player.x, state.player.y] = ARRIVAL[side];
   if (room.type === 'normal' && !room.cleared) {
     state.enemies = spawnEnemies(state.rng, room, state.hero.labors[state.labor].mix);
+  } else if (room.type === 'boss' && !room.cleared) {
+    state.enemies = [spawnBoss(state.hero.labors[state.labor], side)];
   }
   state.doorsOpen = state.enemies.length === 0;
 }
@@ -97,6 +100,16 @@ function doorExit(state) {
   enterRoom(state, next, OPPOSITE[d]);
 }
 
+function nextLabor(state) {
+  state.exit = false;
+  if (state.labor + 1 >= state.hero.labors.length) { state.won = true; state.over = true; return; }
+  state.labor++;
+  state.floor = generateFloor(Math.floor(state.rng() * 2147483647));
+  state.pickups = [];
+  enterRoom(state, state.floor.start, null);
+  [state.player.x, state.player.y] = [104, 56];
+}
+
 export function step(state, input, dt) {
   if (state.over) return;
   const p = state.player;
@@ -105,11 +118,16 @@ export function step(state, input, dt) {
   p.cooldown -= dt;
   movePlayer(state, input, dt);
   firePlayer(state, input);
-  for (const e of state.enemies) stepEnemy(e, state, dt);
+  for (const e of [...state.enemies]) (e.kind === 'boss' ? stepBoss : stepEnemy)(e, state, dt);
   moveShots(state, dt);
   resolveCombat(state);
   const room = currentRoom(state);
-  if (state.enemies.length === 0 && !state.doorsOpen) { state.doorsOpen = true; room.cleared = true; }
-  if (state.doorsOpen) doorExit(state);
+  if (room.type === 'boss' && !room.cleared && !state.enemies.some((e) => e.kind === 'boss')) state.enemies = [];
+  if (state.enemies.length === 0 && !state.doorsOpen) {
+    state.doorsOpen = true; room.cleared = true;
+    if (room.type === 'boss') state.exit = true;
+  }
+  if (state.exit && room.type === 'boss' && Math.hypot(p.x - 104, p.y - 56) < 10) nextLabor(state);
+  else if (state.doorsOpen) doorExit(state);
   if (p.hp <= 0) state.over = true;
 }

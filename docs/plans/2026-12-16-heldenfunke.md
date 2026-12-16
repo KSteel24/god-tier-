@@ -247,7 +247,7 @@ git commit -m "feat(heldenfunke): Gegner, Türen, Tod"
 
 - [ ] **Schritt 1: Scheiternde Tests schreiben**
 
-Tests: `Bossraum erzeugt genau einen Boss mit hp aus dem Labor`, `ring erzeugt 8 Gegnerfunken im Winkelabstand 45 Grad`, `charge setzt Boss auf Spieler zu mit 110 px/s für 0,6 s und stoppt danach`, `shield macht Funken wirkungslos solange boss.armored gilt und wechselt alle 2 s`, `split erzeugt 2 Nachwuchs-Gegner und höchstens 4 gleichzeitig`, `swarm erzeugt 3 Fliegen alle 5 s`, `Boss wechselt alle 3 s zum nächsten Muster seiner Liste`, `Boss tot setzt state.exit`, `Betreten des Ausgangs lädt Labor 2 mit neuem Stockwerk und behält Gaben und Herzen`, `Ausgang nach dem letzten Labor setzt won und over`.
+Tests: `Bossraum erzeugt genau einen Boss mit hp aus dem Labor`, `ring erzeugt 8 Gegnerfunken im Winkelabstand 45 Grad`, `charge setzt Boss auf Spieler zu mit 110 px/s für 0,6 s und stoppt danach`, `shield macht Funken wirkungslos solange boss.armored gilt und wechselt alle 2 s`, `split erzeugt 2 Nachwuchs-Gegner und höchstens 4 gleichzeitig`, `swarm erzeugt 3 Fliegen je Start und höchstens 8 Nachwuchs`, `Boss wechselt alle 3 s zum nächsten Muster seiner Liste`, `Boss tot setzt state.exit, entfernt Nachwuchs und öffnet die Türen`, `Ausgang wirkt nur im Bossraum`, `Betreten des Ausgangs lädt Labor 2 mit neuem Stockwerk und behält Gaben und Herzen`, `Ausgang nach dem letzten Labor setzt won und over`.
 
 - [ ] **Schritt 2: Tests ausführen, sie müssen scheitern**
 
