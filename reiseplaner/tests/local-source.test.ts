@@ -79,3 +79,18 @@ test("ohne Treffer: ok false mit Meldung, kein Wurf", async () => {
   assert.equal(none.ok, false);
   assert.match(none.error!, /Kein Ort/);
 });
+
+test("Link im Text wird als Quelle am Ort gespeichert", async () => {
+  const a = await localSource(fakeKv(), deps);
+  const r = await a.importText!("📍Bar X\nhttps://vm.tiktok.com/ZGd4cseyj/");
+  assert.equal(r.ok, true);
+  const t = (await a.listTrips())[0];
+  assert.equal((await a.listSpots(t.id))[0].sourceUrl, "https://vm.tiktok.com/ZGd4cseyj/");
+});
+
+test("nur ein Link ohne Ortsangabe: ok false, kein Absturz", async () => {
+  const a = await localSource(fakeKv(), deps);
+  const r = await a.importText!("https://vm.tiktok.com/ZGd4cseyj/");
+  assert.equal(r.ok, false);
+  assert.equal(r.spots.length, 0);
+});

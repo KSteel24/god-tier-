@@ -9,6 +9,9 @@ export interface LocalDeps {
   geocode: (name: string, o: { hint?: string; destination?: string }) => Promise<GeoHit | null>;
 }
 
+/** Erster http(s)-Link im Text: wird als Quelle am Ort gespeichert (nie abgerufen). */
+const firstUrl = (t: string): string | undefined => /https?:\/\/[^\s<>"']+/i.exec(t)?.[0];
+
 /**
  * Lokaler Modus: Zustand im Speicher, als ein JSON-Dokument (Sicherungsformat) nach jeder Änderung in `kv`.
  * Schlägt das Schreiben fehl, bleibt der Zustand im Speicher erhalten und die Änderung meldet einen Fehler.
@@ -58,7 +61,7 @@ export async function localSource(kv: Kv, deps: LocalDeps): Promise<DataSource> 
     },
     async importText(text, tripId): Promise<ImportOutcome> {
       const r = await runImport(
-        { text, ...(tripId !== undefined ? { tripId } : {}) },
+        { text, ...(firstUrl(text) ? { url: firstUrl(text) } : {}), ...(tripId !== undefined ? { tripId } : {}) },
         { store, geocode: deps.geocode, fetchPage: async () => { throw new Error("offline"); }, llm: null },
       );
       await save(); // auch bei Misserfolg: eine Standardreise kann angelegt worden sein
