@@ -128,3 +128,14 @@ npm run typecheck
 ```
 
 Reine Logik liegt in `src/lib` (testbar ohne Framework), Routen und Komponenten sind dünn darüber. Icons: `public/icons/icon.svg`, PNGs mit `scripts/make-icons.mjs` (Playwright, nicht Teil der App).
+
+## Telegram-Bot (optional, eigener Cloudflare-Worker)
+Ein Bot nimmt geteilte TikTok-Links entgegen und antwortet mit den erkannten Orten zum Einfügen in die App. Er speichert nichts, protokolliert nichts und antwortet nur der eigenen Chat-ID. Instagram und YouTube werden nicht abgerufen (die Plattformen sperren das); dort die Beschreibung kopieren und als Text senden.
+
+1. Bot mit `@BotFather` anlegen, Token behalten.
+2. `node bridge/deploy.mjs` (mit `NODE_USE_ENV_PROXY=1`, falls ein Proxy genutzt wird) lädt den Worker `reise-bot` hoch und erzeugt das Webhook-Geheimnis.
+3. Im Cloudflare-Dashboard unter Worker, Einstellungen, Variablen das Secret `BOT_TOKEN` eintragen.
+4. Webhook setzen: `https://api.telegram.org/bot<TOKEN>/setWebhook?url=<Worker-Adresse>&secret_token=<Geheimnis>` einmal in Safari öffnen.
+5. Dem Bot `/id` schreiben, die Chat-ID mit `node bridge/deploy.mjs --chat-id=<ID>` eintragen. Ab dann antwortet der Bot nur diesem Chat.
+
+Bedrohungsmodell: Ohne Geheimnis im Header 401, fremde Chats bekommen keine Antwort, abgerufen werden nur TikTok-Hosts (je Weiterleitung geprüft, 2 MB, 8 s), Links und Texte werden nicht gespeichert. Telegram selbst sieht die Nachrichten (Bots sind nicht Ende-zu-Ende verschlüsselt).

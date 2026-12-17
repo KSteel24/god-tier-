@@ -58,3 +58,5 @@
 2026-12-16 [feature] reiseplaner iPhone-Modus: Store-Abstraktion, IndexedDB-Daten, Import-Dialog, Backup, statischer Export (build:local), Offline-SW, Startbild 402x874@3x; Hosting offen (Freigabe Sir)
 2026-12-17 [entscheidung] reiseplaner Design 'Luftpost': Stempel-Pins, Bordkarten je Tag, gelbes Plus mittig, Gummistempel-Animation; Zeilen-Hashtags bestimmen Kategorie je Zeile; Design-Aenderung ohne god-plan (reine Optik)
 2026-12-17 [feature] reiseplaner Zwischenablage-Import TRAVEL_IMPORT:: (Parser mit Mutationstests, Felder werden nur vorbelegt, nie Auto-Speichern); Brücke (spec-bridge) geplant, wartet auf Plan ok
+2026-12-18 [projekt] Reiseplaner: Telegram-Bot (Worker reise-bot, bridge/) liest TikTok-Beschreibungen, antwortet mit Ortsbloecken zum Einfuegen; Instagram wird nicht abgerufen (Plattformsperre nicht umgehen), dort Text einfuegen; Token traegt Sir selbst im Dashboard ein, Telegram-Credential im Sandbox-Proxy ist nutzlos (Token steht in der URL).
+2026-12-18 [regel] AbortSignal.timeout ist in Node nicht prozesshaltend: node:test meldet dann cancelled statt fail, das Gate darf nur bei fail=0 UND cancelled=0 gruen gehen.
