@@ -14,7 +14,7 @@ export const MAX_NAME = 120;
 
 type Scored = Exclude<Category, "other">;
 // Reihenfolge = Vorrang bei Gleichstand.
-const KEYWORDS: Record<Scored, string[]> = {
+export const KEYWORDS: Record<Scored, string[]> = {
   cafe: ["café", "cafe", "coffee", "kaffee", "espresso", "bakery", "bäckerei", "konditorei", "matcha", "latte", "roastery", "rösterei"],
   bar: ["bar", "cocktail", "cocktails", "pub", "rooftop", "brewery", "brauerei", "speakeasy", "weinbar", "biergarten", "drinks", "lounge"],
   food: ["restaurant", "pizza", "pizzeria", "ramen", "sushi", "burger", "food", "foodie", "essen", "dinner", "lunch", "brunch", "tapas", "trattoria", "bistro", "streetfood", "kebab", "taco", "tacos", "pasta", "imbiss", "frühstück", "breakfast"],

@@ -1,14 +1,22 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { ImportOutcome } from "@/lib/data-source.ts";
+import { placeImportText } from "@/lib/clipboard-import.ts";
 import { summarize } from "@/lib/import-summary.ts";
+
+/** Aus der Zwischenablage vorbelegte Felder (untrusted: wird nur angezeigt und nach Prüfung durch Sir gespeichert). */
+export interface PendingImport { key: number; url: string; place: string; city: string; tags: string[]; fromClipboard: boolean }
 
 interface Props {
   onImport: (text: string) => Promise<ImportOutcome>;
   onClose: () => void;
+  initial?: PendingImport | null;
+  /** Liest die Zwischenablage (aus einem Tipp heraus) und liefert einen Hinweistext, wenn nichts übernommen wurde. */
+  onClipboard: () => Promise<string | null>;
+  note?: string | null;
 }
 
-export default function ImportDialog({ onImport, onClose }: Props) {
+export default function ImportDialog({ onImport, onClose, initial, onClipboard, note }: Props) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [lines, setLines] = useState<string[] | null>(null);
@@ -17,9 +25,31 @@ export default function ImportDialog({ onImport, onClose }: Props) {
   const [link, setLink] = useState<string | null>(null);
   const [place, setPlace] = useState("");
   const [city, setCity] = useState("");
+  const [tags, setTags] = useState<string[]>([]);
+  const [prefilled, setPrefilled] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
 
-  useEffect(() => { area.current?.focus(); }, []);
+  useEffect(() => { if (!initial) area.current?.focus(); }, [initial]);
+
+  // Zwischenablage-Import: Link ins Link-Feld, Ort (oder bereinigter Titel) ins gelbe Namensfeld.
+  useEffect(() => {
+    if (!initial) return;
+    setText(initial.url);
+    setLink(initial.url);
+    setPlace(initial.place);
+    setCity(initial.city);
+    setTags(initial.tags);
+    setPrefilled(initial.fromClipboard);
+    setLines(null);
+    setFailed(false);
+  }, [initial]);
+
+  useEffect(() => { if (note) { setLines([note]); setFailed(true); } }, [note]);
+
+  async function fromClipboard() {
+    const n = await onClipboard();
+    if (n) { setLines([n]); setFailed(true); setLink(null); }
+  }
 
   async function paste() {
     try {
@@ -42,6 +72,7 @@ export default function ImportDialog({ onImport, onClose }: Props) {
       // Nur ein Link und kein Ort darin: die App darf fremde Seiten nicht lesen, also nach dem Namen fragen.
       const url = /https?:\/\/[^\s<>"']+/i.exec(input)?.[0] ?? null;
       setLink(!o.ok && o.spots.length === 0 ? url : null);
+      if (!o.ok) setPrefilled(false);
       if (o.ok) { setText(""); setPlace(""); setCity(""); setStamped((n) => n + 1); }
     } catch (e) {
       setLines([e instanceof Error ? e.message : "Import fehlgeschlagen."]);
@@ -53,10 +84,9 @@ export default function ImportDialog({ onImport, onClose }: Props) {
 
   const submit = () => run(text);
   const submitPlace = () => {
-    const name = place.replace(/[\r\n,]+/g, " ").trim();
-    const where = city.replace(/[\r\n,]+/g, " ").trim();
-    if (!name || !link) return;
-    void run(`📍${name}${where ? `, ${where}` : ""}\n${link}`);
+    if (!link) return;
+    const t = placeImportText({ name: place, city, url: link, tags });
+    if (t) void run(t);
   };
 
   return (
@@ -71,7 +101,11 @@ export default function ImportDialog({ onImport, onClose }: Props) {
         <h2 className="font-display text-3xl font-bold">Orte hinzufügen</h2>
         <button type="button" onClick={onClose} className="min-h-11 rounded-xl px-3 font-semibold text-accent">Fertig</button>
       </div>
-      <p className="mt-2 text-base text-muted">Link, Kartenlink oder Text mit Ortsnamen einfügen. Zeilen mit 📍 und Hashtags wie #bar werden erkannt.</p>
+      <button type="button" onClick={() => void fromClipboard()}
+        className="mt-4 min-h-14 w-full rounded-2xl bg-gold px-4 text-lg font-bold text-gold-ink shadow-[0_4px_0_rgb(8_16_40/0.3)] active:translate-y-1 active:shadow-none">
+        Geteilten Link aus Zwischenablage importieren
+      </button>
+      <p className="mt-4 text-base text-muted">Link, Kartenlink oder Text mit Ortsnamen einfügen. Zeilen mit 📍 und Hashtags wie #bar werden erkannt.</p>
       <textarea
         ref={area}
         value={text}
@@ -98,6 +132,7 @@ export default function ImportDialog({ onImport, onClose }: Props) {
       {link ? (
         <div className="mt-4 rounded-2xl border-2 border-gold bg-surface p-4">
           <p className="font-display text-lg font-bold">Wie heißt der Ort im Video?</p>
+          {prefilled ? <p className="mt-1 text-sm font-semibold text-accent">Aus der Zwischenablage vorbelegt. Bitte prüfen, dann speichern.</p> : null}
           <p className="mt-1 text-sm text-muted">Aus dem Link allein liest die App keinen Ort, denn sie darf fremde Seiten nicht öffnen. Tippe den Namen ein, der Link bleibt als Quelle am Ort.</p>
           <label className="mt-3 block text-sm text-muted">
             Ort

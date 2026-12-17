@@ -60,6 +60,27 @@ Screenshot vom Video, der Kurzbefehl liest den Text und lässt Apples Modell auf
 
 Die App versteht diese Zeilen ohne weitere Hilfe, auch mehrere Orte pro Video.
 
+## Kurzbefehl „Teilen" mit Zwischenablage-Import (TRAVEL_IMPORT)
+Teilen-Menü in TikTok oder Instagram, der Kurzbefehl legt einen Block in die Zwischenablage, die App liest ihn beim Öffnen, beim Zurückkehren und über den gelben Knopf „Geteilten Link aus Zwischenablage importieren". Die App füllt nur Felder vor und speichert nie von selbst.
+
+Format der Zwischenablage (genau so, erste Zeile ohne Leerzeichen davor):
+
+```
+TRAVEL_IMPORT::
+URL: https://vm.tiktok.com/…
+TITLE: Titel oder Beschreibung
+RAW: restlicher Text, auch mehrzeilig
+```
+
+Kurzbefehl, im Teilen-Menü sichtbar (Eingabe: URLs):
+1. **Inhalte von URL abrufen** (Eingabe: Kurzbefehl-Eingabe). Das lädt die Seite direkt vom iPhone.
+2. **Text abgleichen** mit `og:title" content="(.*?)"`, Ergebnis „Titel".
+3. **Text abgleichen** mit `og:description" content="(.*?)"`, Ergebnis „Beschreibung".
+4. **Text**: `TRAVEL_IMPORT::` Zeilenumbruch `URL: ` Kurzbefehl-Eingabe, Zeilenumbruch `TITLE: ` Titel, Zeilenumbruch `RAW: ` Beschreibung.
+5. **In Zwischenablage kopieren**, dann die App öffnen.
+
+Erkennung: 📍-Zeile, @-Erwähnung und Städte aus Hashtags; Plattform-Standardtext („1.234 likes, 56 comments …", „TikTok video from …", „original sound …") wird entfernt. Ohne Ort wird der bereinigte Titel vorbelegt. Beim automatischen Lesen zeigt iOS evtl. die Rückfrage „Einfügen erlauben"; der gelbe Knopf funktioniert immer.
+
 ## Kurzbefehl
 
 Aktion "Inhalte von URL abrufen":

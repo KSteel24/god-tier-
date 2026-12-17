@@ -1,6 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { dayColor } from "@/lib/category-style.ts";
 import type { DataSource } from "@/lib/data-source.ts";
 import { openSource } from "@/lib/source.ts";
@@ -11,7 +11,8 @@ import { CATEGORIES, type Category, type Spot, type Trip } from "@/lib/types.ts"
 import BottomNav, { type Tab } from "./BottomNav.tsx";
 import BottomSheet from "./BottomSheet.tsx";
 import CategoryFilter from "./CategoryFilter.tsx";
-import ImportDialog from "./ImportDialog.tsx";
+import { guessPlace, parseTravelImport } from "@/lib/clipboard-import.ts";
+import ImportDialog, { type PendingImport } from "./ImportDialog.tsx";
 import SpotCard from "./SpotCard.tsx";
 import TripsPanel from "./TripsPanel.tsx";
 
@@ -36,6 +37,10 @@ export default function AppShell() {
   const [optimizing, setOptimizing] = useState(false);
   const [source, setSource] = useState<DataSource | null>(null);
   const [importing, setImporting] = useState(false);
+  const [pending, setPending] = useState<PendingImport | null>(null);
+  const [clipNote, setClipNote] = useState<string | null>(null);
+  const lastClip = useRef("");
+  const lastCheck = useRef(0);
 
   useEffect(() => {
     openSource().then(setSource, (e: unknown) => {
@@ -142,6 +147,50 @@ export default function AppShell() {
 
   const local = source?.mode === "local";
 
+  /**
+   * Liest die Zwischenablage. manual = aus einem Tipp heraus (immer erlaubt, meldet Gründe),
+   * sonst automatisch beim Öffnen oder Zurückkehren (still, höchstens alle 4 s, jeden Inhalt nur einmal).
+   * Es wird nie automatisch gespeichert: der Inhalt füllt nur die Felder vor.
+   */
+  const checkClipboard = useCallback(async (manual: boolean): Promise<string | null> => {
+    if (!manual) {
+      if (Date.now() - lastCheck.current < 4000) return null;
+      lastCheck.current = Date.now();
+    }
+    let text: string;
+    try {
+      text = await navigator.clipboard.readText();
+    } catch {
+      return manual ? "Zugriff auf die Zwischenablage nicht erlaubt. Tippe auf „Einfügen“, wenn iOS fragt, oder füge den Text unten ein." : null;
+    }
+    const parsed = parseTravelImport(text);
+    if (!parsed) {
+      return manual ? "In der Zwischenablage liegt kein Reiseplaner-Import. Teile ein Video mit dem Kurzbefehl und tippe dann hier erneut." : null;
+    }
+    if (!manual && text === lastClip.current) return null;
+    lastClip.current = text;
+    const g = guessPlace(parsed.title, parsed.raw);
+    setPending({ key: Date.now(), url: parsed.url, place: g.place ?? g.title, city: g.city ?? "", tags: g.tags, fromClipboard: true });
+    setClipNote(null);
+    setImporting(true);
+    return null;
+  }, []);
+
+  const importFromClipboard = async () => {
+    const note = await checkClipboard(true);
+    if (note) { setClipNote(note); setImporting(true); }
+  };
+
+  // Beim Öffnen und bei Rückkehr in den Fokus (visibilitychange und focus) nachsehen.
+  useEffect(() => {
+    if (!local || !loaded) return;
+    const check = () => { if (document.visibilityState === "visible") void checkClipboard(false); };
+    check();
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("focus", check);
+    return () => { document.removeEventListener("visibilitychange", check); window.removeEventListener("focus", check); };
+  }, [local, loaded, checkClipboard]);
+
   async function importText(text: string) {
     if (!source?.importText) throw new Error("Import ist nur im lokalen Modus verfügbar.");
     try {
@@ -169,6 +218,10 @@ export default function AppShell() {
                       </li>
                     ))}
                   </ol>
+                  <button type="button" onClick={() => void importFromClipboard()}
+                    className="mt-5 min-h-14 w-full rounded-2xl bg-gold px-4 text-lg font-bold text-gold-ink shadow-[0_4px_0_rgb(8_16_40/0.3)] active:translate-y-1 active:shadow-none">
+                    Geteilten Link aus Zwischenablage importieren
+                  </button>
                 </div>
   );
 
@@ -286,9 +339,17 @@ export default function AppShell() {
           onRestore={restore}
         />
       )}
-      {importing && local ? <ImportDialog onImport={importText} onClose={() => setImporting(false)} /> : null}
+      {importing && local ? (
+        <ImportDialog
+          onImport={importText}
+          onClose={() => { setImporting(false); setPending(null); setClipNote(null); }}
+          initial={pending}
+          note={clipNote}
+          onClipboard={() => checkClipboard(true)}
+        />
+      ) : null}
 
-      <BottomNav tab={tab} onTab={setTab} onAdd={local ? () => setImporting(true) : undefined} hint={local && loaded && spots.length === 0} />
+      <BottomNav tab={tab} onTab={setTab} onAdd={local ? () => { setPending(null); setClipNote(null); setImporting(true); } : undefined} hint={local && loaded && spots.length === 0} />
     </div>
   );
 }
