@@ -12,7 +12,7 @@ function update(text: string, secret: string | null = "geheim", chatId = 5): Req
 function deps(fetchFn: typeof fetch = async () => { throw new Error("kein Abruf erwartet"); }) {
   const sent: [string, string][] = [];
   const hooks: [string, string][] = [];
-  return { fetchFn, sent, hooks, send: async (c: string, h: string) => { sent.push([c, h]); }, setWebhook: async (u: string, sec: string) => { hooks.push([u, sec]); return true; } };
+  return { fetchFn, sent, hooks, send: async (c: string, h: string) => { sent.push([c, h]); }, setWebhook: async (u: string, sec: string): Promise<string | null> => { hooks.push([u, sec]); return null; } };
 }
 const ttPage = (desc: string, poi: string | null): typeof fetch => async () =>
   new Response(
@@ -91,7 +91,9 @@ test("GET /setup registriert den Webhook selbst, nur mit Konfiguration; andere G
   assert.equal(ok.status, 200);
   assert.deepEqual(d.hooks, [["https://bot.example/", "geheim"]]);
   assert.ok(!(await ok.text()).includes("geheim"));
-  assert.equal((await handle(new Request("https://bot.example/setup"), env, { ...d, setWebhook: async () => false })).status, 502);
+  const bad = await handle(new Request("https://bot.example/setup"), env, { ...d, setWebhook: async () => "Unauthorized" });
+  assert.equal(bad.status, 502);
+  assert.match(await bad.text(), /Unauthorized/);
   assert.equal((await handle(new Request("https://bot.example/setup"), env, { ...d, setWebhook: async () => { throw new Error("x"); } })).status, 502);
   assert.equal((await handle(new Request("https://bot.example/anderes"), env, d)).status, 405);
 });

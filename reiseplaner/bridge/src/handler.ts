@@ -5,8 +5,8 @@ export interface BotEnv { BOT_TOKEN?: string; WEBHOOK_SECRET?: string; ALLOWED_C
 export interface BotDeps {
   fetchFn: typeof fetch;
   send: (chatId: string, html: string) => Promise<void>;
-  /** Registriert den Webhook bei Telegram; das Geheimnis verlässt den Worker nur Richtung Telegram. */
-  setWebhook: (url: string, secret: string) => Promise<boolean>;
+  /** Registriert den Webhook bei Telegram; null = Erfolg, sonst der Ablehnungsgrund von Telegram. */
+  setWebhook: (url: string, secret: string) => Promise<string | null>;
 }
 
 const MAX_BODY = 100_000;
@@ -64,8 +64,10 @@ export async function handle(req: Request, env: BotEnv, deps: BotDeps): Promise<
   if (req.method === "GET" && path === "/setup") {
     if (!env.BOT_TOKEN || !env.WEBHOOK_SECRET) return reply(503);
     try {
-      const ok = await deps.setWebhook(`${new URL(req.url).origin}/`, env.WEBHOOK_SECRET);
-      return ok ? reply(200, "Webhook gesetzt. Schreiben Sie dem Bot /id.") : reply(502, "Telegram hat abgelehnt. Bot-Token im Dashboard prüfen.");
+      const why = await deps.setWebhook(`${new URL(req.url).origin}/`, env.WEBHOOK_SECRET);
+      return why === null
+        ? reply(200, "Webhook gesetzt. Schreiben Sie dem Bot /id.")
+        : reply(502, `Telegram hat abgelehnt: ${why.slice(0, 120)}. Bot-Token im Dashboard prüfen.`);
     } catch {
       return reply(502, "Telegram nicht erreichbar.");
     }
