@@ -16,12 +16,13 @@ interface Props {
   fitKey: string;
 }
 
-const icon = (spot: Spot, selected: boolean) => {
+const icon = (spot: Spot, selected: boolean, fresh: boolean) => {
   const s = CATEGORY_STYLE[spot.category];
-  // Nur feste Werte aus CATEGORY_STYLE im HTML, nie Nutzertext.
+  const tilt = ((spot.id * 37) % 17) - 8; // jeder Stempel sitzt etwas anders
+  // Nur feste Werte aus CATEGORY_STYLE und Zahlen im HTML, nie Nutzertext.
   return L.divIcon({
     className: "pin-wrap",
-    html: `<span class="pin" data-selected="${selected}" style="--pin:${s.color}">${s.icon}</span>`,
+    html: `<span class="pin" data-selected="${selected}" data-new="${fresh}" style="--pin:${s.color};--tilt:${tilt}deg">${s.icon}</span>`,
     iconSize: [44, 44],
     iconAnchor: [22, 22],
   });
@@ -34,6 +35,7 @@ export default function MapView({ spots, selectedId, onSelect, onBackground, rou
   const routeLayer = useRef<L.LayerGroup | null>(null);
   const handlers = useRef({ onSelect, onBackground });
   const latest = useRef(spots);
+  const seen = useRef<Set<number> | null>(null);
   handlers.current = { onSelect, onBackground };
   latest.current = spots;
 
@@ -56,11 +58,14 @@ export default function MapView({ spots, selectedId, onSelect, onBackground, rou
     const group = layer.current;
     if (!group) return;
     group.clearLayers();
+    // Beim ersten Laden kein Aufschlag, danach schlagen nur neue Orte auf die Karte.
+    const known = seen.current;
     for (const s of spots) {
-      L.marker([s.lat, s.lon], { icon: icon(s, s.id === selectedId), title: s.name, keyboard: true, riseOnHover: true })
+      L.marker([s.lat, s.lon], { icon: icon(s, s.id === selectedId, known !== null && !known.has(s.id)), title: s.name, keyboard: true, riseOnHover: true })
         .on("click", (e) => { L.DomEvent.stopPropagation(e); handlers.current.onSelect(s.id); })
         .addTo(group);
     }
+    seen.current = new Set([...(known ?? []), ...spots.map((s) => s.id)]);
   }, [spots, selectedId]);
 
   useEffect(() => {
@@ -68,7 +73,7 @@ export default function MapView({ spots, selectedId, onSelect, onBackground, rou
     if (!group) return;
     group.clearLayers();
     for (const r of routes) {
-      L.polyline(r.points, { color: dayColor(r.day), weight: 4, opacity: 0.85, interactive: false }).addTo(group);
+      L.polyline(r.points, { color: dayColor(r.day), weight: 5, opacity: 0.9, dashArray: "2 12", className: "route-line", interactive: false }).addTo(group);
     }
   }, [routes]);
 

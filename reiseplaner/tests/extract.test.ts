@@ -50,3 +50,15 @@ test("Kurztext mit Link ist kein Ortsname (Share-Text von TikTok/Instagram)", ()
   assert.deepEqual(extractCandidates({ text: "Schau dir dieses Video an", url: "https://vm.tiktok.com/ZMabc/" }), []);
   assert.deepEqual(extractCandidates({ text: "Schau dir das an https://www.instagram.com/reel/abc/" }), []);
 });
+
+test("Hashtags in der eigenen Zeile entscheiden über die Kategorie dieser Zeile", () => {
+  const r = extractCandidates({ text: "📍Pastéis de Belém #cafe\n📍Time Out Market #food\n📍Pavilhão Chinês #bar" });
+  assert.deepEqual(r.map((c) => [c.name, c.category]), [
+    ["Pastéis de Belém", "cafe"], ["Time Out Market", "food"], ["Pavilhão Chinês", "bar"],
+  ]);
+});
+
+test("Ohne Hashtag in der Zeile gelten weiter die Hashtags des ganzen Textes", () => {
+  const r = extractCandidates({ text: "📍Bar Alfa\nSchön gewesen #cafe" });
+  assert.equal(r[0].category, "cafe");
+});

@@ -17,7 +17,7 @@ const splashOnly = process.argv.includes("--splash-only");
 {
   const page = await browser.newPage({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 3 });
   await page.setContent(
-    `<body style="margin:0;background:#14120f;display:grid;place-items:center;height:874px">` +
+    `<body style="margin:0;background:#0b1426;display:grid;place-items:center;height:874px">` +
     `<img style="width:120px;height:120px;border-radius:27px" src="data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}"></body>`,
   );
   await page.screenshot({ path: new URL("../public/icons/splash-1206x2622.png", import.meta.url).pathname });

@@ -158,6 +158,20 @@ export default function AppShell() {
     await reloadSpots();
   }
 
+  const emptySteps = (
+                <div className="py-4">
+                  <p className="font-display text-2xl font-bold leading-tight">Dein erster Stempel wartet.</p>
+                  <ol className="mt-4 space-y-3 text-base">
+                    {["Kopiere in TikTok, Instagram oder Safari einen Link oder Text mit einem Ortsnamen.", "Tippe unten auf das gelbe Plus.", "Füge den Text ein. Der Ort landet als Stempel auf der Karte."].map((t, i) => (
+                      <li key={t} className="flex items-start gap-3">
+                        <span className="font-mono grid size-8 shrink-0 place-items-center rounded-full bg-accent font-bold text-accent-ink" aria-hidden="true">{i + 1}</span>
+                        <span className="pt-0.5">{t}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+  );
+
   const subtitle = trip
     ? `${trip.destination ? `${trip.destination} · ` : ""}${visible.length} ${visible.length === 1 ? "Ort" : "Orte"}`
     : undefined;
@@ -182,15 +196,6 @@ export default function AppShell() {
             title={trip?.name ?? "Keine Reise"}
             subtitle={subtitle}
             actions={
-              <>
-              {local ? (
-                <button type="button" onClick={() => setImporting(true)} aria-label="Orte hinzufügen"
-                  className="grid size-11 place-items-center rounded-full text-ink active:bg-surface-2">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-                    <path d="M12 5v14M5 12h14" />
-                  </svg>
-                </button>
-              ) : null}
               <button
                 type="button"
                 onClick={() => void reloadSpots()}
@@ -201,7 +206,6 @@ export default function AppShell() {
                   <path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" />
                 </svg>
               </button>
-              </>
             }
           >
             {error ? (
@@ -212,6 +216,8 @@ export default function AppShell() {
             ) : null}
             {!loaded ? (
               <p className="py-6 text-center text-muted">Lade …</p>
+            ) : trip === null && local ? (
+              emptySteps
             ) : trip === null ? (
               <div className="py-6 text-center">
                 <p className="text-base text-muted">Noch keine Reise.</p>
@@ -220,13 +226,13 @@ export default function AppShell() {
                 </button>
               </div>
             ) : visible.length === 0 ? (
-              <p className="py-6 text-center text-base text-muted">
-                {spots.length === 0
-                  ? local
-                    ? "Noch keine Orte. Tippe auf + und füge einen Link oder Text ein."
-                    : "Noch keine Orte. Teile einen Link, Text oder Screenshot über den Kurzbefehl."
-                  : "Keine Orte in dieser Auswahl."}
-              </p>
+              spots.length > 0 ? (
+                <p className="py-6 text-center text-base text-muted">Keine Orte in dieser Auswahl.</p>
+              ) : local ? (
+                emptySteps
+              ) : (
+                <p className="py-6 text-center text-base text-muted">Noch keine Orte. Teile einen Link, Text oder Screenshot über den Kurzbefehl.</p>
+              )
             ) : (
               <>
               {spots.length > 0 ? (
@@ -245,15 +251,22 @@ export default function AppShell() {
                 </div>
               ) : null}
               {groups.map((g) => (
-                <section key={g.label} className="mb-4" aria-label={g.label}>
-                  <h3 className="sticky top-0 flex items-center gap-2 bg-surface py-2 text-sm font-semibold tracking-wide text-muted uppercase">
-                    {g.day !== null ? <span aria-hidden="true" className="inline-block h-1.5 w-5 rounded-full" style={{ background: dayColor(g.day) }} /> : null}
-                    {g.label}
-                    {g.km !== null && g.spots.length > 1 ? <span className="font-normal normal-case">· {g.km.toLocaleString("de-DE")} km</span> : null}
-                  </h3>
-                  <ul className="space-y-2">
-                    {g.spots.map((s) => (
-                      <SpotCard key={s.id} spot={s} selected={s.id === selected} onSelect={() => select(s.id)} />
+                <section key={g.label} className="mb-5" aria-label={g.label}>
+                  {g.day !== null ? (
+                    <h3 className="ticket sticky top-0 z-10 mb-1" style={{ ["--day" as string]: dayColor(g.day) }}>
+                      <span className="ticket-stub" aria-hidden="true"><span><small>Tag</small>{g.day}</span></span>
+                      <span className="ticket-body">
+                        <span className="sr-only">{g.label}, </span>
+                        <span className="font-display text-lg font-bold">{g.spots.length} {g.spots.length === 1 ? "Ort" : "Orte"}</span>
+                        {g.km !== null && g.spots.length > 1 ? <span className="font-mono text-base font-semibold">{g.km.toLocaleString("de-DE")} km</span> : null}
+                      </span>
+                    </h3>
+                  ) : (
+                    <h3 className="font-display sticky top-0 z-10 bg-surface py-2 text-lg font-bold">{g.label}</h3>
+                  )}
+                  <ul className="space-y-1">
+                    {g.spots.map((s, i) => (
+                      <SpotCard key={s.id} spot={s} index={i} selected={s.id === selected} onSelect={() => select(s.id)} />
                     ))}
                   </ul>
                 </section>
@@ -275,7 +288,7 @@ export default function AppShell() {
       )}
       {importing && local ? <ImportDialog onImport={importText} onClose={() => setImporting(false)} /> : null}
 
-      <BottomNav tab={tab} onTab={setTab} />
+      <BottomNav tab={tab} onTab={setTab} onAdd={local ? () => setImporting(true) : undefined} hint={local && loaded && spots.length === 0} />
     </div>
   );
 }

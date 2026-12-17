@@ -1,33 +1,41 @@
 @import "tailwindcss";
 
+/* Luftpost: Papierblau, Tinte, Stempelrot. Ein Motiv (Stempel und Bordkarte), sonst ruhig. */
 :root {
-  --bg: #f4f1ec;
-  --surface: #ffffff;
-  --surface-2: #ebe6de;
-  --text: #1c1917;
-  --muted: #57534e;
-  --line: #cfc8bd;
-  --accent: #b83a1e;
+  --bg: #eef2f7;
+  --surface: #fbfcfe;
+  --surface-2: #e2e9f2;
+  --text: #0e1a33;
+  --muted: #4a5875;
+  --line: #c3cee0;
+  --accent: #1d4ed8;
   --accent-text: #ffffff;
-  --nav-h: 56px;
+  --stamp: #d7263d;
+  --gold: #ffc93c;
+  --gold-ink: #0e1a33;
+  --nav-h: 60px;
   --nav-total: calc(var(--nav-h) + env(safe-area-inset-bottom));
   --sheet-visible: 0px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --font-display: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
   color-scheme: light dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #14120f;
-    --surface: #1f1c18;
-    --surface-2: #2a2621;
-    --text: #f5f1ea;
-    --muted: #b8b0a4;
-    --line: #3d3731;
-    --accent: #ff8a65;
-    --accent-text: #1c0f08;
+    --bg: #0b1426;
+    --surface: #14213d;
+    --surface-2: #1d2e50;
+    --text: #eaf0fa;
+    --muted: #a9b7d3;
+    --line: #2f436b;
+    --accent: #8fb0ff;
+    --accent-text: #0b1426;
+    --stamp: #ff7a88;
   }
-  /* OSM-Kacheln sind hell: im Dunkelmodus abdunkeln statt blenden. */
-  .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9); }
+  /* OSM-Kacheln sind hell: im Dunkelmodus zu einer Seekarte in Nachtblau umfärben. */
+  .leaflet-tile-pane { filter: invert(1) hue-rotate(195deg) saturate(0.7) brightness(0.85) contrast(0.95); }
 }
 
 @theme inline {
@@ -39,7 +47,12 @@
   --color-line: var(--line);
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-text);
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
+  --color-stamp: var(--stamp);
+  --color-gold: var(--gold);
+  --color-gold-ink: var(--gold-ink);
+  --font-sans: ui-rounded, -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-display);
+  --font-mono: var(--font-mono);
 }
 
 html, body {
@@ -57,27 +70,103 @@ html, body {
   -webkit-touch-callout: none;
 }
 
-button, a, input { font: inherit; }
+button, a, input, textarea { font: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
-/* Leaflet */
+.font-display { font-family: var(--font-display); }
+.font-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* ---------- Karte ---------- */
 .leaflet-container { font: inherit; background: var(--surface-2); outline: none; }
-.leaflet-container .leaflet-bottom { bottom: var(--sheet-visible); transition: bottom 280ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+/* Kacheln im Papierblau-Ton einer alten Seekarte statt buntem Standard. */
+@media (prefers-color-scheme: light) {
+  .leaflet-tile-pane { filter: grayscale(0.55) sepia(0.12) hue-rotate(170deg) saturate(1.6) brightness(1.04) contrast(0.92); }
+}
+.leaflet-container .leaflet-bottom { bottom: var(--sheet-visible); transition: bottom 280ms var(--ease); }
 .leaflet-control-attribution { font-size: 11px; background: color-mix(in srgb, var(--surface) 85%, transparent) !important; color: var(--text) !important; }
 .leaflet-control-attribution a { color: var(--text) !important; text-decoration: underline; }
 
+/* Pins sind Poststempel: Ring, leicht schief, schlagen beim Erscheinen auf. */
 .pin-wrap { background: none; border: 0; }
 .pin {
-  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
-  background: var(--pin); border: 3px solid #fff; box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
-  font-size: 20px; line-height: 1; transition: transform 160ms ease;
+  position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  background: var(--pin); border: 3px solid #fff; font-size: 20px; line-height: 1;
+  box-shadow: 0 0 0 2px var(--pin), 0 3px 8px rgb(8 16 40 / 0.4);
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform 180ms var(--ease);
 }
-.pin[data-selected="true"] { transform: scale(1.25); box-shadow: 0 0 0 4px var(--accent), 0 2px 8px rgb(0 0 0 / 0.35); }
+.pin[data-new="true"] { animation: stamp-in 520ms var(--ease) both; }
+.pin[data-selected="true"] { transform: rotate(0deg) scale(1.22); box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--stamp), 0 4px 10px rgb(8 16 40 / 0.45); }
+.pin[data-selected="true"]::after {
+  content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--stamp);
+  animation: ripple 1.8s ease-out infinite;
+}
+@keyframes stamp-in {
+  0% { opacity: 0; transform: rotate(var(--tilt, 0deg)) scale(2.4) translateY(-18px); }
+  55% { opacity: 1; transform: rotate(var(--tilt, 0deg)) scale(0.88); }
+  100% { opacity: 1; transform: rotate(var(--tilt, 0deg)) scale(1); }
+}
+@keyframes ripple {
+  0% { opacity: 0.8; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.7); }
+}
+
+/* Tagesrouten wie gestrichelte Flugrouten, die langsam in Fahrtrichtung laufen. */
+.route-line { stroke-linecap: round; animation: route-march 1.4s linear infinite; }
+@keyframes route-march { to { stroke-dashoffset: -24; } }
+
+/* ---------- Bordkarte (Tagesüberschrift) ---------- */
+.ticket { position: relative; display: flex; align-items: stretch; min-height: 58px; background: var(--surface-2); color: var(--text); border-radius: 14px; }
+.ticket-stub {
+  display: grid; place-items: center; min-width: 64px; padding: 6px 10px;
+  background: var(--day); color: #fff; border-radius: 14px 0 0 14px;
+  font-family: var(--font-mono); font-weight: 700; font-size: 28px; line-height: 1;
+}
+.ticket-stub small { display: block; font-family: var(--font-sans); font-size: 12px; font-weight: 600; text-align: center; }
+.ticket-body { position: relative; display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 14px; border-left: 2px dashed var(--line); }
+/* Ausstanzungen an der Perforation, in der Farbe des Blatts dahinter. */
+.ticket-body::before, .ticket-body::after { content: ""; position: absolute; left: -9px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface); }
+.ticket-body::before { top: -8px; }
+.ticket-body::after { bottom: -8px; }
+
+/* Luftpost-Rand: ein einziges Erkennungsmerkmal oben am Blatt. */
+.airmail {
+  height: 6px;
+  background: repeating-linear-gradient(-45deg, var(--stamp) 0 12px, var(--surface) 12px 20px, var(--accent) 20px 32px, var(--surface) 32px 40px);
+}
+
+/* ---------- Bewegung, die eine Handlung zeigt ---------- */
+.deal-in { animation: deal-in 420ms var(--ease) both; animation-delay: calc(var(--i, 0) * 45ms); }
+@keyframes deal-in {
+  from { opacity: 0; transform: translateY(14px) rotate(1.2deg); }
+  to { opacity: 1; transform: none; }
+}
+.slide-up { animation: slide-up 340ms var(--ease) both; }
+@keyframes slide-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Großer Gummistempel nach dem Speichern. */
+.rubber {
+  display: inline-block; padding: 6px 18px 4px; border: 4px double var(--stamp); border-radius: 10px;
+  color: var(--stamp); font-family: var(--font-display); font-weight: 800; font-size: 34px; line-height: 1.1;
+  transform: rotate(-7deg); animation: slam 520ms var(--ease) both; mix-blend-mode: multiply;
+}
+@media (prefers-color-scheme: dark) { .rubber { mix-blend-mode: normal; } }
+@keyframes slam {
+  0% { opacity: 0; transform: rotate(-14deg) scale(3); }
+  60% { opacity: 1; transform: rotate(-7deg) scale(0.92); }
+  80% { transform: rotate(-7deg) scale(1.04); }
+  100% { opacity: 1; transform: rotate(-7deg) scale(1); }
+}
+
+/* Plus-Taste leise federn, solange noch nichts importiert wurde. */
+.fab-hint { animation: fab-hint 2.2s ease-in-out infinite; }
+@keyframes fab-hint { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+  .route-line, .fab-hint, .pin[data-selected="true"]::after { animation: none !important; }
 }

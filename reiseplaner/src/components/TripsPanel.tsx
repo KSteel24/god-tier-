@@ -65,7 +65,7 @@ export default function TripsPanel({ trips, activeId, onSelect, onCreate, local,
       className="absolute inset-0 z-20 overflow-y-auto bg-bg px-4"
       style={{ paddingTop: "calc(env(safe-area-inset-top) + 16px)", paddingBottom: "calc(var(--nav-total) + 16px)" }}
     >
-      <h2 className="text-2xl font-bold">Reisen</h2>
+      <h2 className="font-display text-3xl font-bold">Reisen</h2>
       {trips.length === 0 ? <p className="mt-3 text-muted">Noch keine Reise. Lege unten eine an.</p> : null}
       <ul className="mt-3 space-y-2">
         {trips.map((t) => (
@@ -75,10 +75,10 @@ export default function TripsPanel({ trips, activeId, onSelect, onCreate, local,
               onClick={() => onSelect(t.id)}
               aria-pressed={t.id === activeId}
               className={`flex min-h-14 w-full flex-col justify-center rounded-2xl border px-4 py-2 text-left ${
-                t.id === activeId ? "border-accent bg-surface ring-2 ring-accent" : "border-line bg-surface"
+                t.id === activeId ? "border-accent bg-surface ring-2 ring-accent" : "border-transparent bg-surface"
               }`}
             >
-              <span className="text-base font-semibold">{t.name}</span>
+              <span className="font-display text-lg font-bold">{t.name}</span>
               {t.destination ? <span className="text-sm text-muted">{t.destination}</span> : null}
             </button>
           </li>

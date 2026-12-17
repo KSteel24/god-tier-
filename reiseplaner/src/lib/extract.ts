@@ -107,7 +107,7 @@ export function extractCandidates(
 ): Candidate[] {
   const text = (input.text ?? "").trim();
   const urls = [input.url ?? "", ...(text.match(URL_RE) ?? [])].filter(Boolean);
-  const found: { name: string; hint?: string; lat?: number; lon?: number }[] = [];
+  const found: { name: string; hint?: string; lat?: number; lon?: number; ctx?: string }[] = [];
 
   for (const u of urls) {
     const hit = fromMapLink(u);
@@ -116,7 +116,8 @@ export function extractCandidates(
   for (const re of [PIN, LABEL]) {
     for (const m of text.matchAll(re)) {
       const hit = fromPinLine(m[1]);
-      if (hit) found.push(hit);
+      // Eigene Hashtags der Zeile gelten für diese Zeile, sonst der ganze Text.
+      if (hit) found.push(hashtags(m[1]).length > 0 ? { ...hit, ctx: m[1] } : hit);
     }
   }
   // Kurztext als Ortsname nur ohne Link: Share-Texte ("Schau dir das an") sind keine Orte.
@@ -134,7 +135,8 @@ export function extractCandidates(
     const key = f.name.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({ ...f, category: categorize(f.name, text) });
+    const { ctx, ...rest } = f;
+    out.push({ ...rest, category: categorize(f.name, ctx ?? text) });
     if (out.length === MAX_CANDIDATES) break;
   }
   return out;

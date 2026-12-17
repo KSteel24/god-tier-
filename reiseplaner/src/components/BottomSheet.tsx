@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { snapTarget, SNAPS, type Snap } from "@/lib/sheet.ts";
 
-const PEEK = 72; // Griff plus Kopfzeile
+const PEEK = 78; // Griff plus Kopfzeile
 const HALF = 0.55; // Anteil der Vollhöhe
 
 interface Props {
@@ -96,7 +96,7 @@ export default function BottomSheet({ snap, onSnap, title, subtitle, actions, ch
       ref={root}
       aria-label="Tagesliste"
       onClickCapture={(e) => { if (suppress.current) { e.stopPropagation(); e.preventDefault(); } }}
-      className="pointer-events-auto absolute inset-x-0 bottom-0 flex flex-col rounded-t-3xl border border-b-0 border-line bg-surface shadow-[0_-8px_32px_rgb(0_0_0/0.22)]"
+      className="pointer-events-auto absolute inset-x-0 bottom-0 flex flex-col overflow-hidden rounded-t-[28px] bg-surface shadow-[0_-8px_32px_rgb(8_16_40/0.28)]"
       style={{
         height: "calc(100dvh - env(safe-area-inset-top) - 72px - var(--nav-total))",
         transform: `translateY(${y}px)`,
@@ -105,10 +105,11 @@ export default function BottomSheet({ snap, onSnap, title, subtitle, actions, ch
       }}
     >
       <div {...handlers} className="shrink-0 select-none" style={{ touchAction: "none" }}>
+        <div className="airmail" aria-hidden="true" />
         <div className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-line" aria-hidden="true" />
         <div className="flex min-h-[56px] items-center gap-2 px-4">
           <div className="min-w-0 flex-1">
-            <h2 className="truncate text-lg font-semibold leading-tight">{title}</h2>
+            <h2 className="font-display truncate text-[22px] font-bold leading-tight">{title}</h2>
             {subtitle ? <p className="truncate text-sm text-muted">{subtitle}</p> : null}
           </div>
           {actions}
