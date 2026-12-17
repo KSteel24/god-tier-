@@ -2,13 +2,19 @@ import { allowedUrl, fetchGuarded } from "./guard.ts";
 import { cityFrom, formatBlocks, spotsFromCaption, tiktokMeta } from "./captions.ts";
 
 export interface BotEnv { BOT_TOKEN?: string; WEBHOOK_SECRET?: string; ALLOWED_CHAT_ID?: string }
-export interface BotDeps { fetchFn: typeof fetch; send: (chatId: string, html: string) => Promise<void> }
+export interface BotDeps {
+  fetchFn: typeof fetch;
+  send: (chatId: string, html: string) => Promise<void>;
+  /** Registriert den Webhook bei Telegram; das Geheimnis verlässt den Worker nur Richtung Telegram. */
+  setWebhook: (url: string, secret: string) => Promise<boolean>;
+}
 
 const MAX_BODY = 100_000;
 const MAX_TEXT = 8000;
 const URL_RE = /https:\/\/[^\s<>"]+/i;
 
-const reply = (status: number): Response => new Response(null, { status, headers: { "cache-control": "no-store" } });
+const reply = (status: number, body: string | null = null): Response =>
+  new Response(body, { status, headers: { "cache-control": "no-store", "content-type": "text/plain; charset=utf-8" } });
 
 /** Vergleich in konstanter Zeit über alle Bytes. */
 function same(a: string, b: string): boolean {
@@ -54,6 +60,16 @@ async function answer(text: string, deps: BotDeps): Promise<string[]> {
 }
 
 export async function handle(req: Request, env: BotEnv, deps: BotDeps): Promise<Response> {
+  const path = new URL(req.url).pathname;
+  if (req.method === "GET" && path === "/setup") {
+    if (!env.BOT_TOKEN || !env.WEBHOOK_SECRET) return reply(503);
+    try {
+      const ok = await deps.setWebhook(`${new URL(req.url).origin}/`, env.WEBHOOK_SECRET);
+      return ok ? reply(200, "Webhook gesetzt. Schreiben Sie dem Bot /id.") : reply(502, "Telegram hat abgelehnt. Bot-Token im Dashboard prüfen.");
+    } catch {
+      return reply(502, "Telegram nicht erreichbar.");
+    }
+  }
   if (req.method !== "POST") return reply(405);
   if (!env.BOT_TOKEN || !env.WEBHOOK_SECRET) return reply(503);
   if (!same(req.headers.get("x-telegram-bot-api-secret-token") ?? "", env.WEBHOOK_SECRET)) return reply(401);

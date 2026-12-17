@@ -135,7 +135,7 @@ Ein Bot nimmt geteilte TikTok-Links entgegen und antwortet mit den erkannten Ort
 1. Bot mit `@BotFather` anlegen, Token behalten.
 2. `node bridge/deploy.mjs` (mit `NODE_USE_ENV_PROXY=1`, falls ein Proxy genutzt wird) lädt den Worker `reise-bot` hoch und erzeugt das Webhook-Geheimnis.
 3. Im Cloudflare-Dashboard unter Worker, Einstellungen, Variablen das Secret `BOT_TOKEN` eintragen.
-4. Webhook setzen: `https://api.telegram.org/bot<TOKEN>/setWebhook?url=<Worker-Adresse>&secret_token=<Geheimnis>` einmal in Safari öffnen.
+4. Webhook setzen: `<Worker-Adresse>/setup` einmal in Safari öffnen. Der Worker registriert sich selbst bei Telegram, das Geheimnis bleibt in Cloudflare.
 5. Dem Bot `/id` schreiben, die Chat-ID mit `node bridge/deploy.mjs --chat-id=<ID>` eintragen. Ab dann antwortet der Bot nur diesem Chat.
 
 Bedrohungsmodell: Ohne Geheimnis im Header 401, fremde Chats bekommen keine Antwort, abgerufen werden nur TikTok-Hosts (je Weiterleitung geprüft, 2 MB, 8 s), Links und Texte werden nicht gespeichert. Telegram selbst sieht die Nachrichten (Bots sind nicht Ende-zu-Ende verschlüsselt).

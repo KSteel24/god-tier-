@@ -11,7 +11,8 @@ function update(text: string, secret: string | null = "geheim", chatId = 5): Req
 }
 function deps(fetchFn: typeof fetch = async () => { throw new Error("kein Abruf erwartet"); }) {
   const sent: [string, string][] = [];
-  return { fetchFn, sent, send: async (c: string, h: string) => { sent.push([c, h]); } };
+  const hooks: [string, string][] = [];
+  return { fetchFn, sent, hooks, send: async (c: string, h: string) => { sent.push([c, h]); }, setWebhook: async (u: string, sec: string) => { hooks.push([u, sec]); return true; } };
 }
 const ttPage = (desc: string, poi: string | null): typeof fetch => async () =>
   new Response(
@@ -81,4 +82,16 @@ test("zu großer Body 413, zu langer Text und kaputtes JSON werden abgewiesen, S
   assert.match(d.sent[0][1], /zu lang/);
   const failing = { ...deps(), send: async () => { throw new Error("telegram down"); } };
   assert.equal((await handle(update(IG, "geheim", 5), env, failing)).status, 200);
+});
+
+test("GET /setup registriert den Webhook selbst, nur mit Konfiguration; andere GET bleiben 405", async () => {
+  const d = deps();
+  assert.equal((await handle(new Request("https://bot.example/setup"), {}, d)).status, 503);
+  const ok = await handle(new Request("https://bot.example/setup"), env, d);
+  assert.equal(ok.status, 200);
+  assert.deepEqual(d.hooks, [["https://bot.example/", "geheim"]]);
+  assert.ok(!(await ok.text()).includes("geheim"));
+  assert.equal((await handle(new Request("https://bot.example/setup"), env, { ...d, setWebhook: async () => false })).status, 502);
+  assert.equal((await handle(new Request("https://bot.example/setup"), env, { ...d, setWebhook: async () => { throw new Error("x"); } })).status, 502);
+  assert.equal((await handle(new Request("https://bot.example/anderes"), env, d)).status, 405);
 });
