@@ -47,6 +47,19 @@ npm run build:local   # erzeugt dist-local/ (nur statische Dateien)
 - Offline: App-Shell und Daten starten ohne Netz; Kartenkacheln und neue Ortssuche brauchen Netz.
 - Grenze: Ein Import per „URL öffnen“ in Safari landet eventuell nicht im installierten Home-Bildschirm-Eintrag (iOS trennt den Speicher). Nicht auf einem echten Gerät geprüft.
 
+## Kurzbefehl „Orte aus Video" (iPhone-Modus, alles auf dem Gerät)
+Screenshot vom Video, der Kurzbefehl liest den Text und lässt Apples Modell auf dem Gerät die Orte als Zeilen ausgeben. Nichts geht an Dritte.
+
+1. Kurzbefehle-App, neuer Kurzbefehl „Orte aus Video".
+2. **Aktuellen Screenshot aufnehmen** (oder „Fotos suchen", Letzte 1).
+3. **Text aus Bild extrahieren.**
+4. **Modell verwenden**, Modell „Auf dem Gerät", Eingabe: Text aus Bild plus die Eingabe des Kurzbefehls (Teilen-Menü: Beschreibung oder Link), Anweisung:
+   „Nenne alle genannten Orte (Restaurants, Cafés, Bars, Sehenswürdigkeiten). Pro Ort eine Zeile im Format `📍Name, Stadt #kategorie`. kategorie ist genau eines von: restaurant, cafe, bar, sightseeing. Keine Erklärung, nur die Zeilen. Wenn kein Ort vorkommt, antworte mit einem leeren Text."
+5. **In Zwischenablage kopieren.**
+6. In der App: Plus, „Aus Zwischenablage einfügen", „Orte suchen".
+
+Die App versteht diese Zeilen ohne weitere Hilfe, auch mehrere Orte pro Video.
+
 ## Kurzbefehl
 
 Aktion "Inhalte von URL abrufen":
