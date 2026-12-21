@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="theme-color" content="#1e1e1e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>TAKT</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main id="view"></main>
+<p id="msg" role="status"></p>
+<nav aria-label="Ansichten">
+  <button data-view="today">Heute</button>
+  <button data-view="plan">Zeitplan</button>
+  <button id="add" aria-label="Neuer Eintrag">+</button>
+  <button data-view="tasks">Aufgaben</button>
+  <button data-view="focus">Fokus</button>
+</nav>
+<dialog id="editor" aria-label="Eintrag bearbeiten"></dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
