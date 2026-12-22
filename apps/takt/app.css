@@ -105,11 +105,11 @@ nav button { position:relative; }
 .blob { position:absolute; left:0; top:8px; width:48px; height:48px; border-radius:24px; background:#3a3a3a; }
 #add { background:#f4ff7a; color:#000; }
 #msg { position:fixed; left:12px; right:12px; bottom:calc(84px + env(safe-area-inset-bottom)); text-align:center; }
-#msg:not(:empty) { background:#000; color:#fff; padding:12px; border-radius:16px; }
+#msg:not(:empty) { z-index:2; background:#000; color:#fff; padding:12px; border-radius:16px; }
 dialog { width:min(520px,100vw); max-width:100vw; max-height:92dvh; margin:auto auto 0; border:0; border-radius:28px 28px 0 0; padding:20px 16px calc(20px + env(safe-area-inset-bottom)); background:var(--bg); color:var(--fg); }
 dialog::backdrop { background:rgb(0 0 0 / .6); }
 .field { display:grid; gap:4px; margin-top:12px; font-size:14px; color:var(--mute); min-width:0; }
-.field input,.field select,.field textarea { width:100%; min-width:0; min-height:48px; padding:10px 14px; border-radius:14px; border:1px solid var(--line); background:var(--panel); color:var(--fg); font-size:16px; }
+.field input:not([type=radio]),.field textarea { width:100%; min-width:0; min-height:48px; padding:10px 14px; border-radius:14px; border:1px solid var(--line); background:var(--panel); color:var(--fg); font-size:16px; }
 .pair { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .error { color:var(--fg); font-weight:700; margin-top:8px; }
 /* TAKT-Bewegung: ein Schlag = 600 ms, Federn statt Gleiten. */
@@ -161,4 +161,26 @@ dialog[open] { animation:sheet 450ms var(--spring); }
 nav { view-transition-name:nav; }
 ::view-transition-old(root),::view-transition-new(root) { animation-duration:240ms; }
 ::view-transition-group(card) { animation-duration:420ms; animation-timing-function:var(--spring); }
+/* App-Gefühl: nichts markierbar, kein Gummiband, keine Tipp-Schatten. */
+html { overscroll-behavior:none; -webkit-text-size-adjust:100%; }
+body { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
+input,textarea,.note { -webkit-user-select:text; user-select:text; }
+main { touch-action:pan-y; min-height:100dvh; }
+.strip,.strip * { touch-action:pan-x; overscroll-behavior-x:contain; }
+.task,.task * { touch-action:pan-y; }
+.sheetbar { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:8px; touch-action:none; position:relative; padding-top:10px; }
+.sheetbar::before { content:''; position:absolute; top:-10px; left:50%; translate:-50%; width:40px; height:5px; border-radius:3px; background:#666; }
+.sheetbar h2 { font-size:17px; text-align:center; }
+.sheetbar .save { color:#f4ff7a; font-weight:700; }
+.swatches { border:0; display:flex; flex-wrap:wrap; gap:8px; } .swatches legend { margin-bottom:6px; }
+.swatches label { display:grid; place-items:center; width:48px; height:48px; border-radius:24px; background:none; }
+.swatches input { position:absolute; opacity:0; width:48px; height:48px; }
+.swatches span { width:36px; height:36px; border-radius:18px; background:inherit; pointer-events:none; }
+.swatches label.yellow span { background:#fff853; } .swatches label.violet span { background:#9f6fd0; } .swatches label.lime span { background:#bdf04c; }
+.swatches label.pink span { background:#b42580; } .swatches label.white span { background:#fff; }
+.swatches input:checked + span { outline:3px solid #fff; outline-offset:3px; }
+.swatches input:focus-visible + span { outline:3px solid #2aa8ff; outline-offset:3px; }
+.hint { display:flex; align-items:center; gap:10px; background:var(--panel); border-radius:18px; padding:8px 8px 8px 16px; margin:8px 0; }
+.hint p { flex:1; font-size:14px; } .hint button { border-radius:22px; background:#fff; color:#000; }
+#msg button { margin-left:12px; color:#f4ff7a; font-weight:700; }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none !important; transition:none !important; } button:active { scale:1; } }

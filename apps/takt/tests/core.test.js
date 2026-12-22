@@ -105,3 +105,11 @@ test('beat tells past, live and upcoming with ratio and minutes', () => {
   assert.equal(c.beat(e, '2026-12-22', 0).state, 'past');
   assert.equal(c.beat(e, '2026-12-20', 23 * 60).state, 'later');
 });
+test('swipe needs distance and a clear direction', () => {
+  assert.equal(c.swipe(-90, 10), 'left');
+  assert.equal(c.swipe(90, -10), 'right');
+  assert.equal(c.swipe(5, 120), 'down');
+  assert.equal(c.swipe(40, 0), null);
+  assert.equal(c.swipe(80, 70), null);
+  assert.equal(c.swipe(0, -120), null);
+});

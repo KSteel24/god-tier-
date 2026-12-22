@@ -1,5 +1,6 @@
 import * as c from './core.js';
 import * as db from './db.js';
+import { gestures, haptic, toast as say } from './native.js';
 
 const $ = sel => document.querySelector(sel);
 const view = $('#view');
@@ -9,7 +10,10 @@ const HOUR = 72; // Pixel je Stunde im Zeitplan
 let state = c.emptyState();
 let today = c.toISO(new Date());
 let day = today;
-let current = 'today';
+const TABS = ['focus', 'today', 'tasks', 'plan'];
+let current = TABS.includes(localStorage.getItem('takt.view')) ? localStorage.getItem('takt.view') : 'today';
+const scrolls = {};
+let shown = '';
 let showDone = false;
 let expanded = '';
 let detail = null;
@@ -57,8 +61,6 @@ function h(tag, props = {}, ...children) {
 }
 
 const fmt = (iso, opts) => new Intl.DateTimeFormat('de-DE', { timeZone: 'UTC', ...opts }).format(new Date(`${iso}T12:00:00Z`));
-const say = text => { $('#msg').textContent = text; clearTimeout(say.t); say.t = setTimeout(() => { $('#msg').textContent = ''; }, 4000); };
-
 async function commit(next) {
   try {
     await db.save(next);
@@ -87,7 +89,12 @@ function icon(name) {
   return svg;
 }
 
-const go = name => move(() => { current = name; scrollTo(0, 0); });
+const go = name => {
+  if (name === current) return scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); // wie in iOS
+  scrolls[current] = scrollY;
+  move(() => { current = name; });
+  if (TABS.includes(name)) localStorage.setItem('takt.view', name);
+};
 const openDetail = (kind, id, source) => {
   if (source) source.style.viewTransitionName = 'card';
   detail = { kind, id, from: current === 'detail' ? detail.from : current };
@@ -131,6 +138,7 @@ function todayView() {
   return [
     h('header', { class: 'bar' }, iconButton('home', 'Übersicht', () => go('focus'), 'avatar'), iconButton('plus', 'Neuer Termin', () => edit('events'))),
     h('h1', { class: 'sr' }, 'Tagesansicht'),
+    installHint(),
     h('p', { class: 'kicker' }, fmt(day, { weekday: 'long', day: 'numeric' })),
     textStrip(),
     events.length ? h('div', { class: 'beatbar', 'aria-hidden': 'true' }, events.map((e, i) => fill(h('i', { class: `${e.color} ${beats[i].state}` }), beats[i].ratio))) : null,
@@ -202,7 +210,7 @@ function tasksView() {
         h('span', { class: 'count' }, `${state.tasks.filter(t => t.done).length}/${state.tasks.length}`)),
       h('h1', { 'aria-label': 'Tasks' }, [...'Tasks'].map((ch, n) => { const s = h('span', { 'aria-hidden': 'true' }, ch); s.style.setProperty('--n', n); return s; })),
       h('div', { class: 'tabs plain' }, tab(false, 'Aktiv'), tab(true, 'Erledigt'))),
-    list.length ? h('div', { class: 'stack' }, list.map(t => h('article', { class: `card task ${t.done ? 'finished' : t.color}${t === open ? ' expanded' : ''}${popped === t.id ? ' popped' : ''}` },
+    list.length ? h('div', { class: 'stack' }, list.map(t => h('article', { 'data-id': t.id, 'data-follow': 'x', class: `card task ${t.done ? 'finished' : t.color}${t === open ? ' expanded' : ''}${popped === t.id ? ' popped' : ''}` },
       h('div', { class: 'row' },
         check(t.done, `${t.title} erledigt`, () => { expanded = t.id; commit(c.toggleTask(state, t.id, today)); }, t.id),
         iconButton('arrow', `${t.title} öffnen`, ev => openDetail('tasks', t.id, ev.currentTarget.closest('article')))),
@@ -299,17 +307,34 @@ function focusView() {
   ];
 }
 
+// Löschen ohne Rückfrage, dafür sofort rückgängig zu machen.
+function drop(kind, id) {
+  const item = state[kind].find(i => i.id === id);
+  commit(c.remove(state, kind, id));
+  say(`„${item.title}“ gelöscht`, 'Rückgängig', () => commit(c.upsert(state, kind, item)));
+}
+
+// Installationshinweis nur in iOS-Safari, nicht in der installierten App.
+function installHint() {
+  if (navigator.standalone !== false || localStorage.getItem('takt.hint')) return null;
+  return h('aside', { class: 'hint' }, h('p', {}, 'Als App installieren: Teilen, dann „Zum Home-Bildschirm“.'),
+    h('button', { onclick: () => { localStorage.setItem('takt.hint', '1'); render(); } }, 'OK'));
+}
+
 const views = { today: todayView, plan: planView, tasks: tasksView, focus: focusView, detail: detailView };
 
 function render() {
   const strip = view.querySelector('.strip')?.scrollLeft;
-  const content = views[current]().flat(); // zuerst: detailView kann die Ansicht wechseln
+  const content = views[current]().flat().filter(Boolean); // zuerst: detailView kann die Ansicht wechseln
   view.className = `s-${current}`;
   view.replaceChildren(...content);
   if (entering) {
     [...view.querySelectorAll('.event, .task, .item, .block, .productivity, .detail')].forEach((el, i) => el.style.setProperty('--i', Math.min(i, 8)));
   }
   view.classList.toggle('enter', entering);
+  if (entering && current !== shown) scrollTo(0, scrolls[current] || 0);
+  shown = current;
+  $('meta[name=theme-color]').content = current === 'tasks' ? '#b42580' : '#1f1f1f';
   entering = false;
   if (strip !== undefined && view.querySelector('.strip')) view.querySelector('.strip').scrollLeft = strip;
   for (const b of document.querySelectorAll('nav [data-view]')) b.setAttribute('aria-current', b.dataset.view === current ? 'page' : 'false');
@@ -343,13 +368,17 @@ function edit(kind, item) {
         const updated = c.upsert(state, kind, next);
         if (isEvent) day = next.date;
         editor.close();
+        haptic();
         commit(updated);
       } catch (err) {
         error.textContent = err.message;
       }
     },
   },
-  h('h2', {}, `${isEvent ? 'Termin' : 'Aufgabe'} ${item ? 'bearbeiten' : 'anlegen'}`),
+  h('div', { class: 'sheetbar', 'data-follow': 'y' },
+    h('button', { type: 'button', onclick: () => editor.close() }, 'Abbrechen'),
+    h('h2', {}, `${isEvent ? 'Termin' : 'Aufgabe'} ${item ? 'bearbeiten' : 'neu'}`),
+    h('button', { type: 'submit', class: 'save' }, 'Sichern')),
   !item && h('div', { class: 'tabs' }, ['events', 'tasks'].map(k => h('button', { type: 'button', class: k === kind ? 'on' : '', 'aria-pressed': String(k === kind), onclick: () => edit(k) }, k === 'events' ? 'Termin' : 'Aufgabe'))),
   field('Titel', { name: 'title', value: x.title, maxlength: 200, required: true, autocomplete: 'off' }),
   isEvent ? [
@@ -360,14 +389,12 @@ function edit(kind, item) {
     field('Unteraufgaben, eine je Zeile', { name: 'subtasks', tag: 'textarea', rows: 4, text: x.subtasks.map(s => s.title).join('\n') }),
   ],
   field('Beschreibung (optional)', { name: 'note', tag: 'textarea', rows: 3, maxlength: 2000, text: x.note }),
-  h('label', { class: 'field' }, 'Farbe', h('select', { name: 'color' }, c.COLORS.map(col => h('option', { value: col, selected: col === x.color }, colorNames[col])))),
+  h('fieldset', { class: 'field swatches' }, h('legend', {}, 'Farbe'), c.COLORS.map(col => h('label', { class: col },
+    h('input', { type: 'radio', name: 'color', value: col, checked: col === x.color, 'aria-label': colorNames[col], onchange: () => haptic(6) }), h('span', {})))),
   error,
-  h('button', { type: 'submit', class: 'wide primary' }, 'Speichern'),
-  h('button', { type: 'button', class: 'wide', onclick: () => editor.close() }, 'Abbrechen'),
   item && h('button', { type: 'button', class: 'wide danger', onclick: () => {
-    if (!confirm(`„${x.title}“ endgültig löschen?`)) return;
     editor.close();
-    commit(c.remove(state, kind, x.id));
+    drop(kind, x.id);
   } }, 'Löschen'));
   editor.replaceChildren(form);
   if (!editor.open) editor.showModal();
@@ -377,6 +404,23 @@ for (const b of document.querySelectorAll('nav button')) {
   b.prepend(icon(b.id === 'add' ? 'plus' : b.dataset.icon));
   b.addEventListener('click', () => (b.id === 'add' ? edit(current === 'tasks' ? 'tasks' : 'events') : go(b.dataset.view)));
 }
+
+document.addEventListener('click', e => { if (e.target.closest('button,[role=checkbox]')) haptic(8); });
+gestures(view, '.task, main', (el, dir, from) => {
+  if (el.matches('.task')) {
+    const { id } = el.dataset;
+    if (dir === 'left') drop('tasks', id);
+    if (dir === 'right') { expanded = id; popped = id; commit(c.toggleTask(state, id, today)); }
+  } else if (current === 'detail') {
+    if (dir === 'right' && from.x < 40) go(detail.from);
+  } else if ((current === 'today' || current === 'plan') && (dir === 'left' || dir === 'right') && !el.querySelector('.strip:active')) {
+    move(() => { day = c.addDays(day, dir === 'left' ? 1 : -1); });
+  }
+});
+// Die Datumsleiste scrollt selbst und zählt nicht als Tageswechsel.
+view.addEventListener('pointerdown', e => { if (e.target.closest('.strip')) e.stopImmediatePropagation(); }, true);
+gestures(editor, '.sheetbar', (el, dir) => { if (dir === 'down') editor.close(); });
+document.addEventListener('touchstart', () => {}, { passive: true }); // :active in iOS
 
 // Tageswechsel und „Jetzt“-Linie auffrischen.
 function tick() {
@@ -397,4 +441,8 @@ try {
   document.querySelector('nav').hidden = true;
   view.replaceChildren(h('h1', {}, 'TAKT'), h('p', {}, 'Gespeicherte Daten konnten nicht gelesen werden. Nichts wurde verändert.'));
 }
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => say('Offline-Modus nicht verfügbar.'));
+if ('serviceWorker' in navigator) {
+  const updating = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (updating) say('Neue Version bereit', 'Neu laden', () => location.reload()); });
+  navigator.serviceWorker.register('sw.js').catch(() => say('Offline-Modus nicht verfügbar.'));
+}

@@ -16,4 +16,7 @@ löschen Sie Website-Daten oder die App, sind sie sonst weg.
 
 **Nicht in v1:** Team, Push-Erinnerungen, Widgets, Sync, Serientermine, Termine über Mitternacht.
 Erinnerungen: Termine als `.ics` in den Apple-Kalender übernehmen (Alarm 15 Minuten vorher).
-Bei jeder Änderung an den App-Dateien `CACHE` in `sw.js` hochzählen.
+Lokal bei Änderungen `CACHE` in `sw.js` hochzählen (beim Hochladen setzt das Skript ihn selbst).
+
+**Gesten:** Aufgabe nach rechts wischen erledigt (oder öffnet wieder), nach links löscht (mit Rückgängig). Heute und Zeitplan wechseln per
+Wischen den Tag, die Detailansicht schließt per Wisch vom linken Rand, das Eingabeblatt per Zug am Griff nach unten.

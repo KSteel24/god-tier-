@@ -4,7 +4,7 @@
 Token aus CLOUDFLARE_API_TOKEN; ohne Variable ein Platzhalter (Cloud-Proxy setzt den echten ein).
 Veröffentlicht nur die unten genannten Dateien.
 """
-import base64, json, os, pathlib, sys, urllib.error, urllib.request, uuid
+import base64, hashlib, json, os, pathlib, sys, urllib.error, urllib.request, uuid
 
 API = "https://api.cloudflare.com/client/v4"
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "apps" / "takt"
@@ -12,10 +12,12 @@ PROJECT = "takt"
 FILES = {
     "index.html": "text/html; charset=utf-8", "app.css": "text/css; charset=utf-8",
     "app.js": "text/javascript; charset=utf-8", "core.js": "text/javascript; charset=utf-8",
-    "db.js": "text/javascript; charset=utf-8", "sw.js": "text/javascript; charset=utf-8",
+    "db.js": "text/javascript; charset=utf-8",
+    "native.js": "text/javascript; charset=utf-8", "sw.js": "text/javascript; charset=utf-8",
     "manifest.webmanifest": "application/manifest+json",
     "icons/icon-180.png": "image/png", "icons/icon-512.png": "image/png",
 }
+FILES.update({f"splash/{p.name}": "image/png" for p in sorted((ROOT / "splash").glob("*.png"))})
 HEADERS = {
     "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY",
     "X-Robots-Tag": "noindex, nofollow", "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
@@ -52,7 +54,12 @@ def call(path, token, data=None, ctype="application/json"):
 
 def worker():
     """Alle App-Dateien und Sicherheits-Header in einem Skript (Pages „advanced mode“)."""
-    files = {"/" + n: [m, base64.b64encode((ROOT / n).read_bytes()).decode()] for n, m in FILES.items()}
+    raw = {n: (ROOT / n).read_bytes() for n in FILES}
+    # Cache-Name aus dem Inhalt: jede Änderung erreicht die installierte App.
+    stamp = hashlib.sha256(b"".join(raw.values())).hexdigest()[:12]
+    assert b"const CACHE = 'takt-v4';" in raw["sw.js"], "CACHE-Zeile in sw.js nicht gefunden"
+    raw["sw.js"] = raw["sw.js"].replace(b"takt-v4", f"takt-{stamp}".encode())
+    files = {"/" + n: [m, base64.b64encode(raw[n]).decode()] for n, m in FILES.items()}
     return WORKER.replace("__FILES__", json.dumps(files)).replace("__HEADERS__", json.dumps(HEADERS))
 
 

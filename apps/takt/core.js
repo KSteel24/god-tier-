@@ -145,3 +145,9 @@ export function beat(event, today, now) {
   if (now < start) return { state: 'next', ratio: 0, minutes: start - now };
   return { state: 'live', ratio: (now - start) / (end - start), minutes: end - now };
 }
+// Wischgeste: mindestens 60 px und deutlich in eine Richtung.
+export function swipe(dx, dy) {
+  if (Math.abs(dx) >= 60 && Math.abs(dx) > Math.abs(dy) * 1.5) return dx < 0 ? 'left' : 'right';
+  if (dy >= 60 && dy > Math.abs(dx) * 1.5) return 'down';
+  return null;
+}
