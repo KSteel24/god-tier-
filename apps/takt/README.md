@@ -8,6 +8,9 @@ Aufgaben und Kalender für das iPhone. Ein Nutzer, alles lokal (IndexedDB), offl
 **Auf das iPhone:** Ordner auf einem HTTPS-Host ablegen, in Safari öffnen, Teilen, „Zum Home-Bildschirm“.
 Ohne HTTPS startet der Offline-Modus nicht.
 
+**Live:** https://takt-8ef.pages.dev (öffentlich, für Suchmaschinen gesperrt).
+Neu hochladen: `python3 -B scripts/deploy-takt.py` im Repo-Stamm.
+
 **Daten:** liegen nur im Browser des Geräts. In der „Übersicht“ regelmäßig ein Backup speichern;
 löschen Sie Website-Daten oder die App, sind sie sonst weg.
 
