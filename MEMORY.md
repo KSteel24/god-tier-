@@ -56,3 +56,4 @@
 2026-12-22 [entscheidung] Palabra neues Design: extrem minimalistisch, Farben aus Sanzō Wada, animierte Farbspiele (el/la je eine Farbe), Karten kein Muss. Prototypen als private Artifacts 'Palabra Karten' (Bar-Runde) und 'Palabra Farbspiele'; App noch unverändert, Basis PR #17 (claude/sleepy-mayer-iuzb10).
 2026-12-22 [meilenstein] Palabra: Wada-Design + Farbspiele in der App (ohne Selbstbewertung, 131 Tests + Browser-Prüfungen grün), gepusht auf claude/inspiring-cannon-u4zezw inkl. PR-#17-Stand, kein PR. Offen: Test am iPhone, Merge entscheidet Sir.
 2026-12-22 [meilenstein] Palabra: auch Rollenspiele (Farbturm), Szenen (Gabelung), Nachsprechen (Nachhall), Sprechen/Diktat sind Farbspiele ohne Selbstbewertung; gepusht. Offen: Test am iPhone inkl. Mikrofon und Ton, Merge entscheidet Sir.
+2026-12-22 [meilenstein] Palabra: PR #18 (Wada + Farbspiele, inkl. #17) auf Sirs Anweisung in main gemergt (8eb4733), Deployment grün. Offen: iPhone-Test, PR #12.
