@@ -112,7 +112,7 @@ test('fastForward bringt alles sofort zur Ruhe (für Bewegung reduzieren)', () =
 test('settleNow: Fallendes liegt sofort, der wartende Stein bleibt zum Platzieren stehen', () => {
   const g = createGame(defaults(), NOW);
   g.tap(1, NOW); g.tap(2, NOW + 1000); g.moveTo(3); g.drop();
-  g.settleNow();
+  g.settleNow(NOW);
   assert.equal(g.current().length, 1); assert.ok(g.current()[0].pose && !g.current()[0].live);
   assert.ok(g.pending && g.pending.rec.n === 'Lesen', 'der zweite Stein wartet auf seinen Platz');
 });

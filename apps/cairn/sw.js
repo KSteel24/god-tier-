@@ -1,5 +1,5 @@
 // Service Worker (Vorlage). build.mjs setzt BUILD und ASSETS ein und schreibt sw.js. Nicht von Hand ändern.
-const BUILD = 'ed08cdc7c209';
+const BUILD = '541ed3ab33a3';
 const CACHE = 'cairn-' + BUILD;
 const ASSETS = ["./","./index.html","./style.css","./app.js","./calendar.js","./dates.js","./dom.js","./files.js","./game.js","./haptics.js","./palette.js","./physics.js","./shell.js","./sound.js","./stones.js","./store.js","./view.js","./waves.js","./manifest.webmanifest","./icon-192.png","./icon-512.png","./apple-touch-icon.png"];
 

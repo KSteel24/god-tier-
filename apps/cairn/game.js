@@ -103,9 +103,9 @@ export function createGame(state, now = Date.now(), hooks = {}) {
       return true;
     },
     /** Für "Bewegung reduzieren": alles, was fällt, sofort zur Ruhe bringen. Der wartende Stein bleibt zum Platzieren stehen. */
-    settleNow() {
+    settleNow(t = Date.now()) {
       world.settle(STEP, 20);
-      api.step(0.001);
+      api.step(0.001, t);
       if (spawnIn > 0) { spawnIn = 0; if (!g.pending) api.spawn(); }
     },
     /** Alles sofort ablegen und zur Ruhe bringen (auch den wartenden Stein), etwa für Tests. */
