@@ -1,6 +1,8 @@
 ---
 name: ui-ux-core
 description: Harte Prüfkriterien für Weboberflächen (Kontrast, Tap-Größen, Labels, Layout). Nutzen beim Bauen oder Überarbeiten von Seiten, Apps und Dashboards, bei Design, Redesign, Styling, Animation oder "schöner machen".
+model: opus
+effort: high
 ---
 Vor dem ersten Code: 2–3 Stimmungs-Adjektive, Typo-Skala, Farb-Tokens und 4/8-px-Raster festlegen; kein Template-Look (beliebige Lila-Verläufe, Karten-Wüsten).
 
