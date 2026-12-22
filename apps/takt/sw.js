@@ -1,5 +1,5 @@
 // Offline: App-Dateien vorab cachen, danach Netz zuerst, Cache als Rückfall.
-const CACHE = 'takt-v1';
+const CACHE = 'takt-v2';
 const FILES = ['./', 'index.html', 'app.css', 'app.js', 'core.js', 'db.js', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(

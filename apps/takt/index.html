@@ -16,11 +16,11 @@
 <main id="view"></main>
 <p id="msg" role="status"></p>
 <nav aria-label="Ansichten">
-  <button data-view="today">Heute</button>
-  <button data-view="plan">Zeitplan</button>
-  <button id="add" aria-label="Neuer Eintrag">+</button>
-  <button data-view="tasks">Aufgaben</button>
-  <button data-view="focus">Fokus</button>
+  <button data-view="focus" data-icon="home" aria-label="Übersicht"></button>
+  <button data-view="today" data-icon="today" aria-label="Heute"></button>
+  <button id="add" aria-label="Neuer Eintrag"></button>
+  <button data-view="tasks" data-icon="tasks" aria-label="Aufgaben"></button>
+  <button data-view="plan" data-icon="plan" aria-label="Zeitplan"></button>
 </nav>
 <dialog id="editor" aria-label="Eintrag bearbeiten"></dialog>
 <script type="module" src="app.js"></script>

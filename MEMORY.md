@@ -54,3 +54,4 @@
 2026-12-10 [regel] mutate.py prüft jetzt den Grundlauf: rote Tests ohne Mutation brechen ab (sonst gilt jeder Mutant fälschlich als gefangen; der erste Wächter-Lauf zeigte so zu Unrecht 147/147).
 2026-12-10 [meilenstein] Waechter global: scripts/install-global-guard.py (18 Tests), Umgebungs-Setup-Skript (god-tier-Apps), sync-global.ps1 erweitert (ungetestet, kein pwsh). Live belegt: nach globaler Installation blockierte pretool_guard.py git commit --no-verify und rm .tdd-state.json (Exit 2). Ursache vorher: Cloud-Sitzung startet im Heimverzeichnis, Repo nur als Zusatzverzeichnis, Projekt-Settings und damit SessionStart-Hooks werden nicht gelesen.
 2026-12-21 [meilenstein] TAKT v1 in apps/takt (lokale Aufgaben/Kalender-PWA, nur Sir, ohne Abhängigkeiten). Offen: HTTPS-Hosting für iPhone, Entscheidung Sir.
+2026-12-22 [entscheidung] TAKT-Design folgt den Vorlagen von Sir möglichst 1:1 (laut Sir kein fremder Entwurf), nur dunkles Theme.

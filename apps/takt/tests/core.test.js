@@ -90,3 +90,10 @@ test('parseBackup rejects garbage', () => {
   assert.throws(() => c.parseBackup('{"version":1,"events":[{"id":"x"}],"tasks":[]}'), /Titel|Datum/);
   assert.throws(() => c.parseBackup('{"version":1,"events":[null],"tasks":[]}'), /Backup/);
 });
+test('note is kept, capped and defaults to empty', () => {
+  let s = c.upsert(c.emptyState(), 'events', ev({ note: ' Zeile 1\nZeile 2 ' }));
+  s = c.upsert(s, 'tasks', tk());
+  assert.equal(s.events[0].note, 'Zeile 1\nZeile 2');
+  assert.equal(s.tasks[0].note, '');
+  assert.equal(c.upsert(s, 'tasks', tk({ note: 'x'.repeat(3000) })).tasks[0].note.length, 2000);
+});

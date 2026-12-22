@@ -24,9 +24,11 @@ const text = v => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 200) : 
 const id = v => (typeof v === 'string' && v ? v : fail('Backup: ID fehlt'));
 const color = v => (COLORS.includes(v) ? v : fail('Farbe ungültig'));
 
+const note = v => (typeof v === 'string' ? v.trim().slice(0, 2000) : '');
+
 const clean = {
   events(e) {
-    const out = { id: id(e.id), title: text(e.title), date: e.date, start: e.start, end: e.end, color: e.color };
+    const out = { id: id(e.id), title: text(e.title), date: e.date, start: e.start, end: e.end, color: e.color, note: note(e.note) };
     if (!isDate(out.date)) fail('Datum ungültig');
     if (!isTime(out.start) || !isTime(out.end)) fail('Uhrzeit ungültig');
     if (minutes(out.end) <= minutes(out.start)) fail('Ende muss nach dem Start liegen');
@@ -39,7 +41,7 @@ const clean = {
     if ((due && !isDate(due)) || (doneAt && !isDate(doneAt))) fail('Datum ungültig');
     if (!Array.isArray(t.subtasks)) fail('Backup: Unteraufgaben fehlen');
     return {
-      id: id(t.id), title: text(t.title), due, color: color(t.color), done: t.done === true, doneAt,
+      id: id(t.id), title: text(t.title), due, color: color(t.color), done: t.done === true, doneAt, note: note(t.note),
       subtasks: t.subtasks.map(s => ({ id: id(s.id), title: text(s.title), done: s.done === true })),
     };
   },

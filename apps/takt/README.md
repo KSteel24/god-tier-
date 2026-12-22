@@ -8,7 +8,7 @@ Aufgaben und Kalender für das iPhone. Ein Nutzer, alles lokal (IndexedDB), offl
 **Auf das iPhone:** Ordner auf einem HTTPS-Host ablegen, in Safari öffnen, Teilen, „Zum Home-Bildschirm“.
 Ohne HTTPS startet der Offline-Modus nicht.
 
-**Daten:** liegen nur im Browser des Geräts. Unter „Fokus“ regelmäßig ein Backup speichern;
+**Daten:** liegen nur im Browser des Geräts. In der „Übersicht“ regelmäßig ein Backup speichern;
 löschen Sie Website-Daten oder die App, sind sie sonst weg.
 
 **Nicht in v1:** Team, Push-Erinnerungen, Widgets, Sync, Serientermine, Termine über Mitternacht.
