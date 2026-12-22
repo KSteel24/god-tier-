@@ -56,3 +56,4 @@
 2026-12-21 [meilenstein] TAKT v1 in apps/takt (lokale Aufgaben/Kalender-PWA, nur Sir, ohne Abhängigkeiten). Offen: HTTPS-Hosting für iPhone, Entscheidung Sir.
 2026-12-22 [entscheidung] TAKT-Design folgt den Vorlagen von Sir möglichst 1:1 (laut Sir kein fremder Entwurf), nur dunkles Theme.
 2026-12-22 [entscheidung] TAKT öffentlich auf Cloudflare Pages (takt-8ef.pages.dev, Freigabe Sir); Deploy per scripts/deploy-takt.py (_worker.js, da Cloud-Proxy den Upload-Token ersetzt).
+2026-12-22 [meilenstein] TAKT Takt-Animationen (Takt-Leiste, volllaufende Live-Karte, Abhak-Burst, Wochen-Sequencer, Überblendungen), Reduced-Motion aus. Deploy der neuen Version offen.

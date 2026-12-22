@@ -13,6 +13,36 @@ let current = 'today';
 let showDone = false;
 let expanded = '';
 let detail = null;
+let entering = true; // Auftritts-Animationen nur beim Wechsel, nie beim Speichern oder Minutentakt
+let popped = ''; // zuletzt abgehakt
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const nowMinutes = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+
+// Seitenwechsel als Überblendung; die angetippte Karte wächst zur Detailansicht (wo unterstützt).
+function move(change) {
+  const run = () => { entering = true; change(); render(); };
+  if (!document.startViewTransition || calm.matches) return run();
+  document.startViewTransition(run);
+}
+
+// Abhaken: kurze Pillen-Explosion in den TAKT-Farben.
+function burst(from) {
+  if (calm.matches) return;
+  const box = from.getBoundingClientRect();
+  for (let i = 0; i < 12; i++) {
+    const bit = h('i', { class: `bit ${['yellow', 'violet', 'lime', 'pink'][i % 4]}`, 'aria-hidden': 'true' });
+    bit.style.left = `${box.x + box.width / 2 - 8}px`;
+    bit.style.top = `${box.y + box.height / 2 - 4}px`;
+    document.body.append(bit);
+    const angle = (i / 12) * Math.PI * 2;
+    const far = 44 + (i % 3) * 16;
+    bit.animate([
+      { transform: `rotate(${angle}rad) scaleX(.4)`, opacity: 1 },
+      { transform: `translate(${Math.cos(angle) * far}px, ${Math.sin(angle) * far}px) rotate(${angle}rad) scaleX(1)`, opacity: 1, offset: 0.6 },
+      { transform: `translate(${Math.cos(angle) * far * 1.25}px, ${Math.sin(angle) * far * 1.25 + 18}px) rotate(${angle}rad) scaleX(.2)`, opacity: 0 },
+    ], { duration: 600, easing: 'cubic-bezier(.2,.8,.3,1)' }).finished.then(() => bit.remove(), () => bit.remove());
+  }
+}
 
 // Einziger Weg ins DOM: Text immer als Textknoten, nie als HTML.
 function h(tag, props = {}, ...children) {
@@ -57,10 +87,14 @@ function icon(name) {
   return svg;
 }
 
-const go = name => { current = name; render(); scrollTo(0, 0); };
-const openDetail = (kind, id) => { detail = { kind, id, from: current === 'detail' ? detail.from : current }; go('detail'); };
+const go = name => move(() => { current = name; scrollTo(0, 0); });
+const openDetail = (kind, id, source) => {
+  if (source) source.style.viewTransitionName = 'card';
+  detail = { kind, id, from: current === 'detail' ? detail.from : current };
+  go('detail');
+};
 const iconButton = (name, label, onclick, cls = 'icon') => h('button', { type: 'button', class: cls, 'aria-label': label, onclick }, icon(name));
-const pick = d => { day = d; render(); };
+const pick = d => move(() => { day = d; });
 const dayLabel = d => fmt(d, { weekday: 'long', day: 'numeric', month: 'long' });
 
 // Bild 1: „MONDAY 16 / TODAY • 17 18 19“
@@ -89,15 +123,23 @@ const span = e => `${e.start} bis ${e.end} • ${duration(e)}`;
 
 function todayView() {
   const events = c.eventsOn(state, day);
+  const beats = events.map(e => c.beat(e, today, nowMinutes()));
+  const upNext = beats.findIndex(b => b.state === 'next');
+  const badge = (b, i) => (b.state === 'live' ? `läuft • noch ${b.minutes} Min`
+    : i === upNext && b.minutes <= 120 ? `in ${b.minutes} Min` : '');
+  const fill = (el, ratio) => { el.style.setProperty('--ratio', ratio); return el; };
   return [
     h('header', { class: 'bar' }, iconButton('home', 'Übersicht', () => go('focus'), 'avatar'), iconButton('plus', 'Neuer Termin', () => edit('events'))),
     h('h1', { class: 'sr' }, 'Tagesansicht'),
     h('p', { class: 'kicker' }, fmt(day, { weekday: 'long', day: 'numeric' })),
     textStrip(),
+    events.length ? h('div', { class: 'beatbar', 'aria-hidden': 'true' }, events.map((e, i) => fill(h('i', { class: `${e.color} ${beats[i].state}` }), beats[i].ratio))) : null,
     events.length
-      ? events.map(e => h('button', { class: `card event ${e.color}`, onclick: () => openDetail('events', e.id) },
+      ? events.map((e, i) => fill(h('button', { class: `card event ${e.color} ${beats[i].state}`, onclick: ev => openDetail('events', e.id, ev.currentTarget) },
         h('span', { class: 'times' }, clock(e.start), h('i', {}), clock(e.end)),
-        h('span', { class: 'body' }, h('span', { class: 'big' }, e.title), e.note ? h('span', { class: 'meta' }, e.note.split('\n')[0]) : null)))
+        h('span', { class: 'body' }, h('span', { class: 'big' }, e.title),
+          badge(beats[i], i) ? h('span', { class: 'badge' }, badge(beats[i], i)) : null,
+          e.note ? h('span', { class: 'meta' }, e.note.split('\n')[0]) : null)), beats[i].ratio))
       : h('p', { class: 'empty' }, 'Keine Termine. Tippe auf +.'),
   ];
 }
@@ -117,8 +159,8 @@ function planView() {
   const clockNow = new Date();
   const now = clockNow.getHours() * 60 + clockNow.getMinutes();
   for (const { event: e, col, cols } of c.layoutDay(events)) {
-    const past = day < today || (day === today && c.minutes(e.end) <= now);
-    const block = h('button', { class: `block ${e.color}${past ? ' past' : ''}${c.minutes(e.end) - c.minutes(e.start) < 75 ? ' short' : ''}`, onclick: () => openDetail('events', e.id) },
+    const { state: phase } = c.beat(e, today, now);
+    const block = h('button', { class: `block ${e.color}${phase === 'past' ? ' past' : ''}${phase === 'live' ? ' live' : ''}${c.minutes(e.end) - c.minutes(e.start) < 75 ? ' short' : ''}`, onclick: ev => openDetail('events', e.id, ev.currentTarget) },
       h('b', {}, e.title), h('small', {}, c.minutes(e.end) - c.minutes(e.start) < 75 ? e.start : span(e)));
     Object.assign(block.style, {
       top: `${top(c.minutes(e.start))}px`,
@@ -140,8 +182,12 @@ function planView() {
   ];
 }
 
-function check(done, label, onclick) {
-  return h('button', { class: 'check', role: 'checkbox', 'aria-checked': String(done), 'aria-label': label, onclick }, h('span', {}, done ? '✓' : ''));
+function check(done, label, onclick, key) {
+  const act = ev => {
+    if (!done) { popped = key; burst(ev.currentTarget); }
+    onclick();
+  };
+  return h('button', { class: `check${popped === key ? ' pop' : ''}`, role: 'checkbox', 'aria-checked': String(done), 'aria-label': label, onclick: act }, h('span', {}, done ? '✓' : ''));
 }
 
 // Bild 1: gestapelte Karten, eine ist aufgeklappt.
@@ -149,18 +195,18 @@ function tasksView() {
   const list = state.tasks.filter(t => (showDone ? t.done : !t.done || t.doneAt === today))
     .sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999'));
   const open = list.find(t => t.id === expanded) || [...list].reverse().find(t => !t.done) || list.at(-1);
-  const tab = (done, label) => h('button', { class: showDone === done ? 'on' : '', 'aria-pressed': String(showDone === done), onclick: () => { showDone = done; render(); } }, label);
+  const tab = (done, label) => h('button', { class: showDone === done ? 'on' : '', 'aria-pressed': String(showDone === done), onclick: () => move(() => { showDone = done; }) }, label);
   return [
     h('div', { class: 'hero' },
       h('header', { class: 'bar' }, iconButton('back', 'Zurück', () => go('today')),
         h('span', { class: 'count' }, `${state.tasks.filter(t => t.done).length}/${state.tasks.length}`)),
-      h('h1', {}, 'Tasks'),
+      h('h1', { 'aria-label': 'Tasks' }, [...'Tasks'].map((ch, n) => { const s = h('span', { 'aria-hidden': 'true' }, ch); s.style.setProperty('--n', n); return s; })),
       h('div', { class: 'tabs plain' }, tab(false, 'Aktiv'), tab(true, 'Erledigt'))),
-    list.length ? h('div', { class: 'stack' }, list.map(t => h('article', { class: `card task ${t.done ? 'finished' : t.color}${t === open ? ' expanded' : ''}` },
+    list.length ? h('div', { class: 'stack' }, list.map(t => h('article', { class: `card task ${t.done ? 'finished' : t.color}${t === open ? ' expanded' : ''}${popped === t.id ? ' popped' : ''}` },
       h('div', { class: 'row' },
-        check(t.done, `${t.title} erledigt`, () => commit(c.toggleTask(state, t.id, today))),
-        iconButton('arrow', `${t.title} öffnen`, () => openDetail('tasks', t.id))),
-      h('h2', {}, h('button', { class: 'name', 'aria-expanded': String(t === open), onclick: () => { expanded = t.id; render(); } }, t.title)),
+        check(t.done, `${t.title} erledigt`, () => { expanded = t.id; commit(c.toggleTask(state, t.id, today)); }, t.id),
+        iconButton('arrow', `${t.title} öffnen`, ev => openDetail('tasks', t.id, ev.currentTarget.closest('article')))),
+      h('h2', {}, h('button', { class: 'name', 'aria-expanded': String(t === open), onclick: () => { expanded = t.id; popped = ''; render(); } }, h('span', {}, t.title))),
       t === open ? [
         t.due ? h('p', { class: 'due' }, `Fällig ${fmt(t.due, { day: 'numeric', month: 'short' })}${!t.done && t.due < today ? ' (überfällig)' : ''}`) : null,
         subtaskList(t),
@@ -173,7 +219,7 @@ function tasksView() {
 }
 
 const subtaskList = t => t.subtasks.map(s => h('div', { class: 'row subtask' },
-  check(s.done, `${s.title} erledigt`, () => commit(c.toggleSub(state, t.id, s.id))),
+  check(s.done, `${s.title} erledigt`, () => commit(c.toggleSub(state, t.id, s.id)), s.id),
   h('span', { class: s.done ? 'struck' : '' }, s.title)));
 
 // Bild 2 rechts: Detailansicht
@@ -184,7 +230,7 @@ function detailView() {
   const isEvent = kind === 'events';
   return [
     h('header', { class: 'bar' }, iconButton('back', 'Zurück', () => go(from)), iconButton('edit', 'Bearbeiten', () => edit(kind, x))),
-    h('section', { class: 'sheet detail' },
+    h('section', { class: 'sheet detail morph' },
       h('p', { class: `chip ${x.color}` }, isEvent ? 'Termin' : 'Aufgabe'),
       h('h1', {}, x.title),
       h('p', { class: 'when' }, isEvent ? span(x) : x.done ? 'Erledigt' : 'Offen'),
@@ -220,18 +266,27 @@ function focusView() {
   const open = state.tasks.filter(t => !t.done && (!t.due || t.due <= today));
   const events = c.eventsOn(state, today);
   // Vier Zeilen Pillen je Wochentag: dunkel = erledigt, schraffiert = offen, leer = frei.
-  const cells = Array.from({ length: 4 }, (_, row) => week.days.map(d => h('i', { class: row < d.done ? 'full' : row < d.done + d.open ? 'todo' : '' }))).flat();
+  const cells = Array.from({ length: 4 }, (_, row) => week.days.map((d, col) => {
+    const cell = h('i', { class: row < d.done ? 'full' : row < d.done + d.open ? 'todo' : '' });
+    cell.style.setProperty('--col', col);
+    return cell;
+  })).flat();
   return [
     h('header', { class: 'bar' }, h('h1', { class: 'hello' }, hour < 11 ? 'Guten Morgen' : hour < 18 ? 'Guten Tag' : 'Guten Abend')),
     h('section', { class: 'card yellow productivity' },
       h('div', { class: 'row top' }, h('h2', {}, 'Meine', h('br'), h('strong', {}, 'Produktivität')), h('span', {}, fmt(today, { month: 'long', year: 'numeric' }))),
-      h('div', { class: 'pills', 'aria-hidden': 'true' }, cells),
+      h('button', { class: 'pills', 'aria-label': 'Woche abspielen', onclick: ev => {
+        const pills = ev.currentTarget;
+        pills.classList.remove('play');
+        void pills.offsetWidth; // Animation neu starten
+        pills.classList.add('play');
+      } }, cells),
       h('p', {}, `${week.done} erledigt diese Woche`)),
     h('h2', { class: 'section' }, `${open.length} ${open.length === 1 ? 'Aufgabe' : 'Aufgaben'} offen`),
     h('p', { class: 'muted' }, 'heute zu erledigen'),
     h('div', { class: 'list' },
-      open.map(t => h('button', { class: `item ${t.color}`, onclick: () => openDetail('tasks', t.id) }, h('b', {}, t.title), h('small', {}, t.subtasks.length ? `${t.subtasks.filter(x => x.done).length}/${t.subtasks.length} Unteraufgaben` : 'Aufgabe'))),
-      events.map(e => h('button', { class: `item ${e.color}`, onclick: () => openDetail('events', e.id) }, h('b', {}, e.title), h('small', {}, span(e))))),
+      open.map(t => h('button', { class: `item ${t.color}`, onclick: ev => openDetail('tasks', t.id, ev.currentTarget) }, h('b', {}, t.title), h('small', {}, t.subtasks.length ? `${t.subtasks.filter(x => x.done).length}/${t.subtasks.length} Unteraufgaben` : 'Aufgabe'))),
+      events.map(e => h('button', { class: `item ${e.color}`, onclick: ev => openDetail('events', e.id, ev.currentTarget) }, h('b', {}, e.title), h('small', {}, span(e))))),
     h('h2', { class: 'section' }, 'Daten'),
     h('p', { class: 'muted' }, 'Alles liegt nur auf diesem Gerät. Sichere regelmäßig.'),
     h('button', { class: 'wide', onclick: () => download(`takt-backup-${today}.json`, 'application/json', JSON.stringify(state)) }, 'Backup speichern'),
@@ -251,8 +306,16 @@ function render() {
   const content = views[current]().flat(); // zuerst: detailView kann die Ansicht wechseln
   view.className = `s-${current}`;
   view.replaceChildren(...content);
+  if (entering) {
+    [...view.querySelectorAll('.event, .task, .item, .block, .productivity, .detail')].forEach((el, i) => el.style.setProperty('--i', Math.min(i, 8)));
+  }
+  view.classList.toggle('enter', entering);
+  entering = false;
   if (strip !== undefined && view.querySelector('.strip')) view.querySelector('.strip').scrollLeft = strip;
   for (const b of document.querySelectorAll('nav [data-view]')) b.setAttribute('aria-current', b.dataset.view === current ? 'page' : 'false');
+  const active = $('nav [aria-current="page"]');
+  $('nav .blob').style.opacity = active ? 1 : 0;
+  if (active) $('nav .blob').style.transform = `translateX(${active.offsetLeft}px)`;
 }
 
 function field(label, props) {
@@ -319,7 +382,7 @@ for (const b of document.querySelectorAll('nav button')) {
 function tick() {
   const now = c.toISO(new Date());
   if (now !== today) { if (day === today) day = now; today = now; render(); }
-  else if (current === 'plan') render();
+  else if (current === 'plan' || current === 'today') render();
 }
 setInterval(tick, 60_000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });

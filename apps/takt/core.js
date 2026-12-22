@@ -135,3 +135,13 @@ export function parseBackup(json) {
   }
   return state;
 }
+// Wo steht ein Termin relativ zu jetzt (today, now in Minuten)?
+export function beat(event, today, now) {
+  if (event.date < today) return { state: 'past', ratio: 1, minutes: 0 };
+  if (event.date > today) return { state: 'later', ratio: 0, minutes: 0 };
+  const start = minutes(event.start);
+  const end = minutes(event.end);
+  if (now >= end) return { state: 'past', ratio: 1, minutes: 0 };
+  if (now < start) return { state: 'next', ratio: 0, minutes: start - now };
+  return { state: 'live', ratio: (now - start) / (end - start), minutes: end - now };
+}

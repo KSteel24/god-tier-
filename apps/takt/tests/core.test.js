@@ -97,3 +97,11 @@ test('note is kept, capped and defaults to empty', () => {
   assert.equal(s.tasks[0].note, '');
   assert.equal(c.upsert(s, 'tasks', tk({ note: 'x'.repeat(3000) })).tasks[0].note.length, 2000);
 });
+test('beat tells past, live and upcoming with ratio and minutes', () => {
+  const e = ev({ start: '10:00', end: '11:00' });
+  assert.deepEqual(c.beat(e, '2026-12-21', 9 * 60 + 48), { state: 'next', ratio: 0, minutes: 12 });
+  assert.deepEqual(c.beat(e, '2026-12-21', 10 * 60 + 15), { state: 'live', ratio: 0.25, minutes: 45 });
+  assert.deepEqual(c.beat(e, '2026-12-21', 11 * 60), { state: 'past', ratio: 1, minutes: 0 });
+  assert.equal(c.beat(e, '2026-12-22', 0).state, 'past');
+  assert.equal(c.beat(e, '2026-12-20', 23 * 60).state, 'later');
+});

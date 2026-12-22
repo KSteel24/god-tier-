@@ -69,7 +69,7 @@ button.event { display:flex; gap:20px; min-height:230px; }
 .sheet { background:#fff; color:#141414; border-radius:28px; padding:16px 10px; }
 .grid { position:relative; }
 .hour { position:absolute; left:0; right:0; border-top:1px solid #e3e3e3; color:#666; font-size:13px; padding-top:2px; }
-.block { position:absolute; border-radius:18px; padding:10px 12px; text-align:left; overflow:hidden; display:block; }
+.block { z-index:1; position:absolute; border-radius:18px; padding:10px 12px; text-align:left; overflow:hidden; display:block; }
 .block.short { display:flex; align-items:center; gap:8px; padding:4px 12px; white-space:nowrap; }
 .block.short b { font-size:16px; overflow:hidden; text-overflow:ellipsis; min-width:0; }
 .block.white { border:1px solid #ddd; }
@@ -80,7 +80,7 @@ button.event { display:flex; gap:20px; min-height:230px; }
 .now::before { content:''; position:absolute; left:48px; top:-6px; width:10px; height:10px; background:#000; transform:rotate(45deg); }
 .productivity { padding:24px 18px; margin-top:12px; border-radius:28px; }
 .productivity h2 { font-size:32px; opacity:.75; } .productivity strong { font-weight:400; color:#000; }
-.pills { display:grid; grid-template-columns:repeat(7,1fr); gap:8px 5px; margin:36px 0 16px; }
+.pills { display:grid; grid-template-columns:repeat(7,1fr); gap:8px 5px; width:100%; margin:28px 0 10px; padding:8px 0; }
 .pills i { height:15px; border-radius:8px; border:1.5px solid #141414; }
 .pills .full { background:#141414; }
 .pills .todo { border-color:#6d7330; background:repeating-linear-gradient(135deg,#6d7330 0 2px,transparent 2px 5px); }
@@ -101,7 +101,8 @@ button.event { display:flex; gap:20px; min-height:230px; }
 nav { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(10px + env(safe-area-inset-bottom)); display:flex; gap:4px; padding:8px; border-radius:40px; background:#000; color:#fff; box-shadow:0 0 0 1px #444; z-index:1; }
 nav[hidden] { display:none; }
 nav button { display:grid; place-items:center; width:48px; height:48px; border-radius:24px; }
-nav button[aria-current="page"] { background:#3a3a3a; }
+nav button { position:relative; }
+.blob { position:absolute; left:0; top:8px; width:48px; height:48px; border-radius:24px; background:#3a3a3a; }
 #add { background:#f4ff7a; color:#000; }
 #msg { position:fixed; left:12px; right:12px; bottom:calc(84px + env(safe-area-inset-bottom)); text-align:center; }
 #msg:not(:empty) { background:#000; color:#fff; padding:12px; border-radius:16px; }
@@ -111,4 +112,53 @@ dialog::backdrop { background:rgb(0 0 0 / .6); }
 .field input,.field select,.field textarea { width:100%; min-width:0; min-height:48px; padding:10px 14px; border-radius:14px; border:1px solid var(--line); background:var(--panel); color:var(--fg); font-size:16px; }
 .pair { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .error { color:var(--fg); font-weight:700; margin-top:8px; }
-@media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
+/* TAKT-Bewegung: ein Schlag = 600 ms, Federn statt Gleiten. */
+:root { --beat:600ms; --spring:cubic-bezier(.22,1.5,.36,1); }
+button { transition:scale 160ms var(--spring); }
+button:active { scale:.95; } .card:active,.item:active { scale:.975; }
+.enter .event,.enter .item,.enter .block,.enter .productivity,.enter .detail { animation:drop var(--beat) var(--spring) backwards; animation-delay:calc(var(--i,0) * 75ms); }
+.enter .task { animation:deal var(--beat) var(--spring) backwards; animation-delay:calc(var(--i,0) * 90ms); }
+.enter .hero h1 span { display:inline-block; animation:letter var(--beat) var(--spring) backwards; animation-delay:calc(var(--n) * 55ms); }
+@keyframes drop { from { opacity:0; translate:0 36px; scale:.92; } }
+@keyframes deal { from { opacity:0; translate:0 70px; rotate:3deg; } }
+@keyframes letter { from { opacity:0; translate:0 .5em; rotate:12deg; } }
+/* Takt-Leiste: ein Feld je Termin, füllt sich mit der Zeit. */
+.beatbar { display:flex; gap:5px; padding:0 8px 14px; }
+.beatbar i { flex:1; height:8px; border-radius:4px; background:#444; position:relative; overflow:hidden; }
+.beatbar i::after { content:''; position:absolute; inset:0; background:#fff; transform-origin:left; scale:var(--ratio,0) 1; }
+.beatbar .live { animation:pulse 1.2s ease-in-out infinite; }
+.strip.text .on::after { display:inline-block; animation:pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { scale:1.35; opacity:.6; } }
+.beatbar .live { animation-name:blink; } @keyframes blink { 50% { opacity:.55; } }
+/* Laufender Termin: die Karte läuft wie eine Sanduhr voll. */
+.event { position:relative; overflow:hidden; isolation:isolate; }
+.event.live::before { content:''; position:absolute; z-index:-1; inset:0; background:rgb(0 0 0 / .14); transform-origin:top; scale:1 var(--ratio); }
+.event.past { opacity:.72; }
+.badge { align-self:flex-start; background:#000; color:#fff; border-radius:20px; padding:6px 14px; font-size:14px; }
+.live .badge::before { content:'●'; color:#ff5a5a; margin-right:8px; display:inline-block; animation:pulse 1.2s ease-in-out infinite; }
+.block.live { outline:2px solid #000; }
+.now::before { animation:tick 1.2s var(--spring) infinite; }
+@keyframes tick { 50% { rotate:225deg; scale:1.25; } }
+/* Abhaken */
+.check.pop span { animation:pop var(--beat) var(--spring); }
+@keyframes pop { 0% { scale:.6; } 60% { scale:1.2; } }
+.popped.finished .name { text-decoration:none; }
+.popped.finished .name span { background:linear-gradient(currentColor,currentColor) no-repeat left 55% / 100% 3px; animation:strike var(--beat) ease-out backwards; }
+@keyframes strike { from { background-size:0 3px; } }
+.bit { position:fixed; width:16px; height:8px; border-radius:4px; pointer-events:none; z-index:5; }
+.bit.white { background:#fff; }
+/* Sequencer: die Woche abspielen */
+.pills i { display:block; }
+.enter .pills i,.pills.play i { animation:step 420ms var(--spring) backwards; animation-delay:calc(var(--col) * 90ms); }
+@keyframes step { 40% { scale:1.15 1.9; } }
+/* Navigation und Blatt */
+.blob { transition:transform 420ms var(--spring), opacity 200ms; }
+#add svg { transition:rotate 300ms var(--spring); }
+body:has(dialog[open]) #add svg { rotate:45deg; }
+dialog[open] { animation:sheet 450ms var(--spring); }
+@keyframes sheet { from { translate:0 60%; } }
+.morph { view-transition-name:card; }
+nav { view-transition-name:nav; }
+::view-transition-old(root),::view-transition-new(root) { animation-duration:240ms; }
+::view-transition-group(card) { animation-duration:420ms; animation-timing-function:var(--spring); }
+@media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none !important; transition:none !important; } button:active { scale:1; } }
