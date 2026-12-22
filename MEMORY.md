@@ -85,3 +85,5 @@
 2026-12-15 [pwa] Nota ABGENOMMEN (Sir: "bin zufrieden"), Code-Stand c718fc2, 1.8.0; live v7, v8 nicht deployt. Details und Deploy-Schritte in docs/pwa-register.md. Branch unmerged (Option 3).
 2026-12-15 [pwa] Nota v8 (1.8.0) live deployt auf Sirs Ja, per API belegt (Skript enthält Build, Route aktiv). Register aktualisiert.
 2026-12-15 [entscheidung] Nota-Branch: Sir delegierte erneut, gewählt Option 2: PR #12 gegen claude/main-jarvis-v3 (rein additiv, konfliktfrei laut merge-tree, Branch 17 voraus und 58 hinter der Basis). Merge macht Sir. Löst den Eintrag vom 2026-12-14 (Option 3) ab. Gate branchfinish nicht durchgespielt (Basis nicht ausdrücklich bestätigt).
+2026-12-22 [entscheidung] Skill god-design (Upload Sir) nicht als eigener Skill: Kern in ui-ux-core gemergt (Tokens vor Code, Motion, Zustände). Abgelehnt: Zwang model opus/effort high (Kosten), Ansage-Satz, clip-path/filter als pauschal GPU-günstig.
+2026-12-22 [entscheidung] ui-ux-core erhält model: opus, effort: high (Sir: bei Design/Animation immer stärkstes Modell, Kosten ok). Ersetzt die Ablehnung dieser zwei Felder oben.
