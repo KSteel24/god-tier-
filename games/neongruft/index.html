@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Neongruft">
+<meta name="description" content="Wischen, losrasen, Punkte sammeln: ein Labyrinthspiel ohne Werbung und ohne Netz.">
+<title>Neongruft</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <canvas id="c" role="img" aria-label="Spielfeld. Wischen oder Pfeiltasten bewegen die Figur bis zur nächsten Wand."></canvas>
+  <button id="pause" type="button" aria-label="Pause" hidden></button>
+  <section id="menu" aria-label="Menü"></section>
+  <p id="live" class="sr" role="status"></p>
+  <noscript>Neongruft braucht JavaScript.</noscript>
+</main>
+<script src="core.js"></script>
+<script src="levels.js"></script>
+<script src="sprites.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
