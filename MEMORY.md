@@ -56,3 +56,4 @@
 2026-12-24 [projekt] Spiel Voltschacht (eigenes Swipe-Kletterspiel, `games/voltschacht/`): offline, ohne Abhaengigkeiten; Level-Generator prueft jeden Abschnitt per Loeser (schaffbar, ohne Sackgasse). Branch claude/wonderful-shannon-dtfr0n, kein PR.
 2026-12-24 [entscheidung] Spiel auf Thema "Tartaros Flucht" umgestellt (Vorlage von Sir nur als Stil; eigene 16x16-Pixelsprites in `games/voltschacht/sprites.js`, kein Bildimport). Neu: Medusa (Blick), Blitz-Power-up.
 2026-12-24 [projekt] Spiel heisst jetzt "Tomb of Olympus" (`games/tomb-of-olympus/`, vorher voltschacht): 5 Level (levels.js, Loeser prueft Sackgassen), Endlos, 7 Masken. Start: npm start. Ersetzt die frueheren Voltschacht-Eintraege.
+2026-12-24 [präferenz] Sir: fuer jedes Design und jede Animation immer das staerkste verfuegbare Modell einsetzen (Unteragent, z. B. model fable), Ergebnis selbst pruefen.
