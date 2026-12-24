@@ -58,25 +58,16 @@
     c.drawImage(img, -w / 2, -h / 2, w, h); c.restore();
   }
   // Gemalte Figur im Raster der Mauern; Zellmitte liegt auf (m, n). false = Atlas fehlt, dann Code-Figur zeichnen.
-  // Bewegt wird in ganzen Bildpunkten, Streifen fuer Streifen: wave.cols = Fluegelschlag, wave.rows = Schlaengeln,
-  // shear = Oberkoerper nach vorn, bob = Oberkoerper sinkt. foot: Stauchen von den Fuessen aus
-  const CELL = S.SHEET.size, MID = CELL / 2, FOOT = 15;
-  function pic(c, name, m, n, unit = u, { turn = 0, flip = 1, kx = 1, ky = 1, how = '', foot = false, wave = null, shear = 0, bob = 0 } = {}) {
+  // Nie verformt oder gedreht: Bewegung kommt aus fertigen Bildern im Atlas (pack-sheet.py). bob: Oberkoerper sinkt einen Bildpunkt
+  const CELL = S.SHEET.size, MID = CELL / 2, HIP = MID + 6;
+  function pic(c, name, m, n, unit = u, { flip = 1, how = '', bob = 0 } = {}) {
     const img = S.cut(name, how);
     if (!img) return false;
-    const fine = name.startsWith('big.') ? 2 : 1, k = unit * 16 / S.SHEET.tile / fine, base = foot ? FOOT * fine : 0;
+    const k = unit * 16 / S.SHEET.tile / (name.startsWith('big.') ? 2 : 1);
     c.save(); c.imageSmoothingEnabled = k * dpr < 0.99;
-    c.translate(snap(m), snap(n)); if (turn) c.rotate(turn);
-    c.translate(0, base * k); c.scale(k * kx * flip, k * ky);
-    const top = -MID - base, z = 4, lap = kx === 1 && ky === 1 && !turn ? 0 : 1; // Ueberlappung schliesst Haarlinien
-    if (!shear && !bob && (!wave || calm)) c.drawImage(img, -MID, top);
-    else if (wave?.cols) for (let i = 0; i < CELL; i += z) {
-      const far = Math.max(0, Math.abs(i + 2 - MID) - 5) / 20, w = Math.min(z + lap, CELL - i);
-      c.drawImage(img, i, 0, w, CELL, i - MID, top + Math.round(wave.cols * far * Math.sin(wave.at - far) * (wave.tail && i > MID ? 0 : 1)), w, CELL);
-    } else for (let i = CELL - z; i >= 0; i -= z) {
-      const up = Math.max(0, (MID + FOOT * fine - i) / 40 / fine), h = Math.min(z + lap, CELL - i);
-      c.drawImage(img, 0, i, CELL, h, -MID + Math.round(shear * up + (wave && !calm ? wave.rows * up * Math.sin(wave.at + i * 0.12) : 0)), top + i + (up > 0.25 ? bob : 0), CELL, h);
-    }
+    c.translate(snap(m), snap(n)); c.scale(k * flip, k);
+    if (!bob) c.drawImage(img, -MID, -MID);
+    else { c.drawImage(img, 0, HIP, CELL, CELL - HIP, -MID, HIP - MID, CELL, CELL - HIP); c.drawImage(img, 0, 0, CELL, HIP, -MID, bob - MID, CELL, HIP); }
     c.restore();
     return true;
   }
@@ -329,22 +320,22 @@
       for (let r = 17; r < (on ? 30 : 26); r += 2) x.fillRect(Math.round(32 + Math.cos(a) * r), Math.round(30 + Math.sin(a) * r), 1, 1);
     }
     [[14, 35, 36, 1, 5], [14, 36, 36, 1, 3], [10, 37, 44, 1, 4], [10, 38, 44, 2, 2]].forEach(([a, b, w, h, f]) => { x.fillStyle = GOLD[f]; x.fillRect(a, b, w, h); });
-    const hop = calm ? 0 : Math.max(0, Math.round(Math.sin(t * 9) * 4));
-    const id = HERO_ART[g.hero || 0], q = hop > 0 || calm ? 1 : 0.88;
-    if (!pic(x, id, 32, 25 - hop, BIG, { foot: true, kx: 2 - q, ky: q })) put(x, id + (q === 1 ? '.cheer' : '.crouch'), 23, 18 - hop);
+    const hop = calm ? 0 : Math.max(0, Math.round(Math.sin(t * 6) * 3));
+    const id = HERO_ART[g.hero || 0];
+    if (!pic(x, id, 32, 25 - hop, BIG)) put(x, id + (hop > 0 || calm ? '.cheer' : '.crouch'), 23, 18 - hop);
   }
   function paintDeath(x) {
     const id = HERO_ART[g.hero || 0], c = g.cause, bob = calm ? 0 : Math.round(Math.sin(clock * 3));
     if (c === 'flood') {
       const y = 14 + bob;
-      if (!pic(x, id, 32, y + 6, BIG, { shear: bob * 2 })) put(x, id + '.hurt', 23, y);
+      if (!pic(x, id, 32, y + 6, BIG)) put(x, id + '.hurt', 23, y);
       for (let i = 0; i < 64; i++) { const h = Math.round(Math.sin(i * 0.35 + (calm ? 0 : clock * 3)) * 1.5); x.fillStyle = YELLOW; x.fillRect(i, 26 + h, 1, 1); x.fillStyle = EMBER; x.fillRect(i, 27 + h, 1, 3); x.fillStyle = '#7d1828'; x.fillRect(i, 30 + h, 1, 12); }
       put(x, 'hand.' + (Math.floor(clock * 3) & 1), 8, 19 - bob); put(x, 'hand.' + (Math.floor(clock * 3 + 1) & 1), 47, 21 + bob);
       return;
     }
     x.fillStyle = GOLD[3]; x.fillRect(4, 37, 56, 1); x.fillStyle = GOLD[1]; x.fillRect(4, 38, 56, 1);
-    if (c === 'medusa' && pic(x, id, 48, 27, 1, { how: 'stone', flip: -1 })) { pic(x, 'medusaStatue', 14, 24, BIG, { wave: { rows: 2, at: clock * 4 } }); put(x, 'zap.' + (Math.floor(clock * 12) & 1), 26, 23); }
-    else if (c === 'drone' && pic(x, id, 47, 27, 1, { how: 'stone', flip: -1 })) pic(x, death.by, 18, 24 + bob, BIG, foeMove(death.by));
+    if (c === 'medusa' && pic(x, id, 48, 27, 1, { how: 'stone', flip: -1 })) { pic(x, 'medusaStatue', 14, 24, BIG); put(x, 'zap.' + (Math.floor(clock * 12) & 1), 26, 23); }
+    else if (c === 'drone' && pic(x, id, 47, 27, 1, { how: 'stone', flip: -1 })) pic(x, foeFrame(death.by), 18, 24, BIG);
     else if (c === 'spike' && S.cut(id)) { pic(x, id, 32, 19, BIG); put(x, 'spikes', 16, 21); put(x, 'spikes', 32, 21); }
     else if (c === 'medusa') { put(x, S.stone(id + '.hurt'), 38, 19); put(x, sprite('gorgo.' + (Math.floor(clock * 6) & 1), 'fire'), 8, 20); put(x, 'zap.' + (Math.floor(clock * 12) & 1), 25, 25); }
     else if (c === 'drone') { put(x, S.stone(id + '.crouch'), 23, 19); put(x, tick4('harpy', 9), 21, 3 + bob); }
@@ -562,9 +553,9 @@
   const hitMark = (m, n) => ctx.drawImage(D.mark(), snap(m - cell / 2), snap(n - cell / 2), cell, cell);
   function drawSkulls() {
     for (const [x, y] of skulls) {
-      const m = sx(x) + cell / 2, n = sy(y) + cell / 2, bob = calm ? 0 : Math.sin(clock * 4 + x * 2 + y);
+      const m = sx(x) + cell / 2, n = sy(y) + cell / 2, bob = calm ? 0 : Math.round(Math.sin(clock * 3 + x * 2 + y) * 2) / 2;
       hitMark(m, n);
-      pic(ctx, 'skull', m, n + bob * u, u, { flip: mix(x, y) & 1 ? 1 : -1, wave: { cols: 3, tail: true, at: clock * 13 + x } });
+      pic(ctx, foeFrame('skull', 0, x), m, n + bob * u, u, { flip: mix(x, y) & 1 ? 1 : -1 });
     }
     skulls = [];
   }
@@ -574,19 +565,12 @@
   function paintHero(id, m, n) {
     if (!S.cut(id)) return false;
     if (g.dead) return pic(ctx, id, m, n, u, { flip: side });
-    if (victory) { const s = calm ? 0 : Math.sin(victory.t * 10); return pic(ctx, id, m, n - Math.max(0, s) * 7 * u, u, { foot: true, flip: calm || victory.t % 1.26 < 0.63 ? 1 : -1, kx: 1 - s * 0.1, ky: 1 + s * 0.12 }); }
-    if (anim) { // vorgebeugt im Flug, dahinter Nachbilder in der Farbe des Gottes
-      const f = flight(), flat = f === 'left' || f === 'right'; if (flat) side = f === 'left' ? -1 : 1;
-      const how = calm ? { flip: side } : flat ? { flip: side, shear: 6, kx: 1.08, ky: 0.94 } : { flip: side, shear: f === 'up' ? 2 : -2, kx: 0.92, ky: 1.1 };
-      if (!calm) for (let k = 2; k > 0; k--) {
-        const at = anim.t - k * 0.8; if (at < 0) continue;
-        const [x, y] = along(anim.pts, at), a = ctx.globalAlpha; ctx.globalAlpha = a * (0.5 - k * 0.15);
-        pic(ctx, id, sx(x) + cell / 2, sy(y) + cell / 2, u, { ...how, how: HEROES[g.hero || 0].color }); ctx.globalAlpha = a;
-      }
-      return pic(ctx, id, m, n, u, how);
+    if (victory) return pic(ctx, id, m, n - (calm ? 0 : Math.round(Math.max(0, Math.sin(victory.t * 8)) * 8) * u / 2), u, { flip: side });
+    if (anim) { // waagrecht der Lauf, sonst Sprung oder Sturz als eigenes Bild; den Rest macht der Lichtschweif
+      const f = flight(); if (f === 'left' || f === 'right') side = f === 'left' ? -1 : 1;
+      return pic(ctx, f === 'up' || f === 'down' ? f + '.' + id : id, m, n, u, { flip: side });
     }
-    const hit = calm || landed > 0.45 ? 0 : Math.exp(-landed * 11) * Math.cos(landed * 26) * 0.28, across = stand === 'left' || stand === 'right';
-    return pic(ctx, id, m, n, u, { foot: true, flip: side, kx: 1 + hit * (across ? -1 : 0.8), ky: 1 + hit * (across ? 0.6 : -1), bob: !calm && clock % 0.9 > 0.5 ? 1 : 0 });
+    return pic(ctx, id, m, n, u, { flip: side, bob: !calm && (landed < 0.09 || clock % 1.4 > 0.8) ? 1 : 0 }); // federt kurz, atmet ruhig
   }
   function pose() {
     if (anim) return (g.dead ? '.hurt' : '.dash') + (g.dead ? '' : Math.floor(clock * 20) & 1);
@@ -617,7 +601,7 @@
     let m = sx(px) + cell / 2, n = sy(py) + cell / 2;
     if (death) {
       const t = death.t;
-      if (death.cause === 'flood') { if (t < 0.7 && !pic(ctx, id, m, n + t * cell * 1.6, u, { turn: t * 0.8 * side, flip: side, how: Math.floor(t * 14) & 1 ? '#f09a3a' : '' })) stamp(ctx, Math.floor(t * 14) & 1 ? S.tint(id + '.hurt', '#f09a3a') : id + '.hurt', m, n + t * cell * 1.6, u, death.turn); }
+      if (death.cause === 'flood') { if (t < 0.7 && !pic(ctx, id, m, n + t * cell * 1.6, u, { flip: side, how: Math.floor(t * 14) & 1 ? '#f09a3a' : '' })) stamp(ctx, Math.floor(t * 14) & 1 ? S.tint(id + '.hurt', '#f09a3a') : id + '.hurt', m, n + t * cell * 1.6, u, death.turn); }
       else if (!death.broke || calm) { ctx.globalAlpha = calm ? Math.max(0, 1 - t) : 1; if (!pic(ctx, id, m, n, u, { flip: side, how: death.cause === 'medusa' ? 'stone' : '#ffffff' })) stamp(ctx, death.cause === 'medusa' ? S.stone(id + '.hurt') : S.tint(id + '.hurt', '#ffffff'), m, n, u, death.turn); ctx.globalAlpha = 1; }
       return;
     }
@@ -645,32 +629,28 @@
     return (face = bx > ax ? 'right' : bx < ax ? 'left' : by > ay ? 'up' : by < ay ? 'down' : face);
   }
 
-  // Bewegungsart je Gegner
-  function foeMove(look, at = 0) {
-    if (calm) return {};
-    const t = clock + at;
-    if (look === 'harpy' || look === 'bat') return { wave: { cols: look === 'bat' ? 6 : 5, at: t * (look === 'bat' ? 17 : 13) } };
-    if (look === 'hydra') return { wave: { rows: 2.5, at: t * 7 } };
-    const heavy = look === 'titan' || look === 'cyclops';
-    return { shear: Math.sin(t * (look === 'titan' ? 6 : heavy ? 9 : 13)) * (heavy ? 3 : 2) }; // Stapfen, Galopp
+  // Bewegungsbild 0 bis 3. Laeufer setzen die Beine nach zurueckgelegtem Weg, so rutschen die Fuesse nicht
+  const PACE = { harpy: 11, bat: 15, skull: 9, hydra: 6 };
+  function foeFrame(look, way = clock * 2.5, at = 0) {
+    const f = calm ? 0 : Math.floor(PACE[look] ? (clock + at) * PACE[look] : way * 4 + 100) & 3;
+    return f ? look + '.' + f : look;
   }
-  function drawFoe(look, m, n, at, turned) {
+  function drawFoe(look, m, n, at, flip, way) {
     hitMark(m, n);
-    if (!S.cut(look)) return false;
-    const o = foeMove(look, at), hop = calm ? 0 : look === 'harpy' || look === 'bat' ? Math.sin((clock + at) * 13) * 1.5 : -Math.abs(Math.sin((clock + at) * 6.5)) * 2;
-    pic(ctx, look, m, n + hop * u, u, { ...o, flip: turned < 0 ? -1 : 1, kx: Math.max(0.25, Math.min(1, Math.abs(turned))) });
-    return true;
+    return pic(ctx, foeFrame(look, way, at), m, n, u, { flip });
   }
 
+  const facing = new WeakMap(); // Blickrichtung je Gegner
   function drawFoes(bottom, top) {
-    if (anim) for (const s of anim.smashed) if (!s.done) drawFoe(s.look, sx(s.x) + cell / 2, sy(s.y) + cell / 2, 0, 1);
+    if (anim) for (const s of anim.smashed) if (!s.done) drawFoe(s.look, sx(s.x) + cell / 2, sy(s.y) + cell / 2, 0, 1, s.x);
     for (const d of g.drones) {
       const [fx, fy] = C.flyerPos(d, g.t);
       if (fy < bottom || fy > top) continue;
       const m = sx(fx) + cell / 2, n = sy(fy) + cell / 2;
-      // Fledermaeuse blicken zum Helden, alle anderen in Laufrichtung; an den Enden drehen sie sich um
-      const turned = d.axis ? (g.x < d.x ? -1 : 1) : !g.started ? Math.sign(C.flyerPos(d, 0.1)[0] - fx) || 1 : (C.flyerPos(d, g.t + 0.1)[0] - C.flyerPos(d, Math.max(0, g.t - 0.1))[0]) / (0.2 * d.speed) || 1;
-      if (drawFoe(lookOf(d), m, n, d.phase, turned)) continue;
+      // Fledermaeuse blicken zum Helden, alle anderen in Laufrichtung. Gewendet wird in einem Bild, wie der Held
+      const ahead = d.axis ? playerPos()[0] - d.x : C.flyerPos(d, g.t + 0.02)[0] - fx;
+      if (Math.abs(ahead) > (d.axis ? 0.6 : 0.001) || !facing.has(d)) facing.set(d, ahead < 0 ? -1 : 1);
+      if (drawFoe(lookOf(d), m, n, d.phase, facing.get(d), fx)) continue;
       if (d.axis) stamp(ctx, tick4('bat', 14, d.x), m, n);
       else stamp(ctx, tick4('harpy', 10, d.y), m, n + (calm ? 0 : Math.round(Math.sin(clock * 9 + d.y)) * u), u, (C.flyerPos(d, g.t + 0.05)[0] < fx ? -1 : 1) * 0.12);
     }
@@ -681,8 +661,8 @@
       const hot = charge > 0.9 || (charge < 0.06 && g.started), wake = charge > 0.72;
       ctx.drawImage(D.niche(), px, py, cell, cell);
       if (hot || wake) ctx.drawImage(halo(CYAN), m - 20 * u, n - 20 * u, 40 * u, 40 * u);
-      const jolt = hot && !calm ? (Math.floor(clock * 30) & 1 ? u : -u) : 0, look = { flip: md.dir, foot: true, wave: { rows: wake ? 2.6 : 1.2, at: clock * (wake ? 14 : 3) + md.y }, kx: hot && !calm ? 1.08 : 1, ky: hot && !calm ? 1.08 : 1 };
-      if (pic(ctx, 'medusaStatue', m + jolt, n, u, look)) { if (wake) { ctx.globalAlpha = hot ? 0.65 : 0.2; pic(ctx, 'medusaStatue', m + jolt, n, u, { ...look, how: '#9ff6ff' }); ctx.globalAlpha = 1; } }
+      // Steinbild bleibt starr, nur das Licht in ihm waechst
+      if (pic(ctx, 'medusaStatue', m, n, u, { flip: md.dir })) { if (wake) { ctx.globalAlpha = hot ? 0.65 : calm ? 0.2 : 0.12 + 0.1 * Math.sin(clock * 12); pic(ctx, 'medusaStatue', m, n, u, { flip: md.dir, how: '#9ff6ff' }); ctx.globalAlpha = 1; } }
       else stamp(ctx, sprite('gorgo.' + (Math.floor(clock * (wake ? 12 : 3)) & 1), hot ? 'fire' : wake ? 'wake' : 'calm'), m + (hot && !calm ? (Math.floor(clock * 30) & 1 ? u : -u) : 0), n);
       if (wake) { // Ziellinie kuendigt den Blitz an
         ctx.fillStyle = CYAN; ctx.globalAlpha = hot ? 0.9 : 0.45;
@@ -756,7 +736,7 @@
     ctx.save();
     if (!calm) {
       if (shake > 0) ctx.translate(snap((Math.random() - 0.5) * shake * 16), snap((Math.random() - 0.5) * shake * 16));
-      if (kick) { const k = Math.exp(-kick.t * 16) * Math.cos(kick.t * 40) * 5; ctx.translate(snap(kick.dx * k), snap(-kick.dy * k)); }
+      if (kick) { const k = Math.exp(-kick.t * 20) * 3; ctx.translate(snap(kick.dx * k), snap(-kick.dy * k)); }
     }
     // Noch nicht erreichte Pickups bleiben waehrend der Fahrt sichtbar
     const pending = new Map();
@@ -860,19 +840,18 @@
     }
     drawMagma(H - 13 * u, false);
   }
-  // Held rennt auf der Stelle: ganze Vielfache der Bildpunkte bleiben scharf
+  // Held schwebt ruhig im Fahrtwind: ganze Vielfache der Bildpunkte bleiben scharf
   function titleHero(name, m, n, area, open, struck) {
     const id = 'big.' + name;
     const fit = Math.min(area / 102, W * 0.62 / 112) * dpr, k = fit >= 1 ? Math.floor(fit) : fit, unit = k / dpr * S.SHEET.tile / 8, px = k / dpr * 0.72;
     n += 11 * k / dpr; // Figur samt Krone mittig
-    const color = open ? HEROES[peek].color : '#6b5c4e', run = calm || !open ? 0 : clock * 11, hop = -Math.abs(Math.sin(run)) * 7 * px, inn = calm ? 0 : Math.max(0, 1 - swap / 0.22);
+    const color = open ? HEROES[peek].color : '#6b5c4e', run = !calm && open, hop = run ? Math.round(Math.sin(clock * 2.4) * 2) * k / dpr : 0, inn = calm ? 0 : Math.max(0, 1 - swap / 0.22);
     ctx.fillStyle = color;
     if (run) for (let i = 0; i < 9; i++) { // Fahrtwind
       const f = (clock * (1.1 + i % 3 * 0.35) + i * 0.37) % 1, l = (14 + i % 4 * 9) * px; ctx.globalAlpha = 0.75 * Math.sin(f * Math.PI);
       ctx.fillRect(snap(m + (70 - f * 190) * px), snap(n + (i * 13 - 66) * px), snap(l), snap(2.5 * px));
     }
     const how = open ? '' : 'stone', x = m + (4 - inn * 60) * px;
-    if (run) for (let i = 2; i > 0; i--) { ctx.globalAlpha = 0.34 - i * 0.1; pic(ctx, id, x - i * 13 * px, n + hop * 0.6, unit, { how: color }); }
     ctx.globalAlpha = 1 - inn * 0.6;
     pic(ctx, id, x, n + hop, unit, { how });
     const flash = struck ? 1 : swap < 0.09 && !calm ? 0.8 : 0;
@@ -951,7 +930,9 @@
       bolts = bolts.filter(alive); parts = parts.filter(alive); texts = texts.filter(alive); flashes = flashes.filter(alive); shards = shards.filter(alive); embers = embers.filter(alive);
       trails = trails.filter(t => (t.t - 0.09) * 30 < t.pts.length);
       shake = Math.max(0, shake - dt * 1.6);
-      cam += (camTarget(playerPos()[1]) - cam) * Math.min(1, dt * 7);
+      const py = playerPos()[1], to = camTarget(py);
+      cam += (to - cam) * Math.min(1, dt * 7);
+      if (to === py) cam = Math.max(py + 1 - (H * 0.62 - 110) / cell, Math.min(py + (H * 0.38) / cell - 1.5, cam)); // Held bleibt auch im Sturz im Bild
     }
     music();
     draw(); drawHud();

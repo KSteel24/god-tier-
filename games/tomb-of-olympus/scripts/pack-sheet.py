@@ -2,9 +2,12 @@
 """Packt die freigestellten PNGs in assets/sheet.png. Aufruf: python3 scripts/pack-sheet.py <Ordner mit PNGs>
 
 Ein Bildraster fuer alles: 32 Bildpunkte = eine Kachel, wie Mauern und Gegenstaende (world.js).
-Zelle 128x128, Zellmitte = Trefferposition. Zeile 0 Helden, 1 Masken (40x40), 2 Monster, 3 Helden doppelt fein fuer den Titel.
+Zelle 128x128, Zellmitte = Trefferposition. Zeile 0 Helden, 1 Masken (40x40), 2 Monster, 3 Helden doppelt fein fuer den Titel,
+4 Helden im Sprung nach oben, 5 im Sturz, 6 bis 8 weitere Bewegungsbilder der Monster.
+Bewegung entsteht hier, aus Teilen des grossen Quellbilds (Beine drehen, Fluegel schlagen). Das Spiel verformt nichts.
 Reihenfolge = SHEET.rows in sprites.js. Neuer Held: hinten an HEROES anhaengen, ebenso in sprites.js (ART) und core.js (HEROES).
 """
+import math
 import sys
 from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter
@@ -25,6 +28,30 @@ FOES = {
     'harpy': (46, 40, 1.15), 'bat': (48, 32, 1.45), 'skull': (46, 36, 1.05), 'medusaStatue': (36, 38, 1.15), 'cerberus': (48, 36, 1.5),
     'chimera': (48, 36, 1.05), 'cyclops': (42, 40, 1.1), 'titan': (42, 40, 1.35), 'hydra': (44, 40, 1.1),
 }
+
+# Koerperteile im gesaeuberten Quellbild: (Umriss, Gelenk, liegt vor dem Koerper).
+# Beine: letzter Wert = Schwung in Grad. Fluegel: (Umriss, Schulter)
+LEGS = {
+    'cyclops': [([(15, 234), (60, 226), (88, 240), (86, 278), (15, 278)], (76, 236), False, 42),
+                ([(84, 250), (92, 228), (140, 222), (152, 240), (175, 250), (175, 295), (108, 295), (100, 262)], (112, 234), True, -40)],
+    'titan': [([(38, 243), (85, 238), (108, 234), (108, 258), (72, 264), (68, 300), (38, 300)], (96, 240), False, 42),
+              ([(98, 260), (98, 232), (150, 222), (170, 235), (172, 262), (208, 270), (208, 314), (145, 314), (135, 264)], (116, 238), True, -40)],
+    'cerberus': [([(2, 230), (4, 208), (25, 165), (46, 146), (66, 168), (42, 192), (40, 230)], (52, 158), True, 44),
+                 ([(208, 182), (240, 176), (264, 196), (264, 217), (232, 217), (224, 200)], (220, 180), False, -38),
+                 ([(134, 176), (170, 176), (207, 198), (209, 234), (174, 234), (163, 210), (138, 198)], (150, 180), True, -44)],
+    'chimera': [([(118, 200), (155, 198), (154, 225), (180, 240), (180, 266), (140, 266), (120, 235)], (138, 200), False, 26),
+                ([(46, 268), (48, 235), (72, 205), (82, 172), (112, 198), (102, 225), (100, 268)], (92, 184), True, 38),
+                ([(260, 222), (290, 200), (324, 225), (326, 258), (295, 258), (284, 234)], (274, 212), False, -36),
+                ([(162, 206), (195, 188), (230, 205), (272, 243), (272, 272), (224, 272), (204, 250), (178, 218)], (190, 200), True, -38)],
+}
+WINGS = {
+    'harpy': [([(0, 0), (45, 0), (105, 52), (122, 80), (126, 108), (150, 150), (140, 174), (100, 180), (55, 166), (0, 90)], (140, 156)),
+              ([(262, 78), (270, 40), (292, 0), (314, 0), (314, 72), (288, 122), (266, 142), (260, 112)], (264, 124))],
+    'bat': [([(0, 0), (124, 18), (128, 62), (146, 92), (162, 116), (148, 128), (120, 126), (80, 142), (0, 102)], (156, 116)),
+            ([(284, 60), (284, 40), (310, 18), (354, 0), (354, 44), (302, 112), (272, 128), (268, 112), (284, 92)], (274, 112))],
+}
+PAD = 90
+ORDER = 4  # Bewegungsbilder je Monster
 
 
 def drop_specks(im, least):
@@ -86,7 +113,9 @@ def shrink(im, w, h, light=1.0):
 def place(im, ax, ay, rim=INK):
     """Punkt (ax, ay) der Figur auf die Zellmitte legen, ein Bildpunkt Umriss."""
     out = Image.new('RGBA', (CELL, CELL))
-    x, y = round(CELL / 2 - ax), round(CELL / 2 - ay)
+    box = im.getchannel('A').getbbox()
+    x, y = round(CELL / 2 - ax) + box[0], round(CELL / 2 - ay) + box[1]
+    im = im.crop(box)
     assert x >= 1 and y >= 1 and x + im.width < CELL and y + im.height < CELL, 'ragt aus der Zelle'
     out.paste(im, (x, y))
     a = out.getchannel('A')
@@ -96,6 +125,43 @@ def place(im, ax, ay, rim=INK):
     back = Image.new('RGBA', out.size, rim + (255,))
     back.putalpha(ring)
     return Image.alpha_composite(back, out)
+
+
+def frame(im, name, t):
+    """Bewegungsbild t (0 bis 3) in voller Aufloesung, ringsum PAD Rand. Bild 0 ist das Original."""
+    base = Image.new('RGBA', (im.width + 2 * PAD, im.height + 2 * PAD))
+    base.paste(im, (PAD, PAD))
+    if t == 0 and name not in ('hydra', 'skull'):
+        return base
+    if name in ('hydra', 'skull'):  # Haelse wiegen, Flammen lodern; Fuss und Schaedel stehen still
+        out, side = Image.new('RGBA', base.size), name == 'skull'
+        w, h = base.size
+        for i in range(w if side else h):
+            far = max(0, min(1, 1 - (i - PAD) / ((im.width if side else im.height) * (.45 if side else .8))))
+            d = round(9 * far * math.sin(t * math.pi / 2 + (i - PAD) * .035))
+            box = (i, 0, i + 1, h) if side else (0, i, w, i + 1)
+            out.paste(base.crop(box), (i, d) if side else (d, i))
+        return out
+    swing = (0, .5, 1, .5)[t]
+    behind, front, body = [], [], base.copy()
+    for part in LEGS.get(name, []) + WINGS.get(name, []):
+        shape = Image.new('L', base.size)
+        ImageDraw.Draw(shape).polygon([(x + PAD, y + PAD) for x, y in part[0]], fill=255)
+        limb = Image.new('RGBA', base.size)
+        limb.paste(base, (0, 0), shape)
+        px, py = part[1][0] + PAD, part[1][1] + PAD
+        if name in LEGS:
+            ImageDraw.Draw(shape).ellipse((px - 14, py - 14, px + 14, py + 14), fill=0)  # Gelenk bleibt am Koerper
+            limb = limb.convert('RGBa').rotate(part[3] * swing, Image.BICUBIC, center=(px, py)).convert('RGBA')
+            (front if part[2] else behind).append(limb)
+        else:  # Schlag: hoch, halb, unten
+            k = (1, .32, -.62)[round(swing * 2)]
+            behind.append(limb.convert('RGBa').transform(base.size, Image.AFFINE, (1, 0, 0, 0, 1 / k, py - py / k), Image.BICUBIC).convert('RGBA'))
+        body.paste((0, 0, 0, 0), (0, 0), shape)
+    out = Image.new('RGBA', base.size)
+    for layer in [*behind, body, *front]:
+        out = Image.alpha_composite(out, layer)
+    return out
 
 
 def mask(src):
@@ -119,20 +185,30 @@ def mask(src):
 
 
 def main(folder):
-    sheet = Image.new('RGBA', (CELL * COLS, CELL * 4))
+    sheet = Image.new('RGBA', (CELL * COLS, CELL * (5 + ORDER)))
     for i, (n, (h, cx, wipe, rule, light)) in enumerate(HEROES.items()):
         im = load(folder / f'{n}.png', wipe, rule, 60, 2)
         w = im.width * h / im.height
         for row, k in ((0, 1), (3, 2)):
             small = shrink(im, w * k, h * k, light)
             sheet.paste(place(small, small.width * (cx if k == 1 else .5), small.height - FEET * k), (i * CELL, row * CELL))
+        # Sprung und Sturz: um den Koerper gedreht, im Quellbild, damit das Raster sauber bleibt
+        k, wide = h / im.height, Image.new('RGBA', (im.width + 2 * PAD, im.height + 2 * PAD))
+        wide.paste(im, (PAD, PAD))
+        ax, ay = PAD + im.width * cx, PAD + (h - FEET) / k
+        for row, turn in ((4, 32), (5, -32)):
+            leap = wide.convert('RGBa').rotate(turn, Image.BICUBIC, center=(ax, ay - 4 / k)).convert('RGBA')
+            sheet.paste(place(shrink(leap, wide.width * k, wide.height * k, light), ax * k, ay * k), (i * CELL, row * CELL))
         sheet.paste(mask(folder / f'mask-{n}.png'), (i * CELL, CELL))
     for i, (n, (mw, mh, light)) in enumerate(FOES.items()):
         im = load(folder / f'{n}.png', None, None, 900, 5)
         k = min(mw / im.width, mh / im.height)
-        small = shrink(im, im.width * k, im.height * k, light)
-        ay = small.height - FEET if n in ('medusaStatue', 'cyclops', 'titan', 'cerberus', 'chimera', 'hydra') else small.height / 2
-        sheet.paste(place(small, small.width / 2, ay), (i * CELL, 2 * CELL))
+        floor = n in ('medusaStatue', 'cyclops', 'titan', 'cerberus', 'chimera', 'hydra')
+        for t in range(ORDER):
+            big = frame(im, n, t)
+            small = shrink(big, big.width * k, big.height * k, light)
+            ay = small.getchannel('A').getbbox()[3] - FEET if floor else small.height / 2 + (1 if t == 2 else 0)
+            sheet.paste(place(small, small.width / 2, ay), (i * CELL, (5 + t if t else 2) * CELL))
     # eine begrenzte Palette fuer alle Figuren
     alpha = sheet.getchannel('A')
     solid = [i for i, v in enumerate(alpha.tobytes()) if v]
