@@ -19,7 +19,7 @@
   const CAUSE = { flood: 'VON DER FLUT GEHOLT', spike: 'IN DIE STACHELN', enemy: 'ERWISCHT' };
 
   // ---------- Spielstand ----------
-  const KEY = 'neongruft.v1';
+  const KEY = 'neongruft.v1'; // frueherer Name, damit alte Spielstaende erhalten bleiben
   const save = { coins: 0, best: 0, shield: 0, mute: false, unlocked: 0, stars: [0, 0, 0, 0, 0], scores: [0, 0, 0, 0, 0], daily: { date: '', score: 0, ghost: [] }, seen: {}, owned: [0], hero: 0 };
   try {
     const old = JSON.parse(localStorage.getItem(KEY)) || {}, n = (v, max = 1e9) => Number.isFinite(v) ? Math.min(max, Math.max(0, Math.floor(v))) : 0;
@@ -333,7 +333,7 @@
     const buy = button(save.shield + '/' + C.MAX_SHIELD, () => { if (save.coins < SHIELD_PRICE || save.shield >= C.MAX_SHIELD) return; save.coins -= SHIELD_PRICE; save.shield++; persist(); title(); chime([0, 5, 12], 330); }, false, [icon('coin', 2), ...label(String(SHIELD_PRICE), 2)]);
     buy.prepend(icon('shield', 2)); buy.disabled = save.coins < SHIELD_PRICE || save.shield >= C.MAX_SHIELD;
     buy.setAttribute('aria-label', `Schild kaufen für ${SHIELD_PRICE} Münzen, ${save.shield} von ${C.MAX_SHIELD} vorhanden`);
-    const head = el('h1', '', ...['NEON', 'GRUFT'].map(s => label(s, H < 720 ? 4 : 6)[0]), el('span', 'sr', 'Neongruft'));
+    const head = el('h1', '', ...['LOOP', 'CRYPT'].map(s => label(s, H < 720 ? 4 : 6)[0]), el('span', 'sr', 'Loopcrypt'));
     const now = save.daily.date === today() ? save.daily.score : 0;
     menu.className = ''; menu.replaceChildren(head, ...heroPicker(), button('ENDLOS', () => start('endless'), true), line('REKORD ' + save.best),
       button('TAGESGRUFT', () => start('daily')), ...(now ? [line('HEUTE ' + now)] : []), levels, el('div', 'duo', buy, soundButton(true)), el('p', 'row', icon('coin', 2), ...label(String(save.coins), 2), el('span', 'sr', 'Münzen')));
@@ -641,5 +641,5 @@
   resize(); pauseBtn.append(icon('pause', 2)); title(); requestAnimationFrame(frame);
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
   // Lesezugriff fuer automatische Pruefungen
-  window.Neongruft = { get state() { return g; }, get screen() { return screen; }, get busy() { return !!anim; }, get aim() { return aimDir; }, get ghost() { return ghost.length; } };
+  window.Loopcrypt = { get state() { return g; }, get screen() { return screen; }, get busy() { return !!anim; }, get aim() { return aimDir; }, get ghost() { return ghost.length; } };
 })();

@@ -1,4 +1,4 @@
-# Neongruft
+# Loopcrypt
 
 Eigenes Wisch-Labyrinth für das iPhone im Hochformat. Glimm, die Laternenfigur, rast bis zur nächsten Wand, sammelt Punkte und flieht im Endlosmodus vor der Flut. Vanilla JS, keine Abhängigkeiten, offline spielbar, Spielstand nur auf dem Gerät (localStorage).
 

@@ -636,6 +636,7 @@
   // ---------- Tagesgruft ----------
   function dailySeed(date) {
     let h = 2166136261;
+    // alter Name bleibt: sonst aendert sich die Gruft des Tages und der eigene Geist passt nicht mehr
     for (const ch of 'neongruft:' + date) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
     return h | 0;
   }
@@ -655,7 +656,7 @@
   }
   function shareText(g, date) {
     const marks = g.marks.map((n, i) => g.dead && i === g.marks.length - 1 ? '🟥' : n ? '⭕' : '🟨'), more = marks.length - 15;
-    return `Neongruft, Tagesgruft ${date.split('-').reverse().join('.')}\n${score(g)} Punkte, Abschnitt ${g.current + 1}, ${g.loops} ${g.loops === 1 ? 'Lichtschlinge' : 'Lichtschlingen'}\n${more > 0 ? '+' + more + ' ' : ''}${marks.slice(-15).join('')}`;
+    return `Loopcrypt, Tagesgruft ${date.split('-').reverse().join('.')}\n${score(g)} Punkte, Abschnitt ${g.current + 1}, ${g.loops} ${g.loops === 1 ? 'Lichtschlinge' : 'Lichtschlingen'}\n${more > 0 ? '+' + more + ' ' : ''}${marks.slice(-15).join('')}`;
   }
 
   const api = { T, W, H, SPEED, MAX_SHIELD, RHYTHM_PERIOD, RHYTHM_SAFE, solid, slide, solve, timedOn, labyrinth, arm, makeChunk, newGame, loadLevel, analyze, tour, move, tick, route, flyerPos, rhythmOn, multiplier, score, rand, int,

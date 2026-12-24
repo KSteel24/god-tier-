@@ -8,7 +8,7 @@ const local = f => f.replace(/^\.\//, '');
 
 test('manifest: installable, fullscreen, relative paths', () => {
   const m = JSON.parse(read('manifest.webmanifest') || '{}');
-  assert.deepStrictEqual([m.name, m.display, m.start_url, m.background_color], ['Neongruft', 'standalone', './', '#000000']);
+  assert.deepStrictEqual([m.name, m.display, m.start_url, m.background_color], ['Loopcrypt', 'standalone', './', '#000000']);
   assert.ok(['192x192', '512x512'].every(s => (m.icons || []).some(i => i.sizes === s)));
 });
 test('icons: PNG files with the declared size', () => {
@@ -60,4 +60,17 @@ test('heroes: own drawing with four different frames, readable on black, not mis
     assert.ok([...h.name + h.perk].every(has), h.name);
   }
   assert.strictEqual(seen.size, HEROES.length * 4);
+});
+
+test('rename: new name is shown, saves and daily seeds survive, old caches are cleared', () => {
+  const fs = require('node:fs'), read = f => fs.readFileSync(require('node:path').join(__dirname, f), 'utf8');
+  assert.match(read('game.js'), /KEY = 'neongruft\.v1'/);
+  assert.strictEqual(require('./core.js').dailySeed('2026-12-24'), -1566892114);
+  assert.match(read('index.html'), /<title>Loopcrypt<\/title>/);
+  assert.doesNotMatch(read('index.html') + read('manifest.webmanifest'), /neongruft/i);
+  const on = {}, gone = [];
+  new Function('self', 'caches', 'location', read('sw.js'))({ addEventListener: (n, f) => { on[n] = f; }, clients: { claim() {} } },
+    { keys: () => Promise.resolve(['neongruft-v3', 'loopcrypt-v1', 'other-v1', 'loopcrypt-v0']), delete: k => { gone.push(k); return Promise.resolve(true); } }, { origin: '' });
+  let done; on.activate({ waitUntil: p => { done = p; } });
+  return done.then(() => assert.deepStrictEqual(gone, ['neongruft-v3', 'loopcrypt-v0']));
 });
