@@ -27,3 +27,4 @@ __pycache__/
 *.pyc
 .worktree-state.json*
 .branchfinish-state.json*
+.design-state.json*

@@ -1,0 +1,4 @@
+Design-Gate. 'scan' prueft Frontend-Dateien (.css .scss .tsx .jsx .vue .svelte .html) deterministisch: R5.1 Animation
+auf Layout-Eigenschaften, R5.2 Animation ohne prefers-reduced-motion, R5.3 externe Assets, R5.0 nicht pruefbare Datei.
+'concept' zeichnet die Pruefsumme von DESIGN_SPEC.md auf und lehnt Code ab, der weder im Git-Index noch im letzten
+bestandenen 'check' steht. 'check' verlangt das unveraenderte Konzept und null Befunde. Kein Netz, keine Fremdprozesse.
