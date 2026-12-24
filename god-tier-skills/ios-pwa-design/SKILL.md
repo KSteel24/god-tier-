@@ -18,6 +18,6 @@ Ziel: Gestaltung, die sich wie iOS anfühlt. Allgemeine Regeln: `ui-ux-core`. Te
 - Milchglas für Kopf und Tab-Bar: `backdrop-filter: blur(20px) saturate(1.8)` plus `-webkit-backdrop-filter`, halbtransparent, Fallback per `@supports not` deckend. Wenige, kleine Flächen. Safari kennt `prefers-reduced-transparency` nicht.
 
 ## Animation
-- Nie linear: `cubic-bezier(0.32, 0.72, 0, 1)`, 200 bis 350 ms, nur `transform` und `opacity`, als Transition (unterbrechbar). Federung optional per `linear()` mit der Kurve als Fallback [prüfen].
-- Antippen `:active { transform: scale(0.97) }`, Hover nur unter `@media (hover: hover)`. Ansichten schieben 300 ms, Sheets von unten 350 ms mit Abdunkeln 200 ms. Einblenden höchstens einmal, kein Parallax.
+- Nie linear: `cubic-bezier(0.22, 1, 0.36, 1)`, nur `transform` und `opacity`, als Transition (unterbrechbar). Federung optional per `linear()` mit der Kurve als Fallback [prüfen]. Physik und Timings: `god-motion`.
+- Antippen `:active { transform: scale(0.97) }`, Hover nur unter `@media (hover: hover)`. Antippen 100–160 ms; Ansichten schieben und Sheets von unten 280–400 ms mit Abdunkeln; Exit 30 % schneller. Einblenden höchstens einmal, kein Parallax.
 - `prefers-reduced-motion`: Bewegung raus, Überblendung bleibt.

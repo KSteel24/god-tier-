@@ -57,6 +57,11 @@ Aufruf: `python3 scripts/verify_gate.py [--root DIR] [--ignore MUSTER] <Befehl>`
 - `req add <Text>`, `req done <Nr> <Beleg>`: Anforderungen einzeln belegen. `delegate <Text>` (verwirft frühere Agent-Evidenz), `agent-diff <Dateien> --cmd <Diff>`.
 - `wording <Text>`, `check` (vor Commit, Push, PR), `status`, `reset`.
 
+## Frontend- und UI-Aufgaben
+Vor der Freigabe zusätzlich, beide mit frischer Ausgabe:
+1. `design_gate.py check` aus `god-design-system` (`--root` auf den Projektordner). Bestand ohne Konzept: `scan`, und im Bericht sagen, dass das Konzept nicht geprüft wurde.
+2. `god-visual-qa` (`visual_check.js`) bei Desktop und Mobil, Screenshots ansehen. Exit 3 ist keine Evidenz: als nicht geprüft berichten.
+
 ## Verdrahtung, Fallbacks, Grenzen
 - Rot-Grün im Zyklus: `god-tdd`. Fix prüfen: `god-debug`. Mutationsprüfung: `qa-perfectionist`. Prüfbefehl finden: `omniscient-scout`.
 - Testbefehl unbekannt: Scout fragen, nicht raten. Befehl nicht ausführbar (Rechte, Netz): das berichten, nie als bestanden werten.

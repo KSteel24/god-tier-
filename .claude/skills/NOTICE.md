@@ -178,3 +178,11 @@ Update 2026-12-10 (Ausmisten, Entscheidung Sir): `requesting-code-review`, `god-
 Stand 2026-12-10: `god-secops` und `app-builder` sind nach `archive/skills/` verschoben, `ui-ux-core` ist auf 5 Prüfkriterien gekürzt (Prosa in `archive/skills/ui-ux-core-prosa`). Die Herkunftsangaben oben gelten für die archivierten Fassungen.
 
 2026-12-22: `ui-ux-core` um Design-Festlegung vor Code, Motion-Regeln und UI-Zustände ergänzt. Quelle: von Sir hochgeladener Skill `god-design`, in eigener Formulierung.
+
+2026-12-24 Apex-Upgrade (Auftrag Sir): `god-design-system`, `god-motion`, `god-visual-qa` sind Eigenentwicklungen ohne Fremdtext. `visual_check.js` nutzt ein bereits lokal vorhandenes Playwright (Apache-2.0), nichts wird installiert oder mitgeliefert. SHA-256 der Skripte:
+```
+994cb2fa5ef0196342c0713b36ae51874eacfa9d293cd452bcdc40e88d4f4f07  god-design-system/scripts/design_gate.py
+f7d053b7e7f4f5cbe1e56fb35888f05ae9e2d97ca6d6a756bf1d148d18cea4ee  god-design-system/scripts/test_design_gate.py
+0dbe17f9caabd61b60864d0ac7277574f42d6d64dd079b7e63b8d2451c8d5133  god-visual-qa/scripts/visual_check.js
+8eff78508888f1cfc598aff1444291ea7b7f9840eddc4bae21ca0cffa1fe0a44  god-visual-qa/scripts/test_visual_check.js
+```

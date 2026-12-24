@@ -11,6 +11,8 @@ Vor "fertig" prüfen, jede Zeile ist ein Kriterium:
 - Tap-Ziele (Button, Eingabe, Auswahl, Checkbox-Label) ≥ 44×44 px; sichtbarer `:focus-visible`-Rahmen.
 - Jede Eingabe hat ein Label, jeder Button/Link einen Namen; `lang`, Viewport-Meta, genau ein `h1`, ein `main`.
 - Kein horizontaler Überlauf bei 375 px; Animationen aus bei `prefers-reduced-motion`.
-- Keine externen Schriften, Skripte oder Bilder (lokal, ohne Netzwerkzugriff).
-- Bewegung nur mit Zweck (Feedback, Aufmerksamkeit, Raumbezug); nur `transform`/`opacity` animieren; Mikro 150–250 ms, Übergänge 300–500 ms, Stagger 30–60 ms, Ease-out `cubic-bezier(0.22,1,0.36,1)`.
+- Keine externen Schriften, Skripte oder Bilder (lokal, ohne Netzwerkzugriff). Schriften lokal per `@font-face` (mit `font-display: swap`) oder in Next.js per `next/font/local`.
+- Bewegung nur mit Zweck (Feedback, Aufmerksamkeit, Raumbezug); nur `transform`/`opacity`/`clip-path` animieren; kein `linear`, nur Spring oder `cubic-bezier(0.22, 1, 0.36, 1)`; Hover und Tap 100–160 ms, Modals und Ansichten 280–400 ms, Exit 30 % schneller, Stagger höchstens 40–60 ms, gesamt höchstens 500 ms.
 - Zustände vorhanden: hover, active, disabled, loading (Skeleton), empty, error.
+
+Vertiefung: `god-design-system` (Konzept, Tokens, Design-Gate), `god-motion` (Physik und Choreografie), `god-visual-qa` (Sichtprüfung bei Desktop und Mobil).

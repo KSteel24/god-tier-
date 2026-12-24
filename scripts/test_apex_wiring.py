@@ -1,5 +1,5 @@
 """Prueft Text- und Verdrahtungsregeln des Apex-Upgrades (Spec docs/specs/2026-12-24-apex-upgrade.md)."""
-import contextlib, io, sys, unittest
+import contextlib, hashlib, io, sys, unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -50,6 +50,48 @@ class Apex(unittest.TestCase):
                 assert_skill(self, name, tokens)
         for skill in [*ACTIVE.glob("*/SKILL.md"), *SOURCE.glob("*/SKILL.md")]:
             self.assertLessEqual(len(skill.read_text(encoding="utf-8").splitlines()), 99, str(skill))
+
+    def test_routing(self):
+        text = read("CLAUDE.md")
+        self.assertIn("<model_routing>", text)
+        block = text.split("<model_routing>", 1)[1].split("</model_routing>", 1)[0]
+        for token in ("Opus", "`model: sonnet`", "`model: haiku`", "DESIGN_SPEC.md", "`god-plan`", "`god-debug`", "`god-tdd`",
+                      "`god-verify`", "`god-worktree`", "`god-branch-finish`", "Sir's decision"):
+            self.assertIn(token, block)
+        self.assertLess(text.index("</core_directives>"), text.index("<model_routing>"))
+
+    def test_wiring(self):
+        core = read(".claude/skills/ui-ux-core/SKILL.md")
+        for token in ("model: opus", "effort: high", "@font-face", "next/font/local", *NEW_SKILLS, "100–160 ms", "280–400 ms",
+                      "30 %", "40–60 ms", "500 ms", "cubic-bezier(0.22, 1, 0.36, 1)", "prefers-reduced-motion"):
+            self.assertIn(token, core)
+        for stale in ("150–250", "300–500", "30–60"):
+            self.assertNotIn(stale, core)
+        ios = read(".claude/skills/ios-pwa-design/SKILL.md")
+        for token in ("cubic-bezier(0.22, 1, 0.36, 1)", "100–160 ms", "280–400 ms", "30 %"):
+            self.assertIn(token, ios)
+        for stale in ("0.32, 0.72", "200 bis 350"):
+            self.assertNotIn(stale, ios)
+        verify = read(".claude/skills/god-verify/SKILL.md")
+        for token in ("design_gate.py check", "god-visual-qa", "visual_check.js"):
+            self.assertIn(token, verify)
+        for name in ("ui-ux-core", "ios-pwa-design", "god-verify"):
+            assert_skill(self, name, ())
+
+    def test_docs(self):
+        for path in ("god-tier-skills/README.md", "god-tier-skills/NOTICE.md", ".claude/skills/NOTICE.md"):
+            text = read(path)
+            for name in NEW_SKILLS:
+                self.assertIn(name, text, path)
+        count = len(list(ACTIVE.glob("*/SKILL.md")))
+        for path in (".claude-plugin/plugin.json", ".claude-plugin/marketplace.json"):
+            self.assertIn(f"{count} Skills", read(path), path)
+        self.assertIn(f"{count} Stück", read("god-tier-skills/README.md"))
+        for path in ("god-tier-skills/NOTICE.md", ".claude/skills/NOTICE.md"):
+            for script in ("god-design-system/scripts/design_gate.py", "god-design-system/scripts/test_design_gate.py",
+                           "god-visual-qa/scripts/visual_check.js", "god-visual-qa/scripts/test_visual_check.js"):
+                digest = hashlib.sha256((ACTIVE / script).read_bytes()).hexdigest()
+                self.assertIn(digest, read(path), path + ": " + script)
 
 
 if __name__ == "__main__":
