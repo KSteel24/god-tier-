@@ -123,3 +123,50 @@ test('hero: Nebel is ignored by drones', () => {
   C.tick(g, 0.016);
   assert.strictEqual(g.dead, false);
 });
+// Medusa sitzt links in der Wand derselben Reihe
+const stare = (hero = 0) => {
+  const g = running(hero);
+  g.drones = [];
+  g.grid[g.y] = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1];
+  g.x = 5; g.medusas = [{ x: 0, y: g.y }]; g.flood = g.y - 10;
+  return g;
+};
+const wait = (g, s) => { for (let i = 0; i < s * 20; i++) C.tick(g, 0.05); };
+test('medusa: resting in her gaze petrifies after a delay', () => {
+  const g = stare();
+  wait(g, 1); assert.strictEqual(g.dead, false);
+  wait(g, 0.6); assert.deepStrictEqual([g.dead, g.cause], [true, 'medusa']);
+});
+test('medusa: a wall blocks the gaze and the stone timer recovers', () => {
+  const g = stare();
+  wait(g, 1); g.grid[g.y][2] = T.WALL; wait(g, 2);
+  assert.deepStrictEqual([g.dead, g.stone], [false, 0]);
+});
+test('medusa: shield absorbs one petrification', () => {
+  const g = stare(); g.shield = true;
+  wait(g, 1.6);
+  assert.deepStrictEqual([g.dead, g.shield], [false, false]);
+});
+test('bolt: clears harpies and medusas nearby', () => {
+  const g = stare();
+  g.drones = [{ y: g.y + 3, x0: 2, x1: 6, speed: 1, phase: 0 }, { y: g.y + 40, x0: 2, x1: 6, speed: 1, phase: 0 }];
+  g.grid[g.y][6] = T.BOLT; C.move(g, 'right');
+  assert.deepStrictEqual([g.medusas.length, g.drones.length], [0, 1]);
+});
+test('generator: medusas sit on walls with open view, only in later chunks', () => {
+  let seen = 0;
+  for (let seed = 1; seed <= 100; seed++) {
+    const s = { rng: seed };
+    let entry = 5;
+    for (let i = 0; i < 8; i++) {
+      const c = C.makeChunk(s, entry, i);
+      for (const m of c.medusas) {
+        seen++; assert.ok(i >= 2);
+        assert.strictEqual(c.rows[m.y][m.x], T.WALL);
+        assert.ok([-1, 1].some(d => [1, 2].every(k => c.rows[m.y][m.x + d * k] !== undefined && c.rows[m.y][m.x + d * k] !== T.WALL)));
+      }
+      entry = c.exitX;
+    }
+  }
+  assert.ok(seen > 30, `seen ${seen}`);
+});

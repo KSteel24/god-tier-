@@ -1,13 +1,21 @@
 'use strict';
 // Darstellung, Eingabe, Klang. Spielregeln stehen in core.js.
 (() => {
-  const C = window.Core, T = C.T;
+  const C = window.Core, T = C.T, sprite = window.Sprites.sprite;
   const $ = id => document.getElementById(id);
   const cv = $('c'), ctx = cv.getContext('2d'), menu = $('menu');
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const HEROES = C.HEROES;
-  const ZONES = [['#3b5bff', '#0a0d26'], ['#b43dff', '#140a26'], ['#00c9a7', '#06191c'], ['#ff5d5d', '#1f0a10'], ['#ffc53d', '#1c1406']];
+  // Zonen: Kante, Grund, Stein
+  const ZONES = [['#d99a3d', '#120c10', '#3a2418'], ['#35c9e8', '#07131a', '#123040'], ['#4fd67a', '#08140e', '#173524'], ['#c65bd6', '#140a1a', '#341844'], ['#e0334c', '#19070a', '#47141c']];
+  const HERO_ART = ['spartaner', 'poseidon', 'athena', 'hermes', 'achilles', 'zeus'];
+  const ITEMS = { [T.GEM]: 'amphora', [T.SHIELD]: 'aegis', [T.FREEZE]: 'trident', [T.MAGNET]: 'laurel', [T.BOLT]: 'bolt' };
+  // Sprite mittig auf (m, n) zeichnen, ohne Glaettung
+  function stamp(c, name, m, n, size, flip = false, squashX = 1, squashY = 1) {
+    c.save(); c.imageSmoothingEnabled = false; c.translate(m, n); c.scale(flip ? -squashX : squashX, squashY);
+    c.drawImage(sprite(name), -size / 2, -size / 2, size, size); c.restore();
+  }
 
   let save = { gems: 0, best: 0, skin: 0, mute: false, daily: {} };
   try { save = { ...save, ...JSON.parse(localStorage.getItem('voltschacht.v1')) }; } catch (e) {}
@@ -97,7 +105,7 @@
 
   function land() {
     const a = anim; anim = null;
-    if (a.bounced) { say(g.x, g.y, 'SCHILD!', '#fff'); beep(900, 0.25, 'triangle', 0.2, 200); shake = 0.3; }
+    if (a.bounced) { say(g.x, g.y, 'AEGIS!', '#fff'); beep(900, 0.25, 'triangle', 0.2, 200); shake = 0.3; }
     else burst(g.x, g.y, HEROES[g.hero || 0].color, 8, 3);
     if (a.levelUp) { say(5, g.y + 1, 'SEKTOR ' + (a.levelUp + 1), '#fff'); [0, 4, 7, 12].forEach((s, i) => beep(hz(440, s), 0.12, 'square', 0.09, 0, ac ? ac.currentTime + i * 0.06 : 0)); }
     if (queued) { const q = queued; queued = null; steer(q); }
@@ -129,16 +137,16 @@
   }
   function title() {
     screen = 'title';
-    panel(`<h1>VOLT<br>SCHACHT</h1><p>Wische: Dein Funke rutscht bis zur Wand. Klettere. Die Rauschflut wartet nur bis zum ersten Zug.</p><p>Rekord <b>${save.best}</b> · Kristalle <b>${save.gems}</b></p><div id="skins"></div><p id="perk"></p>`, [
+    panel(`<h1>TARTAROS<br>FLUCHT</h1><p>Wische: Dein Held rutscht bis zur Wand. Klettere. Das Feuer wartet nur bis zum ersten Zug.</p><p>Rekord <b>${save.best}</b> · Amphoren <b>${save.gems}</b></p><div id="skins"></div><p id="perk"></p>`, [
       ['Endlos', () => start('endless'), true],
-      ['Tagesschacht' + (save.daily[today()] ? ' · ' + save.daily[today()] : ''), () => start('daily')],
+      ['Tagesprüfung' + (save.daily[today()] ? ' · ' + save.daily[today()] : ''), () => start('daily')],
     ]);
     HEROES.forEach((h, i) => {
       const b = document.createElement('button'), open = save.gems >= h.cost, on = i === save.skin;
       const icon = document.createElement('canvas');
       icon.width = icon.height = 120;
-      drawHero(icon.getContext('2d'), i, 60, 64, 76, 76, 'up', 0);
-      b.append(icon, open ? h.name : `◆ ${h.cost}`);
+      drawHero(icon.getContext('2d'), i, 60, 60, 112, 'up');
+      b.append(icon, open ? h.name : `🏺 ${h.cost}`);
       b.style.borderColor = on ? h.color : h.color + '55'; b.style.opacity = open ? 1 : 0.55;
       b.disabled = !open; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', `${h.name}: ${h.perk}`);
       b.onclick = () => { save.skin = i; persist(); title(); };
@@ -147,8 +155,8 @@
     $('perk').textContent = `${HEROES[save.skin].name}: ${HEROES[save.skin].perk}`;
   }
   function showOver(record) {
-    const why = { spike: 'Aufgespießt', flood: 'Von der Flut verschluckt', drone: 'Drohnentreffer' }[g.cause];
-    panel(`<p>${why}</p><div class="big">${total()}</div><p>${record ? '<b>Neuer Rekord!</b>' : 'Rekord ' + save.best}<br>Höhe ${g.best} m · Sektor ${g.current + 1} · ◆ ${g.gems}</p>`, [
+    const why = { spike: 'Vom Schädelfeuer erwischt', flood: 'Vom Tartaros verschlungen', drone: 'Von der Harpyie gepackt', medusa: 'Von Medusa versteinert' }[g.cause];
+    panel(`<p>${why}</p><div class="big">${total()}</div><p>${record ? '<b>Neuer Rekord!</b>' : 'Rekord ' + save.best}<br>Höhe ${g.best} m · Sektor ${g.current + 1} · 🏺 ${g.gems}</p>`, [
       ['Nochmal', () => start(mode), true], ['Menü', title],
     ]);
   }
@@ -195,82 +203,46 @@
     return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f];
   }
 
+  const zoneNow = () => ZONES[Math.floor(g.current / 4) % ZONES.length];
+
   function drawTile(t, x, y, edge, pending) {
     const px = sx(x), py = sy(y), m = px + cell / 2, n = py + cell / 2;
     const at = pending.get(x + ',' + y);
     if (at !== undefined) t = at;
     if (t === T.WALL) {
-      ctx.fillStyle = edge + '33'; ctx.fillRect(px, py, cell, cell);
-      ctx.strokeStyle = edge; ctx.lineWidth = 2; ctx.beginPath();
-      if (!solid(x, y + 1)) { ctx.moveTo(px, py + 1); ctx.lineTo(px + cell, py + 1); }
-      if (!solid(x, y - 1)) { ctx.moveTo(px, py + cell - 1); ctx.lineTo(px + cell, py + cell - 1); }
-      if (!solid(x - 1, y)) { ctx.moveTo(px + 1, py); ctx.lineTo(px + 1, py + cell); }
-      if (!solid(x + 1, y)) { ctx.moveTo(px + cell - 1, py); ctx.lineTo(px + cell - 1, py + cell); }
-      ctx.stroke();
+      const zone = zoneNow();
+      ctx.fillStyle = zone[2]; ctx.fillRect(px, py, cell, cell);
+      // Mauerwerk
+      ctx.fillStyle = '#0006';
+      ctx.fillRect(px, py + cell / 2 - 1, cell, 2); ctx.fillRect(px, py + cell - 2, cell, 2);
+      ctx.fillRect(px + ((x + y) % 2 ? cell * 0.3 : cell * 0.7), py, 2, cell / 2);
+      ctx.fillRect(px + ((x + y) % 2 ? cell * 0.75 : cell * 0.2), py + cell / 2, 2, cell / 2);
+      ctx.fillStyle = edge;
+      if (!solid(x, y + 1)) ctx.fillRect(px, py, cell, 3);
+      if (!solid(x, y - 1)) ctx.fillRect(px, py + cell - 3, cell, 3);
+      if (!solid(x - 1, y)) ctx.fillRect(px, py, 3, cell);
+      if (!solid(x + 1, y)) ctx.fillRect(px + cell - 3, py, 3, cell);
     } else if (t === T.SPIKE) {
-      ctx.fillStyle = '#ff3d6e'; glow('#ff3d6e', 8); ctx.beginPath();
-      for (let i = 0; i < 16; i++) {
-        const r = cell * (i % 2 ? 0.17 : 0.44), a = i * Math.PI / 8 + clock * 0.6;
-        ctx.lineTo(m + Math.cos(a) * r, n + Math.sin(a) * r);
-      }
-      ctx.fill(); ctx.shadowBlur = 0;
+      stamp(ctx, 'skull', m, n + Math.sin(clock * 6 + x * 2 + y) * 1.5, cell * 1.05);
     } else if (t === T.DOT) {
-      ctx.fillStyle = '#ffe66d';
-      const r = cell * 0.09 * (1 + 0.25 * Math.sin(clock * 5 + x + y));
-      ctx.fillRect(m - r, n - r, r * 2, r * 2);
+      stamp(ctx, 'coin', m, n, cell * 0.8, false, 0.35 + 0.65 * Math.abs(Math.cos(clock * 3 + x + y)));
     } else if (t >= T.GEM) {
-      const [color, sign] = { [T.GEM]: ['#ff7bf0', '◆'], [T.SHIELD]: ['#7db8ff', '⬢'], [T.FREEZE]: ['#bff6ff', '✱'], [T.MAGNET]: ['#ff9d2e', 'U'] }[t];
-      ctx.fillStyle = color; glow(color, 12);
-      ctx.font = `900 ${cell * 0.75}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(sign, m, n + Math.sin(clock * 3 + x) * cell * 0.08); ctx.shadowBlur = 0;
+      stamp(ctx, ITEMS[t], m, n + Math.sin(clock * 3 + x) * cell * 0.08, cell);
     }
   }
 
-  // Jede Figur: eigener Umriss, gemeinsame Augen
-  function drawHero(c, i, m, n, w, h, dir, time) {
-    const color = HEROES[i].color, rx = w / 2, ry = h / 2;
-    const poly = pts => { c.beginPath(); pts.forEach(([x, y], k) => c[k ? 'lineTo' : 'moveTo'](m + x * rx, n + y * ry)); c.closePath(); c.fill(); };
-    const disc = (x, y, r) => { c.beginPath(); c.arc(m + x * rx, n + y * ry, r * rx, 0, 7); c.fill(); };
-    c.fillStyle = color; c.shadowColor = color; c.shadowBlur = calm ? 0 : w * 0.5;
-    if (i === 1) { // Blubb, die Qualle
-      c.beginPath(); c.ellipse(m, n - ry * 0.15, rx, ry * 0.85, 0, Math.PI, 0); c.fill();
-      for (let k = -2; k <= 2; k++) {
-        const s = Math.sin(time * 8 + k) * 0.12;
-        poly([[k * 0.42 - 0.14, -0.2], [k * 0.42 + 0.14, -0.2], [k * 0.42 + s, 1.05]]);
-      }
-    } else if (i === 2) { // Brumm, der Panzerkaefer
-      poly([[-0.55, -0.8], [-1.05, -1.25], [-0.2, -0.95], [0.2, -0.95], [1.05, -1.25], [0.55, -0.8], [1, -0.2], [0.95, 0.65], [0.45, 1.05], [-0.45, 1.05], [-0.95, 0.65], [-1, -0.2]]);
-      c.fillStyle = '#05060f88'; c.fillRect(m - 1, n + ry * 0.25, 2, ry * 0.75); c.fillStyle = color;
-    } else if (i === 3) { // Motte
-      const flap = 1 + Math.sin(time * 14) * 0.18;
-      for (const s of [-1, 1]) { poly([[0, -0.3], [s * 1.35 * flap, -0.9], [s * 1.05 * flap, 0.15], [s * 1.1 * flap, 0.85], [0, 0.35]]); poly([[s * 0.1, -0.7], [s * 0.6, -1.35], [s * 0.35, -0.75]]); }
-      c.beginPath(); c.ellipse(m, n, rx * 0.55, ry * 0.95, 0, 0, 7); c.fill();
-    } else if (i === 4) { // Zunder, der Fuchs
-      poly([[-1, -1.2], [-0.3, -0.55], [0.3, -0.55], [1, -1.2], [1.05, 0.15], [0, 1.1], [-1.05, 0.15]]);
-      c.fillStyle = '#fff'; poly([[-0.45, 0.5], [0, 0.3], [0.45, 0.5], [0, 1.1]]); c.fillStyle = color;
-    } else if (i === 5) { // Nebel, der Geist
-      const s = Math.sin(time * 6) * 0.1;
-      c.globalAlpha = 0.85;
-      c.beginPath(); c.ellipse(m, n - ry * 0.1, rx, ry, 0, Math.PI, 0);
-      [[1, 1.05], [0.6, 0.75 + s], [0.2, 1.1], [-0.2, 0.75 - s], [-0.6, 1.1], [-1, 0.8]].forEach(([x, y]) => c.lineTo(m + x * rx, n + y * ry));
-      c.fill(); c.globalAlpha = 1;
-    } else { // Volt, der Funke
-      disc(0, 0, 0.98); poly([[-0.35, -0.8], [0.25, -1.4], [0.05, -0.95], [0.5, -1.15], [0.25, -0.7]]);
-    }
-    c.shadowBlur = 0;
-    const [ex, ey] = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir];
-    c.fillStyle = '#05060f';
-    for (const s of [-1, 1]) c.fillRect(m + ex * w * 0.13 + s * w * 0.17 - w * 0.06, n + ey * h * 0.12 - h * 0.14, w * 0.12, h * 0.2);
+  function drawHero(c, i, m, n, size, dir, sx_ = 1, sy_ = 1) {
+    stamp(c, HERO_ART[i], m, n, size, dir === 'left', sx_, sy_);
   }
 
   function draw() {
-    const zone = ZONES[Math.floor(g.current / 4) % ZONES.length];
+    const zone = zoneNow();
     ctx.fillStyle = zone[1]; ctx.fillRect(0, 0, W, H);
     // Parallaxe
-    ctx.fillStyle = zone[0] + '55';
+    ctx.fillStyle = '#ff8a2a44'; // Glutfunken
     for (let i = 0; i < 50; i++) {
       const d = 0.2 + (i % 3) * 0.2;
-      ctx.fillRect((i * 97.3) % W, ((i * 57.7 + cam * cell * d) % H + H) % H, 2, 2 + d * 8);
+      ctx.fillRect((i * 97.3) % W, ((i * 57.7 + cam * cell * d - clock * 30 * d) % H + H) % H, 2, 2 + d * 8);
     }
     ctx.save();
     if (shake > 0 && !calm) ctx.translate((Math.random() - 0.5) * shake * 18, (Math.random() - 0.5) * shake * 18);
@@ -281,9 +253,9 @@
       const i = anim.pts.findIndex(p => p[0] === e.x && p[1] === e.y);
       if (i < 0 ? anim.t < anim.pts.length - 1 : anim.t < i) pending.set(e.x + ',' + e.y, e.t);
       else if (!e.done) {
-        e.done = true; burst(e.x, e.y, e.t === T.DOT ? '#ffe66d' : '#fff', e.t === T.DOT ? 4 : 18);
+        e.done = true; burst(e.x, e.y, e.t === T.DOT ? '#ffd23f' : '#fff', e.t === T.DOT ? 4 : 18);
         if (e.t === T.DOT) beep(hz(660, Math.min(24, g.combo)), 0.05, 'square', 0.05);
-        else { beep(520, 0.3, 'triangle', 0.2, 1560); say(e.x, e.y, { 4: '+250', 5: 'SCHILD', 6: 'FROST', 7: 'MAGNET' }[e.t], '#fff'); }
+        else { beep(520, 0.3, 'triangle', 0.2, 1560); say(e.x, e.y, { 4: '+250', 5: 'AEGIS', 6: 'DREIZACK', 7: 'LORBEER', 8: 'BLITZ!' }[e.t], '#fff'); }
       }
     }
     const top = Math.ceil(cam + H * 0.62 / cell) + 1, bottom = Math.max(0, Math.floor(cam - H * 0.4 / cell) - 1);
@@ -293,9 +265,21 @@
     for (const d of g.drones) {
       if (d.y < bottom || d.y > top) continue;
       const m = sx(C.droneX(d, g.t)) + cell / 2, n = sy(d.y) + cell / 2;
-      ctx.strokeStyle = '#ff8a3d'; ctx.lineWidth = 3; glow('#ff8a3d', 10);
-      for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(m, n, cell * 0.36, clock * 5 + i * 2.1, clock * 5 + i * 2.1 + 1.2); ctx.stroke(); }
-      ctx.fillStyle = '#fff'; ctx.fillRect(m - 3, n - 3, 6, 6); ctx.shadowBlur = 0;
+      const right = C.droneX(d, g.t + 0.05) > C.droneX(d, g.t);
+      stamp(ctx, 'harpy', m, n + Math.sin(clock * 9 + d.y) * 2, cell * 1.3, !right, 1, 0.9 + 0.1 * Math.sin(clock * 18));
+    }
+    for (const md of g.medusas || []) {
+      if (md.y < bottom || md.y > top) continue;
+      stamp(ctx, 'medusa', sx(md.x) + cell / 2, sy(md.y) + cell / 2, cell * 1.1);
+    }
+    // Versteinerungsblick
+    if (g.stone > 0 && !anim) {
+      ctx.globalAlpha = Math.min(0.55, g.stone * 0.4); ctx.fillStyle = '#8dff5a';
+      for (const md of g.medusas) if (md.y === g.y) {
+        const a0 = sx(md.x) + cell / 2, a1 = sx(g.x) + cell / 2;
+        ctx.fillRect(Math.min(a0, a1), sy(g.y) + cell * 0.4, Math.abs(a1 - a0), cell * 0.2);
+      }
+      ctx.globalAlpha = 1;
     }
 
     // Funke
@@ -308,10 +292,12 @@
     }
     ctx.globalAlpha = 1;
     if (!g.dead) {
-      const vert = face === 'up' || face === 'down', squash = anim ? 0.28 : 0.03 * Math.sin(clock * 6);
-      const w = cell * 0.78 * (vert ? 1 - squash : 1 + squash), h = cell * 0.78 * (vert ? 1 + squash : 1 - squash);
+      const vert = face === 'up' || face === 'down', squash = anim ? 0.22 : 0.03 * Math.sin(clock * 6);
       const m = sx(px) + cell / 2, n = sy(py) + cell / 2;
-      drawHero(ctx, hero, m, n, w, h, face, clock);
+      glow(color, 14);
+      drawHero(ctx, hero, m, n - cell * 0.06, cell * 1.15, face, vert ? 1 - squash : 1 + squash, vert ? 1 + squash : 1 - squash);
+      ctx.shadowBlur = 0;
+      if (g.stone > 0) { ctx.fillStyle = `rgba(150,160,150,${Math.min(0.8, g.stone / 1.6)})`; ctx.fillRect(m - cell * 0.4, n - cell * 0.5, cell * 0.8, cell); }
       if (g.shield) { ctx.strokeStyle = '#7db8ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(m, n, cell * 0.6, 0, 7); ctx.stroke(); }
     }
 
@@ -321,14 +307,14 @@
     // Rauschflut
     const fy = sy(g.flood - 1);
     if (fy < H + 20) {
-      const color2 = g.freeze > 0 ? '#9fe8ff' : '#ff2e88';
+      const color2 = g.freeze > 0 ? '#35c9e8' : '#ff6a1f';
       const gr = ctx.createLinearGradient(0, fy, 0, fy + 220);
-      gr.addColorStop(0, color2 + 'dd'); gr.addColorStop(1, '#2a0030f5');
+      gr.addColorStop(0, color2 + 'dd'); gr.addColorStop(1, '#3a0508f5');
       ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(-20, H + 20);
       for (let x = -20; x <= W + 20; x += 14) ctx.lineTo(x, fy + Math.sin(x * 0.04 + clock * 4) * 5 + (g.freeze > 0 ? 0 : Math.random() * 6));
       ctx.lineTo(W + 20, H + 20); ctx.fill();
-      ctx.fillStyle = '#fff6';
-      if (g.freeze <= 0) for (let i = 0; i < 14; i++) ctx.fillRect(Math.random() * W, fy + 8 + Math.random() * 90, 4 + Math.random() * 22, 2);
+      ctx.fillStyle = '#ffd23faa';
+      if (g.freeze <= 0) for (let i = 0; i < 14; i++) ctx.fillRect(Math.random() * W, fy + 8 + Math.random() * 90, 3 + Math.random() * 6, 3 + Math.random() * 6);
     }
 
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `900 ${cell * 0.6}px system-ui`;
@@ -359,8 +345,8 @@
     music();
     draw();
     const near = screen === 'play' && g.started && g.y - g.flood < 4;
-    $('score').textContent = screen === 'title' ? '' : `${total()}  ◆${g.gems}${near ? '  ⚠' : ''}`;
-    $('power').textContent = [g.shield && '⬢', g.freeze > 0 && '✱' + Math.ceil(g.freeze), g.magnet > 0 && 'U' + Math.ceil(g.magnet)].filter(Boolean).join(' ');
+    $('score').textContent = screen === 'title' ? '' : `${total()}  🏺${g.gems}${near ? '  ⚠' : ''}`;
+    $('power').textContent = [g.shield && '🛡', g.freeze > 0 && '🔱' + Math.ceil(g.freeze), g.magnet > 0 && '🌿' + Math.ceil(g.magnet)].filter(Boolean).join(' ');
     requestAnimationFrame(frame);
   }
 
