@@ -12,13 +12,14 @@
 
   // Reihenfolge = gespeicherter Index, nur hinten anhaengen
   const HEROES = [
-    { name: 'Spartaner', color: '#ffc53d', cost: 0, perk: 'Der Allrounder' },
+    { name: 'Ares', color: '#ff6a3d', cost: 0, perk: 'Der Allrounder' },
     { name: 'Poseidon', color: '#46e6ff', cost: 10, perk: 'Das Feuer steigt 20 % langsamer' },
     { name: 'Athena', color: '#bfe8ff', cost: 30, perk: 'Startet mit der Aegis' },
     { name: 'Hermes', color: '#ffe9a8', cost: 75, perk: 'Zieht Funken nebenan an' },
     { name: 'Medusa', color: '#4fd67a', cost: 50, perk: 'Drachmen zählen doppelt' },
-    { name: 'Zeus', color: '#fff27a', cost: 150, perk: 'Harpyien und Fledermäuse können ihm nichts' },
+    { name: 'Zeus', color: '#fff27a', cost: 150, perk: 'Patrouillierende Gegner können ihm nichts' },
     { name: 'Hades', color: '#c65bd6', cost: 100, perk: 'Medusas Blitze prallen ab' },
+    { name: 'Hercules', color: '#f0b060', cost: 200, perk: 'Zertrümmert Gegner, durch die er rast' },
   ];
 
   // Zustandsbasierter Zufall (mulberry32), damit der Spielstand reines JSON bleibt
@@ -277,13 +278,20 @@
     const r = slide(g.grid, g.x, g.y, dir, g.shield);
     if (!r.path.length) return null;
     g.started = true;
-    const events = [];
-    if (r.usedShield) { g.shield = false; g.invuln = 1; return { ...r, events }; }
+    const events = [], smashed = [];
+    const smash = (x, y) => {
+      if (g.hero !== 7) return;
+      const touched = d => near(flyerPos(d, g.t), x, y);
+      smashed.push(...g.drones.filter(touched));
+      g.drones = g.drones.filter(d => !touched(d));
+    };
+    if (r.usedShield) { g.shield = false; g.invuln = 1; for (const [x, y] of r.path) smash(x, y); return { ...r, events, smashed }; }
     for (const [x, y] of r.path) {
       if (g.grid[y] && g.grid[y][x] === T.RHYTHM && rhythmOn(g.t) && g.invuln <= 0) {
         g.x = x; g.y = y; g.dead = true; g.cause = 'spike';
-        return { ...r, x, y, path: r.path.slice(0, r.path.findIndex(p => p[0] === x && p[1] === y) + 1), dead: true, events };
+        return { ...r, x, y, path: r.path.slice(0, r.path.findIndex(p => p[0] === x && p[1] === y) + 1), dead: true, events, smashed };
       }
+      smash(x, y);
       collect(g, x, y, events);
       if (g.magnet > 0 || g.hero === 3)
         for (let dy = -1; dy <= 1; dy++)
@@ -291,13 +299,13 @@
             if (g.grid[y + dy] && g.grid[y + dy][x + dx] === T.DOT) collect(g, x + dx, y + dy, events);
     }
     g.x = r.x; g.y = r.y;
-    if (r.dead) { g.dead = true; g.cause = 'spike'; return { ...r, events }; }
+    if (r.dead) { g.dead = true; g.cause = 'spike'; return { ...r, events, smashed }; }
     for (let c = g.chunks[g.current]; g.y >= c.base + c.height; c = g.chunks[++g.current]) {
       g.grid[c.base + c.height - 1][c.exitX] = T.WALL; // Schleuse schliesst
     }
     g.best = Math.max(g.best, g.y);
     if (g.level === null) grow(g);
-    return { ...r, events };
+    return { ...r, events, smashed };
   }
 
   function patrol(a, b, d, t) {
@@ -307,6 +315,7 @@
     return a + (p > span ? 2 * span - p : p);
   }
   const flyerPos = (d, t) => d.axis ? [d.x, patrol(d.y0, d.y1, d, t)] : [patrol(d.x0, d.x1, d, t), d.y];
+  const near = ([a, b], x, y) => Math.abs(a - x) < 0.6 && Math.abs(b - y) < 0.6;
 
   // Position des Blitzes oder null, wenn er an einer Wand verpufft ist
   function boltX(g, m, t) {
@@ -346,8 +355,7 @@
       }
     if (g.hero !== 5)
       for (const d of g.drones) {
-        const [x, y] = flyerPos(d, g.t);
-        if (Math.abs(x - g.x) < 0.6 && Math.abs(y - g.y) < 0.6) return hit(g, 'drone');
+        if (near(flyerPos(d, g.t), g.x, g.y)) return hit(g, 'drone');
       }
   }
 

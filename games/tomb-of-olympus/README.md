@@ -10,10 +10,15 @@ Testen: `npm test`
 |---|---|
 | `core.js` | Regeln, Level-Laden, Endlos-Generator mit Löser |
 | `levels.js` | fünf Level als Text, Legende im Kopf |
-| `sprites.js` | Pixelfiguren mit Einzelbildern (`zeus.dash0`, `harpy.1`), 24×24-Masken, Schriftzug und Pixelschrift als Text; `SHEET` bindet eigene PNGs ein |
+| `sprites.js` | Pixelfiguren mit Einzelbildern (`zeus.dash0`, `harpy.1`), 24×24-Masken, Schriftzug und Pixelschrift als Text; `SHEET` und `ART` beschreiben den Atlas |
+| `assets/sheet.png` | gemalte Helden, Masken und Monster (eigene Grafiken); fehlt er, zeichnet das Spiel die Code-Figuren |
 | `game.js` | Grafik, Eingabe, Klang, Menüs |
 
 Neue Level: in `levels.js` ergänzen, `npm test` prüft Sackgassen und spielt sie durch.
 
 Offline: über `https://` oder `localhost` einmal öffnen, danach läuft es ohne Netz (`sw.js`).
 Auf dem iPhone: Safari, Teilen, „Zum Home-Bildschirm“. Icons neu erzeugen: `node scripts/make-icons.js`.
+
+Grafiken neu packen: `python3 scripts/pack-sheet.py <Ordner mit PNGs>` (braucht Pillow).
+Neuer Held (z. B. Minotaurus, Index 8, Spalte ist frei): je einen Eintrag hinten anfügen in `HEROES` von `scripts/pack-sheet.py`,
+`ART` in `sprites.js` und `HEROES` in `core.js`, dann packen und `CACHE` in `sw.js` hochzählen.

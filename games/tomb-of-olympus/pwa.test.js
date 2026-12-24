@@ -33,3 +33,11 @@ test('offline: every file the game needs is precached', () => {
   for (const f of needed) assert.ok(cached.includes(local(f)), `not cached: ${f}`);
   for (const f of cached.filter(Boolean).filter(f => f !== '')) assert.ok(fs.existsSync(path.join(__dirname, f || '.')), `missing: ${f}`);
 });
+test('atlas: one column per hero, cached under a new version', () => {
+  const [, src, size] = read('sprites.js').match(/SHEET = \{ src: '([^']+)', size: (\d+)/) || [];
+  assert.ok(src, 'no atlas in sprites.js');
+  const b = fs.readFileSync(path.join(__dirname, src)), w = b.readUInt32BE(16), h = b.readUInt32BE(20);
+  assert.ok(w % size === 0 && h % size === 0 && w / size >= require('./core.js').HEROES.length, `${w}x${h}`);
+  assert.ok(read('sw.js').includes(`'./${src}'`));
+  assert.match(read('sw.js'), /CACHE = PREFIX \+ 'v2'/);
+});

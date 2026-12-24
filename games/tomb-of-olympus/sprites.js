@@ -13,13 +13,14 @@
   // ---------- Helden: Kopf (16x10) + Koerperhaltung (Zeilen ab `y`) + eigene Farben ----------
   // Farbziffern im Koerper: 1 Stoff, 2 Stoff dunkel, 3 Zier, 4 Haut, 5 Schuhe
   const HEADS = {
-    spartaner: { pal: 'rRysY', rim: '#ffffff', head: ['.....rrr', '...rrrro', '..rrRRyy', '..Ryyyyw', '..yYYYYy', '..Ykkkky', '..Ykcwky', '..yYkkky', '..yyyYkk', '...YyYkk'] },
+    ares: { pal: 'rRysY', rim: '#ffffff', head: ['.....rrr', '...rrrro', '..rrRRyy', '..Ryyyyw', '..yYYYYy', '..Ykkkky', '..Ykcwky', '..yYkkky', '..yyyYkk', '...YyYkk'] },
     poseidon: { pal: 'bBysy', rim: '#ffffff', head: ['..y..y.y', '..yy.yyy', '..yYyyYc', '..BbbbbB', '.BbsssSS', '.bbskwss', '.bbskkss', '.BbbsSbb', '.bBbbbkk', '..Bbbbbb'], blink: { 5: '.bbsSSss', 6: '.bbskkss' } },
     athena: { pal: 'wlysy', rim: '#00FFFF', head: ['.....ccc', '...cccCw', '..cclwww', '..clwwyy', '..Llyyyy', '..nnsssS', '..nskwss', '..nskkss', '..nnssss', '...nSsrr'], blink: { 6: '..nsSSss', 7: '..nskkss' } },
     hermes: { pal: 'wlosw', rim: '#ff9d2e', head: ['........', 'w...yyyy', 'ww.yyyyw', 'wwwyyyyy', '.wyYYYYY', '..oossss', '..oskwss', '..nskkss', '...sssss', '...Ssskk'], blink: { 6: '..osSSss', 7: '..nskkss' } },
     medusa: { pal: 'GdygG', rim: '#ffffff', head: ['.g..g..g', 'gwg.gg.g', '.GgGGgGg', 'gGGgGgGG', '.gGggggg', 'GgGgkygg', '.gGgkkgg', 'gGGggggg', '..Ggggkk', '...Gggwk'], blink: { 5: 'GgGgGGgg', 6: '.gGgkkgg' } },
     zeus: { pal: 'yYwsY', rim: '#00FFFF', head: ['.....y.y', '..yy.yyy', '.wwyyYyy', '.wwwwwww', 'wwlssssS', 'wwsllsss', 'wwskcsss', 'wwlkkssS', '.wwwwwkk', '.lwwwwww'], blink: { 6: 'wwsSSsss', 7: 'wwlkkssS' } },
     hades: { pal: 'pPlwP', rim: '#d9c4ff', head: ['.p..p..p', '.pp.pp.p', '.PpPppPp', '..PLLLLL', '..llwwww', '..lkkkww', '..lkckww', '..llkwwk', '...lwwww', '...Lkwkw'], blink: { 6: '..lkkkww' } },
+    hercules: { pal: 'nRwsn', rim: '#ffe4bd', head: ['..nn.nnn', '.nYnnooo', '.nnooooo', 'nnookkoo', 'nnoooonk', 'nnowkowk', '.nnssSSs', '.nnskwss', '..nskkss', '..nnssSS'] },
   };
   // dy: Kopf verschieben. rows: Koerperzeilen ab y
   const POSES = {
@@ -35,13 +36,14 @@
 
   // ---------- Titelmasken 24x24 ----------
   const MASKS = {
-    spartaner: ['.........rrr', '.......rrrro', '.....rrrrroo', '....rrrRRroo', '...rrRRyyyyy', '...rRyyyyywy', '..rRyyyyywwy', '..RyyyyyywYy', '..YyyyyyyyYy', '..YyYYYYYyYy', '..YYkkkkkYYy', '..YkkcwwkkYy', '..YkkccwkkYy', '..YYkkkkkkYy', '..YyYkkkkkYY', '..YyyYYkkkkY', '..YyyyyYkkkk', '..YyyyyyYkkk', '...YyyyyYkkk', '...YyyyyYkkk', '....YyyyYkkk', '....YYyyYkkk', '.....YYyYkkk', '......YYY...'],
+    ares: ['.........rrr', '.......rrrro', '.....rrrrroo', '....rrrRRroo', '...rrRRyyyyy', '...rRyyyyywy', '..rRyyyyywwy', '..RyyyyyywYy', '..YyyyyyyyYy', '..YyYYYYYyYy', '..YYkkkkkYYy', '..YkkcwwkkYy', '..YkkccwkkYy', '..YYkkkkkkYy', '..YyYkkkkkYY', '..YyyYYkkkkY', '..YyyyyYkkkk', '..YyyyyyYkkk', '...YyyyyYkkk', '...YyyyyYkkk', '....YyyyYkkk', '....YYyyYkkk', '.....YYyYkkk', '......YYY...'],
     poseidon: ['...........y', '....y......y', '....y...y..y', '...yyy..y.yy', '....yy.yyyyy', '....yYyyyYyc', '....yYYYYYYc', '...BbbbbbbbB', '..BbbBBssssS', '..bbBsssssss', '.BbBsBBBBsSs', '.bbBskwwkssS', '.bBbskccksSs', '.bbBsskkssSs', '.BbbBsssssSS', '..bbbBssBBBS', '..BbbbbbbbbB', '..bbBbbbkkkk', '..BbbBbbbbbb', '...bbbBbbBbb', '...BbBbbBbbb', '....BbbBbbBb', '.....Bb.bBbb', '......B..B.b'],
     athena: ['........cccc', '......ccccCw', '.....cccCCww', '....cccCllll', '....ccllwwwl', '...cClwwwwwl', '...clwwwwwyy', '...Llwwwwyyb', '...Lllwwwwyy', '...LlyyyyyyY', '..LlnnSsssss', '..LlnsSnnnss', '..Llnskwwkss', '..LlnskccksS', '..LlnsskksSs', '..LlnsssssSs', '..LLnSssssSS', '...LnSssssss', '...LnnSssrrr', '....nnSsssRR', '....nn.Sssss', '.....n..SSss', '.....n....SS', '............'],
     hermes: ['............', '........yyyy', '......yyywwy', 'w....yyywyyy', 'ww...yyyyyyy', 'wlw.yyyyyyyy', 'wwlwyyyyyyyy', '.wwlYYYYYYYY', '.wyyyyyyyyyy', '..YYYYYYYYYY', '...noossssss', '...onsnnnnss', '...ooskwwkss', '...nosskccsS', '...oosskksSs', '....nsssssSs', '....osssssSS', '....nsksssss', '.....sskkkkk', '.....Ssswwww', '......Ssssss', '.......SSsss', '.........SSS', '............'],
     medusa: ['..gg...gg..g', '.gwkg.gwkg.g', '.ggg..ggg.gG', '..Gg.gGg.ggG', 'gg.GggG.gGGg', 'gwg.gGGggGGg', '.gGggGggGGgg', 'g..GgGGGgggg', 'ggGGgGgggggg', '.gGgGGGGGggg', '..GGgkkkGGgg', 'ggGgkyywkggg', 'gwGgkykykggG', '.GGggkyykggG', '..gGggkkgggg', '.ggGggggggGG', 'gg.GgggggGkg', '.gGGgggggggg', '..gGggkkkkkk', '.g.GgkwkwwkR', '.ggGggkkkkrr', '..g.GggggGrr', '.....GGgggGr', '.......GGGGG'],
     zeus: ['...........y', '.....yy..y.y', '..yy.Yyy.yyy', '...YyyYyyYyy', '..wwYYyyYYyc', '.wwwwwYYYYYy', '.wwlwwwwwwww', 'wwlwwlssssss', 'wlwwlssssssS', 'wwlwswwwwsSs', 'wwwlswwwwwss', 'lwlwskcwwkss', 'wwwlskcckksS', 'wlwwsskkssSs', 'wwlwssssssSs', '.wwlwssslwSS', '.wlwwlwwwwww', '.lwwlwwwkkkk', '..wlwwlwwwww', '..wwlwwlwwlw', '...wwlwwlwwl', '....lwwlwwlw', '.....lwwlwww', '.......lwwlw'],
     hades: ['...p.....p..', '..pp....pp.p', '..ppp.p.pp.p', '...pPppppppp', '...PPpPPppPp', '...lPPPPPPPp', '...LlLLlLLlc', '....LLLLLLLL', '...Llwwwwwww', '...lwwwwwwww', '...lwwlllwww', '...lwkkkklww', '...lkkcwkkww', '...lkkcckklw', '...Llkkkkwlw', '...Lllllwwkw', '....Llwwwkkw', '.....Llwwwww', '.....Lwwwwww', '......kwkwkw', '......LwLwLw', '......LkLkLk', '.......LLLLL', '............'],
+    hercules: ['............', '.......nnnnn', '.....nnnnnnn', '...nnnnooooo', '..nYYnnooooo', '..nYoYnooooo', '.nnYYnoooooo', '.nnnnooooooo', 'nnnnookkkooo', 'nnnnoookkoon', 'nnnooooooonk', 'nnnoooooonkk', 'nnnowoooookk', 'nnnnwwowwoow', '.nnnkwkkwkkw', '.nnnSSSSSSSs', '.nnnkkkkSsss', '..nnkcwkssss', '..nnSkkSssss', '..nnnssssssS', '..nnnsssssSS', '...nnnssskkk', '....nnnsssss', '......nnssss'],
   };
 
   // ---------- Gegner, Fallen, Gegenstaende. Einzelbilder heissen name.0, name.1, ... ----------
@@ -90,13 +92,29 @@
   // Zustaende der Gorgone: Augen zu, offen, gluehend
   const GORGO_EYES = { calm: { F: PAL.e, E: PAL.k }, wake: { F: PAL.k, E: PAL.c }, fire: { F: PAL.c, E: PAL.w } };
 
-  // ---------- Eigene PNGs ----------
-  // PNG ablegen, src setzen und je Name die Kachel [Spalte, Zeile] angeben, z. B.
-  // { src: 'sheet.png', size: 16, map: { zeus: [0, 0], coin: [1, 0], 'coin.1': [2, 0] } }
-  // 'zeus' gilt fuer alle Haltungen, 'zeus.dash0' nur fuer eine. Namen: Sprites.names
-  const SHEET = { src: null, size: 16, map: {} };
-  let image = null;
-  if (SHEET.src) { const i = new Image(); i.onload = () => { image = i; for (const k in cache) delete cache[k]; }; i.src = SHEET.src; }
+  // ---------- Gemalte Figuren aus dem Atlas (scripts/pack-sheet.py) ----------
+  // Zellmitte = Trefferposition, `tile` Atlas-Punkte = eine Kachel. Neuer Held: hinten an ART anhaengen.
+  // Laedt der Atlas nicht, zeichnet das Spiel die Code-Figuren.
+  const ART = ['ares', 'poseidon', 'athena', 'hermes', 'medusa', 'zeus', 'hades', 'hercules'];
+  const SHEET = { src: 'assets/sheet.png', size: 224, tile: 96, rows: [ART, ART.map(n => 'mask.' + n), ['harpy', 'bat', 'skull', 'medusaStatue', 'cerberus', 'chimera', 'cyclops', 'titan', 'hydra']] };
+  let sheet = null;
+  const cells = {};
+  const sheetReady = new Promise(done => { const i = new Image(); i.onload = () => { sheet = i; done(true); }; i.onerror = () => done(false); i.src = SHEET.src; });
+  // Figur als eigenes Canvas; how: '' farbig, 'stone' grau, sonst einfarbig. null = nicht da.
+  // Ohne getImageData: das waere bei direkt geoeffneter Datei gesperrt
+  function cut(name, how = '') {
+    const key = name + '#' + how;
+    if (!sheet || cells[key]) return cells[key] || null;
+    const row = SHEET.rows.findIndex(r => r.includes(name)), n = SHEET.size;
+    if (row < 0) return null;
+    const c = canvas(n, n), x = c.getContext('2d'), put = () => x.drawImage(sheet, SHEET.rows[row].indexOf(name) * n, row * n, n, n, 0, 0, n, n);
+    put();
+    if (how === 'stone') {
+      x.globalCompositeOperation = 'saturation'; x.fillStyle = '#808080'; x.fillRect(0, 0, n, n);
+      x.globalCompositeOperation = 'destination-in'; put();
+    } else if (how) { x.globalCompositeOperation = 'source-in'; x.fillStyle = how; x.fillRect(0, 0, n, n); }
+    return (cells[key] = c);
+  }
 
   const cache = {};
   const mirror = r => r + [...r].reverse().join('');
@@ -126,15 +144,9 @@
     const key = state ? name + '/' + state : name;
     if (cache[key]) return cache[key];
     const dot = name.lastIndexOf('.'), base = dot > 0 ? name.slice(0, dot) : name;
-    const spot = image && (SHEET.map[name] || SHEET.map[base]);
-    if (spot) {
-      const n = SHEET.size, c = canvas(n, n), [a, b] = spot;
-      c.getContext('2d').drawImage(image, a * n, b * n, n, n, 0, 0, n, n);
-      c.unit = 16 / n; // Bildpunkte je Sheet-Pixel
-      return (cache[key] = c);
-    }
+    if (!HEADS[base] && ART.includes(base)) return sprite('ares' + name.slice(base.length)); // Held ohne Code-Figur
     if (HEADS[base]) return (cache[key] = hero(base, name.slice(base.length + 1)));
-    const rows = base === 'mask' ? MASKS[name.slice(5)].map(mirror) : (HALF[name] || HALF[name + '.0'])?.map(mirror) || FULL[name] || FULL[name + '.0'];
+    const rows = base === 'mask' ? (MASKS[name.slice(5)] || MASKS.ares).map(mirror) : (HALF[name] || HALF[name + '.0'])?.map(mirror) || FULL[name] || FULL[name + '.0'];
     const c = canvas(rows[0].length, rows.length);
     paint(c.getContext('2d'), rows, 0, 0, base === 'gorgo' ? { ...PAL, ...GORGO_EYES[state || 'calm'] } : PAL);
     return (cache[key] = c);
@@ -145,7 +157,6 @@
     if (cache[key]) return cache[key];
     const s = sprite(name), c = canvas(s.width, s.height), x = c.getContext('2d');
     x.drawImage(s, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height);
-    c.unit = s.unit;
     return (cache[key] = c);
   }
   // Graustufen, fuer die Versteinerung
@@ -156,7 +167,7 @@
     x.drawImage(s, 0, 0);
     const im = x.getImageData(0, 0, c.width, c.height), d = im.data;
     for (let i = 0; i < d.length; i += 4) { const v = 40 + Math.round((d[i] * 0.3 + d[i + 1] * 0.5 + d[i + 2] * 0.2) / 48) * 32; d[i] = v; d[i + 1] = v; d[i + 2] = v + 12; }
-    x.putImageData(im, 0, 0); c.unit = s.unit;
+    x.putImageData(im, 0, 0);
     return (cache[key] = c);
   }
 
@@ -276,7 +287,7 @@
   try { const f = new FontFace('Olymp', buildFont().buffer); document.fonts.add(f); fontReady = f.load().catch(() => {}); } catch (e) {}
 
   window.Sprites = {
-    sprite, tint, stone, lettering, canvas, fontReady, PAL, MASKS,
+    sprite, tint, stone, cut, sheetReady, SHEET, ART, lettering, canvas, fontReady, PAL, MASKS,
     names: [...Object.keys(HEADS).flatMap(h => [h, ...Object.keys(POSES).map(p => h + '.' + p)]), ...Object.keys(MASKS).map(m => 'mask.' + m), ...Object.keys(HALF), ...Object.keys(FULL)],
   };
 })();

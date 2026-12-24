@@ -57,8 +57,8 @@ button:disabled{--rim:#34343f;color:#8088a8}
 
 #menu.title{padding-left:6px;padding-right:6px;gap:8px}
 #menu.title #stage{flex:1 1 200px;min-height:200px;width:100%}
-#skins{display:flex;justify-content:center;width:100%}
-#skins button{flex:0 1 48px;min-width:44px;height:46px;min-height:46px;margin:0;padding:0;background:none;box-shadow:none;position:relative}
+#skins{display:grid;grid-template-columns:repeat(var(--n),minmax(44px,48px));justify-content:center;gap:2px 0;width:100%}
+#skins button{min-width:44px;height:48px;min-height:46px;margin:0;padding:0;background:none;box-shadow:none;position:relative}
 #skins button.peek::after,#skins button[aria-pressed=true]::after{content:"";position:absolute;left:8px;right:8px;bottom:-1px;height:3px;background:var(--hero)}
 #skins button.peek:not([aria-pressed=true])::after{background:#5a5a6e}
 #skins button:focus-visible{box-shadow:inset 0 0 0 3px #00FFFF}

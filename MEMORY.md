@@ -60,3 +60,4 @@
 2026-12-24 [präferenz] Sir: Design/Animation bleiben bei model opus (Opus 5.6); Fable nicht nutzen (braucht Zusatz-Credits). Praezisiert den vorigen Eintrag.
 2026-12-24 [projekt] Tomb of Olympus hat Icon (icons/, scripts/make-icons.js) und Offline-Modus (sw.js, manifest). Noch nicht oeffentlich gehostet; Veroeffentlichung braucht Sirs ausdrueckliches Ja.
 2026-12-24 [projekt] Tomb of Olympus oeffentlich live: https://tomb-of-olympus.pages.dev (Cloudflare Pages, Dateien in _worker.js, da Asset-Upload am Proxy scheitert). Aktualisieren = neues Deployment, nur auf Sirs Auftrag.
+2026-12-24 [projekt] Tomb of Olympus nutzt Sirs selbst erzeugte Grafiken (assets/sheet.png, scripts/pack-sheet.py); Helden Ares(0)..Hercules(7), Minotaurus offen (Sir erzeugt neu, Index 8). Oeffentliche Seite noch alter Stand bis Sirs Ja.

@@ -1,10 +1,10 @@
 'use strict';
 // Offline-Modus: online immer die neueste Fassung, ohne Netz die gespeicherte
 const PREFIX = 'olympus-';
-const CACHE = PREFIX + 'v1';
+const CACHE = PREFIX + 'v2';
 const FILES = [
   './', './index.html', './core.js', './sprites.js', './levels.js', './game.js', './manifest.webmanifest',
-  './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png',
+  './assets/sheet.png', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png',
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

@@ -91,8 +91,9 @@ test('game: drone contact kills, shield absorbs once', () => {
   assert.strictEqual(g.dead, true);
 });
 const running = hero => { const g = C.newGame(3, hero); g.started = true; return g; };
-test('hero: seven masks, default has no perk', () => {
-  assert.deepStrictEqual(C.HEROES.map(h => h.name), ['Spartaner', 'Poseidon', 'Athena', 'Hermes', 'Medusa', 'Zeus', 'Hades']);
+test('hero: eight masks, default has no perk', () => {
+  assert.deepStrictEqual(C.HEROES.map(h => h.name), ['Ares', 'Poseidon', 'Athena', 'Hermes', 'Medusa', 'Zeus', 'Hades', 'Hercules']);
+  assert.strictEqual(C.HEROES[7].cost, 200);
   assert.strictEqual(C.newGame(3).hero, 0);
 });
 test('hero: Poseidon slows the flood', () => {
@@ -122,6 +123,37 @@ test('hero: Zeus is ignored by drones', () => {
   g.drones = [{ y: g.y, x0: g.x, x1: g.x, speed: 1, phase: 0 }];
   C.tick(g, 0.016);
   assert.strictEqual(g.dead, false);
+});
+// Freie Reihe: ein Gegner im Weg, einer daneben, eine Fledermaus kreuzt den Weg
+const charge = (hero, shield = false) => {
+  const g = running(hero);
+  g.grid[g.y] = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]; g.x = 1; g.medusas = []; g.shield = shield;
+  const at = (x, y) => ({ y, x0: x, x1: x, speed: 1, phase: 0 });
+  g.drones = [at(5, g.y), at(5, g.y + 1), { axis: 'y', x: 7, y0: g.y - 3, y1: g.y + 3, speed: 1, phase: 3 }];
+  return g;
+};
+test('hero: Hercules smashes flyers on his path, others stay', () => {
+  const g = charge(7), r = C.move(g, 'right');
+  assert.deepStrictEqual([g.drones.length, g.drones[0].y, r.smashed.length], [1, g.y + 1, 2]);
+});
+test('hero: Hercules smashes by position at the time of the move', () => {
+  const g = charge(7); g.t = 2; // Fledermaus ist jetzt zwei Felder hoeher
+  C.move(g, 'right');
+  assert.deepStrictEqual(g.drones.map(d => d.axis), [undefined, 'y']);
+});
+test('hero: Hercules smashes nothing beyond the spot where he stops', () => {
+  const walled = charge(7); walled.grid[walled.y][4] = T.WALL;
+  const spiked = charge(7); spiked.grid[spiked.y][3] = T.RHYTHM; spiked.t = 1.8; spiked.drones.pop();
+  C.move(walled, 'right'); C.move(spiked, 'right');
+  assert.deepStrictEqual([walled.drones.length, spiked.dead, spiked.drones.length], [3, true, 2]);
+});
+test('hero: Hercules smashes on a shield bounce too', () => {
+  const g = charge(7, true); g.grid[g.y][8] = T.SPIKE;
+  const r = C.move(g, 'right');
+  assert.deepStrictEqual([r.usedShield, g.x, g.drones.length], [true, 1, 1]);
+});
+test('hero: everyone else leaves flyers alone', () => {
+  for (let hero = 0; hero < 7; hero++) { const g = charge(hero); C.move(g, 'right'); assert.strictEqual(g.drones.length, 3); }
 });
 // Medusa sitzt links in der Wand derselben Reihe und schiesst nach rechts
 const stare = (hero = 0) => {
