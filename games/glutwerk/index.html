@@ -217,7 +217,17 @@ function tone(f,d,type='triangle',when=0,vol=.12){
     o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);
   }catch{}
 }
-const buzz=p=>{try{navigator.vibrate?.(p)}catch{}};
+// Android vibriert echt. iPhone: Schalter-Trick (nur iOS 17.4 bis 26.4, danach hat Apple ihn gesperrt)
+const tick=(()=>{const l=document.createElement('label'),i=document.createElement('input');l.ariaHidden='true';l.style.display='none';i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;l.append(i);document.head.append(l);return ()=>l.click()})();
+const buzz=p=>{try{
+  if(navigator.vibrate)return navigator.vibrate(p);
+  const pulses=Array.isArray(p)?Math.ceil(p.length/2):p>=30?2:1;
+  for(let k=0;k<pulses;k++)setTimeout(tick,k*70);
+}catch{}};
+// Bass-Wumms als spürbarer Ersatz, wo der Browser nicht vibrieren darf
+function thump(power){
+  tone(95,.18,'sine',0,.25+.08*power);tone(48,.3,'sine',.02,.3);
+}
 
 function hud(){
   const best=load(bestKey(),0);
@@ -450,7 +460,7 @@ function drop(i,t){
   if(en.ignite){floats.push({t:'OVERDRIVE!',a:1.3,y:L.y+L.size*.3});flare=.45;shake=14;[262,330,392,523,659,784].forEach((f,k)=>tone(f,.35,'sawtooth',k*.05,.07));buzz([40,30,80])}
   G.score+=gain;
   if(res.lines){
-    explode(res.cleared,{x:t.x+(SHAPES[p.s].w-1)/2,y:t.y+(SHAPES[p.s].h-1)/2},COLORS[p.c]);
+    thump(res.lines);explode(res.cleared,{x:t.x+(SHAPES[p.s].w-1)/2,y:t.y+(SHAPES[p.s].h-1)/2},COLORS[p.c]);
     shake=4+res.lines*4;buzz(res.lines>1?[30,40,60]:30);
     floats.push({t:(empty?'BLANK GEPUTZT! ':res.lines>1?['','','DOPPELGUSS! ','DREIFACHGUSS! '][res.lines]||'MEISTERGUSS! ':'')+'+'+gain,y:L.y+L.size/2,a:1});
     for(let k=0;k<res.lines+2;k++)tone(392*Math.pow(1.19,k+Math.min(G.combo,8)),.22,'triangle',k*.06);
@@ -471,7 +481,7 @@ function smash(cx,cy){
   for(let j=cy-1;j<=cy+1;j++)for(let i=cx-1;i<=cx+1;i++)
     if(i>=0&&j>=0&&i<N&&j<N&&G.board[j*N+i]){hit.push([i,j,G.board[j*N+i]]);G.board[j*N+i]=0}
   if(!hit.length){prev=null;return}
-  prevDaily=null;G.hammer--;hammering=false;explode(hit,{x:cx,y:cy});shake=12;buzz(60);tone(90,.3,'sawtooth',0,.2);check();
+  prevDaily=null;thump(2);G.hammer--;hammering=false;explode(hit,{x:cx,y:cy});shake=12;buzz(60);tone(90,.3,'sawtooth',0,.2);check();
 }
 function finale(isRecord,up){
   const l=level(stats.lines);
