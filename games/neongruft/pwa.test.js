@@ -45,5 +45,6 @@ test('sprites: rectangular, tiles are 12x12, font covers the letters used in the
     assert.ok(a.every(r => r.length === a[0].length), name);
     if (name !== 'emblem') assert.deepStrictEqual([a.length, a[0].length], [12, 12], name);
   }
-  assert.ok([...'ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ0123456789 x+-.:!/'].every(has));
+  assert.ok([...'ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ0123456789 x+-.:!/%'].every(has));
+  for (const b of require('./core.js').BOONS) assert.ok([...b.name + b.text].every(has), b.text);
 });

@@ -115,6 +115,58 @@
     return [...cells.values()];
   }
 
+  // ---------- Lichtschlinge ----------
+  const LIGHT_MOVES = 8;               // so viele Zuege bleibt die Flugspur liegen
+  const id = (x, y) => y * W + x;
+  // Vom Ring umschlossene Felder: alles, was von aussen (auch schraeg) nicht erreichbar ist
+  function enclosed(ring) {
+    let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1;
+    const wall = new Set();
+    for (const [x, y] of ring) { wall.add(id(x, y)); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    if (x1 - x0 < 2 || y1 - y0 < 2) return [];
+    const w = x1 - x0 + 3, h = y1 - y0 + 3, seen = new Uint8Array(w * h), stack = [0];
+    seen[0] = 1;
+    while (stack.length) {
+      const k = stack.pop(), a = k % w, b = (k - a) / w;
+      for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) {
+        const c = a + i, d = b + j, n = d * w + c;
+        if (c < 0 || d < 0 || c >= w || d >= h || seen[n] || wall.has(id(c + x0 - 1, d + y0 - 1))) continue;
+        seen[n] = 1; stack.push(n);
+      }
+    }
+    const inside = [];
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!seen[(y - y0 + 1) * w + x - x0 + 1] && !wall.has(id(x, y))) inside.push([x, y]);
+    return inside;
+  }
+  // Erstes Feld auf path, das die Lichtspur trifft und mit ihr eine Flaeche umschliesst
+  function* loops(trail, path) {
+    const line = trail.map(([x, y]) => [x, y]), first = new Map();
+    line.forEach(([x, y], i) => { if (!first.has(id(x, y))) first.set(id(x, y), i); });
+    for (let i = 0; i < path.length; i++) {
+      const [x, y] = path[i], from = first.get(id(x, y));
+      if (from === undefined) first.set(id(x, y), line.length);
+      line.push([x, y]);
+      if (from === undefined || line.length - from < 9) continue; // kleinster Kreis: 8 Felder um eines
+      const ring = line.slice(from), inside = enclosed(ring);
+      if (inside.length) yield { i, ring, inside };
+    }
+  }
+  // Laesst sich ab dem Eingang irgendwo innerhalb von acht sicheren Zuegen ein Kreis schliessen?
+  function loopIn(rows, entryX, drones) {
+    const { nodes } = solve(rows, entryX, drones);
+    let budget = 900;
+    const walk = (n, trail, depth) => {
+      for (const e of n.out) {
+        if (!e.safe || e.leaves || budget-- < 0) continue;
+        if (!loops(trail, e.path).next().done) return true;
+        if (depth > 1 && walk(e.to, trail.concat(e.path), depth - 1)) return true;
+      }
+      return false;
+    };
+    for (let depth = 4; depth <= LIGHT_MOVES; depth += 2) for (const n of nodes) if (walk(n, [[n.x, n.y]], depth)) return true;
+    return false;
+  }
+
   // ---------- Generator ----------
   // Gaenge liegen auf ungeraden Spalten und geraden Zeilen. Gegraben wird in Zuegen: jeder Zug endet an einer
   // Mauer, die danach stehen bleiben muss (locked). So entstehen lange Gaenge, die sich wirklich fliegen lassen.
@@ -249,6 +301,7 @@
       if (!maze) continue;
       const chunk = { ...maze, drones: [], fallback: false };
       arm(s, chunk, entryX, wanted(difficulty));
+      if (i < 60 && !loopIn(chunk.rows, entryX, chunk.drones)) continue; // Schlingen sollen fast immer moeglich sein
       scatter(s, chunk, entryX, difficulty);
       return chunk;
     }
@@ -297,11 +350,48 @@
     return findRoute(explore(grid, start.x, start.y, drones).nodes[0], starsOf(grid));
   }
 
+  // ---------- Segen ----------
+  // Reihenfolge und id nie aendern: Angebote haengen am Seed. Texte in Grossschrift fuer die Pixelschrift
+  const BOONS = [
+    { id: 'lang', name: 'LANGES LICHT', text: 'SPUR HÄLT LÄNGER', max: 3 },
+    { id: 'glut', name: 'TIEFE GLUT', text: 'MEHR LICHTENERGIE', max: 3 },
+    { id: 'ruhe', name: 'ZÄHE FLUT', text: 'LANGSAMERE FLUT', max: 4 },
+    { id: 'sog', name: 'SOG', text: 'ZIEHT PUNKTE AN', max: 2 },
+    { id: 'schild', name: 'SCHUTZLICHT', text: 'SOFORT EIN SCHILD', max: Infinity },
+    { id: 'gier', name: 'MÜNZREGEN', text: 'MÜNZEN ZÄHLEN MEHR', max: 3 },
+    { id: 'funke', name: 'FUNKENHERZ', text: 'SCHNELLER FAKTOR', max: 3 },
+    { id: 'frost', name: 'FROSTHAUCH', text: 'FROST ZUM AUFTAKT', max: 3 },
+    { id: 'wucht', name: 'DRUCKWELLE', text: 'GRÖSSERER KREIS', max: 2 },
+    { id: 'hall', name: 'NACHHALL', text: 'KREIS SENKT FLUT', max: 3 },
+    { id: 'atem', name: 'LANGER ATEM', text: 'SERIE HÄLT LÄNGER', max: 3 },
+  ];
+  const boon = (g, name) => g.boons[name] || 0;
+  // Eigener Zufallsstrom aus Seed und Abschnitt: unabhaengig davon, wie gespielt wurde
+  function offerFor(g, section) {
+    const s = { rng: Math.imul(g.seed ^ 0x5bd1e995, 31) + Math.imul(section, 0x9E3779B1) | 0 }, pool = BOONS.map(b => b.id);
+    for (let i = pool.length - 1; i > 0; i--) { const j = int(s, 0, i); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    return pool.filter(b => boon(g, b) < BOONS.find(q => q.id === b).max && (b !== 'schild' || g.shield < MAX_SHIELD)).slice(0, 3);
+  }
+  function choose(g, i) {
+    if (!g.offer || g.dead || !(i in g.offer)) return false;
+    const name = g.offer[i];
+    g.offer = null; g.boons[name] = boon(g, name) + 1;
+    if (name === 'schild') g.shield = Math.min(MAX_SHIELD, g.shield + 1);
+    if (name === 'glut') light(g, 40);
+    if (g.level === null) grow(g);
+    if (boon(g, 'frost')) g.freeze = Math.max(g.freeze, 1.5 * boon(g, 'frost'));
+    return true;
+  }
+  const lightMoves = g => LIGHT_MOVES + 3 * boon(g, 'lang');
+  const maxEnergy = g => 100 + 40 * boon(g, 'glut');
+  const light = (g, n) => { g.energy = Math.min(maxEnergy(g), g.energy + n); };
+
   // t = Spielzeit, et = Zeit der Gegner (steht bei Frost), fly = Restflug der Figur
   const blank = seed => ({
-    rng: seed | 0, grid: [], chunks: [], drones: [], current: 0, x: ENTRY, y: 0, t: 0, et: 0, fly: 0,
+    rng: seed | 0, seed: seed | 0, grid: [], chunks: [], drones: [], current: 0, x: ENTRY, y: 0, t: 0, et: 0, fly: 0,
     flood: -7, level: null, won: false, started: false, dead: false, cause: '',
     shield: 0, freeze: 0, magnet: 0, invuln: 0, dots: 0, coins: 0, stars: 0, combo: 0, comboT: 0, points: 0, best: 0,
+    trail: [], turn: 0, claimed: [], loops: 0, marks: [0], aim: false, energy: 100, boons: {}, offer: null,
   });
 
   function loadLevel(level, index) {
@@ -328,18 +418,20 @@
     return g;
   }
 
-  const multiplier = g => Math.min(20, 1 + Math.floor(g.combo / 10));
+  const multiplier = g => Math.min(20, 1 + Math.floor(g.combo / (10 - 2 * boon(g, 'funke'))));
   const score = g => g.points + (g.level === null ? g.best * 5 : 0);
 
-  function collect(g, x, y, events, i) {
+  const POWER = { [T.DOT]: 0.8, [T.COIN]: 6, [T.STAR]: 25 }; // Lichtenergie je Fund
+  function collect(g, x, y, events, i, loop = false) {
     const row = g.grid[y], t = row && row[x];
     if (!(t >= T.DOT && t <= T.MAGNET)) return;
     row[x] = T.EMPTY;
-    events.push({ x, y, t, i });
+    events.push(loop ? { x, y, t, i, loop } : { x, y, t, i });
+    light(g, POWER[t] || 0);
     if (t === T.DOT) {
-      g.combo = g.comboT > 0 ? g.combo + 1 : 1; g.comboT = 2.5;
+      g.combo = g.comboT > 0 ? g.combo + 1 : 1; g.comboT = 2.5 + boon(g, 'atem');
       g.dots++; g.points += 10 * multiplier(g);
-    } else if (t === T.COIN) { g.coins++; g.points += 50; }
+    } else if (t === T.COIN) { g.coins += 1 + boon(g, 'gier'); g.points += 50; }
     else if (t === T.STAR) { g.stars++; g.points += 500; }
     else if (t === T.SHIELD) g.shield = Math.min(MAX_SHIELD, g.shield + 1);
     else if (t === T.FREEZE) g.freeze = 5;
@@ -361,13 +453,83 @@
   const flyerPos = (d, t) => d.axis ? [d.x, patrol(d.y0, d.y1, d, t)] : [patrol(d.x0, d.x1, d, t), d.y];
   const near = ([a, b], x, y) => Math.abs(a - x) < 0.6 && Math.abs(b - y) < 0.6;
 
+  const danger = (g, x, y, t) => g.grid[y] && g.grid[y][x] === T.RHYTHM && rhythmOn(t) ? 'spike' : g.drones.some(d => near(flyerPos(d, t), x, y)) ? 'enemy' : '';
+
+  // Aktueller Abschnitt (im Level das ganze Feld) in eigenen Koordinaten; die Zeilen sind die echten
+  function section(g) {
+    if (g.level !== null) return { rows: g.grid, base: 0, drones: g.drones };
+    const { base } = g.chunks[g.current];
+    return { rows: g.grid.slice(base, base + H), base, drones: g.drones.map(d => d.axis ? { ...d, y0: d.y0 - base, y1: d.y1 - base } : { ...d, y: d.y - base }) };
+  }
+  // Fuehrt von jedem Ruheplatz, der ab hier erreichbar ist, noch ein sicherer Weg hinaus?
+  function unstuck(g) {
+    const { rows, base, drones } = section(g), { nodes, good } = explore(rows, g.x, g.y - base, drones);
+    return good.size === nodes.length;
+  }
+
+  const lit = (g, x, y) => { const l = g.trail[g.trail.length - 1]; return l && l[0] === x && l[1] === y ? g.trail : [[x, y, g.turn]]; };
+  // Was die Schlinge erreicht: Inneres plus Druckwelle, nur im aktuellen Abschnitt
+  function blastArea(g, { ring, inside }) {
+    const { rows, base } = section(g), n = boon(g, 'wucht'), area = new Map();
+    const add = (x, y) => { if (x >= 0 && x < W && y >= base && y < base + rows.length) area.set(id(x, y), [x, y]); };
+    for (const [x, y] of inside) add(x, y);
+    for (const [x, y] of ring) for (let b = -n; b <= n; b++) for (let a = -n; a <= n; a++) add(x + a, y + b);
+    return area;
+  }
+  function explode(g, loop, t, events, smashed) {
+    const claimed = new Set(g.claimed), fresh = loop.inside.filter(([x, y]) => !claimed.has(id(x, y)));
+    const area = blastArea(g, loop), cells = [...area.values()], { i } = loop, on = new Set(loop.ring.map(([x, y]) => id(x, y)));
+    const hits = (x, y) => area.has(id(x, y)) || on.has(id(x, y));
+    const foes = g.drones.map(d => [d, flyerPos(d, t)]).filter(([, [x, y]]) => hits(Math.round(x), Math.round(y)));
+    const spikes = cells.filter(([x, y]) => g.grid[y][x] === T.SPIKE), loot = cells.filter(([x, y]) => g.grid[y][x] >= T.DOT && g.grid[y][x] <= T.MAGNET);
+    const beats = [...cells, ...loop.ring].filter(([x, y]) => g.grid[y] && g.grid[y][x] === T.RHYTHM);
+    if (!fresh.length && !foes.length && !spikes.length && !loot.length && !beats.length) return null;
+    const calmBefore = unstuck(g);
+    for (const [d, [x, y]] of foes) { smashed.push({ x, y, i, axis: d.axis, blast: true }); g.drones.splice(g.drones.indexOf(d), 1); }
+    for (const [x, y] of beats) g.grid[y][x] = T.EMPTY;
+    // Aus Stachel wird Mauer. Dadurch entsteht ein neuer Halteplatz, also nachweisen, dass er keine Falle ist
+    const set = (list, type) => { for (const [x, y] of list) g.grid[y][x] = type; };
+    set(spikes, T.WALL);
+    const gone = [...spikes];
+    if (calmBefore && !unstuck(g)) {
+      set(spikes, T.SPIKE); gone.length = 0;
+      for (const c of spikes) { set([c], T.WALL); if (unstuck(g)) gone.push(c); else set([c], T.SPIKE); }
+    }
+    for (const [x, y] of loot) collect(g, x, y, events, i, true);
+    const gain = (fresh.length ? 100 + 20 * fresh.length : 0) * multiplier(g) + 200 * foes.length + 50 * (gone.length + beats.length);
+    g.points += gain; g.loops++; g.marks[g.marks.length - 1]++;
+    g.flood -= 2 * boon(g, 'hall');
+    light(g, 35);
+    g.claimed.push(...fresh.map(([x, y]) => id(x, y)));
+    return { ...loop, gain, spikes: gone, area: cells };
+  }
+
+  // Vorschau fuer das Zielen: aendert nichts. cause = woran der Flug jetzt scheitern wuerde
+  function preview(g, dir) {
+    if (g.dead || g.won || g.offer) return null;
+    const r = slide(g.grid, g.x, g.y, dir);
+    if (!r.path.length) return null;
+    let { path, x, y } = r, cause = r.dead ? 'spike' : '';
+    if (g.freeze <= 0 && g.invuln <= 0) for (let i = 0; i < path.length; i++) {
+      const c = danger(g, ...path[i], g.et + (i + 1) / SPEED);
+      if (c) { cause = c; [x, y] = path[i]; path = path.slice(0, i + 1); break; }
+    }
+    const claimed = new Set(g.claimed);
+    let loop = null;
+    for (const l of loops(lit(g, g.x, g.y), path)) if (l.inside.some(([a, b]) => !claimed.has(id(a, b)) || g.grid[b][a] === T.SPIKE)) { loop = l; break; }
+    return { path, x, y, cause, exit: r.exit && !cause, loop };
+  }
+
   function move(g, dir) {
-    if (g.dead || g.won) return null;
+    if (g.dead || g.won || g.offer) return null;
     const r = slide(g.grid, g.x, g.y, dir);
     if (!r.path.length) return null;
     g.started = true;
     const events = [], smashed = [], shielded = [];
-    const done = (path, extra) => { g.fly = path.length / SPEED; return { path, events, smashed, shielded, bounced: false, ...extra }; };
+    g.trail = lit(g, g.x, g.y); g.turn++;
+    const rings = loops(g.trail, r.path);
+    let ring = rings.next().value, blast = null;
+    const done = (path, extra) => { g.fly = path.length / SPEED; return { path, events, smashed, shielded, blast, bounced: false, ...extra }; };
     // Feld fuer Feld zum Zeitpunkt des Vorbeiflugs
     for (let i = 0; i < r.path.length; i++) {
       const [x, y] = r.path[i];
@@ -375,7 +537,7 @@
         for (const d of g.drones.filter(d => near(flyerPos(d, g.et), x, y))) { const [a, b] = flyerPos(d, g.et); smashed.push({ x: a, y: b, i, axis: d.axis }); g.points += 100; g.drones.splice(g.drones.indexOf(d), 1); }
       } else if (g.invuln <= 0) {
         const t = g.et + (i + 1) / SPEED;
-        const cause = g.grid[y] && g.grid[y][x] === T.RHYTHM && rhythmOn(t) ? 'spike' : g.drones.some(d => near(flyerPos(d, t), x, y)) ? 'enemy' : '';
+        const cause = danger(g, x, y, t);
         if (cause) {
           hit(g, cause);
           if (g.dead) { g.x = x; g.y = y; return done(r.path.slice(0, i + 1)); }
@@ -383,11 +545,13 @@
         }
       }
       collect(g, x, y, events, i);
-      if (g.magnet > 0)
-        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++)
-          if (g.grid[y + dy] && g.grid[y + dy][x + dx] === T.DOT) collect(g, x + dx, y + dy, events, i);
+      const pull = Math.max(g.magnet > 0 ? 1 : 0, boon(g, 'sog'));
+      for (let dy = -pull; dy <= pull; dy++) for (let dx = -pull; dx <= pull; dx++)
+        if (pull && g.grid[y + dy] && g.grid[y + dy][x + dx] === T.DOT) collect(g, x + dx, y + dy, events, i);
+      while (ring && ring.i === i) { if (!blast) blast = explode(g, ring, g.freeze > 0 ? g.et : g.et + (i + 1) / SPEED, events, smashed); ring = rings.next().value; }
     }
-    if (r.dead) {
+    const [dx, dy] = DIRS[dir], ahead = g.grid[r.y + dy];
+    if (r.dead && ahead[r.x + dx] === T.SPIKE) { // die Schlinge kann die Stachelwand gerade gesprengt haben
       hit(g, 'spike');
       if (g.dead) { g.x = r.x; g.y = r.y; return done(r.path); }
       // zurueck zum Start: so entsteht nie ein ungeprueftes Ruhefeld
@@ -395,20 +559,33 @@
       return done([...r.path, ...back], { bounced: true });
     }
     g.x = r.x; g.y = r.y;
+    // Neue Spur; nach einer Schlinge bleibt nur der Rest ab dem Kreuzungspunkt
+    const fresh = r.path.map(([x, y]) => [x, y, g.turn]);
+    g.trail = (blast ? fresh.slice(blast.i) : g.trail.concat(fresh)).filter(c => c[2] > g.turn - lightMoves(g));
     if (r.exit) g.won = true;
     if (g.level === null) {
+      const from = g.current;
       for (let c = g.chunks[g.current]; g.y >= c.base + H; c = g.chunks[++g.current]) g.grid[c.base + H - 1][c.exitX] = T.WALL; // Schleuse zu
+      if (g.current > from) {
+        const { base } = g.chunks[g.current];
+        g.trail = g.trail.filter(c => c[1] >= base); g.claimed = []; g.marks.push(0); g.aim = false;
+        const offer = offerFor(g, g.current); g.offer = offer.length ? offer : null;
+      }
       g.best = Math.max(g.best, g.y);
-      grow(g);
+      if (!g.offer) grow(g); // sonst erst bei der Segenswahl: kein Ruckler mitten im Flug
     }
     return done(r.path);
   }
 
-  const floodSpeed = g => Math.min(3, 0.8 + g.current * 0.11);
-  function tick(g, dt) {
-    if (g.dead || g.won || !g.started) return;
+  const floodSpeed = g => Math.min(3, 0.8 + g.current * 0.11) * 0.9 ** boon(g, 'ruhe');
+  // aim = Finger liegt auf: die Welt laeuft mit einem Zehntel, solange Lichtenergie da ist
+  function tick(g, real) {
+    if (g.dead || g.won || !g.started || g.offer) return;
+    let dt = real;
+    if (g.aim && g.energy > 0) { g.energy = Math.max(0, g.energy - 30 * real); dt = real * 0.1; }
     g.t += dt;
-    for (const k of ['comboT', 'magnet', 'invuln', 'fly']) g[k] = Math.max(0, g[k] - dt);
+    g.fly = Math.max(0, g.fly - real);
+    for (const k of ['comboT', 'magnet', 'invuln']) g[k] = Math.max(0, g[k] - dt);
     if (g.comboT === 0) g.combo = 0;
     if (g.freeze > 0) { g.freeze = Math.max(0, g.freeze - dt); return; }
     g.et += dt;
@@ -423,11 +600,37 @@
   // Kuerzeste sichere Zugfolge aus dem aktuellen Abschnitt bzw. zum Levelausgang
   function route(g) {
     if (g.level !== null) return findRoute(explore(g.grid, g.x, g.y, g.drones).nodes[0]) || [];
-    const { base } = g.chunks[g.current], local = d => d.axis ? { ...d, y0: d.y0 - base, y1: d.y1 - base } : { ...d, y: d.y - base };
-    return findRoute(explore(g.grid.slice(base, base + H), g.x, g.y - base, g.drones.map(local)).nodes[0]) || [];
+    const { rows, base, drones } = section(g);
+    return findRoute(explore(rows, g.x, g.y - base, drones).nodes[0]) || [];
   }
 
-  const api = { T, W, H, SPEED, MAX_SHIELD, RHYTHM_PERIOD, RHYTHM_SAFE, solid, slide, solve, timedOn, labyrinth, arm, makeChunk, newGame, loadLevel, analyze, tour, move, tick, route, flyerPos, rhythmOn, multiplier, score, rand, int };
+  // ---------- Tagesgruft ----------
+  function dailySeed(date) {
+    let h = 2166136261;
+    for (const ch of 'neongruft:' + date) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    return h | 0;
+  }
+  // Mitschrift eines Laufs: je Flug [Startzeit, x, y, Ziel-x, Ziel-y]
+  function ghostAt(log, t) {
+    let lo = 0, hi = log.length;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (log[m][0] <= t) lo = m + 1; else hi = m; }
+    if (!lo) return log.length ? { x: log[0][1], y: log[0][2], flying: false } : null;
+    const [t0, x, y, a, b] = log[lo - 1], len = Math.abs(a - x) + Math.abs(b - y), f = len ? Math.min(1, (t - t0) * SPEED / len) : 1;
+    return { x: x + (a - x) * f, y: y + (b - y) * f, flying: f < 1 };
+  }
+  const MAX_LOG = 4000;
+  function cleanLog(log) {
+    if (!Array.isArray(log) || log.length > MAX_LOG) return [];
+    const ok = log.every((e, i) => Array.isArray(e) && e.length === 5 && e.every(Number.isFinite) && (!i || log[i - 1][0] <= e[0]));
+    return ok ? log : [];
+  }
+  function shareText(g, date) {
+    const marks = g.marks.map((n, i) => g.dead && i === g.marks.length - 1 ? '🟥' : n ? '⭕' : '🟨'), more = marks.length - 15;
+    return `Neongruft, Tagesgruft ${date.split('-').reverse().join('.')}\n${score(g)} Punkte, Abschnitt ${g.current + 1}, ${g.loops} ${g.loops === 1 ? 'Lichtschlinge' : 'Lichtschlingen'}\n${more > 0 ? '+' + more + ' ' : ''}${marks.slice(-15).join('')}`;
+  }
+
+  const api = { T, W, H, SPEED, MAX_SHIELD, RHYTHM_PERIOD, RHYTHM_SAFE, solid, slide, solve, timedOn, labyrinth, arm, makeChunk, newGame, loadLevel, analyze, tour, move, tick, route, flyerPos, rhythmOn, multiplier, score, rand, int,
+    LIGHT_MOVES, BOONS, MAX_LOG, loopIn, preview, unstuck, offerFor, choose, lightMoves, maxEnergy, dailySeed, ghostAt, cleanLog, shareText };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Core = api;
 })(this);

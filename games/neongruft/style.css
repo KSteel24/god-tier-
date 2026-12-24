@@ -22,3 +22,11 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .levels .stars { display: flex; gap: 1px; }
 .row { display: flex; align-items: center; gap: 8px; }
 .gap { height: 4px; }
+#menu .duo { display: flex; gap: 10px; width: min(270px, 100%); }
+#menu .duo .btn { width: auto; flex: 1 1 auto; padding: 0 8px; gap: 7px; }
+.boons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 14px; max-width: 270px; }
+#menu.boon { justify-content: flex-end; gap: 10px; background: linear-gradient(transparent, #000 45%); touch-action: none; padding-bottom: calc(var(--safe-bottom) + 28px); }
+#menu .card { width: min(360px, 100%); min-height: 68px; display: grid; grid-template-columns: 36px 1fr 24px; align-items: center; gap: 12px; padding: 0 12px; border: 3px solid var(--gelb); background: #000; text-align: left; }
+#menu .card:active { background: #332e00; }
+.card .words { display: grid; gap: 9px; }
+@media (max-height: 700px) { #menu { gap: 11px; } }

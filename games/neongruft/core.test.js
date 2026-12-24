@@ -127,6 +127,7 @@ test('endless: solver route survives real enemies and spikes for 10 sections', (
     for (let n = 0; n < 10; n++) {
       const c = g.chunks[g.current], before = g.current;
       g.shield = 0;
+      if (g.offer) C.choose(g, (seed + n) % g.offer.length);
       assert.ok(play(g, C.route(g)), `died, seed ${seed} section ${before} ${g.cause}`);
       assert.ok(g.current > before);
       assert.strictEqual(g.grid[c.base + H - 1][c.exitX], T.WALL, 'gate closes behind');
@@ -251,4 +252,197 @@ test('levels: hazards increase', () => {
   const n = LEVELS.map(l => [...l.map.join('')].filter(c => 'xRHV'.includes(c)).length);
   assert.strictEqual(n.length, 5);
   for (let i = 1; i < n.length; i++) assert.ok(n[i] > n[i - 1], n.join());
+});
+
+// ---------- Lichtschlinge ----------
+const ring = () => grid('#######', '#.....#', '#.###.#', '#.x##.#', '#.###.#', '#.....#', '#######');
+const lap = ['right', 'up', 'left', 'down'];
+const fly = (g, dirs) => dirs.map(d => C.move(g, d)).pop();
+test('loop: closing a circle blasts the inside, spikes become harmless wall', () => {
+  const g = on(ring(), 1, 1);
+  assert.strictEqual(fly(g, lap.slice(0, 3)).blast, null);
+  const r = C.move(g, 'down');
+  assert.strictEqual(r.blast.inside.length, 9);
+  assert.deepStrictEqual([g.loops, g.grid[3][2], g.points > 0], [1, T.WALL, true]);
+});
+test('loop: enemies and rhythm spikes inside or on the circle vanish, those outside stay', () => {
+  const at = (x, y) => ({ y, x0: x, x1: x, speed: 1, phase: 0 });
+  const g = on(ring(), 1, 1, { invuln: 9, drones: [at(3, 3), at(1, 3), at(9, 9)] });
+  g.grid[3][5] = T.RHYTHM;
+  const r = fly(g, lap);
+  assert.deepStrictEqual([g.drones.length, r.smashed.length, g.grid[3][5]], [1, 2, T.EMPTY]);
+});
+test('loop: dots and coins inside fly to the player', () => {
+  const g = on(ring(), 1, 1); g.grid[3][3] = T.COIN; g.grid[4][3] = T.DOT;
+  const r = fly(g, lap);
+  assert.deepStrictEqual([g.coins, r.events.filter(e => e.loop).length], [1, 2]);
+});
+test('loop: flying back and forth on one line is no circle', () => {
+  const g = on(row(), 1, 0);
+  for (const d of ['right', 'left', 'right', 'left']) assert.strictEqual(C.move(g, d).blast, null);
+});
+test('loop: the same area pays only once', () => {
+  const g = on(ring(), 1, 1); fly(g, lap); const { points } = g;
+  fly(g, [...lap, ...lap]);
+  assert.deepStrictEqual([g.points, g.loops], [points, 1]);
+});
+test('loop: light fades after eight moves', () => {
+  const g = on(ring(), 1, 1);
+  fly(g, ['right', 'left', 'right', 'left', 'right', 'left', 'right', 'up', 'left']);
+  assert.ok(new Set(g.trail.map(c => c[2])).size <= C.LIGHT_MOVES);
+  assert.strictEqual(C.LIGHT_MOVES, 8);
+  assert.strictEqual(C.move(g, 'down').blast !== null, true); // Beginn (1,1) liegt noch im Licht
+});
+test('loop: a spike wall blasted in mid-flight no longer kills on landing', () => {
+  // Kreis schliesst bei (1,3), der Flug geht weiter nach unten auf eine innere Stachelwand zu
+  const g = on(ring(), 1, 1), dirs = lap.slice(0, 3); fly(g, dirs);
+  g.grid[0][1] = T.SPIKE; g.boons = { wucht: 1 }; // Druckwelle reicht ein Feld ueber den Kreis hinaus
+  const r = C.move(g, 'down');
+  assert.deepStrictEqual([!!r.blast, g.dead, g.grid[0][1]], [true, false, T.WALL]);
+});
+test('loop: a spike whose removal would open a trap stays standing', () => {
+  // Ohne den Stachel landet man links unten in einem Teil ohne Rueckweg
+  const g = on(grid('#E######', '#..##..#', '#....#.#', '#x.....#', '#...##.#', '#..#...#', '########'), 1, 5);
+  assert.strictEqual(C.unstuck({ ...clone(g), grid: g.grid.map(r => r.map(t => t === T.SPIKE ? T.WALL : t)) }), false);
+  g.trail = [[2, 5], [3, 5], [3, 4], [3, 3], [3, 2], [2, 2], [1, 2], [0, 2], [0, 3], [0, 4], [0, 5], [1, 5]].map(([x, y]) => [x, y, 0]);
+  const r = C.move(g, 'right');
+  assert.deepStrictEqual([!!r.blast, r.blast.spikes, g.grid[3][1], C.unstuck(g)], [true, [], T.SPIKE, true]);
+});
+test('loop: afterwards only the light from the crossing point on remains', () => {
+  const g = on(ring(), 1, 1); fly(g, lap);
+  assert.deepStrictEqual(g.trail.map(c => c.slice(0, 2)), [[1, 1]]);
+});
+test('loop: state stays JSON', () => {
+  const g = on(ring(), 1, 1); fly(g, lap); assert.deepStrictEqual(clone(g), g);
+});
+test('loop: random flights never lead into a softlock, even after blasts', () => {
+  let blasts = 0, removed = 0;
+  for (let seed = 1; seed <= 30; seed++) {
+    const g = C.newGame(seed), s = { rng: seed * 31 };
+    for (let n = 0; n < 160; n++) {
+      if (g.offer) C.choose(g, C.int(s, 0, g.offer.length - 1));
+      g.invuln = 1e9; g.shield = 0;
+      const route = C.route(g), dir = n % 6 === 5 && route.length ? route[0] : DIRS[C.int(s, 0, 3)], p = C.preview(g, dir);
+      if (!p || p.cause) continue;
+      const spikes = () => g.grid.flat().filter(t => t === T.SPIKE).length, before = spikes(), len = g.grid.length, r = C.move(g, dir);
+      if (r.blast) { blasts++; if (g.grid.length === len) removed += before - spikes(); }
+      if (!g.offer) assert.ok(C.unstuck(g), `seed ${seed} move ${n}`);
+    }
+  }
+  assert.ok(blasts > 60 && removed > 20, `blasts ${blasts} spikes ${removed}`);
+});
+test('loop: nearly every section offers a circle within eight moves', () => {
+  let yes = 0, all = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const s = { rng: seed }; let entry = 7;
+    for (let i = 0; i < 6; i++) { const c = C.makeChunk(s, entry, i); all++; if (C.loopIn(c.rows, entry, c.drones)) yes++; entry = c.exitX; }
+  }
+  assert.ok(yes / all >= 0.95, `${yes} of ${all}`);
+});
+
+// ---------- Zeitlupe ----------
+test('aim: slows the world, costs light, ends when the light is used up', () => {
+  const g = C.newGame(3); g.started = true; const n = clone(g);
+  g.aim = true; C.tick(g, 0.5); C.tick(n, 0.5);
+  assert.ok(g.et < n.et * 0.2 && g.flood - -7 < (n.flood - -7) * 0.2);
+  assert.ok(g.energy < 100 && n.energy === 100);
+  for (let i = 0; i < 80; i++) C.tick(g, 0.05);
+  assert.strictEqual(g.energy, 0);
+  const { et } = g; C.tick(g, 0.1); assert.ok(g.et - et > 0.09);
+});
+test('aim: collecting refills light up to the maximum', () => {
+  const g = on(grid('#ooooo#'), 1, 0, { energy: 10 }); C.move(g, 'right'); assert.ok(g.energy > 10);
+  const f = on(grid('#ooooo#'), 1, 0, { energy: 100 }); C.move(f, 'right'); assert.strictEqual(f.energy, 100);
+});
+test('preview: shows path, landing spot, danger and circle without changing anything', () => {
+  const g = on(grid('#...x'), 1, 0), before = clone(g), p = C.preview(g, 'right');
+  assert.deepStrictEqual([p.x, p.path.length, p.cause], [3, 2, 'spike']);
+  assert.strictEqual(C.preview(g, 'left'), null);
+  assert.deepStrictEqual(g, before);
+  const l = on(ring(), 1, 1); fly(l, lap.slice(0, 3));
+  assert.strictEqual(C.preview(l, 'down').loop.inside.length, 9);
+  const e = on(row(), 1, 0, { drones: [{ y: 0, x0: 5, x1: 5, speed: 1, phase: 0 }] });
+  assert.strictEqual(C.preview(e, 'right').cause, 'enemy');
+});
+
+// ---------- Segen ----------
+const cross = seed => { const g = C.newGame(seed); play(g, C.route(g)); return g; };
+test('boons: a new section offers three different ones and waits for the choice', () => {
+  const g = cross(4);
+  assert.strictEqual(new Set(g.offer).size, 3);
+  const { flood, t } = g; C.tick(g, 1);
+  assert.deepStrictEqual([g.flood, g.t, DIRS.every(d => C.move(g, d) === null)], [flood, t, true]);
+  assert.strictEqual(C.choose(g, 3), false);
+  const id = g.offer[1];
+  assert.strictEqual(C.choose(g, 1), true);
+  assert.deepStrictEqual([g.boons[id], g.offer, C.choose(g, 0)], [1, null, false]);
+});
+test('boons: offers depend only on the seed, at least eight kinds exist and all occur', () => {
+  assert.deepStrictEqual(cross(4).offer, cross(4).offer);
+  assert.ok([1, 2, 3, 4, 5].some(k => C.offerFor(C.newGame(k), 1).join() !== C.offerFor(C.newGame(9), 1).join()), 'seed matters');
+  const ids = new Set(C.BOONS.map(b => b.id)), seen = new Set();
+  assert.ok(ids.size >= 8 && ids.size === C.BOONS.length);
+  for (let seed = 1; seed < 60; seed++) for (const id of C.offerFor(C.newGame(1), seed)) seen.add(id);
+  assert.strictEqual(seen.size, ids.size);
+});
+test('boons: maxed ones are no longer offered, full shields neither', () => {
+  const g = C.newGame(1); g.shield = 3; g.boons = Object.fromEntries(C.BOONS.map(b => [b.id, b.max]));
+  g.boons.lang = 0;
+  for (let i = 1; i < 30; i++) assert.deepStrictEqual(C.offerFor(g, i), ['lang']);
+});
+const gift = (g, id, n = 1) => { for (let i = 0; i < n; i++) { g.offer = [id]; C.choose(g, 0); } return g; };
+test('boons: every single one has a measurable, stacking effect', () => {
+  const base = () => on(row(), 1, 0), pay = (g, t) => { g.grid[0][3] = t; C.move(g, 'right'); return g; };
+  const flooded = n => { const g = gift(C.newGame(3), 'ruhe', n); g.started = true; C.tick(g, 1); return g.flood; };
+  assert.ok(flooded(2) < flooded(1) && flooded(1) < flooded(0));
+  assert.deepStrictEqual([0, 1, 2].map(n => C.lightMoves(gift(base(), 'lang', n))), [8, 11, 14]);
+  assert.deepStrictEqual([0, 1, 2].map(n => gift(base(), 'glut', n).energy), [100, 140, 180]);
+  assert.deepStrictEqual([1, 2].map(n => gift(base(), 'schild', n).shield), [1, 2]);
+  assert.deepStrictEqual([0, 1, 2].map(n => pay(gift(base(), 'gier', n), T.COIN).coins), [1, 2, 3]);
+  assert.deepStrictEqual([0, 1, 2].map(n => C.multiplier({ ...gift(base(), 'funke', n), combo: 48 })), [5, 7, 9]);
+  assert.deepStrictEqual([1, 2].map(n => gift(base(), 'frost', n).freeze), [1.5, 3]);
+  assert.deepStrictEqual([0, 1, 2].map(n => pay(gift(base(), 'atem', n), T.DOT).comboT), [2.5, 3.5, 4.5]);
+  const near = n => { const g = gift(on([...grid('#oooo#'), ...grid('#oooo#'), ...grid('#....#')], 1, 2), 'sog', n); C.move(g, 'right'); return g.dots; };
+  assert.deepStrictEqual([0, 1, 2].map(near), [0, 4, 8]);
+  const back = n => { const g = gift(on(ring(), 1, 1), 'hall', n); fly(g, lap); return g.flood; };
+  assert.deepStrictEqual([0, 1, 2].map(back), [-99, -101, -103]);
+  const wide = n => { const g = gift(on(ring(), 1, 1), 'wucht', n); g.grid[0][3] = T.SPIKE; fly(g, lap); return g.grid[0][3]; };
+  assert.deepStrictEqual([0, 1].map(wide), [T.SPIKE, T.WALL]);
+  assert.strictEqual(C.BOONS.length, 11);
+});
+test('boons: levels never offer any', () => {
+  const g = C.loadLevel(LEVELS[0], 0); play(g, C.tour(LEVELS[0])); assert.strictEqual(g.offer, null);
+});
+
+// ---------- Tagesgruft ----------
+test('daily: seed depends only on the date', () => {
+  assert.strictEqual(C.dailySeed('2026-12-24'), C.dailySeed('2026-12-24'));
+  assert.notStrictEqual(C.dailySeed('2026-12-24'), C.dailySeed('2026-12-25'));
+});
+test('ghost: follows the logged flights, unknown before the first and resting after the last', () => {
+  const log = [[0, 1, 0, 9, 0], [2, 9, 0, 9, 8]];
+  assert.deepStrictEqual(C.ghostAt(log, 1), { x: 9, y: 0, flying: false });
+  const mid = C.ghostAt(log, 2 + 4 / C.SPEED);
+  assert.ok(mid.flying && Math.abs(mid.y - 4) < 1e-9);
+  assert.deepStrictEqual(C.ghostAt(log, 99), { x: 9, y: 8, flying: false });
+  assert.strictEqual(C.ghostAt([], 1), null);
+});
+test('ghost: damaged data from storage is rejected', () => {
+  assert.deepStrictEqual(C.cleanLog([[0, 1, 0, 9, 0]]), [[0, 1, 0, 9, 0]]);
+  for (const bad of [null, 'x', [[1, 2]], [[0, 1, 0, 9, 'a']], [[0, 1, 0, 9, null]], [[2, 1, 0, 9, 0], [1, 1, 0, 9, 0]]]) assert.deepStrictEqual(C.cleanLog(bad), []);
+});
+test('share text: date, score, sections and circles, nothing else', () => {
+  const g = { ...C.newGame(1), points: 1200, best: 40, current: 2, loops: 3, marks: [0, 3, 0], dead: true };
+  assert.strictEqual(C.shareText(g, '2026-12-24'), 'Neongruft, Tagesgruft 24.12.2026\n1400 Punkte, Abschnitt 3, 3 Lichtschlingen\n🟨⭕🟥');
+});
+test('levels: every level has several circles to fly', () => {
+  LEVELS.forEach((level, i) => {
+    let found = 0;
+    for (let seed = 1; seed <= 30 && found < 3; seed++) {
+      const g = C.loadLevel(level, i), s = { rng: seed };
+      for (let n = 0; n < 150 && !g.won && g.loops < 3; n++) { g.invuln = 1e9; const d = DIRS[C.int(s, 0, 3)], p = C.preview(g, d); if (p && !p.cause && !p.exit) C.move(g, d); }
+      found = Math.max(found, g.loops);
+    }
+    assert.ok(found >= 3, `level ${i + 1}: ${found}`);
+  });
 });
