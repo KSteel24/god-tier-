@@ -69,3 +69,4 @@
 2026-12-24 [projekt] Oeffentliche Seite tomb-of-olympus.pages.dev auf Stand 699a4c1 (Zeus-Posen), auf Sirs Ja.
 2026-12-24 [präferenz] Tomb of Olympus Bewegung nach Sirs Video: Figur ca. 1 Kachel auf der Wand (gedreht), Flug als Kugel mit 3 Linien; eigene Figuren, keine Kopie des Originals.
 2026-12-24 [projekt] Kleine Figuren + Kugelflug nach Video (9f0b062) privat; oeffentliche Seite noch 365667f, wartet auf Sirs Ja. Zeus kostet testweise 0 (sonst 150).
+2026-12-24 [projekt] Oeffentliche Seite auf 9f0b062 (kleine Figuren, Kugelflug) auf Sirs Ja; Rueckfall-Stand 365667f.
