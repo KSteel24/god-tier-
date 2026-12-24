@@ -74,3 +74,4 @@
 2026-12-24 [entscheidung] Neongruft-Entwurf (Figur Glimm, flacher Neon-Look) von Sir genehmigt; Bau laeuft. Vor breiter Veroeffentlichung eigeneren Look pruefen.
 2026-12-24 [projekt] games/neongruft fertig (Glimm, 5 Level + Endlos, 36 Tests); privat als Artefakt, oeffentlich erst nach Sirs Ja.
 2026-12-24 [entscheidung] Neongruft bekommt eigene Features: Lichtschlinge, Zeitlupe mit Vorschau, Segen-Auswahl, Tagesgruft mit Geist (Auftrag Sir: god tier, anders als Original).
+2026-12-24 [projekt] Neongruft: sechs freischaltbare Figuren mit je einer Kraft in Arbeit (Glimm, Funk, Muemmel, Klotz, Schwade, Zacke), Kauf mit Muenzen.
