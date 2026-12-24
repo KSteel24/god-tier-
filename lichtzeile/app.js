@@ -32,7 +32,6 @@ function render(range) {
   });
   parts.push(t ? '\u200b' : el('span', { className: 'hintText', textContent: 'Schreib die erste Zeile …' }));
   mirror.replaceChildren(...parts);
-  $('openList').textContent = `${titleOf(t)} ✎`;
   $('count').textContent = countWords(t) === 1 ? '1 Wort' : `${countWords(t)} Wörter`;
   follow(mark);
 }
