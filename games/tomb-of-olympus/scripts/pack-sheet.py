@@ -2,10 +2,9 @@
 """Packt die freigestellten PNGs in assets/sheet.png. Aufruf: python3 scripts/pack-sheet.py <Ordner mit PNGs>
 
 Ein Bildraster fuer alles: 32 Bildpunkte = eine Kachel, wie Mauern und Gegenstaende (world.js).
-Zelle 128x128, Zellmitte = Trefferposition. Zeile 0 Goetterkoepfe (Spielfigur), 1 Masken der Auswahl (40x40), 2 Monster,
-3 Ganzkoerperhelden fuer den Titel, 4 Kopf blinzelt, 5 Kopf im Flug, 6 bis 8 Kopf beim Aufprall, 9 bis 11 weitere Monsterbilder.
-Koepfe schauen nach vorn, Kinn zur Wand; das Spiel dreht sie nur in 90-Grad-Schritten.
-Bewegung entsteht hier, aus Teilen des grossen Quellbilds (Beine drehen, Fluegel schlagen). Das Spiel verformt nichts.
+Zelle 128x128, Zellmitte = Trefferposition. Zeile 0 Helden im Stand, 1 Masken der Auswahl (40x40), 2 Monster, 3 Helden fuer den Titel,
+4 bis 11 Heldenposen (POSES), 12 bis 14 weitere Monsterbilder. Kopf und Waffe der Helden stammen aus dem Quellbild,
+der Koerper wird je Pose aus Gelenkpunkten gemalt (rig.py). Das Spiel verformt nichts.
 Reihenfolge = SHEET.rows in sprites.js. Neuer Held: hinten an HEROES anhaengen, ebenso in sprites.js (ART) und core.js (HEROES).
 """
 import math
@@ -13,19 +12,10 @@ import sys
 from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter
 
+import rig
+
 CELL, COLS, TILE, FEET = 128, 9, 32, 15
 INK = (22, 11, 14)  # gemeinsame Umrissfarbe
-# Kopf aus mask-<name>.png, Masse im Ausschnitt ab (9, 8): Zeilen, die der Helmbusch kuerzer wird, und die Augenkaesten
-FACES = {
-    'ares': ((14, 32), [(48, 80, 69, 97), (83, 80, 104, 97)]), 'poseidon': (None, [(43, 73, 63, 86), (84, 73, 103, 86)]),
-    'athena': ((14, 30), [(44, 79, 67, 98), (83, 79, 105, 98)]), 'hermes': (None, [(51, 81, 69, 94), (83, 81, 101, 94)]),
-    'medusa': (None, [(51, 80, 71, 92), (80, 80, 101, 92)]), 'zeus': (None, [(44, 66, 66, 80), (85, 66, 105, 80)]),
-    'hades': (None, [(45, 74, 70, 94), (83, 74, 106, 94)]), 'hercules': (None, [(51, 83, 69, 94), (85, 83, 103, 94)]),
-}
-BEARD = [(30, 0), (122, 0), (122, 92), (113, 94), (113, 112), (103, 119), (92, 132), (80, 141), (74, 141), (62, 132), (52, 119), (40, 112), (40, 94), (30, 92)]
-# Zeile: (Breite, Hoehe, sitzt an der Wand). Die Flaeche bleibt jeweils gleich
-STATES = {0: (1, 1, True), 4: (1, 1, True), 5: (.74, 1.36, False), 6: (1.32, .72, True), 7: (1.15, .87, True), 8: (.95, 1.06, True)}
-FACE = 30  # mit Umriss genau eine Kachel
 teal = lambda r, g, b: b > r + 8 and g > r + 4 and r < 150
 moss = lambda r, g, b: g >= r - 6
 # Ganzkoerper fuer den Titel. name: (halbe Hoehe in Bildpunkten, Wischflaeche im Quellbild, Farbregel dafuer, Aufhellung).
@@ -176,42 +166,6 @@ def frame(im, name, t):
     return out
 
 
-def face(src, name, blink):
-    """Kopf ohne Rahmen und Grund. Alles, was vom Rand her dunkel zusammenhaengt, faellt weg."""
-    im = Image.open(src).convert('RGB').crop((9, 8, 161, 158))
-    crest, eyes = FACES[name]
-    keyed, gone = im.copy(), (255, 0, 255)
-    w, h = im.size
-    for x, y in [(x, y) for x in range(0, w, 6) for y in (0, 1, h - 2, h - 1)] + [(x, y) for y in range(0, h, 6) for x in (0, 1, w - 2, w - 1)]:
-        if keyed.getpixel((x, y)) != gone and max(keyed.getpixel((x, y))) < 75:
-            ImageDraw.floodfill(keyed, (x, y), gone, thresh=26)
-    keep = Image.frombytes('L', im.size, bytes(0 if p == gone else 255 for p in zip(*[iter(keyed.tobytes())] * 3)))
-    d = ImageDraw.Draw(keep)
-    if name == 'poseidon':  # nur Kopf und Bart, ohne Wellen
-        only = Image.new('L', im.size)
-        ImageDraw.Draw(only).polygon(BEARD, fill=255)
-        keep = ImageChops.multiply(keep, only)
-    if name == 'ares':  # das dunkle Visier gehoert zum Helm
-        d.rectangle((47, 79, 104, 97), fill=255)
-        d.rectangle((66, 92, 88, 122), fill=255)
-    im = im.convert('RGBA')
-    if blink:
-        d = ImageDraw.Draw(im)
-        for a, b, c, e in eyes:
-            lid = {'ares': INK, 'athena': (186, 128, 58)}.get(name) or im.crop((a + 4, e + 3, c - 4, e + 6)).resize((1, 1), Image.BOX).getpixel((0, 0))
-            d.rectangle((a, b, c, e), fill=lid)
-            d.rectangle((a, e - 5, c, e), fill=(70, 34, 18) if name != 'ares' else (110, 30, 48))
-    im.putalpha(keep)
-    drop_specks(im, 60)
-    if crest:
-        a, b = crest
-        cut = Image.new('RGBA', (w, h - b + a))
-        cut.paste(im.crop((0, 0, w, a)), (0, 0))
-        cut.paste(im.crop((0, b, w, h)), (0, a))
-        im = cut
-    return im.crop(im.getchannel('A').getbbox())
-
-
 def mask(src):
     """Maske ohne den ausgefransten Rahmen, dafuer ein sauberer in der Farbe des Gottes."""
     im = Image.open(src).convert('RGB')
@@ -233,18 +187,18 @@ def mask(src):
 
 
 def main(folder):
-    sheet = Image.new('RGBA', (CELL * COLS, CELL * (8 + ORDER)))
+    sheet = Image.new('RGBA', (CELL * COLS, CELL * (2 + len(rig.POSES) + ORDER)))
     for i, (n, (h, wipe, rule, light)) in enumerate(HEROES.items()):
         im = load(folder / f'{n}.png', wipe, rule, 60, 2)
         w = im.width * h / im.height
         big = shrink(im, w * 2, h * 2, light)
         sheet.paste(place(big, big.width / 2, big.height - FEET * 2), (i * CELL, 3 * CELL))
-        for row, (fx, fy, wall) in STATES.items():
-            head = face(folder / f'mask-{n}.png', n, row == 4)
-            k = min(FACE / head.height, FACE / head.width)
-            wide = min(1.15, FACE / head.width / k)  # schmale Koepfe etwas breiter, damit alle die Kachel fuellen
-            small = shrink(head, head.width * k * wide * fx, head.height * k * fy, 1.15)
-            sheet.paste(place(small, small.width / 2, small.height - FACE / 2 if wall else small.height / 2), (i * CELL, row * CELL))
+        for row, (pose, (ax, ay)) in zip((0, *range(4, 4 + len(rig.POSES))), rig.POSES.items()):
+            small = shrink(rig.draw(im, n, pose), rig.SIZE, rig.SIZE, 1.1)
+            x0, y0, x1, y1 = small.getchannel('A').getbbox()  # -1/1: an der Kante buendig, 0: mittig, None: Huefte mittig
+            ax = {None: rig.SIZE / 2, 0: (x0 + x1) / 2, 1: x1 - FEET}[ax]
+            ay = {0: (y0 + y1) / 2, 1: y1 - FEET, -1: y0 + FEET}[ay]
+            sheet.paste(place(small, ax, ay), (i * CELL, row * CELL))
         sheet.paste(mask(folder / f'mask-{n}.png'), (i * CELL, CELL))
     for i, (n, (mw, mh, light)) in enumerate(FOES.items()):
         im = load(folder / f'{n}.png', None, None, 900, 5)
@@ -254,7 +208,7 @@ def main(folder):
             big = frame(im, n, t)
             small = shrink(big, big.width * k, big.height * k, light)
             ay = small.getchannel('A').getbbox()[3] - FEET if floor else small.height / 2 + (1 if t == 2 else 0)
-            sheet.paste(place(small, small.width / 2, ay), (i * CELL, (8 + t if t else 2) * CELL))
+            sheet.paste(place(small, small.width / 2, ay), (i * CELL, (2 + len(rig.POSES) + t if t else 2) * CELL))
     # eine begrenzte Palette fuer alle Figuren
     alpha = sheet.getchannel('A')
     solid = [i for i, v in enumerate(alpha.tobytes()) if v]

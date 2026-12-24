@@ -11,7 +11,7 @@ Testen: `npm test`
 | `core.js` | Regeln, Level-Laden, Endlos-Generator mit Löser |
 | `levels.js` | fünf Level als Text, Legende im Kopf |
 | `sprites.js` | Pixelfiguren mit Einzelbildern (`zeus.dash0`, `harpy.1`), 24×24-Masken, Schriftzug und Pixelschrift als Text; `SHEET` und `ART` beschreiben den Atlas |
-| `assets/sheet.png` | gemalte Götterköpfe, Masken, Monster und Titelhelden (eigene Grafiken); fehlt er, zeichnet das Spiel die Code-Figuren |
+| `assets/sheet.png` | gemalte Götter mit eigenen Haltungen (Stand, Flug, Landung), Masken, Monster und Titelhelden (eigene Grafiken); fehlt er, zeichnet das Spiel die Code-Figuren |
 | `world.js` | Mauern, Tempel und Gegenstände im Raster und Licht der Figuren (32 Bildpunkte = eine Kachel) |
 | `game.js` | Grafik, Eingabe, Klang, Menüs |
 

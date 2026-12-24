@@ -26,7 +26,7 @@
   let g = C.newGame(1), mode = 'endless', day = '', screen = 'title';
   // u = ein Bildpunkt der Pixelgrafik in CSS-Pixeln (Kachel = 16 u)
   let W = 0, H = 0, dpr = 1, cell = 32, u = 2, ox = 0, cam = 0, camV = 0, clock = 0;
-  let anim = null, queued = [], face = 'up', stand = 'down', landed = 9;
+  let anim = null, queued = [], face = 'up', stand = 'down', side = 1, landed = 9;
   let parts = [], texts = [], bolts = [], trails = [], flashes = [], shards = [];
   let shake = 0, kick = null, death = null, victory = null, doors = null, banner = null, arts = [];
 
@@ -58,15 +58,14 @@
     c.drawImage(img, -w / 2, -h / 2, w, h); c.restore();
   }
   // Gemalte Figur im Raster der Mauern; Zellmitte liegt auf (m, n). false = Atlas fehlt, dann Code-Figur zeichnen.
-  // Nie verformt: Bewegung kommt aus fertigen Bildern im Atlas (pack-sheet.py). dir: Seite, zu der das Kinn zeigt,
-  // gedreht wird nur in ganzen Vierteln, damit jeder Bildpunkt sitzt
-  const CELL = S.SHEET.size, MID = CELL / 2, QUARTER = { down: [1, 0], left: [0, 1], up: [-1, 0], right: [0, -1] };
-  function pic(c, name, m, n, unit = u, { flip = 1, how = '', dir = 'down' } = {}) {
+  // Nie verformt oder gedreht: Bewegung kommt aus fertigen Bildern im Atlas (pack-sheet.py), flip spiegelt
+  const CELL = S.SHEET.size, MID = CELL / 2;
+  function pic(c, name, m, n, unit = u, { flip = 1, how = '' } = {}) {
     const img = S.cut(name, how);
     if (!img) return false;
-    const k = unit * 16 / S.SHEET.tile / (name.startsWith('big.') ? 2 : 1), [a, b] = QUARTER[dir];
+    const k = unit * 16 / S.SHEET.tile / (name.startsWith('big.') ? 2 : 1);
     c.save(); c.imageSmoothingEnabled = k * dpr < 0.99;
-    c.translate(snap(m), snap(n)); c.transform(a * k * flip, b * k * flip, -b * k, a * k, 0, 0);
+    c.translate(snap(m), snap(n)); c.scale(k * flip, k);
     c.drawImage(img, -MID, -MID); c.restore();
     return true;
   }
@@ -206,7 +205,7 @@
 
   function clearFx() {
     anim = null; queued = []; parts = []; texts = []; bolts = []; trails = []; flashes = []; shards = [];
-    death = null; victory = null; banner = null; kick = null; shake = 0; landed = 9; face = 'up';
+    death = null; victory = null; banner = null; kick = null; shake = 0; landed = 9; face = 'up'; side = 1;
     stand = solid(g.x, g.y - 1) ? 'down' : solid(g.x, g.y + 1) ? 'up' : solid(g.x - 1, g.y) ? 'left' : solid(g.x + 1, g.y) ? 'right' : 'down';
   }
   function start(m, level = 0) {
@@ -335,7 +334,7 @@
     const id = HERO_ART[g.hero || 0], c = g.cause, bob = calm ? 0 : Math.round(Math.sin(clock * 3));
     if (c === 'flood') {
       const y = 14 + bob;
-      if (!pic(x, id, 32, y + 6, BIG)) put(x, id + '.hurt', 23, y);
+      if (!pic(x, id, 32, y + 13, BIG)) put(x, id + '.hurt', 23, y);
       for (let i = 0; i < 64; i++) { const h = Math.round(Math.sin(i * 0.35 + (calm ? 0 : clock * 3)) * 1.5); x.fillStyle = YELLOW; x.fillRect(i, 26 + h, 1, 1); x.fillStyle = EMBER; x.fillRect(i, 27 + h, 1, 3); x.fillStyle = '#7d1828'; x.fillRect(i, 30 + h, 1, 12); }
       put(x, 'hand.' + (Math.floor(clock * 3) & 1), 8, 19 - bob); put(x, 'hand.' + (Math.floor(clock * 3 + 1) & 1), 47, 21 + bob);
       return;
@@ -573,14 +572,17 @@
   }
 
   // ---- Held ----
-  // Der Held ist nur der Kopf seines Gottes: Kinn zur Wand, im Flug voraus. Ruht er, blinzelt er ab und zu, sonst nichts
-  const HIT = 0.034; // Dauer eines Aufprallbilds, rund zwei Bilder am Schirm
+  // Ganze Figur, immer aufrecht: steht am Boden, haengt mit den Haenden an der Decke, stemmt sich an die Seitenwand.
+  // Jede Haltung ist ein fertiges Bild; nach dem Aufprall federt sie kurz in den Knien, danach ruht sie still
+  const HIT = 0.1, FLY = { up: 'up.', down: 'down.', left: 'dash.', right: 'dash.' };
+  const REST = { down: ['', 'squat.'], up: ['hang.', 'tuck.'], left: ['cling.', 'brace.'], right: ['cling.', 'brace.'] };
+  const rest = () => REST[stand !== 'up' && solid(g.x, g.y - 1) ? 'down' : stand]; // Boden unter den Fuessen geht vor Seitenwand
+  const turned = () => stand === 'left' ? -1 : stand === 'right' ? 1 : side; // Blick zur Wand, sonst wie zuletzt geflogen
   function paintHero(id, m, n) {
     if (!S.cut(id)) return false;
-    if (anim) return pic(ctx, 'dash.' + id, m, n, u, { dir: flight() });
-    if (victory) return pic(ctx, id, m, n - (calm ? 0 : Math.round(Math.max(0, Math.sin(victory.t * 8)) * 8) * u / 2), u);
-    const k = Math.floor(landed / HIT);
-    return pic(ctx, (k < 3 && !calm && !g.dead ? `hit${k + 1}.` : clock % 4.6 < 0.13 && !calm ? 'blink.' : '') + id, m, n, u, { dir: stand });
+    if (anim) { const d = flight(); return pic(ctx, FLY[d] + id, m, n, u, { flip: side }); }
+    if (victory) return pic(ctx, id, m, n - (calm ? 0 : Math.round(Math.max(0, Math.sin(victory.t * 8)) * 8) * u / 2), u, { flip: side });
+    return pic(ctx, rest()[landed < HIT && !calm && !g.dead ? 1 : 0] + id, m, n, u, { flip: turned() });
   }
   function pose() {
     if (anim) return (g.dead ? '.hurt' : '.dash') + (g.dead ? '' : Math.floor(clock * 20) & 1);
@@ -590,7 +592,7 @@
     if (clock % 3.1 < 0.13) return '.blink';
     return clock % 0.9 < 0.5 ? '.idle0' : '.idle1';
   }
-  // Spur aus Pixelbloecken: lueckenlos in der Farbe des Gottes, zerfaellt vom Ende her. born = wann der Kopf dort war
+  // Spur aus Pixelbloecken: lueckenlos in der Farbe des Gottes, zerfaellt vom Ende her. born = wann der Held dort war
   function mark(t, at) { for (t.head = Math.min((t.pts.length - 1) * 4, at * 4); t.born.length <= t.head;) t.born.push(t.t); }
   const FADE = 0.2;
   function drawTrail(t) {
@@ -614,8 +616,8 @@
     let m = sx(px) + cell / 2, n = sy(py) + cell / 2;
     if (death) {
       const t = death.t;
-      if (death.cause === 'flood') { if (t < 0.7 && !pic(ctx, id, m, n + t * cell * 1.6, u, { dir: stand, how: Math.floor(t * 14) & 1 ? '#f09a3a' : '' })) stamp(ctx, Math.floor(t * 14) & 1 ? S.tint(id + '.hurt', '#f09a3a') : id + '.hurt', m, n + t * cell * 1.6, u, death.turn); }
-      else if (!death.broke || calm) { ctx.globalAlpha = calm ? Math.max(0, 1 - t) : 1; if (!pic(ctx, id, m, n, u, { dir: stand, how: death.cause === 'medusa' ? 'stone' : '#ffffff' })) stamp(ctx, death.cause === 'medusa' ? S.stone(id + '.hurt') : S.tint(id + '.hurt', '#ffffff'), m, n, u, death.turn); ctx.globalAlpha = 1; }
+      if (death.cause === 'flood') { if (t < 0.7 && !pic(ctx, rest()[0] + id, m, n + t * cell * 1.6, u, { flip: turned(), how: Math.floor(t * 14) & 1 ? '#f09a3a' : '' })) stamp(ctx, Math.floor(t * 14) & 1 ? S.tint(id + '.hurt', '#f09a3a') : id + '.hurt', m, n + t * cell * 1.6, u, death.turn); }
+      else if (!death.broke || calm) { ctx.globalAlpha = calm ? Math.max(0, 1 - t) : 1; if (!pic(ctx, rest()[0] + id, m, n, u, { flip: turned(), how: death.cause === 'medusa' ? 'stone' : '#ffffff' })) stamp(ctx, death.cause === 'medusa' ? S.stone(id + '.hurt') : S.tint(id + '.hurt', '#ffffff'), m, n, u, death.turn); ctx.globalAlpha = 1; }
       return;
     }
     if (victory && !calm) { // Lichtsaeule des Zeus
@@ -629,16 +631,18 @@
     if (g.invuln > 0 && Math.floor(clock * 14) & 1) ctx.globalAlpha = 0.45; // unverwundbar: flackert, bleibt aber sichtbar
     if (!paintHero(id, m, n)) stamp(ctx, id + pose(), m, n, u, turn);
     ctx.globalAlpha = 1;
-    const ring = S.cut(id) ? 12 : 11.5;
+    // Schild um die Koerpermitte: sie liegt im Stand ueber, im Hang unter der Zellmitte
+    const ring = S.cut(id) ? 15 : 11.5, mid = !S.cut(id) || anim ? n : n + (stand === 'up' ? 5 : -5) * u;
     if (g.shield) for (let k = 0; k < 16; k++) { // Aegis: kreisende Punkte
       const a = k * Math.PI / 8 + (calm ? 0 : clock * 2);
-      box(k % 4 ? '#1f7d92' : '#ffffff', snap(m + Math.cos(a) * ring * u - u * 0.75), snap(n + Math.sin(a) * ring * u - u * 0.75), 1.5 * u, 1.5 * u);
+      box(k % 4 ? '#1f7d92' : '#ffffff', snap(m + Math.cos(a) * ring * u - u * 0.75), snap(mid + Math.sin(a) * ring * u - u * 0.75), 1.5 * u, 1.5 * u);
     }
     if (g.magnet > 0) for (let k = 0; k < 6; k++) { const f = (clock * 1.2 + k / 6) % 1, a = k * 2.4; box('#5cf08a', snap(m + Math.cos(a) * (1 - f) * 24 * u), snap(n + Math.sin(a) * (1 - f) * 24 * u), u, u); }
   }
   // Fahrtrichtung im laufenden Zug, auch nach Sprungfeldern
   function flight() {
     const i = Math.min(anim.pts.length - 2, Math.floor(anim.t)), [ax, ay] = anim.pts[Math.max(0, i)], [bx, by] = anim.pts[Math.max(0, i) + 1];
+    if (bx !== ax) side = bx > ax ? 1 : -1;
     return (face = bx > ax ? 'right' : bx < ax ? 'left' : by > ay ? 'up' : by < ay ? 'down' : face);
   }
 
@@ -934,7 +938,7 @@
         if (!death.broke && death.cause !== 'flood' && death.t > (death.cause === 'medusa' ? 0.42 : 0.1)) {
           death.broke = true;
           const stone = death.cause === 'medusa';
-          if (smash(HERO_ART[g.hero || 0], stone ? 'stone' : '', g.x + 0.5, g.y + 0.5, TURN[BACK[stand]], 1, stone ? 0.8 : 4, stone ? 16 : 14)) { if (!stone) burst(g.x, g.y, EMBER, 24, 9); }
+          if (smash(rest()[0] + HERO_ART[g.hero || 0], stone ? 'stone' : '', g.x + 0.5, g.y + 0.5, 0, turned(), stone ? 0.8 : 4, stone ? 16 : 14)) { if (!stone) burst(g.x, g.y, EMBER, 24, 9); }
           else death.cause === 'medusa' ? shatter(S.stone(id), g.x + 0.5, g.y + 0.5, death.turn, 0.8, 16) : (shatter(sprite(id), g.x + 0.5, g.y + 0.5, death.turn, 4, 14), burst(g.x, g.y, EMBER, 24, 9));
         } else if (death.cause === 'flood' && death.t < 0.6 && !calm) burst(g.x, g.y - 0.3, Math.random() < 0.5 ? '#f09a3a' : YELLOW, 2, 3, 4);
       }
