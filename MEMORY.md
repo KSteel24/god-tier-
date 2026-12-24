@@ -70,3 +70,4 @@
 2026-12-24 [präferenz] Tomb of Olympus Bewegung nach Sirs Video: Figur ca. 1 Kachel auf der Wand (gedreht), Flug als Kugel mit 3 Linien; eigene Figuren, keine Kopie des Originals.
 2026-12-24 [projekt] Kleine Figuren + Kugelflug nach Video (9f0b062) privat; oeffentliche Seite noch 365667f, wartet auf Sirs Ja. Zeus kostet testweise 0 (sonst 150).
 2026-12-24 [projekt] Oeffentliche Seite auf 9f0b062 (kleine Figuren, Kugelflug) auf Sirs Ja; Rueckfall-Stand 365667f.
+2026-12-24 [entscheidung] Sir: Goetter-Thema fuer neuen Anlauf verworfen; neues eigenes Arcade-Spiel games/neongruft im flachen Neon-Look der Videoreferenz. Tomb of Olympus bleibt bestehen.
