@@ -61,7 +61,11 @@ function follow(mark, smooth = true) {
 
 function layout() {
   const vv = window.visualViewport;
-  if (vv) { app.style.height = `${vv.height}px`; app.style.top = `${vv.offsetTop}px`; }
+  // Nur bei offener Tastatur selbst rechnen, sonst füllt CSS die ganze Fläche (iOS meldet sonst zu kleine Höhen)
+  const keyboard = vv && window.innerHeight - vv.height > 120;
+  Object.assign(app.style, keyboard
+    ? { height: `${vv.height}px`, top: `${vv.offsetTop}px`, bottom: 'auto' }
+    : { height: '', top: '', bottom: '' });
   sheet.style.marginTop = `${scroller.clientHeight * ANCHOR}px`;
   sheet.style.marginBottom = `${scroller.clientHeight * (1 - ANCHOR)}px`;
   render();

@@ -1,5 +1,5 @@
 // Netz zuerst (Updates kommen an), sonst Cache (offline)
-const CACHE = 'lichtzeile-4';
+const CACHE = 'lichtzeile-5';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'core.js', 'db.js', 'manifest.webmanifest',
   'fonts/courier-prime.woff2', 'fonts/courier-prime-ext.woff2', 'icons/180.png', 'icons/192.png', 'icons/512.png'];
 
