@@ -55,7 +55,7 @@ function follow(mark, smooth = true) {
     machine.classList.toggle('return', y !== lineY);
     lineY = y;
     lamp.style.transform = `translateX(${x + s.left - app.getBoundingClientRect().left}px)`;
-    machine.style.top = `${scroller.offsetTop + scroller.clientHeight * ANCHOR + 38}px`;
+    machine.style.top = `${scroller.offsetTop + scroller.clientHeight * ANCHOR + 36}px`;
   });
 }
 
@@ -235,5 +235,6 @@ note = notes.sort((a, b) => b.updated - a.updated)[0] || blank();
 last = editor.value = note.text;
 editor.setSelectionRange(note.text.length, note.text.length);
 layout();
+document.fonts.load('14.5px "Courier Prime"').then(layout, () => {});
 navigator.storage?.persist?.();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

@@ -1,7 +1,7 @@
 // Netz zuerst (Updates kommen an), sonst Cache (offline)
-const CACHE = 'lichtzeile-1';
+const CACHE = 'lichtzeile-2';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'core.js', 'db.js', 'manifest.webmanifest',
-  'icons/180.png', 'icons/192.png', 'icons/512.png'];
+  'fonts/courier-prime.woff2', 'fonts/courier-prime-ext.woff2', 'icons/180.png', 'icons/192.png', 'icons/512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
