@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#d8d8dd">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lichtzeile">
+<title>Lichtzeile</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <div id="glow" aria-hidden="true"></div>
+  <header>
+    <button id="openList" type="button">Seiten</button>
+    <span id="count">0 Wörter</span>
+  </header>
+  <main id="scroller">
+    <div class="sheet">
+      <div id="mirror" aria-hidden="true"></div>
+      <textarea id="editor" aria-label="Notiz" spellcheck="true" autocapitalize="sentences"></textarea>
+      <div id="caret" aria-hidden="true"></div>
+    </div>
+  </main>
+  <footer>
+    <button id="newNote" type="button">Neue Seite</button>
+    <button id="sound" type="button" aria-pressed="false">Klang aus</button>
+    <button id="night" type="button" aria-pressed="false">Nacht</button>
+    <button id="share" type="button">Teilen</button>
+  </footer>
+</div>
+
+<dialog id="list" aria-label="Seiten">
+  <div class="bar"><strong>Seiten</strong><button id="closeList" type="button">Fertig</button></div>
+  <ul id="notes"></ul>
+  <div class="bar">
+    <button id="backup" type="button">Sichern</button>
+    <label class="btn">Laden<input id="restore" type="file" accept="application/json,.json" hidden></label>
+  </div>
+  <p class="hint">Alles bleibt auf diesem Gerät. Sichere ab und zu eine Datei.</p>
+</dialog>
+
+<div id="toast" role="status" hidden><span></span><button type="button">Rückgängig</button></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
