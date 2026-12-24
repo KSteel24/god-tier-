@@ -21,5 +21,8 @@ Offline: über `https://` oder `localhost` einmal öffnen, danach läuft es ohne
 Auf dem iPhone: Safari, Teilen, „Zum Home-Bildschirm“. Icons neu erzeugen: `node scripts/make-icons.js`.
 
 Grafiken neu packen: `python3 scripts/pack-sheet.py <Ordner mit PNGs>` (braucht Pillow).
+Eigene Posen für einen Helden: ein Bogen mit fünf Figuren nebeneinander (Stand, Flug seitwärts, Flug hoch, Fall, Landung geduckt),
+schwarzer Hintergrund, Blick nach rechts. Als `poses-<name>.jpg` oder `.png` zu den PNGs legen, in `SHEETS` von `scripts/poses.py` eintragen,
+packen, `CACHE` in `sw.js` (und die Prüfung in `pwa.test.js`) hochzählen. Zeus nutzt das schon; ohne Bogen malt `scripts/rig.py` den Körper.
 Neuer Held (z. B. Minotaurus, Index 8, Spalte ist frei): je einen Eintrag hinten anfügen in `HEROES` von `scripts/pack-sheet.py`,
 `ART` in `sprites.js` und `HEROES` in `core.js`, dann packen und `CACHE` in `sw.js` hochzählen.
