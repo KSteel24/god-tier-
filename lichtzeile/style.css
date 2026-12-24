@@ -1,6 +1,6 @@
 :root {
-  --paper: #b9bbc9; --ink: #3a3533; --soft: #35313a;
-  --light: 250, 243, 218; --warm: 247, 226, 190; --sheet: #f2f1f0;
+  --paper: #8b8d9b; --ink: #262224; --soft: #17151a;
+  --light: 240, 229, 198; --warm: 222, 198, 160; --sheet: #f2f1f0;
   --type: "Courier Prime", "Courier New", Courier, monospace;
   color-scheme: light;
 }
@@ -13,15 +13,15 @@
 html, body { height: 100%; overflow: hidden; background: var(--paper); color: var(--ink);
   font-family: var(--type); transition: background-color .8s, color .8s; }
 /* Farben am Vorbild: kühles Blaugrau, oben rechts dunkler */
-:root:not(.night) body { background: linear-gradient(to bottom left, #99929c, rgba(153,146,156,0) 55%),
-  linear-gradient(to right, #c6ccdd, #b4b2be 80%); }
+:root:not(.night) body { background: linear-gradient(to bottom left, #6f6973, rgba(111,105,115,0) 60%),
+  linear-gradient(to right, #969caf, #85838f 80%); }
 #app { position: fixed; inset: 0 0 auto 0; height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 
 /* Schiene und fahrende Lampe: Licht fällt als Kegel nach oben */
 #machine { position: absolute; left: 0; right: 0; height: 0; pointer-events: none; }
 #rail { position: absolute; left: 0; right: 0; top: -2px; height: 4px;
-  background: linear-gradient(#77747d, #3f3c44 50%, #d6d8e2); }
+  background: linear-gradient(#77747d, #2f2d34 50%, #a9abb8); }
 #lamp { position: absolute; left: 0; top: 0; transition: transform .1s ease-out; }
 #machine.return #lamp { transition: transform .45s cubic-bezier(.3,.9,.3,1); }
 #light { position: absolute; left: -700px; bottom: -6px; width: 1400px; height: 760px; animation: breathe 6s ease-in-out infinite;
