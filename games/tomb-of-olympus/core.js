@@ -17,7 +17,7 @@
     { name: 'Athena', color: '#bfe8ff', cost: 30, perk: 'Startet mit der Aegis' },
     { name: 'Hermes', color: '#ffe9a8', cost: 75, perk: 'Zieht Funken nebenan an' },
     { name: 'Medusa', color: '#4fd67a', cost: 50, perk: 'Drachmen zählen doppelt' },
-    { name: 'Zeus', color: '#fff27a', cost: 150, perk: 'Patrouillierende Gegner können ihm nichts' },
+    { name: 'Zeus', color: '#fff27a', cost: 0, perk: 'Patrouillierende Gegner können ihm nichts' },
     { name: 'Hades', color: '#c65bd6', cost: 100, perk: 'Medusas Blitze prallen ab' },
     { name: 'Hercules', color: '#f0b060', cost: 200, perk: 'Zertrümmert Gegner, durch die er rast' },
   ];
