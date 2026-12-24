@@ -37,6 +37,9 @@ body.od #info{color:#ffd500}
 .big{display:block;font-size:52px;font-weight:800;text-shadow:0 0 22px #ff2bd6}
 .bar{display:block;height:8px;margin:8px 0;border-radius:4px;background:#2a1f5c;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#00e5ff,#ff2bd6)}
 [hidden]{display:none!important}
+#quests{list-style:none;display:flex;flex-direction:column;gap:6px;text-align:left;font-size:14px}
+#quests b{color:#ffd500}#quests li{display:flex;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:10px;background:#1b1245}
+#quests li.ok{color:#8cff2e}
 </style>
 </head>
 <body>
@@ -55,7 +58,7 @@ body.od #info{color:#ffd500}
 </nav>
 </main>
 <div id="over" role="dialog" aria-modal="true"><div id="card"><h2 id="title"></h2><p id="text"></p>
-<button id="resume">Weiter</button><button id="skin"></button><button id="music"></button><button id="classic">Neues Spiel</button><button id="daily">Tagesschmiede</button></div></div>
+<ul id="quests"></ul><button id="resume">Weiter</button><button id="skin"></button><button id="music"></button><button id="reach"></button><button id="classic">Neues Spiel</button><button id="daily">Tagesschmiede</button></div></div>
 <script id="core">
 // Spiellogik ohne DOM (in core.test.js geprüft)
 const N=8;
@@ -135,6 +138,20 @@ function level(total){
   while(total>=need){total-=need;l++;need+=5}
   return {level:l,into:total,need};
 }
+// Tagesaufgaben: aus der Tagesnummer abgeleitet, ohne Server
+function tasks(day){
+  const r={s:day*2654435761|0},of=a=>a[Math.floor(rand(r)*a.length)];
+  return [{type:'lines',goal:of([20,30,40])},{type:'multi',goal:of([2,3,5])},
+    of([{type:'combo',goal:of([3,4,5])},{type:'score',goal:of([2000,4000,6000])}])];
+}
+function progress(list,done,move){
+  return list.map((t,i)=>Math.min(t.goal,
+    t.type==='lines'?done[i]+move.lines:t.type==='multi'?done[i]+(move.lines>1?1:0):Math.max(done[i],move[t.type])));
+}
+function streak(st,day){
+  if(st.day===day)return st;
+  return {count:st.day===day-1?st.count+1:1,day};
+}
 function points(cells,lines,combo,empty){
   return cells+(lines?100*lines*(lines+1)/2*Math.max(1,combo):0)+(empty?500:0);
 }
@@ -157,6 +174,27 @@ const PALETTES=[
   {name:'Neon',level:1,c:['','#ff2bd6','#00e5ff','#8cff2e','#ffd500','#9d6bff','#ff5468']},
   {name:'Aurora',level:3,c:['','#2affc6','#35a8ff','#b6ff5c','#e6fbff','#7a7bff','#ff7ad9']},
   {name:'Sunset',level:5,c:['','#ff3d81','#ff8a2a','#ffd23f','#ff5e5e','#c44dff','#ffb3c7']}];
+const dayNo=()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5};
+let daily=load('gw.tasks',null),run=load('gw.streak',{count:0,day:0}),prevDaily=null,reach=load('gw.reach',1);
+function todays(){ // um Mitternacht beginnen neue Aufgaben
+  if(!daily||daily.day!==dayNo())daily={day:dayNo(),done:[0,0,0]};
+  return tasks(daily.day);
+}
+const taskName=t=>({lines:`Schmelze ${t.goal} Reihen`,multi:`${t.goal} Mehrfach-Güsse`,combo:`Erreiche Combo ×${t.goal}`,score:`${t.goal} Punkte in einer Partie`})[t.type];
+function quest(move){
+  const list=todays(),before=daily.done;daily.done=progress(list,before,move);save('gw.tasks',daily);
+  const fresh=list.filter((t,i)=>before[i]<t.goal&&daily.done[i]>=t.goal);
+  if(!fresh.length)return;
+  const all=list.every((t,i)=>daily.done[i]>=t.goal);
+  if(all){run=streak(run,daily.day);save('gw.streak',run)}
+  floats.push({t:all?'ALLE AUFGABEN! Serie '+run.count:'AUFGABE GESCHAFFT!',y:L.y+L.size*.7,a:1.4});
+  [784,988,1175].forEach((f,k)=>tone(f,.3,'sine',.25+k*.09));
+}
+function showTasks(){
+  const list=todays(),count=run.day>=daily.day-1?run.count:0;
+  $('quests').innerHTML=`<b>Heute${count?', Serie '+count:''}</b>`+list.map((t,i)=>`<li class="${daily.done[i]>=t.goal?'ok':''}"><span>${taskName(t)}</span><span>${daily.done[i]>=t.goal?'✓':daily.done[i]+'/'+t.goal}</span></li>`).join('');
+}
+const REACH=[['nah',1.4],['mittel',2.2],['weit',3.2]];
 let stats=load('gw.stats',{games:0,lines:0,combo:0}),skin=load('gw.skin',0),musicOn=load('gw.music',true);
 const unlocked=()=>PALETTES.filter(p=>level(stats.lines).level>=p.level);
 function wear(i){skin=i<unlocked().length?i:0;COLORS.splice(0,7,...PALETTES[skin].c);save('gw.skin',skin)}
@@ -407,6 +445,8 @@ function drop(i,t){
   G.top=Math.max(G.top||0,G.combo);
   const en=energy({charge:G.charge||0,od:G.od||0},res.lines);G.charge=en.charge;G.od=en.od;
   const gain=points(SHAPES[p.s].cells.length,res.lines,G.combo,empty)*en.mult;
+  todays();prevDaily={day:daily.day,done:daily.done.slice(),run:{...run}};
+  quest({lines:res.lines,combo:G.combo,score:G.score+gain});
   if(en.ignite){floats.push({t:'OVERDRIVE!',a:1.3,y:L.y+L.size*.3});flare=.45;shake=14;[262,330,392,523,659,784].forEach((f,k)=>tone(f,.35,'sawtooth',k*.05,.07));buzz([40,30,80])}
   G.score+=gain;
   if(res.lines){
@@ -431,7 +471,7 @@ function smash(cx,cy){
   for(let j=cy-1;j<=cy+1;j++)for(let i=cx-1;i<=cx+1;i++)
     if(i>=0&&j>=0&&i<N&&j<N&&G.board[j*N+i]){hit.push([i,j,G.board[j*N+i]]);G.board[j*N+i]=0}
   if(!hit.length){prev=null;return}
-  G.hammer--;hammering=false;explode(hit,{x:cx,y:cy});shake=12;buzz(60);tone(90,.3,'sawtooth',0,.2);check();
+  prevDaily=null;G.hammer--;hammering=false;explode(hit,{x:cx,y:cy});shake=12;buzz(60);tone(90,.3,'sawtooth',0,.2);check();
 }
 function finale(isRecord,up){
   const l=level(stats.lines);
@@ -443,7 +483,9 @@ function open(title,text){
   $('title').textContent=title;$('text').textContent=text;
   $('resume').hidden=G.over;
   $('skin').textContent='Farben: '+PALETTES[skin].name+(unlocked().length<PALETTES.length?' (mehr ab Level '+PALETTES[unlocked().length].level+')':'');
-  $('music').textContent=musicOn?'Musik: an':'Musik: aus';$('over').classList.add('show');
+  $('music').textContent=musicOn?'Musik: an':'Musik: aus';
+  $('reach').textContent='Teil über dem Finger: '+REACH[reach][0];
+  showTasks();$('over').classList.add('show');
 }
 function start(daily){record();bursts=[];shards=[];sparks=[];beams=[];rings=[];floats=[];pops=[];shown=-1;G=fresh(daily);prev=null;hammering=false;$('over').classList.remove('show');hud();persist()}
 
@@ -463,7 +505,7 @@ cv.addEventListener('pointerdown',e=>{
   }
   const i=Math.floor(q.x/L.tw);
   if(q.y<L.ty-10||!G.tray[i])return;
-  back=null;drag={i,id:e.pointerId,sx:q.x,sy:q.y,t:0,lift:e.pointerType==='mouse'?0:L.cell*2.2};move(e);
+  back=null;drag={i,id:e.pointerId,sx:q.x,sy:q.y,t:0,lift:e.pointerType==='mouse'?0:L.cell*REACH[reach][1]};move(e);
   try{cv.setPointerCapture(e.pointerId)}catch{}
   tone(520,.05,'sine',0,.06);
 });
@@ -478,12 +520,15 @@ cv.addEventListener('pointercancel',()=>drag=null);
 $('hammer').onclick=()=>{hammering=!hammering;hud()};
 $('undo').onclick=()=>{
   if(!prev||!G.undo||G.over)return;
-  const left=G.undo-1;G=JSON.parse(prev);G.undo=left;prev=null;hammering=false;
+  const left=G.undo-1;G=JSON.parse(prev);
+  if(prevDaily&&prevDaily.day===daily?.day){daily={day:prevDaily.day,done:prevDaily.done};run=prevDaily.run;save('gw.tasks',daily);save('gw.streak',run)}
+  prevDaily=null;G.undo=left;prev=null;hammering=false;
   hud();persist();
 };
 $('mute').onclick=()=>{muted=!muted;save('gw.mute',muted);hud()};
 $('menu').onclick=()=>open('Pause',`Level ${level(stats.lines).level}. Partien: ${stats.games}, ${stats.lines} Reihen, beste Combo ×${stats.combo}. 8 Reihen laden den Overdrive (doppelte Punkte). Alle 10 Reihen ein Hammer, alle 15 ein Zurück.`);
 $('skin').onclick=()=>{wear((skin+1)%unlocked().length);$('skin').textContent='Farben: '+PALETTES[skin].name+(unlocked().length<PALETTES.length?' (mehr ab Level '+PALETTES[unlocked().length].level+')':'')};
+$('reach').onclick=()=>{reach=(reach+1)%REACH.length;save('gw.reach',reach);$('reach').textContent='Teil über dem Finger: '+REACH[reach][0]};
 $('music').onclick=()=>{musicOn=!musicOn;save('gw.music',musicOn);$('music').textContent=musicOn?'Musik: an':'Musik: aus'};
 // Synthwave-Schleife, live erzeugt: Bass immer, Schlagzeug ab Combo, Melodie höher im Overdrive
 let step=0,nextNote=0;

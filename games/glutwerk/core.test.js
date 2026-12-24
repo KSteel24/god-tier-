@@ -1,7 +1,7 @@
 // node --test games/glutwerk/
 const test=require('node:test'),assert=require('node:assert'),fs=require('node:fs'),path=require('node:path');
 const src=fs.readFileSync(path.join(__dirname,'index.html'),'utf8').match(/<script id="core">([\s\S]*?)<\/script>/)[1];
-const C=new Function(src+';return {N,SHAPES,fits,canPlaceAnywhere,place,solvable,deal,points,energy,level}')();
+const C=new Function(src+';return {N,SHAPES,fits,canPlaceAnywhere,place,solvable,deal,points,energy,level,tasks,progress,streak}')();
 const empty=()=>Array(64).fill(0),shape=(w,h,n)=>C.SHAPES.findIndex(s=>s.w===w&&s.h===h&&s.cells.length===n);
 
 test('Formen sind eindeutig und passen ins leere Feld',()=>{
@@ -41,4 +41,23 @@ test('Level wachsen mit den Linien',()=>{
   assert.deepEqual(C.level(0),{level:1,into:0,need:10});
   assert.deepEqual(C.level(10),{level:2,into:0,need:15});
   assert.deepEqual(C.level(26),{level:3,into:1,need:20});
+});
+test('Tagesaufgaben: drei verschiedene, je Tag gleich',()=>{
+  for(let d=20000;d<20060;d++){
+    const t=C.tasks(d);assert.deepEqual(t,C.tasks(d));
+    assert.equal(new Set(t.map(x=>x.type)).size,3);
+    t.forEach(x=>assert.ok(x.goal>0));
+  }
+});
+test('Fortschritt: Linien und Doppel zählen auf, Combo und Punkte als Bestwert',()=>{
+  const list=[{type:'lines',goal:5},{type:'multi',goal:2},{type:'combo',goal:4}];
+  let p=C.progress(list,[0,0,0],{lines:2,combo:3,score:100});assert.deepEqual(p,[2,1,3]);
+  p=C.progress(list,p,{lines:4,combo:1,score:200});assert.deepEqual(p,[5,2,3]);
+  assert.deepEqual(C.progress([{type:'score',goal:500}],[300],{lines:0,combo:0,score:200}),[300]);
+});
+test('Serie: wächst an Folgetagen, beginnt nach Lücke neu, zählt einen Tag nur einmal',()=>{
+  assert.deepEqual(C.streak({count:0,day:0},100),{count:1,day:100});
+  assert.deepEqual(C.streak({count:1,day:100},101),{count:2,day:101});
+  assert.deepEqual(C.streak({count:2,day:101},101),{count:2,day:101});
+  assert.deepEqual(C.streak({count:2,day:101},103),{count:1,day:103});
 });
