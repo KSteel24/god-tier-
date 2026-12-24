@@ -1,7 +1,7 @@
 // node --test games/glutwerk/
 const test=require('node:test'),assert=require('node:assert'),fs=require('node:fs'),path=require('node:path');
 const src=fs.readFileSync(path.join(__dirname,'index.html'),'utf8').match(/<script id="core">([\s\S]*?)<\/script>/)[1];
-const C=new Function(src+';return {N,SHAPES,fits,canPlaceAnywhere,place,solvable,deal,points}')();
+const C=new Function(src+';return {N,SHAPES,fits,canPlaceAnywhere,place,solvable,deal,points,energy,level}')();
 const empty=()=>Array(64).fill(0),shape=(w,h,n)=>C.SHAPES.findIndex(s=>s.w===w&&s.h===h&&s.cells.length===n);
 
 test('Formen sind eindeutig und passen ins leere Feld',()=>{
@@ -29,4 +29,16 @@ test('faires Austeilen ist lösbar, Tagesfolge deterministisch',()=>{
 });
 test('Punkte',()=>{
   assert.equal(C.points(4,0,0,false),4);assert.equal(C.points(4,2,3,false),904);assert.equal(C.points(1,1,1,true),601);
+});
+test('Overdrive: lädt durch Linien, verdoppelt fünf Züge, lädt dabei nicht',()=>{
+  let e={charge:0,od:0};
+  e=C.energy(e,3);assert.deepEqual(e,{charge:3,od:0,mult:1,ignite:false});
+  e=C.energy(e,5);assert.deepEqual(e,{charge:0,od:5,mult:1,ignite:true});
+  for(let left=4;left>=0;left--){e=C.energy(e,2);assert.deepEqual(e,{charge:0,od:left,mult:2,ignite:false})}
+  assert.equal(C.energy(e,0).mult,1);
+});
+test('Level wachsen mit den Linien',()=>{
+  assert.deepEqual(C.level(0),{level:1,into:0,need:10});
+  assert.deepEqual(C.level(10),{level:2,into:0,need:15});
+  assert.deepEqual(C.level(26),{level:3,into:1,need:20});
 });

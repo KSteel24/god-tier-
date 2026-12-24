@@ -30,6 +30,13 @@ button.on{border-color:#ff2bd6;box-shadow:0 0 16px #ff2bd6aa}
 #over.show{display:flex}
 #card{width:100%;max-width:340px;text-align:center;display:flex;flex-direction:column;gap:12px;padding:22px;border-radius:24px;border:1px solid #ff2bd688;background:#0e0828;box-shadow:0 0 40px #ff2bd655}
 #card h2{font-size:24px;text-shadow:0 0 16px #00f0ff}#card p{opacity:.85}#card button{flex:none}
+#od{height:5px;margin:0 6px;border-radius:3px;background:#2a1f5c;overflow:hidden}
+#charge{display:block;height:100%;width:0;background:linear-gradient(90deg,#9d6bff,#ff2bd6,#ffd500);transition:width .35s}
+body.od #info{color:#ffd500}
+#card{max-height:100%;overflow-y:auto}#card button{min-height:46px;flex-direction:row}
+.big{display:block;font-size:52px;font-weight:800;text-shadow:0 0 22px #ff2bd6}
+.bar{display:block;height:8px;margin:8px 0;border-radius:4px;background:#2a1f5c;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#00e5ff,#ff2bd6)}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -38,6 +45,7 @@ button.on{border-color:#ff2bd6;box-shadow:0 0 16px #ff2bd6aa}
 <header><h1>GLUTWERK</h1><div class="stat">Rekord<b id="best">0</b></div></header>
 <div id="score">0</div>
 <div id="heat"><div id="info" aria-live="polite"></div><div id="pips" aria-hidden="true"></div></div>
+<div id="od" aria-hidden="true"><i id="charge"></i></div>
 <div id="stage"><canvas id="c" aria-label="Spielfeld"></canvas></div>
 <nav>
 <button id="hammer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4l6 6-3 3-6-6zM12 9l-9 9 3 3 9-9"/></svg><span>Hammer</span><b></b></button>
@@ -47,7 +55,7 @@ button.on{border-color:#ff2bd6;box-shadow:0 0 16px #ff2bd6aa}
 </nav>
 </main>
 <div id="over" role="dialog" aria-modal="true"><div id="card"><h2 id="title"></h2><p id="text"></p>
-<button id="resume">Weiter</button><button id="classic">Neues Spiel</button><button id="daily">Tagesschmiede</button></div></div>
+<button id="resume">Weiter</button><button id="skin"></button><button id="music"></button><button id="classic">Neues Spiel</button><button id="daily">Tagesschmiede</button></div></div>
 <script id="core">
 // Spiellogik ohne DOM (in core.test.js geprüft)
 const N=8;
@@ -116,6 +124,17 @@ function deal(b,r,fair){
   for(let i=0;i<(fair?30:1);i++){t=[pick(r),pick(r),pick(r)];if(!fair||solvable(b,t))break;}
   return t.map(s=>({s,c:1+Math.floor(rand(r)*6)}));
 }
+// 8 Linien laden den Overdrive: 5 Züge lang doppelte Punkte
+function energy(e,lines){
+  if(e.od>0)return {charge:0,od:e.od-1,mult:2,ignite:false};
+  const charge=e.charge+lines,ignite=charge>=8;
+  return {charge:ignite?0:charge,od:ignite?5:0,mult:1,ignite};
+}
+function level(total){
+  let l=1,need=10;
+  while(total>=need){total-=need;l++;need+=5}
+  return {level:l,into:total,need};
+}
 function points(cells,lines,combo,empty){
   return cells+(lines?100*lines*(lines+1)/2*Math.max(1,combo):0)+(empty?500:0);
 }
@@ -131,9 +150,23 @@ let G,prev=null,L={},drag=null,sparks=[],floats=[],beams=[],rings=[],shake=0,ham
 
 function fresh(daily){
   const r={s:daily?today()*7919|0:(Math.random()*2**31)|0},board=Array(N*N).fill(0);
-  return {daily:daily?today():0,r,board,tray:deal(board,r,!daily),score:0,combo:0,miss:0,lines:0,hammer:1,undo:1,over:false};
+  return {daily:daily?today():0,r,board,tray:deal(board,r,!daily),score:0,combo:0,miss:0,lines:0,charge:0,od:0,top:0,hammer:1,undo:1,over:false};
 }
 const valid=g=>g&&Array.isArray(g.board)&&g.board.length===64&&Array.isArray(g.tray)&&g.tray.every(p=>p===null||SHAPES[p.s]);
+const PALETTES=[
+  {name:'Neon',level:1,c:['','#ff2bd6','#00e5ff','#8cff2e','#ffd500','#9d6bff','#ff5468']},
+  {name:'Aurora',level:3,c:['','#2affc6','#35a8ff','#b6ff5c','#e6fbff','#7a7bff','#ff7ad9']},
+  {name:'Sunset',level:5,c:['','#ff3d81','#ff8a2a','#ffd23f','#ff5e5e','#c44dff','#ffb3c7']}];
+let stats=load('gw.stats',{games:0,lines:0,combo:0}),skin=load('gw.skin',0),musicOn=load('gw.music',true);
+const unlocked=()=>PALETTES.filter(p=>level(stats.lines).level>=p.level);
+function wear(i){skin=i<unlocked().length?i:0;COLORS.splice(0,7,...PALETTES[skin].c);save('gw.skin',skin)}
+function record(){ // eine Partie zählt genau einmal
+  if(!G||G.recorded||!G.score)return 0;
+  const before=level(stats.lines).level;
+  stats={games:stats.games+1,lines:stats.lines+G.lines,combo:Math.max(stats.combo,G.top||0)};
+  G.recorded=true;save('gw.stats',stats);persist();
+  return level(stats.lines).level-before;
+}
 const bestKey=()=>G.daily?'gw.daily.'+G.daily:'gw.best';
 function persist(){save('gw.game',G)}
 
@@ -156,8 +189,10 @@ function hud(){
   $('hammer').disabled=!G.hammer||G.over;$('hammer').classList.toggle('on',hammering);
   $('undo').disabled=!G.undo||!prev||G.over;
   $('mute').querySelector('span').textContent=muted?'Ton aus':'Ton an';
+  $('charge').style.width=(G.od?G.od/5:(G.charge||0)/8)*100+'%';
+  document.body.classList.toggle('od',!!G.od);
   $('pips').innerHTML=G.combo?[0,1,2].map(i=>`<i class="${i<3-G.miss?'on':''}"></i>`).join(''):'';
-  $('info').textContent=hammering?'Tippe ins Feld: 3×3 zerschlagen':G.combo?'Combo ×'+G.combo:G.daily?'Tagesschmiede':'';
+  $('info').textContent=hammering?'Tippe ins Feld: 3×3 zerschlagen':G.od?'OVERDRIVE ×2, noch '+G.od+' Züge':G.combo?'Combo ×'+G.combo:G.daily?'Tagesschmiede':'';
 }
 const stuck=()=>!G.tray.some(p=>p&&canPlaceAnywhere(G.board,p.s));
 
@@ -196,7 +231,7 @@ const light=(x,y,w,h,color,alpha=1)=>{ctx.globalAlpha=alpha;ctx.drawImage(dot(co
 // Hintergrund wird nur neu gemalt, wenn sich Größe oder Combo ändern
 const bg=$('bg'),bx=bg.getContext('2d');let bgKey='';
 function backdrop(){
-  const d=dpr(),w=innerWidth,h=innerHeight,heat=Math.min(G.combo||0,6)/6,key=w+'x'+h+':'+heat+':'+L.hz;
+  const d=dpr(),w=innerWidth,h=innerHeight,heat=G.od?1:Math.min(G.combo||0,6)/6,key=w+'x'+h+':'+heat+':'+L.hz;
   if(key===bgKey)return;bgKey=key;
   bg.width=Math.round(w*d);bg.height=Math.round(h*d);bx.setTransform(d,0,0,d,0,0);
   const hz=L.hz,sky=bx.createLinearGradient(0,0,0,h);
@@ -260,7 +295,8 @@ function draw(now){
   ctx.save();
   if(shake>.3&&!calm){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.86**dt}else shake=0;
   const {x,y,cell}=L,t=target();
-  ctx.drawImage(G.combo>1?L.hot:L.cool,0,0,L.w,L.h);
+  ctx.drawImage(G.combo>1||G.od?L.hot:L.cool,0,0,L.w,L.h);
+  if(G.od)neonFrame(x-5,y-5,L.size+10,L.size+10,'#ffd500',calm?1:.8+.2*Math.sin(now/90));
   let glow={rows:[],cols:[]};
   if(t){const p=G.tray[drag.i],b=G.board.slice();SHAPES[p.s].cells.forEach(([a,c])=>b[(t.y+c)*N+t.x+a]=p.c);glow=fullLines(b)}
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){
@@ -368,7 +404,10 @@ function drop(i,t){
     if(Math.floor(G.lines/15)>Math.floor(before/15))G.undo=Math.min(2,G.undo+1);
   }else if(++G.miss>=3)G.combo=0;
   const empty=res.lines&&G.board.every(v=>!v);
-  const gain=points(SHAPES[p.s].cells.length,res.lines,G.combo,empty);
+  G.top=Math.max(G.top||0,G.combo);
+  const en=energy({charge:G.charge||0,od:G.od||0},res.lines);G.charge=en.charge;G.od=en.od;
+  const gain=points(SHAPES[p.s].cells.length,res.lines,G.combo,empty)*en.mult;
+  if(en.ignite){floats.push({t:'OVERDRIVE!',a:1.3,y:L.y+L.size*.3});flare=.45;shake=14;[262,330,392,523,659,784].forEach((f,k)=>tone(f,.35,'sawtooth',k*.05,.07));buzz([40,30,80])}
   G.score+=gain;
   if(res.lines){
     explode(res.cleared,{x:t.x+(SHAPES[p.s].w-1)/2,y:t.y+(SHAPES[p.s].h-1)/2},COLORS[p.c]);
@@ -385,7 +424,7 @@ function check(){
     tone(220,.3,'sawtooth');tone(150,.5,'sawtooth',.25);
   }
   hud();persist();
-  if(G.over)setTimeout(()=>open('Kurzschluss',`${G.score} Punkte · ${G.lines} Reihen · Rekord ${load(bestKey(),0)}`),500);
+  if(G.over){const up=record(),record_=G.score>=load(bestKey(),0);setTimeout(()=>finale(record_,up),700)}
 }
 function smash(cx,cy){
   const hit=[];prev=snapshot();
@@ -394,11 +433,19 @@ function smash(cx,cy){
   if(!hit.length){prev=null;return}
   G.hammer--;hammering=false;explode(hit,{x:cx,y:cy});shake=12;buzz(60);tone(90,.3,'sawtooth',0,.2);check();
 }
+function finale(isRecord,up){
+  const l=level(stats.lines);
+  open(isRecord?'Neuer Rekord!':'Kurzschluss','');
+  $('text').innerHTML=`<b class="big">${G.score}</b>${G.lines} Reihen, beste Combo ×${G.top||0}<br><br>Level ${l.level}${up?' erreicht!':''}<span class="bar"><i style="width:${l.into/l.need*100}%"></i></span>noch ${l.need-l.into} ${l.need-l.into===1?'Reihe':'Reihen'} bis Level ${l.level+1}`;
+  if(isRecord&&!calm){for(let k=0;k<90;k++)sparks.push({x:L.w/2,y:L.h*.4,vx:(Math.random()-.5)*16,vy:-Math.random()*14,a:1,c:COLORS[1+k%6],s:12});[523,659,784,1047].forEach((f,k)=>tone(f,.4,'triangle',k*.12))}
+}
 function open(title,text){
   $('title').textContent=title;$('text').textContent=text;
-  $('resume').hidden=G.over;$('over').classList.add('show');
+  $('resume').hidden=G.over;
+  $('skin').textContent='Farben: '+PALETTES[skin].name+(unlocked().length<PALETTES.length?' (mehr ab Level '+PALETTES[unlocked().length].level+')':'');
+  $('music').textContent=musicOn?'Musik: an':'Musik: aus';$('over').classList.add('show');
 }
-function start(daily){bursts=[];shards=[];sparks=[];beams=[];rings=[];floats=[];pops=[];shown=-1;G=fresh(daily);prev=null;hammering=false;$('over').classList.remove('show');hud();persist()}
+function start(daily){record();bursts=[];shards=[];sparks=[];beams=[];rings=[];floats=[];pops=[];shown=-1;G=fresh(daily);prev=null;hammering=false;$('over').classList.remove('show');hud();persist()}
 
 const at=e=>{const r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}};
 function move(e){
@@ -435,7 +482,25 @@ $('undo').onclick=()=>{
   hud();persist();
 };
 $('mute').onclick=()=>{muted=!muted;save('gw.mute',muted);hud()};
-$('menu').onclick=()=>open('Schmiedepause','Fülle Reihen oder Spalten. Combos halten 3 Züge. Alle 10 Reihen ein Hammer, alle 15 ein Zurück.');
+$('menu').onclick=()=>open('Pause',`Level ${level(stats.lines).level}. Partien: ${stats.games}, ${stats.lines} Reihen, beste Combo ×${stats.combo}. 8 Reihen laden den Overdrive (doppelte Punkte). Alle 10 Reihen ein Hammer, alle 15 ein Zurück.`);
+$('skin').onclick=()=>{wear((skin+1)%unlocked().length);$('skin').textContent='Farben: '+PALETTES[skin].name+(unlocked().length<PALETTES.length?' (mehr ab Level '+PALETTES[unlocked().length].level+')':'')};
+$('music').onclick=()=>{musicOn=!musicOn;save('gw.music',musicOn);$('music').textContent=musicOn?'Musik: an':'Musik: aus'};
+// Synthwave-Schleife, live erzeugt: Bass immer, Schlagzeug ab Combo, Melodie höher im Overdrive
+let step=0,nextNote=0;
+const ROOTS=[55,43.65,65.41,49];
+setInterval(()=>{
+  if(muted||!musicOn||!ac||ac.state!=='running'||document.hidden||G.over){nextNote=0;return}
+  if(nextNote<ac.currentTime)nextNote=ac.currentTime+.05;
+  while(nextNote<ac.currentTime+.25){
+    const when=nextNote-ac.currentTime,root=ROOTS[(step>>4)%4],beat=step%4===0;
+    if(step%2===0)tone(root*(step%8<6?1:2),.2,'sawtooth',when,.035);
+    tone(root*[4,6,8,12,8,6][step%6]*(G.od?2:1),.11,'square',when,.012);
+    if((G.combo>1||G.od)&&beat)tone(52,.14,'sine',when,.2);
+    if((G.combo>1||G.od)&&step%4===2)tone(6000,.03,'square',when,.008);
+    step++;nextNote+=.138;
+  }
+},60);
+addEventListener('pointerdown',()=>{if(!muted){ac??=new (window.AudioContext||window.webkitAudioContext)();ac.resume()}},{once:true});
 $('resume').onclick=()=>$('over').classList.remove('show');
 $('classic').onclick=()=>start(false);
 $('daily').onclick=()=>start(true);
@@ -444,9 +509,9 @@ document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 function boot(data){
   const g=data?.game??load('gw.game',null);
   G=valid(g)?g:fresh(false);
-  layout();hud();requestAnimationFrame(draw);
+  wear(skin);layout();hud();requestAnimationFrame(draw);
   new ResizeObserver(layout).observe($('stage'));
-  if(G.over)open('Kurzschluss',G.score+' Punkte');else if(stuck())check();
+  if(G.over){record();finale(false,0)}else if(stuck())check();
 }
 window.claude?.hot?.snapshot?.(()=>({game:G}));
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
