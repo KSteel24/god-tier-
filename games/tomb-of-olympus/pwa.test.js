@@ -39,5 +39,5 @@ test('atlas: one column per hero, cached under a new version', () => {
   const b = fs.readFileSync(path.join(__dirname, src)), w = b.readUInt32BE(16), h = b.readUInt32BE(20);
   assert.ok(w % size === 0 && h % size === 0 && w / size >= require('./core.js').HEROES.length, `${w}x${h}`);
   assert.ok(read('sw.js').includes(`'./${src}'`));
-  assert.match(read('sw.js'), /CACHE = PREFIX \+ 'v4'/);
+  assert.match(read('sw.js'), /CACHE = PREFIX \+ 'v5'/);
 });

@@ -25,8 +25,8 @@
 
   let g = C.newGame(1), mode = 'endless', day = '', screen = 'title';
   // u = ein Bildpunkt der Pixelgrafik in CSS-Pixeln (Kachel = 16 u)
-  let W = 0, H = 0, dpr = 1, cell = 32, u = 2, ox = 0, cam = 0, clock = 0;
-  let anim = null, queued = null, face = 'up', stand = 'down', landed = 9;
+  let W = 0, H = 0, dpr = 1, cell = 32, u = 2, ox = 0, cam = 0, camV = 0, clock = 0;
+  let anim = null, queued = [], face = 'up', stand = 'down', landed = 9;
   let parts = [], texts = [], bolts = [], trails = [], flashes = [], shards = [];
   let shake = 0, kick = null, death = null, victory = null, doors = null, banner = null, arts = [];
 
@@ -58,17 +58,16 @@
     c.drawImage(img, -w / 2, -h / 2, w, h); c.restore();
   }
   // Gemalte Figur im Raster der Mauern; Zellmitte liegt auf (m, n). false = Atlas fehlt, dann Code-Figur zeichnen.
-  // Nie verformt oder gedreht: Bewegung kommt aus fertigen Bildern im Atlas (pack-sheet.py). bob: Oberkoerper sinkt einen Bildpunkt
-  const CELL = S.SHEET.size, MID = CELL / 2, HIP = MID + 6;
-  function pic(c, name, m, n, unit = u, { flip = 1, how = '', bob = 0 } = {}) {
+  // Nie verformt: Bewegung kommt aus fertigen Bildern im Atlas (pack-sheet.py). dir: Seite, zu der das Kinn zeigt,
+  // gedreht wird nur in ganzen Vierteln, damit jeder Bildpunkt sitzt
+  const CELL = S.SHEET.size, MID = CELL / 2, QUARTER = { down: [1, 0], left: [0, 1], up: [-1, 0], right: [0, -1] };
+  function pic(c, name, m, n, unit = u, { flip = 1, how = '', dir = 'down' } = {}) {
     const img = S.cut(name, how);
     if (!img) return false;
-    const k = unit * 16 / S.SHEET.tile / (name.startsWith('big.') ? 2 : 1);
+    const k = unit * 16 / S.SHEET.tile / (name.startsWith('big.') ? 2 : 1), [a, b] = QUARTER[dir];
     c.save(); c.imageSmoothingEnabled = k * dpr < 0.99;
-    c.translate(snap(m), snap(n)); c.scale(k * flip, k);
-    if (!bob) c.drawImage(img, -MID, -MID);
-    else { c.drawImage(img, 0, HIP, CELL, CELL - HIP, -MID, HIP - MID, CELL, CELL - HIP); c.drawImage(img, 0, 0, CELL, HIP, -MID, bob - MID, CELL, HIP); }
-    c.restore();
+    c.translate(snap(m), snap(n)); c.transform(a * k * flip, b * k * flip, -b * k, a * k, 0, 0);
+    c.drawImage(img, -MID, -MID); c.restore();
     return true;
   }
   const tick4 = (name, fps, at = 0) => name + '.' + [0, 1, 2, 1][Math.floor(clock * (calm ? fps / 3 : fps) + at) & 3];
@@ -159,14 +158,14 @@
     }
   }
   const say = (x, y, text, color) => texts.push({ x, y, text, color, life: 0.9 });
-  // Aufprall: Staub laeuft an der Wand entlang, der getroffene Stein leuchtet auf
+  // Aufprall: Pixelstaub quillt an der Wand zu beiden Seiten weg, dazu ein kurzer Ruck
+  const DIR = { up: [0, 1], down: [0, -1], left: [-1, 0], right: [1, 0] };
   function impact(dir) {
-    const [dx, dy] = { up: [0, 1], down: [0, -1], left: [-1, 0], right: [1, 0] }[dir];
-    for (let i = 0; i < (calm ? 2 : 12); i++) {
-      const side = i % 2 ? 1 : -1, s = 2 + Math.random() * 5, back = Math.random() * 2;
-      parts.push({ x: g.x + 0.5 + dx * 0.45, y: g.y + 0.5 + dy * 0.45, vx: -dx * back + (dx ? 0 : side * s), vy: -dy * back + (dy ? 0 : side * s), life: 0.15 + Math.random() * 0.25, color: i % 3 ? HEROES[g.hero || 0].color : '#ffffff', size: i % 3 ? 1 : 2 });
+    const [dx, dy] = DIR[dir];
+    for (let i = 0; i < (calm ? 2 : 10); i++) {
+      const way = i % 2 ? 1 : -1, s = 1.5 + (i >> 1) * 1.3 + Math.random(), back = 0.4 + Math.random() * 1.8, off = way * (0.25 + Math.random() * 0.2);
+      parts.push({ x: g.x + 0.5 + dx * 0.42 + (dx ? 0 : off), y: g.y + 0.5 + dy * 0.42 + (dy ? 0 : off), vx: -dx * back + (dx ? 0 : way * s), vy: -dy * back + (dy ? 0 : way * s), life: 0.12 + Math.random() * 0.16, color: ['#fff6cf', '#d9c08e', '#8d744e'][i % 3], size: i < 6 ? 2 : 1 });
     }
-    if (solid(g.x + dx, g.y + dy)) flashes.push({ x: g.x + dx, y: g.y + dy, life: 0.16 });
     kick = { dx, dy, t: 0 };
   }
   // Figur in ihre eigenen Bildpunkte zerlegen
@@ -206,8 +205,8 @@
   const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-'); };
 
   function clearFx() {
-    anim = null; queued = null; parts = []; texts = []; bolts = []; trails = []; flashes = []; shards = [];
-    death = null; victory = null; banner = null; kick = null; shake = 0; landed = 9; face = 'up'; side = 1;
+    anim = null; queued = []; parts = []; texts = []; bolts = []; trails = []; flashes = []; shards = [];
+    death = null; victory = null; banner = null; kick = null; shake = 0; landed = 9; face = 'up';
     stand = solid(g.x, g.y - 1) ? 'down' : solid(g.x, g.y + 1) ? 'up' : solid(g.x - 1, g.y) ? 'left' : solid(g.x + 1, g.y) ? 'right' : 'down';
   }
   function start(m, level = 0) {
@@ -215,7 +214,7 @@
     if (m === 'level') g = C.loadLevel(LEVELS[level], level, save.skin);
     else g = C.newGame(m === 'daily' ? C.dailySeed(day) : (Math.random() * 2 ** 31) | 0, save.skin);
     clearFx();
-    screen = 'play'; menu.hidden = true; arts = []; cam = camTarget(g.y);
+    screen = 'play'; menu.hidden = true; arts = []; cam = camTarget(g.y); camV = 0;
     doors = calm ? null : 0; // Tempeltor geht auf, gesteuert werden darf sofort
   }
   // Level, die auf den Schirm passen, stehen still in der Mitte
@@ -224,24 +223,32 @@
     return y;
   }
 
+  // Letzte Richtung, die der Held gerade fliegt (nach Sprungfeldern) oder die schon vorgemerkt ist
+  const bound = () => { const p = anim.pts, a = p[p.length - 2], b = p[p.length - 1]; return b[0] > a[0] ? 'right' : b[0] < a[0] ? 'left' : b[1] > a[1] ? 'up' : 'down'; };
   function steer(dir) {
     if (screen !== 'play' || g.dead) return;
-    if (anim) { queued = dir; return; }
+    if (anim) { // bis zu zwei Zuege vormerken, sie starten im Augenblick der Ankunft
+      if (dir === (queued.length ? queued[queued.length - 1] : bound())) return;
+      if (queued.length > 1) queued.pop();
+      queued.push(dir); return;
+    }
     const from = [g.x, g.y], had = g.shield, level = g.current;
     const r = C.move(g, dir);
     if (!r) return;
     face = dir;
     const bounced = had && r.usedShield;
-    anim = { pts: [from, ...r.path, ...(bounced ? [from] : [])], t: 0, events: r.events, bounced, levelUp: g.current > level ? g.current : 0 };
+    anim = { pts: [from, ...r.path, ...(bounced ? [from] : [])], t: 0, v: 55, events: r.events, bounced, levelUp: g.current > level ? g.current : 0 };
     anim.smashed = r.smashed.map(d => { const [x, y] = C.flyerPos(d, g.t); return { look: lookOf(d), x, y, i: Math.max(0, anim.pts.findIndex(p => Math.abs(p[0] - x) < 0.6 && Math.abs(p[1] - y) < 0.6)) }; });
-    trails.push({ pts: anim.pts, t: 0 });
+    anim.dir = bound(); anim.note = Math.max(0, g.combo - r.events.filter(e => e.t === T.DOT).length) + 1;
+    trails.push(anim.trail = { pts: anim.pts, head: 0, t: 0, born: [0] });
     noise(0.14, 0.25, 600, 5000); beep(220, 0.09, 'sawtooth', 0.06, 660);
   }
 
   function land() {
-    const a = anim; anim = null; landed = 0; popFoes(a, Infinity);
+    const a = anim; anim = null; landed = a.bounced ? 9 : 0; popFoes(a, Infinity); collectFx(a, Infinity); mark(a.trail, Infinity);
     if (a.bounced) { say(g.x, g.y, 'Aegis!', CYAN); zap(g.x, g.y, CYAN); beep(900, 0.25, 'triangle', 0.2, 200); shake = 0.3; }
-    else if (!g.dead) { stand = face; impact(face); beep(110, 0.08, 'square', 0.14, 50); noise(0.06, 0.2, 900, 200); }
+    else if (g.dead) stand = a.dir;
+    else { stand = face = a.dir; impact(face); beep(110, 0.08, 'square', 0.14, 50); noise(0.06, 0.2, 900, 200); }
     if (a.levelUp && g.level === null) {
       banner = { text: 'Sektor ' + (a.levelUp + 1), t: 0 };
       const c = g.chunks[a.levelUp - 1], gy = c.base + c.height - 1; // das Tor hinter dem Helden faellt zu
@@ -249,11 +256,11 @@
       [0, 4, 7, 12].forEach((s, i) => beep(hz(440, s), 0.12, 'square', 0.09, 0, ac ? ac.currentTime + i * 0.06 : 0));
     }
     if (g.won) return win();
-    if (queued) { const q = queued; queued = null; steer(q); }
+    while (queued.length && !anim && !g.dead) steer(queued.shift()); // blockierte Richtung: gleich die naechste
   }
 
   function win() {
-    screen = 'over'; queued = null; victory = { t: 0 };
+    screen = 'over'; queued = []; victory = { t: 0 };
     const score = total() + Math.round(Math.max(0, g.y - g.flood) * 50);
     const record = score > (save.stars[g.level] || 0);
     save.gems += g.gems; save.best = Math.max(save.best, score);
@@ -272,7 +279,7 @@
   }
 
   function over() {
-    screen = 'over'; queued = null;
+    screen = 'over'; queued = [];
     const score = total();
     const record = score > save.best;
     save.best = Math.max(save.best, score);
@@ -418,21 +425,26 @@
   }
 
   // ---------- Eingabe ----------
+  // Schon nach 12 Punkten zaehlt der Wisch. Danach laeuft der Anker mit: jeder Knick im Fingerweg ist der naechste Zug
   let touch = null;
-  addEventListener('pointerdown', e => { audio(); touch = [e.clientX, e.clientY]; });
+  addEventListener('pointerdown', e => { audio(); touch = { id: e.pointerId, x: e.clientX, y: e.clientY, dir: null }; });
   addEventListener('pointermove', e => {
-    if (!touch) return;
-    const dx = e.clientX - touch[0], dy = e.clientY - touch[1];
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return;
-    steer(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
-    touch = [e.clientX, e.clientY]; // Wischketten ohne Absetzen
+    if (!touch || e.pointerId !== touch.id) return;
+    const dx = e.clientX - touch.x, dy = e.clientY - touch.y, a = Math.abs(dx), b = Math.abs(dy), far = Math.max(a, b);
+    if (far < 12) return;
+    const dir = a > b ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+    if (dir !== touch.dir) {
+      if (far < 1.3 * Math.min(a, b) && far < 24 || touch.dir && far < 16) return; // schraeg oder nur gezittert: noch abwarten
+      steer(dir); touch.dir = dir;
+    }
+    touch.x = e.clientX; touch.y = e.clientY;
   });
-  addEventListener('pointerup', () => { touch = null; });
+  addEventListener('pointerup', e => { if (touch?.id === e.pointerId) touch = null; });
   addEventListener('pointercancel', () => { touch = null; });
   const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right' };
   addEventListener('keydown', e => {
     audio();
-    if (KEYS[e.key]) { e.preventDefault(); steer(KEYS[e.key]); }
+    if (KEYS[e.key]) { e.preventDefault(); if (!e.repeat) steer(KEYS[e.key]); }
     else if (e.key === 'Escape' || e.key === 'p') screen === 'pause' ? (screen = 'play', menu.hidden = true) : pause();
   });
   $('pause').onclick = pause;
@@ -561,16 +573,14 @@
   }
 
   // ---- Held ----
-  let side = 1; // Blickseite: Figuren bleiben aufrecht und werden nur gespiegelt
+  // Der Held ist nur der Kopf seines Gottes: Kinn zur Wand, im Flug voraus. Ruht er, blinzelt er ab und zu, sonst nichts
+  const HIT = 0.034; // Dauer eines Aufprallbilds, rund zwei Bilder am Schirm
   function paintHero(id, m, n) {
     if (!S.cut(id)) return false;
-    if (g.dead) return pic(ctx, id, m, n, u, { flip: side });
-    if (victory) return pic(ctx, id, m, n - (calm ? 0 : Math.round(Math.max(0, Math.sin(victory.t * 8)) * 8) * u / 2), u, { flip: side });
-    if (anim) { // waagrecht der Lauf, sonst Sprung oder Sturz als eigenes Bild; den Rest macht der Lichtschweif
-      const f = flight(); if (f === 'left' || f === 'right') side = f === 'left' ? -1 : 1;
-      return pic(ctx, f === 'up' || f === 'down' ? f + '.' + id : id, m, n, u, { flip: side });
-    }
-    return pic(ctx, id, m, n, u, { flip: side, bob: !calm && (landed < 0.09 || clock % 1.4 > 0.8) ? 1 : 0 }); // federt kurz, atmet ruhig
+    if (anim) return pic(ctx, 'dash.' + id, m, n, u, { dir: flight() });
+    if (victory) return pic(ctx, id, m, n - (calm ? 0 : Math.round(Math.max(0, Math.sin(victory.t * 8)) * 8) * u / 2), u);
+    const k = Math.floor(landed / HIT);
+    return pic(ctx, (k < 3 && !calm && !g.dead ? `hit${k + 1}.` : clock % 4.6 < 0.13 && !calm ? 'blink.' : '') + id, m, n, u, { dir: stand });
   }
   function pose() {
     if (anim) return (g.dead ? '.hurt' : '.dash') + (g.dead ? '' : Math.floor(clock * 20) & 1);
@@ -580,29 +590,32 @@
     if (clock % 3.1 < 0.13) return '.blink';
     return clock % 0.9 < 0.5 ? '.idle0' : '.idle1';
   }
+  // Spur aus Pixelbloecken: lueckenlos in der Farbe des Gottes, zerfaellt vom Ende her. born = wann der Kopf dort war
+  function mark(t, at) { for (t.head = Math.min((t.pts.length - 1) * 4, at * 4); t.born.length <= t.head;) t.born.push(t.t); }
+  const FADE = 0.2;
   function drawTrail(t) {
-    const len = t.pts.length - 1, head = Math.min(len, t.t * 38), tail = Math.max(0, (t.t - 0.09) * 30);
-    if (tail >= head) return;
-    const color = HEROES[g.hero || 0].color, soft = S.cut(HERO_ART[g.hero || 0]) ? 0.7 : 1; // hinter dem Bild zurueckhaltender
-    for (const [w, f, a] of [[13, color, 0.22], [8, color, 0.5 * soft], [3, '#ffffff', 0.9 * soft]]) {
-      ctx.fillStyle = f; ctx.globalAlpha = a;
-      for (let i = Math.ceil(tail * 4) / 4; i < head; i += 0.25) {
-        const [x, y] = along(t.pts, i), [x2, y2] = along(t.pts, i + 0.25);
-        const k = Math.max(1, Math.round(w * (i - tail + 0.3) / (head - tail + 0.3))) * u, m = sx(x) + cell / 2, n = sy(y) + cell / 2;
-        if (x2 !== x) ctx.fillRect(Math.min(m, sx(x2) + cell / 2), snap(n - k / 2), Math.abs(x2 - x) * cell, k);
-        else ctx.fillRect(snap(m - k / 2), Math.min(n, sy(y2) + cell / 2), k, Math.abs(y2 - y) * cell || k);
+    const color = HEROES[g.hero || 0].color;
+    for (let i = 0; i < t.born.length; i++) {
+      const life = 1 - (t.t - t.born[i]) / FADE;
+      if (life <= 0) continue;
+      const [x, y] = along(t.pts, i / 4), m = sx(x) + cell / 2, n = sy(y) + cell / 2, [x2, y2] = along(t.pts, i / 4 + 0.25), flat = i / 4 + 0.25 > t.pts.length - 1 ? along(t.pts, i / 4 - 0.25)[1] === y : y2 === y;
+      for (let k = -2; k < 2; k++) { // vier Bloecke quer, die aeusseren brechen zuerst weg
+        const edge = k === -2 || k === 1, h = mix(i * 5 + t.pts[0][0], k * 3 + t.pts[0][1]) % 100 / 100;
+        if (life < (edge ? 0.3 + h * 0.5 : h * 0.35)) continue;
+        ctx.globalAlpha = life > 0.66 ? (edge ? 0.7 : 1) : life > 0.33 ? 0.55 : 0.28;
+        const a = snap(m + (flat ? -2 : k * 4) * u), b = snap(n + (flat ? k * 4 : -2) * u);
+        box(!edge && life > 0.88 ? '#ffffff' : color, a, b, snap(m + ((flat ? -2 : k * 4) + 4) * u) - a, snap(n + ((flat ? k * 4 : -2) + 4) * u) - b);
       }
     }
-    ctx.globalAlpha = 1; ctx.fillStyle = soft < 1 ? color : CYAN;
-    if (!calm) for (let i = tail; i < head; i += 0.4) { const [x, y] = along(t.pts, i); ctx.fillRect(snap(sx(x) + cell * (0.15 + Math.random() * 0.7)), snap(sy(y) + cell * (0.15 + Math.random() * 0.7)), u, u); }
+    ctx.globalAlpha = 1;
   }
   function drawPlayer() {
     const id = HERO_ART[g.hero || 0], [px, py] = playerPos();
     let m = sx(px) + cell / 2, n = sy(py) + cell / 2;
     if (death) {
       const t = death.t;
-      if (death.cause === 'flood') { if (t < 0.7 && !pic(ctx, id, m, n + t * cell * 1.6, u, { flip: side, how: Math.floor(t * 14) & 1 ? '#f09a3a' : '' })) stamp(ctx, Math.floor(t * 14) & 1 ? S.tint(id + '.hurt', '#f09a3a') : id + '.hurt', m, n + t * cell * 1.6, u, death.turn); }
-      else if (!death.broke || calm) { ctx.globalAlpha = calm ? Math.max(0, 1 - t) : 1; if (!pic(ctx, id, m, n, u, { flip: side, how: death.cause === 'medusa' ? 'stone' : '#ffffff' })) stamp(ctx, death.cause === 'medusa' ? S.stone(id + '.hurt') : S.tint(id + '.hurt', '#ffffff'), m, n, u, death.turn); ctx.globalAlpha = 1; }
+      if (death.cause === 'flood') { if (t < 0.7 && !pic(ctx, id, m, n + t * cell * 1.6, u, { dir: stand, how: Math.floor(t * 14) & 1 ? '#f09a3a' : '' })) stamp(ctx, Math.floor(t * 14) & 1 ? S.tint(id + '.hurt', '#f09a3a') : id + '.hurt', m, n + t * cell * 1.6, u, death.turn); }
+      else if (!death.broke || calm) { ctx.globalAlpha = calm ? Math.max(0, 1 - t) : 1; if (!pic(ctx, id, m, n, u, { dir: stand, how: death.cause === 'medusa' ? 'stone' : '#ffffff' })) stamp(ctx, death.cause === 'medusa' ? S.stone(id + '.hurt') : S.tint(id + '.hurt', '#ffffff'), m, n, u, death.turn); ctx.globalAlpha = 1; }
       return;
     }
     if (victory && !calm) { // Lichtsaeule des Zeus
@@ -616,7 +629,7 @@
     if (g.invuln > 0 && Math.floor(clock * 14) & 1) ctx.globalAlpha = 0.45; // unverwundbar: flackert, bleibt aber sichtbar
     if (!paintHero(id, m, n)) stamp(ctx, id + pose(), m, n, u, turn);
     ctx.globalAlpha = 1;
-    const ring = S.cut(id) ? 12.5 : 11.5;
+    const ring = S.cut(id) ? 12 : 11.5;
     if (g.shield) for (let k = 0; k < 16; k++) { // Aegis: kreisende Punkte
       const a = k * Math.PI / 8 + (calm ? 0 : clock * 2);
       box(k % 4 ? '#1f7d92' : '#ffffff', snap(m + Math.cos(a) * ring * u - u * 0.75), snap(n + Math.sin(a) * ring * u - u * 0.75), 1.5 * u, 1.5 * u);
@@ -731,28 +744,32 @@
     ctx.save(); ctx.translate(ox + p.x * cell, H * 0.62 - (p.y - cam) * cell); ctx.rotate(p.a); ctx.scale(p.flip, 1); ctx.drawImage(p.img, p.i, p.j, p.z, p.z, -k / 2, -k / 2, k, k); ctx.restore();
   }
 
+  // Funken und Gegenstaende verschwinden, sobald der Kopf dort ist. Toene perlen nacheinander, auch wenn der Flug nur Augenblicke dauert
+  function collectFx(a, upTo) {
+    for (const e of a.events) {
+      if (e.done) continue;
+      const i = a.pts.findIndex(p => p[0] === e.x && p[1] === e.y);
+      if (upTo < (i < 0 ? a.pts.length - 1 : i)) continue;
+      e.done = true;
+      const at = ac ? Math.max(ac.currentTime, a.sound || 0) : 0; a.sound = at + 0.028;
+      if (e.t === T.DOT) { burst(e.x, e.y, Math.random() < 0.5 ? CYAN : YELLOW, 3, 4); beep(hz(660, Math.min(24, a.note++)), 0.05, 'square', 0.05, 0, at); }
+      else {
+        zap(e.x, e.y, e.t === T.GEM || e.t === T.CHEST ? YELLOW : CYAN, 0.35); burst(e.x, e.y, '#ffffff', 16, 7); flashes.push({ x: e.x, y: e.y, life: 0.25, ring: true });
+        beep(520, 0.3, 'triangle', 0.2, 1560); say(e.x, e.y, { 4: 'Drachme', 5: 'Aegis', 6: 'Dreizack', 7: 'Lorbeer', 8: 'Blitz!', 9: 'Schatz +3' }[e.t], '#ffffff');
+      }
+    }
+  }
   // ---- Bildschirme ----
   function drawWorld() {
     ctx.save();
     if (!calm) {
       if (shake > 0) ctx.translate(snap((Math.random() - 0.5) * shake * 16), snap((Math.random() - 0.5) * shake * 16));
-      if (kick) { const k = Math.exp(-kick.t * 20) * 3; ctx.translate(snap(kick.dx * k), snap(-kick.dy * k)); }
+      if (kick) { const k = kick.t < 0.03 ? u : kick.t < 0.06 ? u / 2 : 0; ctx.translate(kick.dx * k, -kick.dy * k); }
     }
     // Noch nicht erreichte Pickups bleiben waehrend der Fahrt sichtbar
     const pending = new Map();
     if (anim) popFoes(anim, anim.t);
-    if (anim) for (const e of anim.events) {
-      const i = anim.pts.findIndex(p => p[0] === e.x && p[1] === e.y);
-      if (i < 0 ? anim.t < anim.pts.length - 1 : anim.t < i) pending.set(e.x + ',' + e.y, e.t);
-      else if (!e.done) {
-        e.done = true;
-        if (e.t === T.DOT) { burst(e.x, e.y, Math.random() < 0.5 ? CYAN : YELLOW, 4, 4); flashes.push({ x: e.x, y: e.y, life: 0.14, ring: true }); beep(hz(660, Math.min(24, g.combo)), 0.05, 'square', 0.05); }
-        else {
-          zap(e.x, e.y, e.t === T.GEM || e.t === T.CHEST ? YELLOW : CYAN, 0.35); burst(e.x, e.y, '#ffffff', 16, 7); flashes.push({ x: e.x, y: e.y, life: 0.25, ring: true });
-          beep(520, 0.3, 'triangle', 0.2, 1560); say(e.x, e.y, { 4: 'Drachme', 5: 'Aegis', 6: 'Dreizack', 7: 'Lorbeer', 8: 'Blitz!', 9: 'Schatz +3' }[e.t], '#ffffff');
-        }
-      }
-    }
+    if (anim) { collectFx(anim, anim.t); for (const e of anim.events) if (!e.done) pending.set(e.x + ',' + e.y, e.t); }
     const top = Math.ceil(cam + H * 0.62 / cell) + 1, bottom = Math.max(g.level === null ? -9 : 0, Math.floor(cam - H * 0.4 / cell) - 1);
     if (g.level !== null) temple();
     const side = g.level === null ? Math.ceil(ox / cell) : 0;
@@ -903,7 +920,10 @@
     if (screen !== 'pause') {
       clock += dt; landed += dt; swap += dt;
       if (doors !== null && (doors += dt) > 0.4) doors = null;
-      if (anim) { anim.t += dt * 38; if (anim.t >= anim.pts.length - 1 + 0.5) land(); }
+      if (anim) { // aus dem Stand in zwei Bildern auf Hoechsttempo: jede Halle dauert keine Zehntelsekunde
+        anim.v = Math.min(120, anim.v + dt * 2600); anim.t += dt * anim.v; mark(anim.trail, anim.t);
+        if (anim.t >= anim.pts.length - 1) land();
+      }
       if (screen === 'play') {
         C.tick(g, dt);
         if (g.dead && !anim) over();
@@ -914,7 +934,7 @@
         if (!death.broke && death.cause !== 'flood' && death.t > (death.cause === 'medusa' ? 0.42 : 0.1)) {
           death.broke = true;
           const stone = death.cause === 'medusa';
-          if (smash(HERO_ART[g.hero || 0], stone ? 'stone' : '', g.x + 0.5, g.y + 0.5, 0, side, stone ? 0.8 : 4, stone ? 16 : 14)) { if (!stone) burst(g.x, g.y, EMBER, 24, 9); }
+          if (smash(HERO_ART[g.hero || 0], stone ? 'stone' : '', g.x + 0.5, g.y + 0.5, TURN[BACK[stand]], 1, stone ? 0.8 : 4, stone ? 16 : 14)) { if (!stone) burst(g.x, g.y, EMBER, 24, 9); }
           else death.cause === 'medusa' ? shatter(S.stone(id), g.x + 0.5, g.y + 0.5, death.turn, 0.8, 16) : (shatter(sprite(id), g.x + 0.5, g.y + 0.5, death.turn, 4, 14), burst(g.x, g.y, EMBER, 24, 9));
         } else if (death.cause === 'flood' && death.t < 0.6 && !calm) burst(g.x, g.y - 0.3, Math.random() < 0.5 ? '#f09a3a' : YELLOW, 2, 3, 4);
       }
@@ -928,11 +948,13 @@
       for (const t of trails) t.t += dt;
       const alive = t => t.life > 0;
       bolts = bolts.filter(alive); parts = parts.filter(alive); texts = texts.filter(alive); flashes = flashes.filter(alive); shards = shards.filter(alive); embers = embers.filter(alive);
-      trails = trails.filter(t => (t.t - 0.09) * 30 < t.pts.length);
+      trails = trails.filter(t => t.t - t.born[t.born.length - 1] < FADE);
       shake = Math.max(0, shake - dt * 1.6);
       const py = playerPos()[1], to = camTarget(py);
-      cam += (to - cam) * Math.min(1, dt * 7);
-      if (to === py) cam = Math.max(py + 1 - (H * 0.62 - 110) / cell, Math.min(py + (H * 0.38) / cell - 1.5, cam)); // Held bleibt auch im Sturz im Bild
+      // Kamera als gedaempfte Feder: faehrt weich an und bremst weich, auch wenn der Held springt
+      const w = 13, e = cam - to, q = (camV + w * e) * dt, f = Math.exp(-w * dt);
+      camV = (camV - w * q) * f; cam = to + (e + q) * f;
+      if (to === py) cam = Math.max(py + 1 - (H * 0.62 - 70) / cell, Math.min(py + (H * 0.38) / cell - 0.6, cam)); // Held bleibt immer im Bild
     }
     music();
     draw(); drawHud();

@@ -97,7 +97,7 @@
   // Laedt der Atlas nicht, zeichnet das Spiel die Code-Figuren.
   const ART = ['ares', 'poseidon', 'athena', 'hermes', 'medusa', 'zeus', 'hades', 'hercules'];
   const FOES = ['harpy', 'bat', 'skull', 'medusaStatue', 'cerberus', 'chimera', 'cyclops', 'titan', 'hydra']; // weitere Bewegungsbilder: harpy.1 bis harpy.3
-  const SHEET = { src: 'assets/sheet.png', size: 128, tile: 32, rows: [ART, ...['mask.', '', 'big.', 'up.', 'down.'].map(k => k ? ART.map(n => k + n) : FOES), ...[1, 2, 3].map(k => FOES.map(n => n + '.' + k))] };
+  const SHEET = { src: 'assets/sheet.png', size: 128, tile: 32, rows: [ART, ...['mask.', '', 'big.', 'blink.', 'dash.', 'hit1.', 'hit2.', 'hit3.'].map(k => k ? ART.map(n => k + n) : FOES), ...[1, 2, 3].map(k => FOES.map(n => n + '.' + k))] };
   let sheet = null;
   const cells = {};
   const sheetReady = new Promise(done => { const i = new Image(); i.onload = () => { sheet = i; done(true); }; i.onerror = () => done(false); i.src = SHEET.src; });

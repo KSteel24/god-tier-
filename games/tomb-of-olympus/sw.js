@@ -1,7 +1,7 @@
 'use strict';
 // Offline-Modus: online immer die neueste Fassung, ohne Netz die gespeicherte
 const PREFIX = 'olympus-';
-const CACHE = PREFIX + 'v4';
+const CACHE = PREFIX + 'v5';
 const FILES = [
   './', './index.html', './core.js', './sprites.js', './world.js', './levels.js', './game.js', './manifest.webmanifest',
   './assets/sheet.png', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png',
