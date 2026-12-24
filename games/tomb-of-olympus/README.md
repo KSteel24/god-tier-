@@ -10,7 +10,7 @@ Testen: `npm test`
 |---|---|
 | `core.js` | Regeln, Level-Laden, Endlos-Generator mit Löser |
 | `levels.js` | fünf Level als Text, Legende im Kopf |
-| `sprites.js` | 16×16-Pixelfiguren; `SHEET` bindet eigene PNGs ein |
+| `sprites.js` | Pixelfiguren mit Einzelbildern (`zeus.dash0`, `harpy.1`), 24×24-Masken, Schriftzug und Pixelschrift als Text; `SHEET` bindet eigene PNGs ein |
 | `game.js` | Grafik, Eingabe, Klang, Menüs |
 
 Neue Level: in `levels.js` ergänzen, `npm test` prüft Sackgassen und spielt sie durch.
