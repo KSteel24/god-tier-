@@ -5,9 +5,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Glutwerk</title>
 <meta name="claude:search" content="Glutwerk ist ein Blockpuzzle mit Neon-Look: Kristalle auf ein 8x8-Raster ziehen und volle Reihen oder Spalten ausschmelzen. Mit Combos, Hammer, Zurück-Schritt, Tagesschmiede, Ton und Funken.">
+<meta name="theme-color" content="#07041a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Glutwerk">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
-html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
+body{position:fixed;inset:0;width:100%}
 body{background:#05020f;color:#eaf6ff;font:16px/1.3 -apple-system,system-ui,sans-serif}
 #bg{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 main{position:relative;height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:6px;padding:calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 10px)}
@@ -26,10 +34,15 @@ button b{position:absolute;top:-7px;right:-3px;min-width:20px;height:20px;border
 button:active{transform:scale(.95)}button:focus-visible{outline:3px solid #ffd500;outline-offset:2px}
 button:disabled{color:#8d88b8}button:disabled svg{stroke:#8d88b8}button:disabled b{display:none}
 button.on{border-color:#ff2bd6;box-shadow:0 0 16px #ff2bd6aa}
-#over{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#05020fd9;padding:24px}
-#over.show{display:flex}
-#card{width:100%;max-width:340px;text-align:center;display:flex;flex-direction:column;gap:12px;padding:22px;border-radius:24px;border:1px solid #ff2bd688;background:#0e0828;box-shadow:0 0 40px #ff2bd655}
-#card h2{font-size:24px;text-shadow:0 0 16px #00f0ff}#card p{opacity:.85}#card button{flex:none}
+#over{position:fixed;inset:0;display:none;align-items:flex-end;justify-content:center;background:#05020fb3;padding-top:calc(env(safe-area-inset-top) + 24px)}
+#over.show{display:flex;animation:fade .2s}
+#card{width:100%;max-width:520px;text-align:center;display:flex;flex-direction:column;gap:10px;padding:8px 16px calc(env(safe-area-inset-bottom) + 16px);border-radius:28px 28px 0 0;border:1px solid #9d6bff66;border-bottom:0;background:#0e0828;box-shadow:0 -10px 40px #ff2bd640;animation:up .32s cubic-bezier(.2,.9,.25,1)}
+#card::before{content:'';width:40px;height:5px;border-radius:3px;background:#4a3a80;margin:0 auto 4px;flex:none}
+#card h2{font-size:22px;text-shadow:0 0 16px #00f0ff}#card p{opacity:.85}#card>*{flex:none}
+#settings{display:flex;flex-direction:column;border-radius:14px;overflow:hidden;background:#1b1245}
+#card #settings button{border:0;border-bottom:1px solid #2a1f5c;border-radius:0;background:none;justify-content:space-between;padding:0 16px;font-size:15px;font-weight:500}
+#card #settings button:last-child{border:0}#settings button span:last-child{color:#00e5ff}
+#resume,#classic.primary{background:linear-gradient(90deg,#00b8d4,#9d6bff);border:0;color:#07041a;font-size:16px;font-weight:800}
 #od{height:5px;margin:0 6px;border-radius:3px;background:#2a1f5c;overflow:hidden}
 #charge{display:block;height:100%;width:0;background:linear-gradient(90deg,#9d6bff,#ff2bd6,#ffd500);transition:width .35s}
 body.od #info{color:#ffd500}
@@ -37,12 +50,18 @@ body.od #info{color:#ffd500}
 .big{display:block;font-size:52px;font-weight:800;text-shadow:0 0 22px #ff2bd6}
 .bar{display:block;height:8px;margin:8px 0;border-radius:4px;background:#2a1f5c;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#00e5ff,#ff2bd6)}
 [hidden]{display:none!important}
+button{transition:transform .12s,background-color .2s}
+#splash{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:#07041a;font-size:26px;font-weight:800;letter-spacing:.42em;text-shadow:0 0 8px #00f0ff,0 0 30px #00f0ff;pointer-events:none;animation:splash 1.1s forwards}
+@keyframes splash{0%,55%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
+@keyframes fade{from{opacity:0}}@keyframes up{from{transform:translateY(100%)}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
 #quests{list-style:none;display:flex;flex-direction:column;gap:6px;text-align:left;font-size:14px}
 #quests b{color:#ffd500}#quests li{display:flex;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:10px;background:#1b1245}
 #quests li.ok{color:#8cff2e}
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true">GLUTWERK</div>
 <canvas id="bg" aria-hidden="true"></canvas>
 <main>
 <header><h1>GLUTWERK</h1><div class="stat">Rekord<b id="best">0</b></div></header>
@@ -58,7 +77,10 @@ body.od #info{color:#ffd500}
 </nav>
 </main>
 <div id="over" role="dialog" aria-modal="true"><div id="card"><h2 id="title"></h2><p id="text"></p>
-<ul id="quests"></ul><button id="resume">Weiter</button><button id="skin"></button><button id="music"></button><button id="reach"></button><button id="classic">Neues Spiel</button><button id="daily">Tagesschmiede</button></div></div>
+<ul id="quests"></ul><button id="resume">Weiter</button>
+<div id="settings"><button id="music"></button><button id="skin"></button><button id="reach"></button><button id="daily"><span>Tagesschmiede</span><span>starten</span></button></div>
+<button id="classic">Neues Spiel</button>
+<p id="install" hidden>Als App nutzen: in Safari auf Teilen tippen, dann „Zum Home-Bildschirm“.</p></div></div>
 <script id="core">
 // Spiellogik ohne DOM (in core.test.js geprüft)
 const N=8;
@@ -489,13 +511,19 @@ function finale(isRecord,up){
   $('text').innerHTML=`<b class="big">${G.score}</b>${G.lines} Reihen, beste Combo ×${G.top||0}<br><br>Level ${l.level}${up?' erreicht!':''}<span class="bar"><i style="width:${l.into/l.need*100}%"></i></span>noch ${l.need-l.into} ${l.need-l.into===1?'Reihe':'Reihen'} bis Level ${l.level+1}`;
   if(isRecord&&!calm){for(let k=0;k<90;k++)sparks.push({x:L.w/2,y:L.h*.4,vx:(Math.random()-.5)*16,vy:-Math.random()*14,a:1,c:COLORS[1+k%6],s:12});[523,659,784,1047].forEach((f,k)=>tone(f,.4,'triangle',k*.12))}
 }
+const row=(id,name,value)=>$(id).innerHTML=`<span>${name}</span><span>${value}</span>`;
+function settings(){
+  row('music','Musik',musicOn?'an':'aus');
+  row('skin','Farben',PALETTES[skin].name+(unlocked().length<PALETTES.length?' · mehr ab Level '+PALETTES[unlocked().length].level:''));
+  row('reach','Teil über dem Finger',REACH[reach][0]);
+}
+const standalone=()=>navigator.standalone||matchMedia('(display-mode: standalone)').matches;
 function open(title,text){
   $('title').textContent=title;$('text').textContent=text;
   $('resume').hidden=G.over;
-  $('skin').textContent='Farben: '+PALETTES[skin].name+(unlocked().length<PALETTES.length?' (mehr ab Level '+PALETTES[unlocked().length].level+')':'');
-  $('music').textContent=musicOn?'Musik: an':'Musik: aus';
-  $('reach').textContent='Teil über dem Finger: '+REACH[reach][0];
-  showTasks();$('over').classList.add('show');
+  settings();showTasks();
+  $('classic').classList.toggle('primary',G.over);
+  $('install').hidden=standalone()||!(isSecureContext&&window.top===window&&/iP(hone|ad)/.test(navigator.userAgent));$('over').classList.add('show');
 }
 function start(daily){record();bursts=[];shards=[];sparks=[];beams=[];rings=[];floats=[];pops=[];shown=-1;G=fresh(daily);prev=null;hammering=false;$('over').classList.remove('show');hud();persist()}
 
@@ -537,9 +565,10 @@ $('undo').onclick=()=>{
 };
 $('mute').onclick=()=>{muted=!muted;save('gw.mute',muted);hud()};
 $('menu').onclick=()=>open('Pause',`Level ${level(stats.lines).level}. Partien: ${stats.games}, ${stats.lines} Reihen, beste Combo ×${stats.combo}. 8 Reihen laden den Overdrive (doppelte Punkte). Alle 10 Reihen ein Hammer, alle 15 ein Zurück.`);
-$('skin').onclick=()=>{wear((skin+1)%unlocked().length);$('skin').textContent='Farben: '+PALETTES[skin].name+(unlocked().length<PALETTES.length?' (mehr ab Level '+PALETTES[unlocked().length].level+')':'')};
-$('reach').onclick=()=>{reach=(reach+1)%REACH.length;save('gw.reach',reach);$('reach').textContent='Teil über dem Finger: '+REACH[reach][0]};
-$('music').onclick=()=>{musicOn=!musicOn;save('gw.music',musicOn);$('music').textContent=musicOn?'Musik: an':'Musik: aus'};
+$('skin').onclick=()=>{wear((skin+1)%unlocked().length);settings()};
+$('reach').onclick=()=>{reach=(reach+1)%REACH.length;save('gw.reach',reach);settings()};
+$('music').onclick=()=>{musicOn=!musicOn;save('gw.music',musicOn);settings()};
+$('over').addEventListener('click',e=>{if(e.target===$('over')&&!G.over)$('over').classList.remove('show')});
 // Synthwave-Schleife, live erzeugt: Bass immer, Schlagzeug ab Combo, Melodie höher im Overdrive
 let step=0,nextNote=0;
 const ROOTS=[55,43.65,65.41,49];
@@ -555,12 +584,21 @@ setInterval(()=>{
     step++;nextNote+=.138;
   }
 },60);
-addEventListener('pointerdown',()=>{if(!muted){ac??=new (window.AudioContext||window.webkitAudioContext)();ac.resume()}},{once:true});
+// läuft weiter nach Anruf oder App-Wechsel; Bildschirm bleibt beim Spielen an
+let wake=null;
+addEventListener('pointerdown',async()=>{
+  if(!muted){ac??=new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume().catch(()=>{})}
+  if(!wake&&navigator.wakeLock)try{wake=await navigator.wakeLock.request('screen');wake.onrelease=()=>wake=null}catch{}
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){drag=null;ac?.suspend()?.catch(()=>{});persist()}else ac?.resume()?.catch(()=>{})});
+for(const type of ['contextmenu','gesturestart','dblclick'])document.addEventListener(type,e=>e.preventDefault());
+// Offline-Fähigkeit nur, wenn die Seite selbst gehostet ist (nicht in einer eingebetteten Vorschau)
+if('serviceWorker' in navigator&&window.top===window&&isSecureContext&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('resume').onclick=()=>$('over').classList.remove('show');
 $('classic').onclick=()=>start(false);
 $('daily').onclick=()=>start(true);
 addEventListener('resize',layout);
-document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(!e.target.closest('#card'))e.preventDefault()},{passive:false});
 function boot(data){
   const g=data?.game??load('gw.game',null);
   G=valid(g)?g:fresh(false);
