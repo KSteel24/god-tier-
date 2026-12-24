@@ -212,7 +212,7 @@ $('restore').onchange = async (e) => {
 /* ---------- Schalter ---------- */
 function setNight(on) {
   document.documentElement.classList.toggle('night', on);
-  document.querySelector('meta[name="theme-color"]').content = on ? '#141316' : '#7f7d8a';
+  document.querySelector('meta[name="theme-color"]').content = on ? '#141316' : '#8b8d9b';
   $('night').setAttribute('aria-pressed', on);
   localStorage.setItem('night', on ? '1' : '0');
 }
