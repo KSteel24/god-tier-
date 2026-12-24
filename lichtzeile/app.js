@@ -59,13 +59,17 @@ function follow(mark, smooth = true) {
   });
 }
 
+let fullHeight = 0, fullWidth = 0; // größte gesehene Höhe = ohne Tastatur
 function layout() {
   const vv = window.visualViewport;
-  // Nur bei offener Tastatur selbst rechnen, sonst füllt CSS die ganze Fläche (iOS meldet sonst zu kleine Höhen)
-  const keyboard = vv && window.innerHeight - vv.height > 120;
+  if (innerWidth !== fullWidth) { fullWidth = innerWidth; fullHeight = 0; }
+  const height = vv ? vv.height : innerHeight;
+  fullHeight = Math.max(fullHeight, height, innerHeight);
+  const keyboard = fullHeight - height > 120;
+  if (keyboard && (scrollX || scrollY)) scrollTo(0, 0); // iOS schiebt die Seite sonst nach oben
   Object.assign(app.style, keyboard
-    ? { height: `${vv.height}px`, top: `${vv.offsetTop}px`, bottom: 'auto' }
-    : { height: '', top: '', bottom: '' });
+    ? { height: `${height}px`, top: `${vv.offsetTop}px`, bottom: 'auto', paddingBottom: '0' }
+    : { height: '', top: '', bottom: '', paddingBottom: '' });
   sheet.style.marginTop = `${scroller.clientHeight * ANCHOR}px`;
   sheet.style.marginBottom = `${scroller.clientHeight * (1 - ANCHOR)}px`;
   render();
@@ -134,6 +138,9 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) save(
 addEventListener('resize', layout);
 window.visualViewport?.addEventListener('resize', layout);
 window.visualViewport?.addEventListener('scroll', layout);
+addEventListener('scroll', layout);
+// iOS meldet die Tastatur verspätet
+for (const type of ['focus', 'blur']) editor.addEventListener(type, () => setTimeout(layout, 350));
 
 /* ---------- Seitenliste ---------- */
 async function openList() {
@@ -216,7 +223,7 @@ $('restore').onchange = async (e) => {
 /* ---------- Schalter ---------- */
 function setNight(on) {
   document.documentElement.classList.toggle('night', on);
-  document.querySelector('meta[name="theme-color"]').content = on ? '#141316' : '#8b8d9b';
+  document.querySelector('meta[name="theme-color"]').replaceWith(el('meta', { name: 'theme-color', content: on ? '#141316' : '#8b8d9b' }));
   $('night').setAttribute('aria-pressed', on);
   localStorage.setItem('night', on ? '1' : '0');
 }
@@ -232,7 +239,7 @@ $('sound').onclick = () => { setSound(!soundOn); click(false); };
 for (const id of ['night', 'zen']) $(id).addEventListener('pointerdown', (e) => e.preventDefault());
 
 /* ---------- Start ---------- */
-setNight((localStorage.getItem('night') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? '1' : '0')) === '1');
+setNight(localStorage.getItem('night') === '1');
 setSound(soundOn);
 notes = await allNotes().catch(() => []);
 note = notes.sort((a, b) => b.updated - a.updated)[0] || blank();
