@@ -1,6 +1,6 @@
 :root {
-  --paper: #d8d8dd; --ink: #35312c; --soft: #5c574f;
-  --light: 255, 232, 178; --sheet: #f2f1f0;
+  --paper: #aeacb6; --ink: #2e2b29; --soft: #2f2c2b;
+  --light: 214, 204, 186; --sheet: #f2f1f0;
   --type: "Courier Prime", "Courier New", Courier, monospace;
   color-scheme: light;
 }
@@ -12,6 +12,9 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; overflow: hidden; background: var(--paper); color: var(--ink);
   font-family: var(--type); transition: background-color .8s, color .8s; }
+/* Farben am Vorbild gemessen: kühles Grau, oben und rechts dunkler */
+:root:not(.night) body { background: linear-gradient(to bottom left, #908c95, rgba(144,140,149,0) 55%),
+  linear-gradient(#9e99a4, #b2b1bc 35%, #b8b6ba 70%, #b4b0ae); }
 #app { position: fixed; inset: 0 0 auto 0; height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 
@@ -26,6 +29,24 @@ html, body { height: 100%; overflow: hidden; background: var(--paper); color: va
   animation: breathe 5s ease-in-out infinite; }
 @keyframes breathe { 50% { opacity: .65; transform: translate(-50%, -50%) scale(1.08); } }
 
+/* Maschine: feste Schreibstelle in der Mitte, Lampe im Schreibkopf */
+#machine { position: absolute; left: 0; right: 0; height: 0; pointer-events: none; }
+#beam { position: absolute; left: 0; right: 0; bottom: -4px; height: 190px; filter: blur(16px);
+  animation: flicker 6s ease-in-out infinite; }
+#beam::before { content: ""; position: absolute; inset: 0; clip-path: polygon(44% 100%, 56% 100%, 94% 0, 6% 0);
+  background: linear-gradient(to top, rgba(var(--light), 1), rgba(var(--light), 0)); }
+@keyframes flicker { 50% { opacity: .75; } }
+#platen { position: absolute; left: 0; right: 0; top: 4px; height: 9px;
+  background: linear-gradient(#55525a 0 3px, #c3c1c4 3px); box-shadow: 0 6px 14px rgba(0,0,0,.14); }
+#head { position: absolute; left: 50%; top: -3px; width: 66px; height: 20px; margin-left: -33px; border-radius: 10px;
+  background: linear-gradient(#d9d8da, #aeacaf); box-shadow: 0 0 18px 4px rgba(var(--light), .8), 0 2px 5px rgba(0,0,0,.3); }
+#head::after { content: "•••"; position: absolute; inset: 0; text-align: center; font: 11px/20px var(--type); color: #57524a; letter-spacing: 2px; }
+/* Typenhebel */
+#head i { position: absolute; left: 50%; bottom: 100%; width: 2px; height: 6px; margin-left: -1px; background: #4a4743; }
+#head i::before { content: ""; position: absolute; left: -5px; top: -2px; width: 12px; height: 2px; background: #4a4743; }
+#head.strike i { animation: strike .14s ease-out; }
+@keyframes strike { 40% { transform: translateY(-9px); } }
+
 header, footer { position: relative; display: flex; justify-content: space-between; align-items: center; padding: 4px 12px; }
 #count { font-size: 13px; color: var(--soft); padding-right: 8px; }
 button, .btn { font: 14px var(--type); color: var(--soft); background: none; border: 0; min-height: 44px; min-width: 44px;
@@ -35,9 +56,11 @@ button:active, .btn:active { transform: scale(.94); }
 button[aria-pressed="true"] { color: var(--ink); text-decoration: underline; text-underline-offset: 5px; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-main { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+main { position: relative; flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
   -webkit-mask-image: linear-gradient(transparent, #000 34%); mask-image: linear-gradient(transparent, #000 34%); }
-.sheet { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); width: min(100%, 640px); margin: 0 auto; }
+.sheet { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); width: min(100%, calc(19ch + 48px)); margin: 0 auto;
+  font: 17px/1.75 var(--type); transition: transform .12s ease-out; }
+.sheet.return { transition: transform .42s cubic-bezier(.3,.9,.3,1); }
 #mirror, #editor { grid-area: 1 / 1; font: 17px/1.75 var(--type); letter-spacing: 0; padding: 0 24px;
   white-space: pre-wrap; overflow-wrap: break-word; word-break: break-word; tab-size: 4; }
 #mirror { pointer-events: none; }

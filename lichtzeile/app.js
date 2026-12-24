@@ -3,11 +3,12 @@ import { allNotes, putNote, deleteNote } from './db.js';
 
 const $ = (id) => document.getElementById(id);
 const editor = $('editor'), mirror = $('mirror'), caret = $('caret'), glow = $('glow'),
-  scroller = $('scroller'), app = $('app'), list = $('list'), toast = $('toast');
+  scroller = $('scroller'), app = $('app'), list = $('list'), toast = $('toast'),
+  machine = $('machine'), head = $('head');
 const sheet = editor.parentElement;
 const ANCHOR = 0.62; // Höhe der Schreibzeile im sichtbaren Feld
 
-let notes = [], note, last = '', shownAt = 0, saveTimer, typingTimer, toastTimer, selTimer, frame;
+let notes = [], note, last = '', shownAt = 0, lineY = 0, saveTimer, typingTimer, toastTimer, selTimer, settle, frame;
 
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const blank = () => ({ id: newId(), text: '', created: Date.now(), updated: Date.now() });
@@ -42,10 +43,21 @@ function follow(mark, smooth = true) {
     const x = m.left - s.left, y = m.top - s.top;
     caret.style.transform = `translate(${x}px, ${y}px)`;
     const target = y + m.height / 2; // der obere Rand des Blatts ist schon der Anker
+    if (scroller.scrollLeft) scroller.scrollLeft = 0; // vor scrollTo, sonst bricht das Gleiten ab
     scroller.scrollTo({ top: target, behavior: smooth ? 'smooth' : 'auto' });
-    const gx = Math.max(80, Math.min(x + s.left, innerWidth - 80));
+    // Der Browser bricht das Gleiten beim schnellen Tippen manchmal ab: nachsetzen
+    clearTimeout(settle);
+    settle = setTimeout(() => {
+      const goal = Math.min(target, scroller.scrollHeight - scroller.clientHeight);
+      if (Math.abs(scroller.scrollTop - goal) > 2) scroller.scrollTo({ top: goal, behavior: 'smooth' });
+    }, 450);
+    // Wagen: beim Schreiben wandert das Papier, die Schreibstelle bleibt in der Mitte
+    sheet.classList.toggle('return', y !== lineY);
+    lineY = y;
+    sheet.style.transform = document.activeElement === editor ? `translateX(${s.width / 2 - x}px)` : '';
     const gy = scroller.offsetTop + scroller.clientHeight * ANCHOR + 16;
-    glow.style.transform = `translate(${gx}px, ${gy}px)`;
+    glow.style.transform = `translate(${app.clientWidth / 2}px, ${gy}px)`;
+    machine.style.top = `${gy}px`;
   });
 }
 
@@ -102,6 +114,9 @@ editor.addEventListener('input', (e) => {
   clearTimeout(typingTimer);
   typingTimer = setTimeout(() => caret.classList.remove('typing'), 600);
   click(e.inputType === 'insertLineBreak');
+  head.classList.remove('strike');
+  void head.offsetWidth; // Animation neu starten
+  head.classList.add('strike');
   render(range);
   clearTimeout(saveTimer);
   saveTimer = setTimeout(save, 400);
@@ -114,6 +129,9 @@ document.addEventListener('selectionchange', () => {
     selTimer = setTimeout(() => { if (editor.selectionEnd !== shownAt) render(); }, 30);
   }
 });
+scroller.addEventListener('touchstart', () => clearTimeout(settle), { passive: true }); // selbst blättern gewinnt
+editor.addEventListener('focus', () => render());
+editor.addEventListener('blur', () => render()); // ohne Tastatur liegt das Blatt mittig zum Lesen
 addEventListener('pagehide', save);
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 addEventListener('resize', layout);
@@ -200,7 +218,7 @@ $('restore').onchange = async (e) => {
 /* ---------- Schalter ---------- */
 function setNight(on) {
   document.documentElement.classList.toggle('night', on);
-  document.querySelector('meta[name="theme-color"]').content = on ? '#141316' : '#d8d8dd';
+  document.querySelector('meta[name="theme-color"]').content = on ? '#141316' : '#9e99a4';
   $('night').setAttribute('aria-pressed', on);
   localStorage.setItem('night', on ? '1' : '0');
 }
