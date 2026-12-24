@@ -2,7 +2,7 @@
 // Erzeugt icons/icon-{180,192,512}.png. Nur Node-Bordmittel: node scripts/make-icons.js
 const fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib');
 
-const PAL = { '.': '#000000', k: '#000000', y: '#FFE600', Y: '#c58a00', w: '#ffffff', c: '#00FFFF', m: '#FF007F', M: '#8c0048', i: '#ff7fbf' };
+const PAL = { '.': '#000000', k: '#000000', y: '#ecb94a', Y: '#8f5a1a', w: '#ffe08a', c: '#5fe3ee', m: '#b51f35', M: '#5a0f1f', i: '#f0463f' };
 // 24x24, gespiegelt: je Zeile nur die linke Haelfte
 const HELMET = [
   '........mmmi',

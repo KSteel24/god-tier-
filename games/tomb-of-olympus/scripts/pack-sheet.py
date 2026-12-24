@@ -1,33 +1,36 @@
 #!/usr/bin/env python3
 """Packt die freigestellten PNGs in assets/sheet.png. Aufruf: python3 scripts/pack-sheet.py <Ordner mit PNGs>
 
-Zelle 224x224, Zellmitte = Trefferposition im Spiel, 96 Bildpunkte = eine Kachel (iPhone 3x: 1:1).
-Zeile 0 Helden, Zeile 1 Masken (mask-<name>.png), Zeile 2 Monster. Reihenfolge = SHEET.rows in sprites.js.
-Neuer Held: hinten an HEROES anhaengen, ebenso in sprites.js (SHEET.rows, Zeile 0) und core.js (HEROES).
+Ein Bildraster fuer alles: 32 Bildpunkte = eine Kachel, wie Mauern und Gegenstaende (world.js).
+Zelle 128x128, Zellmitte = Trefferposition. Zeile 0 Helden, 1 Masken (40x40), 2 Monster, 3 Helden doppelt fein fuer den Titel.
+Reihenfolge = SHEET.rows in sprites.js. Neuer Held: hinten an HEROES anhaengen, ebenso in sprites.js (ART) und core.js (HEROES).
 """
 import sys
 from pathlib import Path
-from PIL import Image, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter
 
-CELL, COLS = 224, 9
-# name: (Mitte x, Mitte y im Quellbild, Massstab, Umriss). Bei Helden liegen die Fuesse 58 unter der Mitte
+CELL, COLS, TILE, FEET = 128, 9, 32, 15
+INK = (22, 11, 14)  # gemeinsame Umrissfarbe
+teal = lambda r, g, b: b > r + 8 and g > r + 4 and r < 150
+moss = lambda r, g, b: g >= r - 6
+# name: (Hoehe in Bildpunkten, Koerpermitte x als Anteil der Breite, Wischflaeche im Quellbild, Farbregel dafuer, Aufhellung).
+# Die gemalten Wischflaechen fallen weg, Fahrtwind zeichnet das Spiel selbst
 HEROES = {
-    'ares': (75, 55, 1, '#ffd9c8'), 'poseidon': (84, 68, 1, '#d8fbff'), 'athena': (74, 60, 1, '#fff3cf'),
-    'hermes': (106, 53, 1, '#fff3cf'), 'medusa': (92, 52, 1, '#d2ffdb'), 'zeus': (75, 58, 1, '#fffbd0'),
-    'hades': (92, 60, 1, '#ead1ff'), 'hercules': (78, 54, 1, '#ffe4bd'),
+    'ares': (40, .53, None, None, 1.2), 'poseidon': (43, .52, None, None, 1.08), 'athena': (41, .5, (0, 40, 50, 119), moss, 1.08),
+    'hermes': (40, .5, (0, 15, 96, 113), teal, 1.08), 'medusa': (39, .56, None, None, 1.08), 'zeus': (42, .52, None, None, 1.08),
+    'hades': (42, .6, None, None, 1.08), 'hercules': (40, .5, (0, 38, 40, 92), lambda r, g, b: True, 1.4),
 }
-# Magenta = toedlich, wie im uebrigen Spiel
+# name: (groesste Breite, groesste Hoehe, Aufhellung)
 FOES = {
-    'harpy': (195, 145, .56), 'bat': (190, 108, .52), 'skull': (240, 142, .46), 'medusaStatue': (200, 150, .5),
-    'cerberus': (205, 118, .56), 'chimera': (215, 150, .5), 'cyclops': (185, 148, .52), 'titan': (190, 155, .5), 'hydra': (190, 150, .54),
+    'harpy': (46, 40, 1.15), 'bat': (48, 32, 1.45), 'skull': (46, 36, 1.05), 'medusaStatue': (36, 38, 1.15), 'cerberus': (48, 36, 1.5),
+    'chimera': (48, 36, 1.05), 'cyclops': (42, 40, 1.1), 'titan': (42, 40, 1.35), 'hydra': (44, 40, 1.1),
 }
 
 
 def drop_specks(im, least):
-    """Lose Tempo-Striche entfernen, das Spiel zeichnet eigene."""
+    """Lose Striche und Schnittreste entfernen."""
     w, h = im.size
-    alpha = im.getchannel('A')
-    a = bytearray(255 if v > 127 else 0 for v in alpha.tobytes())
+    a = bytearray(255 if v > 127 else 0 for v in im.getchannel('A').tobytes())
     for start in range(w * h):
         if a[start] != 255:
             continue
@@ -44,50 +47,109 @@ def drop_specks(im, least):
     im.putalpha(Image.frombytes('L', (w, h), bytes(255 if v else 0 for v in a)))
 
 
-def cell(src, cx, cy, scale, rim=None, least=0):
+def heal(im, reach):
+    """Beim Freistellen mit weggefallene schwarze Innenlinien wieder fuellen."""
+    pad = reach * 2
+    big = Image.new('RGBA', (im.width + 2 * pad, im.height + 2 * pad))
+    big.paste(im, (pad, pad))
+    a = big.getchannel('A')
+    closed = a.filter(ImageFilter.MaxFilter(reach * 2 + 1)).filter(ImageFilter.MinFilter(reach * 2 + 1))
+    back = Image.new('RGBA', big.size, INK + (255,))
+    back.putalpha(ImageChops.lighter(a, closed))
+    return Image.alpha_composite(back, big)
+
+
+def load(src, wipe=None, rule=None, least=60, reach=3):
     im = Image.open(src).convert('RGBA')
-    if least:
-        drop_specks(im, least)
-    if scale != 1:
-        im = im.convert('RGBa').resize((round(im.width * scale), round(im.height * scale)), Image.LANCZOS).convert('RGBA')
+    if wipe:
+        px = im.load()
+        for y in range(wipe[1], min(wipe[3], im.height)):
+            for x in range(wipe[0], min(wipe[2], im.width)):
+                if px[x, y][3] and rule(*px[x, y][:3]):
+                    px[x, y] = (0, 0, 0, 0)
+    drop_specks(im, least)
+    im = heal(im, reach)
+    return im.crop(im.getchannel('A').getbbox())
+
+
+def shrink(im, w, h, light=1.0):
+    """Auf das Bildraster bringen: harte Kanten, kraeftige Farben."""
+    im = im.convert('RGBa').resize((max(1, round(w)), max(1, round(h))), Image.BOX).convert('RGBA')
+    a = im.getchannel('A').point(lambda v: 255 if v > 120 else 0)
+    rgb = im.convert('RGB').filter(ImageFilter.UnsharpMask(1, 70, 0))
+    rgb = ImageEnhance.Brightness(ImageEnhance.Color(rgb).enhance(1.18)).enhance(light)
+    rgb = ImageEnhance.Contrast(rgb).enhance(1.08)
+    rgb.putalpha(a)
+    return rgb
+
+
+def place(im, ax, ay, rim=INK):
+    """Punkt (ax, ay) der Figur auf die Zellmitte legen, ein Bildpunkt Umriss."""
     out = Image.new('RGBA', (CELL, CELL))
-    x, y = round(CELL / 2 - cx * scale), round(CELL / 2 - cy * scale)
-    box = im.getchannel('A').getbbox()
-    assert x + box[0] >= 2 and y + box[1] >= 2 and x + box[2] <= CELL - 2 and y + box[3] <= CELL - 2, f'{src.name} ragt aus der Zelle'
+    x, y = round(CELL / 2 - ax), round(CELL / 2 - ay)
+    assert x >= 1 and y >= 1 and x + im.width < CELL and y + im.height < CELL, 'ragt aus der Zelle'
     out.paste(im, (x, y))
-    a = out.getchannel('A').point(lambda v: 255 if v > 110 else 0)
-    out.putalpha(a)
-    if rim:
-        back = Image.new('RGBA', out.size, rim)
-        back.putalpha(a.filter(ImageFilter.MaxFilter(5)))
-        out = Image.alpha_composite(back, out)
-    return out
+    a = out.getchannel('A')
+    ring = a
+    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        ring = ImageChops.lighter(ring, ImageChops.offset(a, dx, dy))
+    back = Image.new('RGBA', out.size, rim + (255,))
+    back.putalpha(ring)
+    return Image.alpha_composite(back, out)
+
+
+def mask(src):
+    """Maske ohne den ausgefransten Rahmen, dafuer ein sauberer in der Farbe des Gottes."""
+    im = Image.open(src).convert('RGB')
+    edge = im.crop((2, 40, 5, 120)).resize((1, 1), Image.BOX).getpixel((0, 0))
+    rim = tuple(min(255, round(v * 230 / max(edge))) for v in edge)
+    small = shrink(im.crop((9, 7, 161, 159)).convert('RGBA'), 38, 38, 1.08)
+    out = Image.new('RGBA', (40, 40), rim + (255,))
+    out.paste(small, (1, 1))
+    d = ImageDraw.Draw(out)
+    dark = tuple(v // 2 for v in rim) + (255,)
+    d.line((1, 39, 39, 39), dark)
+    d.line((39, 1, 39, 39), dark)
+    for x in (0, 39):
+        for y in (0, 39):
+            out.putpixel((x, y), (0, 0, 0, 0))
+    cell = Image.new('RGBA', (CELL, CELL))
+    cell.paste(out, (44, 44))
+    return cell
 
 
 def main(folder):
-    sheet = Image.new('RGBA', (CELL * COLS, CELL * 3))
-    for i, (n, (cx, cy, s, rim)) in enumerate(HEROES.items()):
-        sheet.paste(cell(folder / f'{n}.png', cx, cy, s, rim, 40), (i * CELL, 0))
-        mask = Image.open(folder / f'mask-{n}.png')
-        sheet.paste(cell(folder / f'mask-{n}.png', mask.width / 2, mask.height / 2, 1), (i * CELL, CELL))
-    for i, (n, (cx, cy, s)) in enumerate(FOES.items()):
-        sheet.paste(cell(folder / f'{n}.png', cx, cy, s, '#ff2f92', 450), (i * CELL, 2 * CELL))
-    # 255 Farben plus Transparenz: rund ein Drittel der Dateigroesse
+    sheet = Image.new('RGBA', (CELL * COLS, CELL * 4))
+    for i, (n, (h, cx, wipe, rule, light)) in enumerate(HEROES.items()):
+        im = load(folder / f'{n}.png', wipe, rule, 60, 2)
+        w = im.width * h / im.height
+        for row, k in ((0, 1), (3, 2)):
+            small = shrink(im, w * k, h * k, light)
+            sheet.paste(place(small, small.width * (cx if k == 1 else .5), small.height - FEET * k), (i * CELL, row * CELL))
+        sheet.paste(mask(folder / f'mask-{n}.png'), (i * CELL, CELL))
+    for i, (n, (mw, mh, light)) in enumerate(FOES.items()):
+        im = load(folder / f'{n}.png', None, None, 900, 5)
+        k = min(mw / im.width, mh / im.height)
+        small = shrink(im, im.width * k, im.height * k, light)
+        ay = small.height - FEET if n in ('medusaStatue', 'cyclops', 'titan', 'cerberus', 'chimera', 'hydra') else small.height / 2
+        sheet.paste(place(small, small.width / 2, ay), (i * CELL, 2 * CELL))
+    # eine begrenzte Palette fuer alle Figuren
     alpha = sheet.getchannel('A')
     solid = [i for i, v in enumerate(alpha.tobytes()) if v]
     rgb = sheet.convert('RGB').tobytes()
     strip = Image.frombytes('RGB', (len(solid), 1), b''.join(rgb[i * 3:i * 3 + 3] for i in solid))
-    strip = strip.quantize(255, Image.MEDIANCUT, kmeans=2, dither=Image.Dither.NONE)
-    index = bytearray([255]) * (sheet.width * sheet.height)
+    strip = strip.quantize(COLORS, Image.MEDIANCUT, kmeans=3, dither=Image.Dither.NONE)
+    index = bytearray([COLORS]) * (sheet.width * sheet.height)
     for i, v in zip(solid, strip.tobytes()):
         index[i] = v
     out = Image.frombytes('P', sheet.size, bytes(index))
-    out.putpalette((strip.getpalette() + [0] * 768)[:765] + [0, 0, 0])
+    out.putpalette((strip.getpalette() + [0] * 768)[:COLORS * 3] + [0, 0, 0])
     target = Path(__file__).resolve().parent.parent / 'assets' / 'sheet.png'
     target.parent.mkdir(exist_ok=True)
-    out.save(target, optimize=True, transparency=255)
+    out.save(target, optimize=True, transparency=COLORS)
     print(target, out.size, target.stat().st_size, 'Bytes')
 
 
+COLORS = 96
 if __name__ == '__main__':
     main(Path(sys.argv[1]))

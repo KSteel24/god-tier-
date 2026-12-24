@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <style>
 /* Schriftgroessen sind Vielfache der 10-Punkte-Pixelschrift: --p = ein Schriftpunkt */
-:root{--p:1.6667px;--line:#a39300}
+:root{--p:1.6667px;--line:#8f5a1a}
 @media (max-resolution:2.5dppx){:root{--p:1.5px}}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
@@ -23,25 +23,25 @@ canvas{image-rendering:pixelated;flex:none}
 #c{position:fixed;inset:0;width:100%;height:100%}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 b{font-weight:400}
-small{font-size:inherit;color:#cfd6ea}
+small{font-size:inherit;color:#d9cdbb}
 
 #hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 12px) 0 calc(env(safe-area-inset-left) + 12px);display:flex;gap:8px;align-items:flex-start;pointer-events:none}
 #hud.bar{background:#000;padding-bottom:6px;border-bottom:2px solid var(--line)}
 #stat{flex:1;min-width:0;text-shadow:var(--p) 0 #000,0 var(--p) #000,calc(var(--p)*-1) 0 #000,0 calc(var(--p)*-1) #000}
 #stat div{display:flex;align-items:center;gap:10px}
 #stat span{display:flex;align-items:center;gap:4px}
-#score{font-size:30px;line-height:1;color:#FFE600}
-#combo{position:relative;padding-bottom:5px;font-size:20px;line-height:1;color:#00FFFF}
-#fuse{position:absolute;left:0;right:0;bottom:0;height:3px;background:#00FFFF;transform-origin:left}
+#score{font-size:30px;line-height:1;color:#ecb94a}
+#combo{position:relative;padding-bottom:5px;font-size:20px;line-height:1;color:#5fe3ee}
+#fuse{position:absolute;left:0;right:0;bottom:0;height:3px;background:#5fe3ee;transform-origin:left}
 #hud button{pointer-events:auto;width:44px;height:44px;min-height:44px;padding:0;margin:4px}
 
 /* Pixelrahmen: vier Schatten statt runder Ecken */
-button{--rim:var(--line);font:inherit;color:#fff;background:#000;border:0;border-radius:0;min-height:48px;margin:4px;padding:6px 12px;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 -3px var(--rim),0 3px var(--rim),-3px 0 var(--rim),3px 0 var(--rim)}
+button{--rim:var(--line);font:inherit;color:#fff6e6;background:#150e0b;border:0;border-radius:0;min-height:48px;margin:4px;padding:6px 12px;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:inset 0 2px #38281c,inset 0 -3px #0a0605,0 -3px var(--rim),0 3px var(--low,var(--rim)),-3px 0 var(--rim),3px 0 var(--rim)}
 button:active{transform:translateY(3px)}
-button.main{--rim:#FFE600;background:#FFE600;color:#000;box-shadow:inset 0 -5px #c58a00,0 -3px var(--rim),0 3px #c58a00,-3px 0 var(--rim),3px 0 var(--rim)}
+button.main{--rim:#ecb94a;background:#ecb94a;color:#1f1006;box-shadow:inset 0 3px #ffe08a,inset 0 -5px #c4872b,0 -3px var(--rim),0 3px #8f5a1a,-3px 0 var(--rim),3px 0 var(--rim)}
 button:focus{outline:0}
-button:focus-visible{--rim:#00FFFF}
-button:disabled{--rim:#34343f;color:#8088a8}
+button:focus-visible{--rim:#5fe3ee}
+button:disabled{--rim:#38302c;color:#a0968c}
 
 #menu{overflow-y:auto;position:fixed;inset:0;display:flex;flex-direction:column;justify-content:safe center;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 14px) 20px calc(env(safe-area-inset-bottom) + 34px);text-align:center}
 #menu>*{flex:none}
@@ -49,8 +49,8 @@ button:disabled{--rim:#34343f;color:#8088a8}
 #menu>button{width:min(calc(100% - 8px),292px);font-size:20px}
 .pair{display:grid;grid-template-columns:1fr 1.25fr;gap:2px}
 .pair button{flex-direction:column;gap:0;padding:4px}
-.lead{font-size:20px;line-height:1.2;color:#FFE600;max-width:16em;text-wrap:balance}
-.lead.bad{color:#ff5fae}
+.lead{font-size:20px;line-height:1.2;color:#ecb94a;max-width:16em;text-wrap:balance}
+.lead.bad{color:#ff8a6b}
 .big{font-size:60px;line-height:1;padding:4px 0}
 .facts{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px}
 .facts span{display:flex;align-items:center;gap:6px}
@@ -60,8 +60,8 @@ button:disabled{--rim:#34343f;color:#8088a8}
 #skins{display:grid;grid-template-columns:repeat(var(--n),minmax(44px,48px));justify-content:center;gap:2px 0;width:100%}
 #skins button{min-width:44px;height:48px;min-height:46px;margin:0;padding:0;background:none;box-shadow:none;position:relative}
 #skins button.peek::after,#skins button[aria-pressed=true]::after{content:"";position:absolute;left:8px;right:8px;bottom:-1px;height:3px;background:var(--hero)}
-#skins button.peek:not([aria-pressed=true])::after{background:#5a5a6e}
-#skins button:focus-visible{box-shadow:inset 0 0 0 3px #00FFFF}
+#skins button.peek:not([aria-pressed=true])::after{background:#6b5c4e}
+#skins button:focus-visible{box-shadow:inset 0 0 0 3px #5fe3ee}
 #perk{min-height:3.9em;max-width:20em;padding:0 12px;background:#000}
 #perk b{display:block;font-weight:400;font-size:20px;color:var(--hero)}
 
@@ -69,7 +69,7 @@ button:disabled{--rim:#34343f;color:#8088a8}
 @media (min-height:641px){.levels h1{margin-bottom:40px}}
 ol{list-style:none;width:min(100%,320px);display:flex;flex-direction:column;gap:6px}
 ol button{width:calc(100% - 8px);justify-content:flex-start;text-align:left;min-height:58px;padding:5px 10px}
-ol button.next{--rim:#FFE600}
+ol button.next{--rim:#ecb94a}
 .plan{width:33px;height:42px;display:flex;align-items:center;flex:none}
 .name{flex:1;display:flex;flex-direction:column}
 .name b{font-weight:400}
@@ -92,6 +92,7 @@ ol button.next{--rim:#FFE600}
 <div id="menu"></div>
 <script src="core.js"></script>
 <script src="sprites.js"></script>
+<script src="world.js"></script>
 <script src="levels.js"></script>
 <script src="game.js"></script>
 <script>

@@ -12,6 +12,7 @@ Testen: `npm test`
 | `levels.js` | fünf Level als Text, Legende im Kopf |
 | `sprites.js` | Pixelfiguren mit Einzelbildern (`zeus.dash0`, `harpy.1`), 24×24-Masken, Schriftzug und Pixelschrift als Text; `SHEET` und `ART` beschreiben den Atlas |
 | `assets/sheet.png` | gemalte Helden, Masken und Monster (eigene Grafiken); fehlt er, zeichnet das Spiel die Code-Figuren |
+| `world.js` | Mauern, Tempel und Gegenstände im Raster und Licht der Figuren (32 Bildpunkte = eine Kachel) |
 | `game.js` | Grafik, Eingabe, Klang, Menüs |
 
 Neue Level: in `levels.js` ergänzen, `npm test` prüft Sackgassen und spielt sie durch.

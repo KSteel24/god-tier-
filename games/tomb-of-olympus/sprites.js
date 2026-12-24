@@ -2,12 +2,12 @@
 // Eigene Pixelfiguren, Schrift und Schriftzug, vollstaendig als Text.
 // Symmetrische Figuren: je Zeile nur die linke Haelfte. 16 Bildpunkte = eine Kachel.
 (() => {
-  // Farbregel: Magenta toetet, Gelb ist Mauer oder Muenze, Cyan hilft oder blitzt. Helden meiden Magenta.
+  // Farbregel: Glutrot toetet, Gold ist Mauer oder Muenze, Cyan hilft oder blitzt. Toene wie im Figurenatlas.
   const PAL = {
-    k: '#000000', w: '#ffffff', l: '#cfd6ea', L: '#8088a8', c: '#00FFFF', C: '#0a86a8',
-    y: '#FFE600', Y: '#c58a00', o: '#ff9d2e', r: '#ff5a2a', R: '#9c2a10', n: '#7a4a2c',
+    k: '#000000', w: '#ffffff', l: '#cfd6ea', L: '#8088a8', c: '#5fe3ee', C: '#1f7d92',
+    y: '#ecb94a', Y: '#8f5a1a', o: '#f09a3a', r: '#ff5a2a', R: '#9c2a10', n: '#7a4a2c',
     s: '#f6c398', S: '#c98459', b: '#35c9f8', B: '#1660b8', g: '#5cf08a', G: '#1c8f55', d: '#0c4a30',
-    p: '#a56bff', P: '#4c2a9c', m: '#FF007F', M: '#8c0048', i: '#ff7fbf', e: '#ffd3e8', D: '#3c0020',
+    p: '#a56bff', P: '#4c2a9c', m: '#f0463f', M: '#7d1828', i: '#ff9a6b', e: '#ffe0c9', D: '#3a0b15',
   };
 
   // ---------- Helden: Kopf (16x10) + Koerperhaltung (Zeilen ab `y`) + eigene Farben ----------
@@ -15,10 +15,10 @@
   const HEADS = {
     ares: { pal: 'rRysY', rim: '#ffffff', head: ['.....rrr', '...rrrro', '..rrRRyy', '..Ryyyyw', '..yYYYYy', '..Ykkkky', '..Ykcwky', '..yYkkky', '..yyyYkk', '...YyYkk'] },
     poseidon: { pal: 'bBysy', rim: '#ffffff', head: ['..y..y.y', '..yy.yyy', '..yYyyYc', '..BbbbbB', '.BbsssSS', '.bbskwss', '.bbskkss', '.BbbsSbb', '.bBbbbkk', '..Bbbbbb'], blink: { 5: '.bbsSSss', 6: '.bbskkss' } },
-    athena: { pal: 'wlysy', rim: '#00FFFF', head: ['.....ccc', '...cccCw', '..cclwww', '..clwwyy', '..Llyyyy', '..nnsssS', '..nskwss', '..nskkss', '..nnssss', '...nSsrr'], blink: { 6: '..nsSSss', 7: '..nskkss' } },
+    athena: { pal: 'wlysy', rim: '#5fe3ee', head: ['.....ccc', '...cccCw', '..cclwww', '..clwwyy', '..Llyyyy', '..nnsssS', '..nskwss', '..nskkss', '..nnssss', '...nSsrr'], blink: { 6: '..nsSSss', 7: '..nskkss' } },
     hermes: { pal: 'wlosw', rim: '#ff9d2e', head: ['........', 'w...yyyy', 'ww.yyyyw', 'wwwyyyyy', '.wyYYYYY', '..oossss', '..oskwss', '..nskkss', '...sssss', '...Ssskk'], blink: { 6: '..osSSss', 7: '..nskkss' } },
     medusa: { pal: 'GdygG', rim: '#ffffff', head: ['.g..g..g', 'gwg.gg.g', '.GgGGgGg', 'gGGgGgGG', '.gGggggg', 'GgGgkygg', '.gGgkkgg', 'gGGggggg', '..Ggggkk', '...Gggwk'], blink: { 5: 'GgGgGGgg', 6: '.gGgkkgg' } },
-    zeus: { pal: 'yYwsY', rim: '#00FFFF', head: ['.....y.y', '..yy.yyy', '.wwyyYyy', '.wwwwwww', 'wwlssssS', 'wwsllsss', 'wwskcsss', 'wwlkkssS', '.wwwwwkk', '.lwwwwww'], blink: { 6: 'wwsSSsss', 7: 'wwlkkssS' } },
+    zeus: { pal: 'yYwsY', rim: '#5fe3ee', head: ['.....y.y', '..yy.yyy', '.wwyyYyy', '.wwwwwww', 'wwlssssS', 'wwsllsss', 'wwskcsss', 'wwlkkssS', '.wwwwwkk', '.lwwwwww'], blink: { 6: 'wwsSSsss', 7: 'wwlkkssS' } },
     hades: { pal: 'pPlwP', rim: '#d9c4ff', head: ['.p..p..p', '.pp.pp.p', '.PpPppPp', '..PLLLLL', '..llwwww', '..lkkkww', '..lkckww', '..llkwwk', '...lwwww', '...Lkwkw'], blink: { 6: '..lkkkww' } },
     hercules: { pal: 'nRwsn', rim: '#ffe4bd', head: ['..nn.nnn', '.nYnnooo', '.nnooooo', 'nnookkoo', 'nnoooonk', 'nnowkowk', '.nnssSSs', '.nnskwss', '..nskkss', '..nnssSS'] },
   };
@@ -93,10 +93,10 @@
   const GORGO_EYES = { calm: { F: PAL.e, E: PAL.k }, wake: { F: PAL.k, E: PAL.c }, fire: { F: PAL.c, E: PAL.w } };
 
   // ---------- Gemalte Figuren aus dem Atlas (scripts/pack-sheet.py) ----------
-  // Zellmitte = Trefferposition, `tile` Atlas-Punkte = eine Kachel. Neuer Held: hinten an ART anhaengen.
+  // Zellmitte = Trefferposition, `tile` Atlas-Punkte = eine Kachel (big.* doppelt so fein). Neuer Held: hinten an ART anhaengen.
   // Laedt der Atlas nicht, zeichnet das Spiel die Code-Figuren.
   const ART = ['ares', 'poseidon', 'athena', 'hermes', 'medusa', 'zeus', 'hades', 'hercules'];
-  const SHEET = { src: 'assets/sheet.png', size: 224, tile: 96, rows: [ART, ART.map(n => 'mask.' + n), ['harpy', 'bat', 'skull', 'medusaStatue', 'cerberus', 'chimera', 'cyclops', 'titan', 'hydra']] };
+  const SHEET = { src: 'assets/sheet.png', size: 128, tile: 32, rows: [ART, ART.map(n => 'mask.' + n), ['harpy', 'bat', 'skull', 'medusaStatue', 'cerberus', 'chimera', 'cyclops', 'titan', 'hydra'], ART.map(n => 'big.' + n)] };
   let sheet = null;
   const cells = {};
   const sheetReady = new Promise(done => { const i = new Image(); i.onload = () => { sheet = i; done(true); }; i.onerror = () => done(false); i.src = SHEET.src; });
@@ -287,6 +287,7 @@
   try { const f = new FontFace('Olymp', buildFont().buffer); document.fonts.add(f); fontReady = f.load().catch(() => {}); } catch (e) {}
 
   window.Sprites = {
+    rows: name => FULL[name] || HALF[name].map(mirror),
     sprite, tint, stone, cut, sheetReady, SHEET, ART, lettering, canvas, fontReady, PAL, MASKS,
     names: [...Object.keys(HEADS).flatMap(h => [h, ...Object.keys(POSES).map(p => h + '.' + p)]), ...Object.keys(MASKS).map(m => 'mask.' + m), ...Object.keys(HALF), ...Object.keys(FULL)],
   };
