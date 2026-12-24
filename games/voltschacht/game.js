@@ -6,7 +6,7 @@
   const cv = $('c'), ctx = cv.getContext('2d'), menu = $('menu');
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const SKINS = [['Volt', '#46e6ff', 0], ['Glut', '#ff9d2e', 10], ['Gift', '#8dff5a', 30], ['Nova', '#ffffff', 75]];
+  const HEROES = C.HEROES;
   const ZONES = [['#3b5bff', '#0a0d26'], ['#b43dff', '#140a26'], ['#00c9a7', '#06191c'], ['#ff5d5d', '#1f0a10'], ['#ffc53d', '#1c1406']];
 
   let save = { gems: 0, best: 0, skin: 0, mute: false, daily: {} };
@@ -78,7 +78,7 @@
 
   function start(m) {
     mode = m; day = today();
-    g = C.newGame(m === 'daily' ? C.dailySeed(day) : (Math.random() * 2 ** 31) | 0);
+    g = C.newGame(m === 'daily' ? C.dailySeed(day) : (Math.random() * 2 ** 31) | 0, save.skin);
     anim = null; queued = null; parts = []; texts = []; face = 'up';
     cam = g.y; screen = 'play'; menu.hidden = true;
   }
@@ -98,7 +98,7 @@
   function land() {
     const a = anim; anim = null;
     if (a.bounced) { say(g.x, g.y, 'SCHILD!', '#fff'); beep(900, 0.25, 'triangle', 0.2, 200); shake = 0.3; }
-    else burst(g.x, g.y, SKINS[save.skin][1], 8, 3);
+    else burst(g.x, g.y, HEROES[g.hero || 0].color, 8, 3);
     if (a.levelUp) { say(5, g.y + 1, 'SEKTOR ' + (a.levelUp + 1), '#fff'); [0, 4, 7, 12].forEach((s, i) => beep(hz(440, s), 0.12, 'square', 0.09, 0, ac ? ac.currentTime + i * 0.06 : 0)); }
     if (queued) { const q = queued; queued = null; steer(q); }
   }
@@ -111,7 +111,7 @@
     save.gems += g.gems;
     if (mode === 'daily') save.daily = { [day]: Math.max(save.daily[day] || 0, score) };
     persist();
-    burst(g.x, g.y, SKINS[save.skin][1], 60, 9); shake = 0.6;
+    burst(g.x, g.y, HEROES[g.hero || 0].color, 60, 9); shake = 0.6;
     beep(300, 0.6, 'sawtooth', 0.25, 40);
     setTimeout(() => { if (screen === 'over') showOver(record); }, 700);
   }
@@ -129,18 +129,22 @@
   }
   function title() {
     screen = 'title';
-    panel(`<h1>VOLT<br>SCHACHT</h1><p>Wische: Dein Funke rutscht bis zur Wand. Klettere. Die Rauschflut wartet nur bis zum ersten Zug.</p><p>Rekord <b>${save.best}</b> · Kristalle <b>${save.gems}</b></p><div id="skins"></div>`, [
+    panel(`<h1>VOLT<br>SCHACHT</h1><p>Wische: Dein Funke rutscht bis zur Wand. Klettere. Die Rauschflut wartet nur bis zum ersten Zug.</p><p>Rekord <b>${save.best}</b> · Kristalle <b>${save.gems}</b></p><div id="skins"></div><p id="perk"></p>`, [
       ['Endlos', () => start('endless'), true],
       ['Tagesschacht' + (save.daily[today()] ? ' · ' + save.daily[today()] : ''), () => start('daily')],
     ]);
-    SKINS.forEach(([name, color, cost], i) => {
-      const b = document.createElement('button'), open = save.gems >= cost;
-      b.textContent = open ? name : `◆ ${cost}`; b.style.borderColor = color; b.style.opacity = open ? 1 : 0.5;
-      b.style.background = i === save.skin ? color : ''; b.style.color = i === save.skin ? '#05060f' : color;
-      b.disabled = !open; b.setAttribute('aria-pressed', i === save.skin);
+    HEROES.forEach((h, i) => {
+      const b = document.createElement('button'), open = save.gems >= h.cost, on = i === save.skin;
+      const icon = document.createElement('canvas');
+      icon.width = icon.height = 120;
+      drawHero(icon.getContext('2d'), i, 60, 64, 76, 76, 'up', 0);
+      b.append(icon, open ? h.name : `◆ ${h.cost}`);
+      b.style.borderColor = on ? h.color : h.color + '55'; b.style.opacity = open ? 1 : 0.55;
+      b.disabled = !open; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', `${h.name}: ${h.perk}`);
       b.onclick = () => { save.skin = i; persist(); title(); };
       $('skins').appendChild(b);
     });
+    $('perk').textContent = `${HEROES[save.skin].name}: ${HEROES[save.skin].perk}`;
   }
   function showOver(record) {
     const why = { spike: 'Aufgespießt', flood: 'Von der Flut verschluckt', drone: 'Drohnentreffer' }[g.cause];
@@ -222,6 +226,43 @@
     }
   }
 
+  // Jede Figur: eigener Umriss, gemeinsame Augen
+  function drawHero(c, i, m, n, w, h, dir, time) {
+    const color = HEROES[i].color, rx = w / 2, ry = h / 2;
+    const poly = pts => { c.beginPath(); pts.forEach(([x, y], k) => c[k ? 'lineTo' : 'moveTo'](m + x * rx, n + y * ry)); c.closePath(); c.fill(); };
+    const disc = (x, y, r) => { c.beginPath(); c.arc(m + x * rx, n + y * ry, r * rx, 0, 7); c.fill(); };
+    c.fillStyle = color; c.shadowColor = color; c.shadowBlur = calm ? 0 : w * 0.5;
+    if (i === 1) { // Blubb, die Qualle
+      c.beginPath(); c.ellipse(m, n - ry * 0.15, rx, ry * 0.85, 0, Math.PI, 0); c.fill();
+      for (let k = -2; k <= 2; k++) {
+        const s = Math.sin(time * 8 + k) * 0.12;
+        poly([[k * 0.42 - 0.14, -0.2], [k * 0.42 + 0.14, -0.2], [k * 0.42 + s, 1.05]]);
+      }
+    } else if (i === 2) { // Koks, der Panzerkaefer
+      poly([[-0.55, -0.8], [-1.05, -1.25], [-0.2, -0.95], [0.2, -0.95], [1.05, -1.25], [0.55, -0.8], [1, -0.2], [0.95, 0.65], [0.45, 1.05], [-0.45, 1.05], [-0.95, 0.65], [-1, -0.2]]);
+      c.fillStyle = '#05060f88'; c.fillRect(m - 1, n + ry * 0.25, 2, ry * 0.75); c.fillStyle = color;
+    } else if (i === 3) { // Motte
+      const flap = 1 + Math.sin(time * 14) * 0.18;
+      for (const s of [-1, 1]) { poly([[0, -0.3], [s * 1.35 * flap, -0.9], [s * 1.05 * flap, 0.15], [s * 1.1 * flap, 0.85], [0, 0.35]]); poly([[s * 0.1, -0.7], [s * 0.6, -1.35], [s * 0.35, -0.75]]); }
+      c.beginPath(); c.ellipse(m, n, rx * 0.55, ry * 0.95, 0, 0, 7); c.fill();
+    } else if (i === 4) { // Zunder, der Fuchs
+      poly([[-1, -1.2], [-0.3, -0.55], [0.3, -0.55], [1, -1.2], [1.05, 0.15], [0, 1.1], [-1.05, 0.15]]);
+      c.fillStyle = '#fff'; poly([[-0.45, 0.5], [0, 0.3], [0.45, 0.5], [0, 1.1]]); c.fillStyle = color;
+    } else if (i === 5) { // Nebel, der Geist
+      const s = Math.sin(time * 6) * 0.1;
+      c.globalAlpha = 0.85;
+      c.beginPath(); c.ellipse(m, n - ry * 0.1, rx, ry, 0, Math.PI, 0);
+      [[1, 1.05], [0.6, 0.75 + s], [0.2, 1.1], [-0.2, 0.75 - s], [-0.6, 1.1], [-1, 0.8]].forEach(([x, y]) => c.lineTo(m + x * rx, n + y * ry));
+      c.fill(); c.globalAlpha = 1;
+    } else { // Volt, der Funke
+      disc(0, 0, 0.98); poly([[-0.35, -0.8], [0.25, -1.4], [0.05, -0.95], [0.5, -1.15], [0.25, -0.7]]);
+    }
+    c.shadowBlur = 0;
+    const [ex, ey] = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir];
+    c.fillStyle = '#05060f';
+    for (const s of [-1, 1]) c.fillRect(m + ex * w * 0.13 + s * w * 0.17 - w * 0.06, n + ey * h * 0.12 - h * 0.14, w * 0.12, h * 0.2);
+  }
+
   function draw() {
     const zone = ZONES[Math.floor(g.current / 4) % ZONES.length];
     ctx.fillStyle = zone[1]; ctx.fillRect(0, 0, W, H);
@@ -258,7 +299,7 @@
     }
 
     // Funke
-    const color = SKINS[save.skin][1];
+    const hero = g.hero || 0, color = HEROES[hero].color;
     const [px, py] = playerPos();
     if (anim && !calm) for (let k = 1; k <= 6; k++) {
       const i = Math.max(0, Math.floor(anim.t) - k), p = anim.pts[Math.min(i, anim.pts.length - 1)];
@@ -270,13 +311,7 @@
       const vert = face === 'up' || face === 'down', squash = anim ? 0.28 : 0.03 * Math.sin(clock * 6);
       const w = cell * 0.78 * (vert ? 1 - squash : 1 + squash), h = cell * 0.78 * (vert ? 1 + squash : 1 - squash);
       const m = sx(px) + cell / 2, n = sy(py) + cell / 2;
-      ctx.fillStyle = color; glow(color, 18); ctx.beginPath();
-      ctx.moveTo(m, n - h / 2 - 2); ctx.quadraticCurveTo(m + w / 2, n - h / 2, m + w / 2 + 2, n);
-      ctx.quadraticCurveTo(m + w / 2, n + h / 2, m, n + h / 2 + 2); ctx.quadraticCurveTo(m - w / 2, n + h / 2, m - w / 2 - 2, n);
-      ctx.quadraticCurveTo(m - w / 2, n - h / 2, m, n - h / 2 - 2); ctx.fill(); ctx.shadowBlur = 0;
-      const [ex, ey] = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[face];
-      ctx.fillStyle = '#05060f';
-      for (const s of [-1, 1]) ctx.fillRect(m + ex * cell * 0.1 + s * cell * 0.13 - 2, n + ey * cell * 0.1 - 3, 4, 7);
+      drawHero(ctx, hero, m, n, w, h, face, clock);
       if (g.shield) { ctx.strokeStyle = '#7db8ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(m, n, cell * 0.6, 0, 7); ctx.stroke(); }
     }
 

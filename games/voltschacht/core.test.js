@@ -90,3 +90,36 @@ test('game: drone contact kills, shield absorbs once', () => {
   g.invuln = 0; C.tick(g, 0.016);
   assert.strictEqual(g.dead, true);
 });
+const running = hero => { const g = C.newGame(3, hero); g.started = true; return g; };
+test('hero: six heroes, costs keep old unlocks, default has no perk', () => {
+  assert.deepStrictEqual(C.HEROES.map(h => h.cost), [0, 10, 30, 75, 50, 150]);
+  assert.strictEqual(C.newGame(3).hero, 0);
+});
+test('hero: Blubb slows the flood', () => {
+  const a = running(0), b = running(1);
+  C.tick(a, 1); C.tick(b, 1);
+  assert.ok(b.flood < a.flood);
+});
+test('hero: Koks starts with a shield', () => {
+  assert.deepStrictEqual([C.newGame(3, 2).shield, C.newGame(3, 0).shield], [true, false]);
+});
+test('hero: Motte pulls in neighbouring dots', () => {
+  const dotsAfter = hero => {
+    const g = C.newGame(3, hero);
+    g.grid.splice(0, 3, ...[[1, 3, 3, 3, 3, 3, 3, 3, 3, 3, 1], [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]]);
+    g.x = 1; g.y = 1; C.move(g, 'right'); return g.dots;
+  };
+  assert.deepStrictEqual([dotsAfter(0), dotsAfter(3)], [0, 9]);
+});
+test('hero: Zunder doubles crystals', () => {
+  const g = C.newGame(3, 4);
+  g.grid[0] = [1, 0, 4, 1, 1, 1, 1, 1, 1, 1, 1]; g.x = 1; g.y = 0;
+  C.move(g, 'right');
+  assert.strictEqual(g.gems, 2);
+});
+test('hero: Nebel is ignored by drones', () => {
+  const g = running(5);
+  g.drones = [{ y: g.y, x0: g.x, x1: g.x, speed: 1, phase: 0 }];
+  C.tick(g, 0.016);
+  assert.strictEqual(g.dead, false);
+});

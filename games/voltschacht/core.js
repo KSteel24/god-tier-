@@ -5,6 +5,16 @@
   const W = 11, H = 10;
   const DIRS = { up: [0, 1], down: [0, -1], left: [-1, 0], right: [1, 0] };
 
+  // Reihenfolge = gespeicherter Index, nur hinten anhaengen
+  const HEROES = [
+    { name: 'Volt', color: '#46e6ff', cost: 0, perk: 'Der Allrounder' },
+    { name: 'Blubb', color: '#ff8ad8', cost: 10, perk: 'Flut steigt 20 % langsamer' },
+    { name: 'Koks', color: '#8dff5a', cost: 30, perk: 'Startet mit Schild' },
+    { name: 'Motte', color: '#ffe9a8', cost: 75, perk: 'Zieht Punkte nebenan an' },
+    { name: 'Zunder', color: '#ff9d2e', cost: 50, perk: 'Kristalle zählen doppelt' },
+    { name: 'Nebel', color: '#e8ecff', cost: 150, perk: 'Drohnen gehen durch ihn durch' },
+  ];
+
   // Zustandsbasierter Zufall (mulberry32), damit der Spielstand reines JSON bleibt
   function rand(s) {
     let t = (s.rng = (s.rng + 0x6D2B79F5) | 0);
@@ -146,10 +156,10 @@
     }
   }
 
-  function newGame(seed) {
+  function newGame(seed, hero = 0) {
     const g = {
-      rng: seed | 0, grid: [], chunks: [], drones: [], current: 0, x: 5, y: 0, t: 0,
-      flood: -6, started: false, dead: false, cause: '', shield: false, freeze: 0, magnet: 0,
+      hero, rng: seed | 0, grid: [], chunks: [], drones: [], current: 0, x: 5, y: 0, t: 0,
+      flood: -6, started: false, dead: false, cause: '', shield: hero === 2, freeze: 0, magnet: 0,
       invuln: 0, dots: 0, gems: 0, combo: 0, comboT: 0, points: 0, best: 0,
     };
     grow(g);
@@ -169,7 +179,7 @@
       g.combo = g.comboT > 0 ? g.combo + 1 : 1;
       g.comboT = 2;
       g.dots++; g.points += 10 * Math.min(5, 1 + Math.floor(g.combo / 10));
-    } else if (t === T.GEM) { g.gems++; g.points += 250; }
+    } else if (t === T.GEM) { g.gems += g.hero === 4 ? 2 : 1; g.points += 250; }
     else if (t === T.SHIELD) g.shield = true;
     else if (t === T.FREEZE) g.freeze = 4;
     else if (t === T.MAGNET) g.magnet = 8;
@@ -184,7 +194,7 @@
     if (r.usedShield) { g.shield = false; g.invuln = 1; return { ...r, events }; }
     for (const [x, y] of r.path) {
       collect(g, x, y, events);
-      if (g.magnet > 0)
+      if (g.magnet > 0 || g.hero === 3)
         for (let dy = -1; dy <= 1; dy++)
           for (let dx = -1; dx <= 1; dx++)
             if (g.grid[y + dy] && g.grid[y + dy][x + dx] === T.DOT) collect(g, x + dx, y + dy, events);
@@ -214,11 +224,11 @@
     g.invuln = Math.max(0, g.invuln - dt);
     if (g.freeze > 0) g.freeze = Math.max(0, g.freeze - dt);
     else {
-      const speed = Math.min(2.6, 0.55 + g.current * 0.07);
+      const speed = Math.min(2.6, 0.55 + g.current * 0.07) * (g.hero === 1 ? 0.8 : 1);
       g.flood = Math.max(g.flood + speed * dt, g.y - 14);
     }
     if (g.flood >= g.y + 0.3) { g.dead = true; g.cause = 'flood'; return; }
-    if (g.invuln > 0) return;
+    if (g.invuln > 0 || g.hero === 5) return;
     for (const d of g.drones) {
       if (d.y !== g.y || Math.abs(droneX(d, g.t) - g.x) >= 0.6) continue;
       if (g.shield) { g.shield = false; g.invuln = 1; }
@@ -240,7 +250,7 @@
     return h | 0;
   }
 
-  const api = { T, W, H, slide, solve, makeChunk, newGame, move, tick, route, droneX, dailySeed };
+  const api = { HEROES, T, W, H, slide, solve, makeChunk, newGame, move, tick, route, droneX, dailySeed };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Core = api;
 })(this);
