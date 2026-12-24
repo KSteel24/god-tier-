@@ -91,11 +91,11 @@ test('game: drone contact kills, shield absorbs once', () => {
   assert.strictEqual(g.dead, true);
 });
 const running = hero => { const g = C.newGame(3, hero); g.started = true; return g; };
-test('hero: six heroes, costs keep old unlocks, default has no perk', () => {
-  assert.deepStrictEqual(C.HEROES.map(h => h.cost), [0, 10, 30, 75, 50, 150]);
+test('hero: seven masks, default has no perk', () => {
+  assert.deepStrictEqual(C.HEROES.map(h => h.name), ['Spartaner', 'Poseidon', 'Athena', 'Hermes', 'Medusa', 'Zeus', 'Hades']);
   assert.strictEqual(C.newGame(3).hero, 0);
 });
-test('hero: Blubb slows the flood', () => {
+test('hero: Poseidon slows the flood', () => {
   const a = running(0), b = running(1);
   C.tick(a, 1); C.tick(b, 1);
   assert.ok(b.flood < a.flood);
@@ -103,7 +103,7 @@ test('hero: Blubb slows the flood', () => {
 test('hero: Brumm starts with a shield', () => {
   assert.deepStrictEqual([C.newGame(3, 2).shield, C.newGame(3, 0).shield], [true, false]);
 });
-test('hero: Motte pulls in neighbouring dots', () => {
+test('hero: Hermes pulls in neighbouring dots', () => {
   const dotsAfter = hero => {
     const g = C.newGame(3, hero);
     g.grid.splice(0, 3, ...[[1, 3, 3, 3, 3, 3, 3, 3, 3, 3, 1], [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]]);
@@ -111,41 +111,37 @@ test('hero: Motte pulls in neighbouring dots', () => {
   };
   assert.deepStrictEqual([dotsAfter(0), dotsAfter(3)], [0, 9]);
 });
-test('hero: Zunder doubles crystals', () => {
+test('hero: Medusa doubles crystals', () => {
   const g = C.newGame(3, 4);
   g.grid[0] = [1, 0, 4, 1, 1, 1, 1, 1, 1, 1, 1]; g.x = 1; g.y = 0;
   C.move(g, 'right');
   assert.strictEqual(g.gems, 2);
 });
-test('hero: Nebel is ignored by drones', () => {
+test('hero: Zeus is ignored by drones', () => {
   const g = running(5);
   g.drones = [{ y: g.y, x0: g.x, x1: g.x, speed: 1, phase: 0 }];
   C.tick(g, 0.016);
   assert.strictEqual(g.dead, false);
 });
-// Medusa sitzt links in der Wand derselben Reihe
+// Medusa sitzt links in der Wand derselben Reihe und schiesst nach rechts
 const stare = (hero = 0) => {
   const g = running(hero);
   g.drones = [];
   g.grid[g.y] = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1];
-  g.x = 5; g.medusas = [{ x: 0, y: g.y }]; g.flood = g.y - 10;
+  g.x = 5; g.medusas = [{ x: 0, y: g.y, dir: 1 }]; g.flood = g.y - 10;
   return g;
 };
 const wait = (g, s) => { for (let i = 0; i < s * 20; i++) C.tick(g, 0.05); };
-test('medusa: resting in her gaze petrifies after a delay', () => {
+test('medusa: her bolt travels and petrifies', () => {
   const g = stare();
-  wait(g, 1); assert.strictEqual(g.dead, false);
+  wait(g, 0.2); assert.strictEqual(g.dead, false);
   wait(g, 0.6); assert.deepStrictEqual([g.dead, g.cause], [true, 'medusa']);
 });
-test('medusa: a wall blocks the gaze and the stone timer recovers', () => {
-  const g = stare();
-  wait(g, 1); g.grid[g.y][2] = T.WALL; wait(g, 2);
-  assert.deepStrictEqual([g.dead, g.stone], [false, 0]);
-});
-test('medusa: shield absorbs one petrification', () => {
-  const g = stare(); g.shield = true;
-  wait(g, 1.6);
-  assert.deepStrictEqual([g.dead, g.shield], [false, false]);
+test('medusa: a wall stops the bolt, Hades is immune, shield absorbs', () => {
+  const walled = stare(); walled.grid[walled.y][2] = T.WALL; wait(walled, 3);
+  const hades = stare(6); wait(hades, 3);
+  const shield = stare(); shield.shield = true; wait(shield, 0.8);
+  assert.deepStrictEqual([walled.dead, hades.dead, shield.dead, shield.shield], [false, false, false, false]);
 });
 test('bolt: clears harpies and medusas nearby', () => {
   const g = stare();
@@ -204,4 +200,70 @@ test('generator: at most one pad per chunk, pads really occur', () => {
     }
   }
   assert.ok(pads > 60, `pads ${pads}`);
+});
+
+const LEVELS = require('./levels.js');
+// Gieriger Spieler: naechste Zugfolge, die mindestens einen Funken holt
+function playThrough(g) {
+  for (let step = 0; step < 300 && !g.won; step++) {
+    const queue = [[g, []]], seen = new Set([g.x + ',' + g.y]);
+    let found = null;
+    for (let i = 0; i < queue.length && !found; i++)
+      for (const dir of ['up', 'down', 'left', 'right']) {
+        const h = JSON.parse(JSON.stringify(queue[i][0]));
+        if (!C.move(h, dir) || h.dead) continue;
+        if (h.left < g.left) { found = h; break; }
+        const k = h.x + ',' + h.y;
+        if (!seen.has(k)) { seen.add(k); queue.push([h, []]); }
+      }
+    if (!found) return false;
+    g = found;
+  }
+  return g.won;
+}
+test('levels: five handmade levels, every one completable from any position', () => {
+  assert.ok(LEVELS.length >= 5);
+  LEVELS.forEach((level, i) => {
+    assert.ok(level.map.every(r => r.length === W), `width level ${i + 1}`);
+    const a = C.analyze(level);
+    assert.ok(a.complete, `level ${i + 1} has a softlock`);
+    assert.ok(a.covered > 25, `level ${i + 1} covers ${a.covered}`);
+    const g = C.loadLevel(level, i, 0);
+    assert.ok(g.left > 20);
+    assert.strictEqual(playThrough(g), true, `level ${i + 1} not completed`);
+  });
+});
+test('levels: difficulty rises in flood speed and hazards', () => {
+  const hazards = l => [...l.map.join('')].filter(c => '^RMWHB'.includes(c)).length;
+  for (let i = 1; i < LEVELS.length; i++) {
+    assert.ok(LEVELS[i].flood > LEVELS[i - 1].flood);
+    assert.ok(hazards(LEVELS[i]) >= hazards(LEVELS[i - 1]), `level ${i + 1}`);
+  }
+});
+test('rhythm spikes: safe when retracted, deadly when out', () => {
+  const at = t => {
+    const g = running(0); g.drones = []; g.medusas = []; g.t = t;
+    g.grid[g.y] = [1, 0, 0, T.RHYTHM, 0, 1, 1, 1, 1, 1, 1]; g.x = 1;
+    C.move(g, 'right'); return g.dead;
+  };
+  assert.deepStrictEqual([at(0.2), at(1.8)], [false, true]);
+});
+test('rhythm spikes: resting on them kills when they come out', () => {
+  const g = running(0); g.drones = []; g.medusas = []; g.flood = g.y - 10;
+  g.grid[g.y][g.x] = T.RHYTHM;
+  C.tick(g, 1); assert.strictEqual(g.dead, false);
+  C.tick(g, 0.6); assert.deepStrictEqual([g.dead, g.cause], [true, 'spike']);
+});
+test('bat: patrols vertically and hits', () => {
+  const bat = { axis: 'y', x: 2, y0: 1, y1: 5, speed: 1, phase: 0 };
+  assert.deepStrictEqual([C.flyerPos(bat, 0), C.flyerPos(bat, 3)], [[2, 1], [2, 4]]);
+});
+test('levels: analyze flags a level with a one-way trap', () => {
+  const a = C.analyze({ map: ['#######', '#.#####', '#..S..#', '###.###', '#^....#', '#######'] });
+  assert.strictEqual(a.complete, false);
+});
+test('levels: no move after winning', () => {
+  const g = C.loadLevel(LEVELS[0], 0, 0);
+  g.won = true;
+  assert.ok(['up', 'down', 'left', 'right'].every(d => C.move(g, d) === null));
 });

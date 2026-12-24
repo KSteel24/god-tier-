@@ -24,14 +24,28 @@
     column: ['yyyyyyyy', '.YYYYYYY', '..yyyyyy', '...yYwyY', '...yYwyY', '...yYwyY', '...yYwyY', '...yYwyY', '...yYwyY', '...yYwyY', '...yYwyY', '...yYwyY', '...yYwyY', '..yyyyyy', '.YYYYYYY', 'yyyyyyyy'],
     spikes: ['........', '........', '........', '........', '........', '........', '.r...r..', '.r...r..', '.w...w..', '.rr..rr.', 'rrR.rrR.', 'rrR.rrR.', 'rRR.rRR.', 'rRRrrRRr', 'RRRRRRRR', 'YYYYYYYY'],
     pad: ['........', '.......y', '......yy', '.....yyy', '....yyyy', '......yy', 'w.....yy', 'ww......', 'www.....', 'wwwwkkkk', '.wwkyyyy', '..kyyYYY', '..kYYYYY', '.kkkkkkk', '........', '........'],
+    hades: ['l......l', 'll....ll', '.ll...ll', '.llPPPPP', '..Pwwwww', '..wwwwww', '..wkkwww', '..wkpwww', '..wwwwkk', '...wwwww', '...wkwkw', '.PPPPPPP', 'PPpPPkPP', 'PP.PPkPP', '...PPPPP', '...PP..P'],
+    bat: ['........', '........', 'p.......', 'pp....p.', 'ppp...pp', 'pppp..pp', 'PppppPpp', 'PPppPrpp', '.PPPPppp', '..P.PPww', '....PPPP', '.....PPP', '......P.', '........', '........', '........'],
   };
   const FULL = {
     bolt: ['................', '.........yyyy...', '........ywwY....', '.......ywwY.....', '......ywwY......', '.....ywwY.......', '....ywwwyyyy....', '...yyyywwwY.....', '.......ywY......', '......ywY.......', '.....ywY........', '....ywY.........', '....yY..........', '...yY...........', '...Y............', '................'],
   };
 
+  // Eigene Grafiken: PNG ablegen, src setzen und je Name die Kachel [Spalte, Zeile] angeben, z. B.
+  // { src: 'sheet.png', size: 16, map: { zeus: [0, 0], coin: [1, 0] } }
+  const SHEET = { src: null, size: 16, map: {} };
+  let image = null;
+  if (SHEET.src) { const i = new Image(); i.onload = () => { image = i; for (const k in cache) delete cache[k]; }; i.src = SHEET.src; }
+
   const cache = {};
   function sprite(name) {
     if (cache[name]) return cache[name];
+    if (image && SHEET.map[name]) {
+      const c = document.createElement('canvas'), n = SHEET.size, [a, b] = SHEET.map[name];
+      c.width = c.height = n;
+      c.getContext('2d').drawImage(image, a * n, b * n, n, n, 0, 0, n, n);
+      return (cache[name] = c);
+    }
     const rows = HALF[name] ? HALF[name].map(r => r + [...r].reverse().join('')) : FULL[name];
     const c = document.createElement('canvas');
     c.width = c.height = 16;

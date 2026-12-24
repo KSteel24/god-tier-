@@ -1,0 +1,16 @@
+# Tomb of Olympus
+
+Retro-Arcade im Griechen-Look: bis zur Wand rasen, alle Funken holen, dem Magma entkommen.
+Ohne Abhängigkeiten und ohne Netzverkehr.
+
+Starten: `npm start`, dann http://127.0.0.1:8080 (oder `index.html` direkt öffnen).
+Testen: `npm test`
+
+| Datei | Inhalt |
+|---|---|
+| `core.js` | Regeln, Level-Laden, Endlos-Generator mit Löser |
+| `levels.js` | fünf Level als Text, Legende im Kopf |
+| `sprites.js` | 16×16-Pixelfiguren; `SHEET` bindet eigene PNGs ein |
+| `game.js` | Grafik, Eingabe, Klang, Menüs |
+
+Neue Level: in `levels.js` ergänzen, `npm test` prüft Sackgassen und spielt sie durch.

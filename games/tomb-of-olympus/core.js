@@ -1,7 +1,10 @@
 'use strict';
 // Reine Spiellogik: kein DOM, kein Netz. y = 0 ist unten, grid[y][x].
 (function (root) {
-  const T = { EMPTY: 0, WALL: 1, SPIKE: 2, DOT: 3, GEM: 4, SHIELD: 5, FREEZE: 6, MAGNET: 7, BOLT: 8, CHEST: 9, PAD_UP: 10, PAD_LEFT: 11, PAD_RIGHT: 12 };
+  const T = { EMPTY: 0, WALL: 1, SPIKE: 2, DOT: 3, GEM: 4, SHIELD: 5, FREEZE: 6, MAGNET: 7, BOLT: 8, CHEST: 9, PAD_UP: 10, PAD_LEFT: 11, PAD_RIGHT: 12, RHYTHM: 13 };
+  // Takt-Stacheln: 1,4 s eingefahren, 1 s ausgefahren. Blitz: alle 2,6 s, 9 Felder je Sekunde
+  const rhythmOn = t => t % 2.4 >= 1.4;
+  const BOLT_PERIOD = 2.6, BOLT_SPEED = 9;
   // Sprungfelder lenken um. Keines zeigt nach unten und je Abschnitt liegt hoechstens eines: keine Schleifen
   const PADS = { 10: 'up', 11: 'left', 12: 'right' };
   const W = 11, H = 10;
@@ -12,9 +15,10 @@
     { name: 'Spartaner', color: '#ffc53d', cost: 0, perk: 'Der Allrounder' },
     { name: 'Poseidon', color: '#46e6ff', cost: 10, perk: 'Das Feuer steigt 20 % langsamer' },
     { name: 'Athena', color: '#bfe8ff', cost: 30, perk: 'Startet mit der Aegis' },
-    { name: 'Hermes', color: '#ffe9a8', cost: 75, perk: 'Zieht Münzen nebenan an' },
-    { name: 'Achilles', color: '#ff7b54', cost: 50, perk: 'Amphoren zählen doppelt' },
-    { name: 'Zeus', color: '#fff27a', cost: 150, perk: 'Harpyien können ihm nichts' },
+    { name: 'Hermes', color: '#ffe9a8', cost: 75, perk: 'Zieht Funken nebenan an' },
+    { name: 'Medusa', color: '#4fd67a', cost: 50, perk: 'Drachmen zählen doppelt' },
+    { name: 'Zeus', color: '#fff27a', cost: 150, perk: 'Harpyien und Fledermäuse können ihm nichts' },
+    { name: 'Hades', color: '#c65bd6', cost: 100, perk: 'Medusas Blitze prallen ab' },
   ];
 
   // Zustandsbasierter Zufall (mulberry32), damit der Spielstand reines JSON bleibt
@@ -103,7 +107,9 @@
     for (let y = 1; y < H - 1; y++)
       for (let x = 0; x < W; x++)
         if (rows[y][x] === T.WALL && [-1, 1].some(d => open(x + d, y) && open(x + 2 * d, y))) spots.push({ x, y });
-    if (spots.length) chunk.medusas.push(spots[int(s, 0, spots.length - 1)]);
+    if (!spots.length) return;
+    const m = spots[int(s, 0, spots.length - 1)];
+    chunk.medusas.push({ ...m, dir: open(m.x + 1, m.y) && open(m.x + 2, m.y) ? 1 : -1, phase: rand(s) * BOLT_PERIOD });
   }
 
   function decorate(s, chunk, r, difficulty) {
@@ -117,6 +123,7 @@
     scatter(s, rows, r.land, T.MAGNET, 0.1);
     scatter(s, rows, r.land, T.BOLT, difficulty < 3 ? 0 : 0.12);
     scatter(s, rows, r.land, T.CHEST, difficulty < 1 ? 0 : 0.08);
+    if (difficulty >= 2) scatter(s, rows, r.land, T.RHYTHM, 0.4);
     // Medusa ersetzt einen Mauerstein, aendert also keinen Weg
     if (difficulty >= 2 && rand(s) < 0.45) placeMedusa(s, chunk);
     if (difficulty < 3 || rand(s) > Math.min(0.8, difficulty * 0.08)) return;
@@ -165,6 +172,61 @@
     return { rows, exitX, drones: [], medusas: [], fallback: true };
   }
 
+  const blank = (hero, seed) => ({
+    hero, rng: seed | 0, grid: [], chunks: [], drones: [], medusas: [], current: 0, x: 5, y: 0, t: 0,
+    flood: -6, level: null, left: 0, won: false, started: false, dead: false, cause: '', shield: hero === 2, freeze: 0, magnet: 0,
+    invuln: 0, dots: 0, gems: 0, combo: 0, comboT: 0, points: 0, best: 0,
+  });
+
+  const MAP = { '#': T.WALL, M: T.WALL, W: T.WALL, o: T.GEM, '^': T.SPIKE, R: T.RHYTHM, U: T.PAD_UP, L: T.PAD_LEFT, P: T.PAD_RIGHT };
+  function parse(level) {
+    const lines = [...level.map].reverse();
+    const grid = lines.map(line => [...line].map(c => MAP[c] || T.EMPTY));
+    const drones = [], medusas = [];
+    let start = null;
+    const free = (x, y) => grid[y] && grid[y][x] !== undefined && grid[y][x] !== T.WALL && grid[y][x] !== T.SPIKE;
+    const span = (x, y, dx, dy) => { let k = 0; while (free(x + dx * (k + 1), y + dy * (k + 1))) k++; return k; };
+    lines.forEach((line, y) => [...line].forEach((c, x) => {
+      if (c === 'S') start = { x, y };
+      if (c === 'M' || c === 'W') medusas.push({ x, y, dir: c === 'M' ? 1 : -1, phase: medusas.length * 1.3 });
+      if (c === 'H') drones.push({ y, x0: x - span(x, y, -1, 0), x1: x + span(x, y, 1, 0), speed: 2, phase: drones.length * 3 });
+      if (c === 'B') drones.push({ axis: 'y', x, y0: y - span(x, y, 0, -1), y1: y + span(x, y, 0, 1), speed: 2, phase: drones.length * 3 });
+    }));
+    return { grid, drones, medusas, start };
+  }
+
+  // Alle erreichbaren Ruhepositionen und ueberfahrenen Felder ab (x,y)
+  function reach(grid, x, y) {
+    const cells = new Set(), seen = new Set([x + ',' + y]), states = [[x, y]];
+    for (let i = 0; i < states.length; i++)
+      for (const dir in DIRS) {
+        const r = slide(grid, ...states[i], dir);
+        if (r.dead || !r.path.length) continue;
+        for (const [a, b] of r.path) cells.add(a + ',' + b);
+        if (!seen.has(r.x + ',' + r.y)) { seen.add(r.x + ',' + r.y); states.push([r.x, r.y]); }
+      }
+    return { cells, states };
+  }
+
+  // complete: von jeder erreichbaren Position bleibt jedes Feld erreichbar
+  function analyze(level) {
+    const { grid, start } = parse(level);
+    const all = reach(grid, start.x, start.y);
+    const bad = all.states.filter(([x, y]) => reach(grid, x, y).cells.size !== all.cells.size).length;
+    return { complete: !bad, bad, covered: all.cells.size, cells: all.cells };
+  }
+
+  function loadLevel(level, index, hero = 0) {
+    const { grid, drones, medusas, start } = parse(level);
+    const g = { ...blank(hero, 1), grid, drones, medusas, x: start.x, y: start.y, level: index, flood: -4, speed: level.flood };
+    g.chunks = [{ base: 0, height: 1e9, exitX: 0 }];
+    for (const key of analyze(level).cells) {
+      const [x, y] = key.split(',').map(Number);
+      if (grid[y][x] === T.EMPTY && !(x === start.x && y === start.y)) { grid[y][x] = T.DOT; g.left++; }
+    }
+    return g;
+  }
+
   function grow(g) {
     while (g.chunks.length < g.current + 4) {
       const i = g.chunks.length, base = g.grid.length;
@@ -172,22 +234,20 @@
       const c = makeChunk(g, entry, i);
       g.grid.push(...c.rows);
       g.chunks.push({ base, height: H, exitX: c.exitX });
-      for (const m of c.medusas) g.medusas.push({ x: m.x, y: m.y + base });
+      for (const m of c.medusas) g.medusas.push({ ...m, y: m.y + base });
       for (const d of c.drones) g.drones.push({ ...d, y: d.y + base });
     }
   }
 
   function newGame(seed, hero = 0) {
-    const g = {
-      hero, rng: seed | 0, grid: [], chunks: [], drones: [], medusas: [], stone: 0, current: 0, x: 5, y: 0, t: 0,
-      flood: -6, started: false, dead: false, cause: '', shield: hero === 2, freeze: 0, magnet: 0,
-      invuln: 0, dots: 0, gems: 0, combo: 0, comboT: 0, points: 0, best: 0,
-    };
+    const g = blank(hero, seed);
     grow(g);
     const s = slide(g.grid, 5, -1, 'up');
     g.x = s.x; g.y = s.y; g.best = s.y;
     return g;
   }
+
+  const multiplier = g => Math.min(5, 1 + Math.floor(g.combo / 10));
 
   function collect(g, x, y, events) {
     const row = g.grid[y];
@@ -199,26 +259,31 @@
     if (t === T.DOT) {
       g.combo = g.comboT > 0 ? g.combo + 1 : 1;
       g.comboT = 2;
-      g.dots++; g.points += 10 * Math.min(5, 1 + Math.floor(g.combo / 10));
+      g.dots++; g.points += 10 * multiplier(g);
+      if (g.level !== null && --g.left === 0) g.won = true;
     } else if (t === T.GEM) { g.gems += g.hero === 4 ? 2 : 1; g.points += 250; }
     else if (t === T.CHEST) { g.gems += g.hero === 4 ? 6 : 3; g.points += 750; }
     else if (t === T.SHIELD) g.shield = true;
     else if (t === T.FREEZE) g.freeze = 4;
     else if (t === T.MAGNET) g.magnet = 8;
     else if (t === T.BOLT) {
-      const far = e => Math.abs(e.y - y) > 12;
-      g.drones = g.drones.filter(far); g.medusas = g.medusas.filter(far); g.stone = 0;
+      const far = e => Math.abs((e.y ?? e.y0) - y) > 12;
+      g.drones = g.drones.filter(far); g.medusas = g.medusas.filter(far);
     }
   }
 
   function move(g, dir) {
-    if (g.dead) return null;
+    if (g.dead || g.won) return null;
     const r = slide(g.grid, g.x, g.y, dir, g.shield);
     if (!r.path.length) return null;
     g.started = true;
     const events = [];
     if (r.usedShield) { g.shield = false; g.invuln = 1; return { ...r, events }; }
     for (const [x, y] of r.path) {
+      if (g.grid[y] && g.grid[y][x] === T.RHYTHM && rhythmOn(g.t) && g.invuln <= 0) {
+        g.x = x; g.y = y; g.dead = true; g.cause = 'spike';
+        return { ...r, x, y, path: r.path.slice(0, r.path.findIndex(p => p[0] === x && p[1] === y) + 1), dead: true, events };
+      }
       collect(g, x, y, events);
       if (g.magnet > 0 || g.hero === 3)
         for (let dy = -1; dy <= 1; dy++)
@@ -231,55 +296,59 @@
       g.grid[c.base + c.height - 1][c.exitX] = T.WALL; // Schleuse schliesst
     }
     g.best = Math.max(g.best, g.y);
-    grow(g);
+    if (g.level === null) grow(g);
     return { ...r, events };
   }
 
-  function droneX(d, t) {
-    const span = d.x1 - d.x0;
-    if (!span) return d.x0;
+  function patrol(a, b, d, t) {
+    const span = b - a;
+    if (!span) return a;
     const p = (t * d.speed + d.phase) % (2 * span);
-    return d.x0 + (p > span ? 2 * span - p : p);
+    return a + (p > span ? 2 * span - p : p);
+  }
+  const flyerPos = (d, t) => d.axis ? [d.x, patrol(d.y0, d.y1, d, t)] : [patrol(d.x0, d.x1, d, t), d.y];
+
+  // Position des Blitzes oder null, wenn er an einer Wand verpufft ist
+  function boltX(g, m, t) {
+    const x = m.x + m.dir * ((t + (m.phase || 0)) % BOLT_PERIOD) * BOLT_SPEED;
+    const row = g.grid[m.y], last = Math.round(x);
+    for (let i = m.x + m.dir; (last - i) * m.dir >= 0; i += m.dir)
+      if (row[i] === undefined || row[i] === T.WALL) return null;
+    return x;
   }
 
-  // Freie Sichtlinie einer Medusa in derselben Reihe
-  function gazed(g) {
-    const row = g.grid[g.y];
-    return g.medusas.some(m => {
-      if (m.y !== g.y || m.x === g.x) return false;
-      for (let x = m.x + Math.sign(g.x - m.x); x !== g.x; x += Math.sign(g.x - m.x))
-        if (row[x] === T.WALL) return false;
-      return true;
-    });
+  // Treffer: Schild faengt ihn ab, sonst Tod
+  function hit(g, cause) {
+    if (g.shield) { g.shield = false; g.invuln = 1; }
+    else { g.dead = true; g.cause = cause; }
   }
 
   function tick(g, dt) {
-    if (g.dead || !g.started) return;
+    if (g.dead || g.won || !g.started) return;
     g.t += dt;
     g.comboT = Math.max(0, g.comboT - dt);
     g.magnet = Math.max(0, g.magnet - dt);
     g.invuln = Math.max(0, g.invuln - dt);
     if (g.freeze > 0) g.freeze = Math.max(0, g.freeze - dt);
     else {
-      const speed = Math.min(2.6, 0.55 + g.current * 0.07) * (g.hero === 1 ? 0.8 : 1);
-      g.flood = Math.max(g.flood + speed * dt, g.y - 14);
+      const slow = g.hero === 1 ? 0.8 : 1;
+      if (g.level !== null) g.flood += g.speed * slow * dt;
+      else g.flood = Math.max(g.flood + Math.min(2.6, 0.55 + g.current * 0.07) * slow * dt, g.y - 14);
     }
     if (g.flood >= g.y + 0.3) { g.dead = true; g.cause = 'flood'; return; }
-    if (gazed(g)) g.stone += dt;
-    else g.stone = Math.max(0, g.stone - dt * 2);
     if (g.invuln > 0) return;
-    if (g.stone >= 1.4) {
-      if (g.shield) { g.shield = false; g.invuln = 1; g.stone = 0; }
-      else { g.dead = true; g.cause = 'medusa'; }
-      return;
-    }
-    if (g.hero === 5) return;
-    for (const d of g.drones) {
-      if (d.y !== g.y || Math.abs(droneX(d, g.t) - g.x) >= 0.6) continue;
-      if (g.shield) { g.shield = false; g.invuln = 1; }
-      else { g.dead = true; g.cause = 'drone'; }
-      return;
-    }
+    if (g.grid[g.y][g.x] === T.RHYTHM && rhythmOn(g.t)) return hit(g, 'spike');
+    if (g.hero !== 6)
+      for (const m of g.medusas) {
+        if (m.y !== g.y) continue;
+        const x = boltX(g, m, g.t);
+        if (x !== null && Math.abs(x - g.x) < 0.6) return hit(g, 'medusa');
+      }
+    if (g.hero !== 5)
+      for (const d of g.drones) {
+        const [x, y] = flyerPos(d, g.t);
+        if (Math.abs(x - g.x) < 0.6 && Math.abs(y - g.y) < 0.6) return hit(g, 'drone');
+      }
   }
 
   // Kuerzeste Zugfolge aus dem aktuellen Abschnitt (Tests und Demo)
@@ -295,7 +364,7 @@
     return h | 0;
   }
 
-  const api = { HEROES, T, W, H, slide, solve, makeChunk, newGame, move, tick, route, droneX, dailySeed };
+  const api = { HEROES, T, W, H, slide, solve, makeChunk, newGame, loadLevel, analyze, move, tick, route, flyerPos, boltX, rhythmOn, multiplier, dailySeed };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Core = api;
 })(this);
