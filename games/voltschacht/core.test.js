@@ -1,0 +1,92 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const C = require('./core.js');
+const { T, W } = C;
+
+// Zeichnung: oberste Zeile zuerst; grid[0] ist unten
+const CH = { '#': T.WALL, '.': T.EMPTY, '^': T.SPIKE, 'o': T.DOT, 'S': T.SHIELD };
+const grid = (...l) => l.reverse().map(r => [...r].map(c => CH[c]));
+
+test('slide stops before wall', () => {
+  const r = C.slide(grid('#....#'), 1, 0, 'right');
+  assert.deepStrictEqual([r.x, r.y, r.dead, r.path.length], [4, 0, false, 3]);
+});
+test('spike kills, shield bounces you back once', () => {
+  const dead = C.slide(grid('#..^.#'), 1, 0, 'right');
+  assert.strictEqual(dead.dead, true);
+  const safe = C.slide(grid('#..^.#'), 1, 0, 'right', true);
+  assert.deepStrictEqual([safe.dead, safe.usedShield, safe.x], [false, true, 1]);
+});
+test('solver: straight shaft is solvable, sealed shaft is not', () => {
+  assert.strictEqual(C.solve(grid('#.#', '#.#'), 1).solvable, true);
+  assert.strictEqual(C.solve(grid('###', '#.#'), 1).solvable, false);
+});
+test('solver: detects softlock trap', () => {
+  // Nische unten rechts: der einzige Rueckweg endet in Stacheln
+  const trap = C.solve(grid('#.#####', '#.....#', '###.###', '#^....#'), 3);
+  assert.deepStrictEqual([trap.solvable, trap.softlockFree], [true, false]);
+});
+test('generator: 1500 chunks solvable, softlock-free, chained, rarely fallback', () => {
+  let fallbacks = 0;
+  for (let seed = 1; seed <= 100; seed++) {
+    const s = { rng: seed };
+    let entry = 5;
+    for (let i = 0; i < 15; i++) {
+      const c = C.makeChunk(s, entry, i);
+      const r = C.solve(c.rows, entry);
+      assert.ok(r.solvable && r.softlockFree, `seed ${seed} chunk ${i}`);
+      assert.strictEqual(c.rows[c.rows.length - 1].filter(t => t !== T.WALL).length, 1);
+      assert.ok(c.rows[0][entry] !== T.WALL && c.rows[0][entry] !== T.SPIKE);
+      assert.ok(c.rows.every(row => row.length === W && row[0] === T.WALL && row[W - 1] === T.WALL));
+      for (const d of c.drones) assert.ok(!r.stopRows.has(d.y), 'drone on rest row');
+      if (c.fallback) fallbacks++;
+      entry = c.exitX;
+    }
+  }
+  assert.ok(fallbacks < 75, `fallbacks ${fallbacks}`);
+});
+test('game: same seed gives same tower, daily seed depends on date', () => {
+  assert.deepStrictEqual(C.newGame(7).grid, C.newGame(7).grid);
+  assert.strictEqual(C.dailySeed('2026-12-24'), C.dailySeed('2026-12-24'));
+  assert.notStrictEqual(C.dailySeed('2026-12-24'), C.dailySeed('2026-12-25'));
+});
+test('game: solver moves climb the tower, gate seals behind, state stays JSON', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    let g = C.newGame(seed);
+    for (let n = 0; n < 4; n++) {
+      const c = g.chunks[g.current];
+      const before = g.current;
+      const path = C.route(g);
+      assert.ok(path.length, `no route seed ${seed} chunk ${before}`);
+      for (const d of path) { C.move(g, d); assert.strictEqual(g.dead, false); }
+      assert.ok(g.current > before);
+      assert.strictEqual(g.grid[c.base + c.height - 1][c.exitX], T.WALL);
+      g = JSON.parse(JSON.stringify(g));
+    }
+  }
+});
+test('game: flood rises, kills, freeze stops it', () => {
+  const g = C.newGame(3);
+  C.move(g, C.route(g)[0]);
+  const y0 = g.flood;
+  C.tick(g, 1);
+  assert.ok(g.flood > y0);
+  g.freeze = 5; const y1 = g.flood; C.tick(g, 1);
+  assert.strictEqual(g.flood, y1);
+  g.freeze = 0; for (let i = 0; i < 600 && !g.dead; i++) C.tick(g, 0.1);
+  assert.strictEqual(g.dead, true);
+  assert.strictEqual(C.move(g, 'up'), null);
+});
+test('game: flood waits until first move', () => {
+  const g = C.newGame(3); const y = g.flood; C.tick(g, 5);
+  assert.strictEqual(g.flood, y);
+});
+test('game: drone contact kills, shield absorbs once', () => {
+  const g = C.newGame(1); g.started = true;
+  g.drones = [{ y: g.y, x0: g.x, x1: g.x, speed: 1, phase: 0 }];
+  g.shield = true; C.tick(g, 0.016);
+  assert.deepStrictEqual([g.dead, g.shield], [false, false]);
+  g.invuln = 0; C.tick(g, 0.016);
+  assert.strictEqual(g.dead, true);
+});
