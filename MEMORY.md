@@ -76,3 +76,4 @@
 2026-12-24 [entscheidung] Neongruft bekommt eigene Features: Lichtschlinge, Zeitlupe mit Vorschau, Segen-Auswahl, Tagesgruft mit Geist (Auftrag Sir: god tier, anders als Original).
 2026-12-24 [projekt] Neongruft: sechs freischaltbare Figuren mit je einer Kraft in Arbeit (Glimm, Funk, Muemmel, Klotz, Schwade, Zacke), Kauf mit Muenzen.
 2026-12-24 [projekt] Neongruft online: neongruft.pages.dev (Stand 5e84cad), auf Sirs Ja; nur zur eigenen Nutzung wegen Naehe zum Original.
+2026-12-24 [entscheidung] Neongruft wird zu Loopcrypt umbenannt; neue, kreativere Figuren erst als Entwurf zeigen. Neue Adresse erst nach Sirs Ja.
