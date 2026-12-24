@@ -100,7 +100,7 @@ test('hero: Blubb slows the flood', () => {
   C.tick(a, 1); C.tick(b, 1);
   assert.ok(b.flood < a.flood);
 });
-test('hero: Koks starts with a shield', () => {
+test('hero: Brumm starts with a shield', () => {
   assert.deepStrictEqual([C.newGame(3, 2).shield, C.newGame(3, 0).shield], [true, false]);
 });
 test('hero: Motte pulls in neighbouring dots', () => {

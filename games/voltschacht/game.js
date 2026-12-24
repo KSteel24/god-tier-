@@ -238,7 +238,7 @@
         const s = Math.sin(time * 8 + k) * 0.12;
         poly([[k * 0.42 - 0.14, -0.2], [k * 0.42 + 0.14, -0.2], [k * 0.42 + s, 1.05]]);
       }
-    } else if (i === 2) { // Koks, der Panzerkaefer
+    } else if (i === 2) { // Brumm, der Panzerkaefer
       poly([[-0.55, -0.8], [-1.05, -1.25], [-0.2, -0.95], [0.2, -0.95], [1.05, -1.25], [0.55, -0.8], [1, -0.2], [0.95, 0.65], [0.45, 1.05], [-0.45, 1.05], [-0.95, 0.65], [-1, -0.2]]);
       c.fillStyle = '#05060f88'; c.fillRect(m - 1, n + ry * 0.25, 2, ry * 0.75); c.fillStyle = color;
     } else if (i === 3) { // Motte

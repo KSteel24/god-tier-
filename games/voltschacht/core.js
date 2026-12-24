@@ -9,7 +9,7 @@
   const HEROES = [
     { name: 'Volt', color: '#46e6ff', cost: 0, perk: 'Der Allrounder' },
     { name: 'Blubb', color: '#ff8ad8', cost: 10, perk: 'Flut steigt 20 % langsamer' },
-    { name: 'Koks', color: '#8dff5a', cost: 30, perk: 'Startet mit Schild' },
+    { name: 'Brumm', color: '#8dff5a', cost: 30, perk: 'Startet mit Schild' },
     { name: 'Motte', color: '#ffe9a8', cost: 75, perk: 'Zieht Punkte nebenan an' },
     { name: 'Zunder', color: '#ff9d2e', cost: 50, perk: 'Kristalle zählen doppelt' },
     { name: 'Nebel', color: '#e8ecff', cost: 150, perk: 'Drohnen gehen durch ihn durch' },
