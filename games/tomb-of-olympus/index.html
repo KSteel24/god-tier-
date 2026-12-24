@@ -6,6 +6,10 @@
 <meta name="claude:search" content="Tomb of Olympus ist ein Retro-Arcade-Labyrinthspiel: Per Wisch oder Pfeiltasten rast man bis zur nächsten Wand, sammelt alle Funken und entkommt dem steigenden Magma. Mit fünf Leveln, Endlosmodus, griechischen Götter-Masken, Medusa, Harpyien und Sprungfeldern, verwandt mit Swipe-Maze-Spielen.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Olympus">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <style>
 /* Schriftgroessen sind Vielfache der 10-Punkte-Pixelschrift: --p = ein Schriftpunkt */
@@ -90,5 +94,9 @@ ol button.next{--rim:#FFE600}
 <script src="sprites.js"></script>
 <script src="levels.js"></script>
 <script src="game.js"></script>
+<script>
+// Nur auf eigener Web-Adresse; als Datei oder im Claude-Rahmen bleibt es wirkungslos
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
 </body>
 </html>

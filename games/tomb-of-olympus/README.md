@@ -14,3 +14,6 @@ Testen: `npm test`
 | `game.js` | Grafik, Eingabe, Klang, Menüs |
 
 Neue Level: in `levels.js` ergänzen, `npm test` prüft Sackgassen und spielt sie durch.
+
+Offline: über `https://` oder `localhost` einmal öffnen, danach läuft es ohne Netz (`sw.js`).
+Auf dem iPhone: Safari, Teilen, „Zum Home-Bildschirm“. Icons neu erzeugen: `node scripts/make-icons.js`.

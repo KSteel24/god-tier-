@@ -4,6 +4,6 @@
   "private": true,
   "scripts": {
     "start": "python3 -m http.server 8080 --bind 127.0.0.1",
-    "test": "node --test core.test.js"
+    "test": "node --test core.test.js pwa.test.js"
   }
 }

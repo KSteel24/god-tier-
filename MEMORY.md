@@ -58,3 +58,4 @@
 2026-12-24 [projekt] Spiel heisst jetzt "Tomb of Olympus" (`games/tomb-of-olympus/`, vorher voltschacht): 5 Level (levels.js, Loeser prueft Sackgassen), Endlos, 7 Masken. Start: npm start. Ersetzt die frueheren Voltschacht-Eintraege.
 2026-12-24 [präferenz] Sir: fuer jedes Design und jede Animation immer das staerkste verfuegbare Modell einsetzen (Unteragent, z. B. model fable), Ergebnis selbst pruefen.
 2026-12-24 [präferenz] Sir: Design/Animation bleiben bei model opus (Opus 5.6); Fable nicht nutzen (braucht Zusatz-Credits). Praezisiert den vorigen Eintrag.
+2026-12-24 [projekt] Tomb of Olympus hat Icon (icons/, scripts/make-icons.js) und Offline-Modus (sw.js, manifest). Noch nicht oeffentlich gehostet; Veroeffentlichung braucht Sirs ausdrueckliches Ja.
