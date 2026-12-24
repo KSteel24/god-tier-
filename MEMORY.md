@@ -67,3 +67,4 @@
 2026-12-24 [präferenz] Tomb of Olympus: Held immer mit ganzem Koerper, nie nur Kopf/Maske; schneller Dash und Steuerung bleiben.
 2026-12-24 [projekt] Tomb of Olympus: eigene Posenboegen des Nutzers je Held (Stand, Flug seitwaerts, hoch, runter, Landung) via scripts/poses.py; Zeus eingebaut, 7 Boegen offen.
 2026-12-24 [projekt] Oeffentliche Seite tomb-of-olympus.pages.dev auf Stand 699a4c1 (Zeus-Posen), auf Sirs Ja.
+2026-12-24 [präferenz] Tomb of Olympus Bewegung nach Sirs Video: Figur ca. 1 Kachel auf der Wand (gedreht), Flug als Kugel mit 3 Linien; eigene Figuren, keine Kopie des Originals.
