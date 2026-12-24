@@ -20,7 +20,7 @@
 
   // ---------- Spielstand ----------
   const KEY = 'neongruft.v1';
-  const save = { coins: 0, best: 0, shield: 0, mute: false, unlocked: 0, stars: [0, 0, 0, 0, 0], scores: [0, 0, 0, 0, 0], daily: { date: '', score: 0, ghost: [] }, seen: {} };
+  const save = { coins: 0, best: 0, shield: 0, mute: false, unlocked: 0, stars: [0, 0, 0, 0, 0], scores: [0, 0, 0, 0, 0], daily: { date: '', score: 0, ghost: [] }, seen: {}, owned: [0], hero: 0 };
   try {
     const old = JSON.parse(localStorage.getItem(KEY)) || {}, n = (v, max = 1e9) => Number.isFinite(v) ? Math.min(max, Math.max(0, Math.floor(v))) : 0;
     save.coins = n(old.coins); save.best = n(old.best); save.shield = n(old.shield, C.MAX_SHIELD); save.mute = old.mute === true;
@@ -28,6 +28,7 @@
     for (let i = 0; i < LEVELS.length; i++) { save.stars[i] = n(old.stars && old.stars[i], 3); save.scores[i] = n(old.scores && old.scores[i]); }
     const day = old.daily || {};
     if (/^\d{4}-\d\d-\d\d$/.test(day.date)) save.daily = { date: day.date, score: n(day.score), ghost: C.cleanLog(day.ghost) };
+    Object.assign(save, C.cleanHeroes(old.owned, old.hero));
     for (const k of ['loop', 'aim', 'boon', 'daily']) if (old.seen && old.seen[k] === true) save.seen[k] = true;
   } catch (e) { /* kein oder kaputter Speicher: neu anfangen */ }
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* privat: nur diese Sitzung */ } };
@@ -36,7 +37,8 @@
   let g = C.newGame(1), mode = 'demo', level = 0, screen = 'title', clock = 0;
   let W = 0, H = 0, dpr = 1, cell = 24, u = 2, ox = 0, safeTop = 0, safeBottom = 0, cam = 0;
   let anim = null, queued = [], stand = 'down', landed = 9, trails = [], parts = [], dust = [], notes = [], banner = null, shake = 0, death = null, demoWait = 0;
-  let touch = null, aimDir = '', keyAim = false, blasts = [], orbs = [], hint = null, log = [], ghost = [], day = '', banked = 0, boonAt = 0;
+  let touch = null, aimDir = '', keyAim = false, blasts = [], orbs = [], hint = null, log = [], ghost = [], day = '', banked = 0, boonAt = 0, view = save.hero;
+  const skin = () => C.HEROES[save.hero]; // nur Aussehen; Kraefte stecken in g.hero
   let pages = new Map();
   const snap = v => Math.round(v * dpr) / dpr;
 
@@ -101,7 +103,7 @@
   function begin(m, i = 0) {
     stopAim(); touch = null;
     mode = m; level = i;
-    g = m === 'level' ? C.loadLevel(LEVELS[i], i) : C.newGame(m === 'daily' ? C.dailySeed(day = today()) : (Math.random() * 2 ** 31) | 0);
+    g = m === 'level' ? C.loadLevel(LEVELS[i], i, save.hero) : m === 'endless' ? C.newGame((Math.random() * 2 ** 31) | 0, save.hero) : C.newGame(m === 'daily' ? C.dailySeed(day = today()) : (Math.random() * 2 ** 31) | 0);
     if (m === 'level' || m === 'endless') g.shield = save.shield; // Tagesgruft: gleiche Bedingungen fuer jeden Lauf
     blasts = []; orbs = []; hint = null; log = []; banked = 0; ghost = m === 'daily' && save.daily.date === day ? save.daily.ghost : [];
     anim = null; queued = []; trails = []; parts = []; dust = []; notes = []; banner = null; death = null; shake = 0; landed = 9; pages = new Map();
@@ -209,7 +211,7 @@
   function die() {
     stopAim();
     screen = mode === 'demo' ? screen : 'over'; death = { t: 0 }; shake = 0.35;
-    shatter('stand', g.x + 0.5, g.y + 0.5, TURN[stand], YELLOW);
+    shatter(skin().id + '.stand', g.x + 0.5, g.y + 0.5, TURN[stand], skin().color);
     tone(420, 0.5, 'sawtooth', 0.2, 45); noise(0.3, 0.3, 1500, 120);
     if (mode !== 'demo') { pauseBtn.hidden = true; death.record = bank(); }
   }
@@ -300,9 +302,27 @@
   }
   const soundButton = (small) => { const b = button(save.mute ? 'AUS' : 'AN', () => { save.mute = !save.mute; persist(); audio(); const n = soundButton(small); b.replaceWith(n); n.focus({ preventScroll: true }); }, false); b.prepend(icon(save.mute ? 'mute' : 'sound', 2)); b.setAttribute('aria-label', save.mute ? 'Ton ist aus' : 'Ton ist an'); return b; };
 
+  // Figur blaettern: freie sind sofort gewaehlt, gesperrte zeigen Kraft und Preis
+  function heroPicker() {
+    const h = C.HEROES[view], n = C.HEROES.length, open = save.owned.includes(view);
+    const browse = (by, word, turn) => {
+      const b = el('button', 'turn', icon('arrow', 2, YELLOW, turn)); b.type = 'button'; b.setAttribute('aria-label', word + ' Figur');
+      b.onclick = () => { audio(); view = (view + by + n) % n; if (C.pickHero(save, view)) persist(); title(); tellHero(); menu.querySelector(by < 0 ? '.turn' : '.turn:last-child').focus({ preventScroll: true }); };
+      return b;
+    };
+    const face = el('span', open ? 'face' : 'face locked', icon(h.id + '.stand', H < 720 ? 5 : 7, h.color), ...(open ? [] : [icon('lock', 2)]));
+    const out = [el('div', 'pick', browse(-1, 'Vorige', 0), face, browse(1, 'Nächste', Math.PI)), el('p', '', ...label(`${h.name} ${view + 1}/${n}`, 2)), el('p', '', ...label(h.perk, 1.34, '#d8d2a8'))];
+    if (open) return [...out, el('p', 'chosen', ...label('GEWÄHLT', 2))];
+    const b = button('KAUFEN', () => { if (!C.buyHero(save, view)) return; persist(); title(); tellHero(); chime([0, 4, 7, 12, 16], 440); menu.querySelector('.turn').focus({ preventScroll: true }); }, false, [icon('coin', 2), ...label(String(h.cost), 2)]);
+    b.disabled = save.coins < h.cost; b.setAttribute('aria-label', `${h.name} kaufen für ${h.cost} Münzen, du hast ${save.coins}`);
+    return [...out, b];
+  }
+  const tellHero = () => { const h = C.HEROES[view]; live.textContent = `${h.name}: ${h.perk}. ${save.owned.includes(view) ? 'Gewählt' : 'Gesperrt, ' + h.cost + ' Münzen'}`; };
+
   function title() {
     if (screen === 'play' || screen === 'pause' || screen === 'boon') bank();
-    screen = 'title'; pauseBtn.hidden = true; begin('demo');
+    if (screen !== 'title' || mode !== 'demo') { view = save.hero; begin('demo'); }
+    screen = 'title'; pauseBtn.hidden = true;
     const levels = el('div', 'levels');
     LEVELS.forEach((l, i) => {
       const open = i <= save.unlocked, b = el('button', '', ...(open ? label(String(i + 1), 3) : [icon('lock', 2)]));
@@ -313,9 +333,9 @@
     const buy = button(save.shield + '/' + C.MAX_SHIELD, () => { if (save.coins < SHIELD_PRICE || save.shield >= C.MAX_SHIELD) return; save.coins -= SHIELD_PRICE; save.shield++; persist(); title(); chime([0, 5, 12], 330); }, false, [icon('coin', 2), ...label(String(SHIELD_PRICE), 2)]);
     buy.prepend(icon('shield', 2)); buy.disabled = save.coins < SHIELD_PRICE || save.shield >= C.MAX_SHIELD;
     buy.setAttribute('aria-label', `Schild kaufen für ${SHIELD_PRICE} Münzen, ${save.shield} von ${C.MAX_SHIELD} vorhanden`);
-    const head = el('h1', '', ...['NEON', 'GRUFT'].map(s => label(s, 6)[0]), el('span', 'sr', 'Neongruft'));
+    const head = el('h1', '', ...['NEON', 'GRUFT'].map(s => label(s, H < 720 ? 4 : 6)[0]), el('span', 'sr', 'Neongruft'));
     const now = save.daily.date === today() ? save.daily.score : 0;
-    menu.className = ''; menu.replaceChildren(head, icon('stand', H < 720 ? 5 : 7), button('ENDLOS', () => start('endless'), true), line('REKORD ' + save.best),
+    menu.className = ''; menu.replaceChildren(head, ...heroPicker(), button('ENDLOS', () => start('endless'), true), line('REKORD ' + save.best),
       button('TAGESGRUFT', () => start('daily')), ...(now ? [line('HEUTE ' + now)] : []), levels, el('div', 'duo', buy, soundButton(true)), el('p', 'row', icon('coin', 2), ...label(String(save.coins), 2), el('span', 'sr', 'Münzen')));
     menu.hidden = false; menu.scrollTop = 0;
   }
@@ -397,12 +417,12 @@
       if (wait) cells = anim.old.concat(anim.r.path.map(([x, y]) => [x, y, g.turn]));
       flown = Math.floor(anim.t) - from;
     }
-    const max = C.lightMoves(g);
+    const max = C.lightMoves(g), glow = [1, 3, 5].map(i => parseInt(skin().color.slice(i, i + 2), 16));
     for (let i = 1, k = 0; i < cells.length; i++) {
       const [a, b] = cells[i - 1], [c, d, m] = cells[i];
       if (m === g.turn && ++k > flown) break;
       if (Math.abs(a - c) + Math.abs(b - d) !== 1) continue;
-      const f = 1 - (g.turn - m) / max; ctx.fillStyle = `rgb(${Math.round(70 + 150 * f)},${Math.round(60 + 130 * f)},0)`;
+      const f = 1 - (g.turn - m) / max; ctx.fillStyle = `rgb(${glow.map(v => Math.round(v * (0.28 + 0.56 * f)))})`;
       ctx.fillRect(X(Math.min(a, c) + 0.5) - u, Y(Math.max(b, d) + 0.5) - u, a === c ? 2 * u : cell + 2 * u, b === d ? 2 * u : cell + 2 * u);
     }
   }
@@ -424,7 +444,7 @@
     const color = p.cause ? CYAN : '#fff', [dx, dy] = { up: [0, 1], down: [0, -1], left: [-1, 0], right: [1, 0] }[aimDir];
     ctx.fillStyle = color;
     for (let i = 1.5; i <= p.path.length - 0.5; i += 0.5) ctx.fillRect(X(g.x + 0.5 + dx * i) - u, Y(g.y + 0.5 + dy * i) - u, 2 * u, 2 * u);
-    if (p.cause) stamp('cross', p.x + 0.5, p.y + 0.5, CYAN); else stamp('stand', p.x + 0.5, p.y + 0.5, '#ffffff', TURN[aimDir]);
+    if (p.cause) stamp('cross', p.x + 0.5, p.y + 0.5, CYAN); else stamp(skin().id + '.stand', p.x + 0.5, p.y + 0.5, '#ffffff', TURN[aimDir]);
   }
 
   function heroAt() {
@@ -467,9 +487,9 @@
 
     drawLight();
     for (const b of blasts) drawBlast(b);
-    if (ghost.length) { const q = C.ghostAt(ghost, g.t); if (q && q.y < top && q.y > bottom) stamp(q.flying ? 'ball' : 'stand', q.x + 0.5, q.y + 0.5, GHOST); }
+    if (ghost.length) { const q = C.ghostAt(ghost, g.t); if (q && q.y < top && q.y > bottom) stamp(q.flying ? 'ball' : skin().id + '.stand', q.x + 0.5, q.y + 0.5, GHOST); }
     if (aiming()) drawAim();
-    ctx.fillStyle = YELLOW; for (const t of trails) drawTrail(t);
+    ctx.fillStyle = skin().color; for (const t of trails) drawTrail(t);
     drawHero();
     const [hx, hy] = heroAt();
     for (const o of orbs) if (o.t > 0) { const f = (o.t / 0.38) ** 2, x = o.x + (hx + 0.5 - o.x) * f, y = o.y + (hy + 0.5 - o.y) * f; if (o.name) stamp(o.name, x, y, YELLOW); else { ctx.fillStyle = YELLOW; ctx.fillRect(X(x) - u, Y(y) - u, 2 * u, 2 * u); } }
@@ -494,9 +514,9 @@
     if (g.dead && !anim) return;
     const [x, y] = heroAt();
     if (g.invuln > 0 && Math.floor(clock * 14) & 1) return;
-    if (anim) return stamp('ball', x + 0.5, y + 0.5, YELLOW);
+    if (anim) return stamp('ball', x + 0.5, y + 0.5, skin().color);
     const beat = clock % 3.1, name = landed < 0.09 ? 'land' : beat < 0.13 ? 'blink' : !calm() && Math.floor(clock * 2.6) & 1 ? 'idle' : 'stand';
-    stamp(name, x + 0.5, y + 0.5, YELLOW, TURN[stand], clock % 7 > 4.6 ? -1 : 1);
+    stamp(skin().id + '.' + name, x + 0.5, y + 0.5, skin().color, TURN[stand], clock % 7 > 4.6 ? -1 : 1);
   }
 
   function drawHud() {
@@ -510,7 +530,7 @@
     // unten links: Schild und Restzeit
     const b = 3, bx = l + 10, by = snap(H - safeBottom - 112), art = S.ART.emblem;
     ctx.fillStyle = '#000'; art.forEach((row, j) => { const a = row.indexOf('#'), e = row.lastIndexOf('#'); ctx.fillRect(bx + (a - 1) * b, by + (j - 1) * b, (e - a + 3) * b, 3 * b); }); ctx.fillRect(bx + 16 * b, by + 28, 18, 18);
-    ctx.drawImage(S.sprite('emblem', YELLOW), bx, by, 16 * b, 15 * b); S.text(ctx, String(g.shield), bx + 17 * b, by + 31, 5 / 3, YELLOW);
+    ctx.drawImage(S.sprite('emblem', YELLOW), bx, by, 16 * b, 15 * b); S.text(ctx, String(g.shield + g.guard), bx + 17 * b, by + 31, 5 / 3, YELLOW);
     // Lichtenergie fuer die Zeitlupe
     const ex = bx + 70, max = C.maxEnergy(g), ew = Math.round(64 * max / 100), low = g.energy < 15;
     ctx.fillStyle = '#000'; ctx.fillRect(ex - 3, by + 6, ew + 32, 30); ctx.drawImage(S.sprite('lamp', YELLOW), ex, by + 9, 24, 24);
@@ -552,9 +572,9 @@
     for (const o of orbs) o.t += dt; orbs = orbs.filter(o => o.t < 0.38);
     clock += dt; landed += dt; shake = Math.max(0, shake - dt);
     if (mode === 'demo') demo(dt);
-    const had = g.shield;
+    const had = g.shield + g.guard;
     if (!g.won) C.tick(g, dt);
-    if (g.shield < had) { guarded(g.x, g.y); keep(); }
+    if (g.shield + g.guard < had) { guarded(g.x, g.y); keep(); }
     for (const t of trails) t.t += dt * C.SPEED;
     trails = trails.filter(t => t.t < t.len + 5.4);
     if (anim) { anim.t += dt * C.SPEED; if (anim.t >= anim.pts.length - 1) land(); else passed(anim); }

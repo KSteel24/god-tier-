@@ -48,3 +48,16 @@ test('sprites: rectangular, tiles are 12x12, font covers the letters used in the
   assert.ok([...'ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ0123456789 x+-.:!/%'].every(has));
   for (const b of require('./core.js').BOONS) assert.ok([...b.name + b.text].every(has), b.text);
 });
+test('heroes: own drawing with four different frames, readable on black, not mistaken for danger', () => {
+  const { ART, has } = require('./sprites.js'), { HEROES } = require('./core.js'), seen = new Set();
+  const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255), lum = c => rgb(c).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+  for (const h of HEROES) {
+    const frames = ['stand', 'idle', 'blink', 'land'].map(f => (ART[h.id + '.' + f] || []).join('\n'));
+    assert.ok(frames.every(Boolean) && new Set(frames).size === 4, h.id);
+    frames.forEach((f, i) => { assert.ok(f.split('\n')[11].includes('#'), `${h.id} floats in frame ${i}`); seen.add(f); });
+    assert.ok((lum(h.color) + 0.05) / 0.05 >= 8, h.id + ' contrast');
+    const cyan = rgb('#1ff0d0'); assert.ok(Math.hypot(...rgb(h.color).map((v, i) => v - cyan[i])) > 0.6, h.id + ' looks like danger');
+    assert.ok([...h.name + h.perk].every(has), h.name);
+  }
+  assert.strictEqual(seen.size, HEROES.length * 4);
+});

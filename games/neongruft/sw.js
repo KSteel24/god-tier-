@@ -1,7 +1,7 @@
 'use strict';
 // Offline-Modus: online immer die neueste Fassung, ohne Netz die gespeicherte
 const PREFIX = 'neongruft-';
-const CACHE = PREFIX + 'v2';
+const CACHE = PREFIX + 'v3';
 const FILES = [
   './', './index.html', './style.css', './core.js', './levels.js', './sprites.js', './game.js', './manifest.webmanifest',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png',

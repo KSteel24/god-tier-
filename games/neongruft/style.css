@@ -24,6 +24,13 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .gap { height: 4px; }
 #menu .duo { display: flex; gap: 10px; width: min(270px, 100%); }
 #menu .duo .btn { width: auto; flex: 1 1 auto; padding: 0 8px; gap: 7px; }
+.pick { display: flex; align-items: center; gap: 14px; }
+.pick .turn { width: 48px; height: 48px; display: grid; place-items: center; }
+.pick .face { display: grid; place-items: center; min-width: 88px; }
+.pick .face.locked > canvas:first-child { filter: brightness(.45); }
+.chosen { min-height: 50px; display: grid; place-items: center; } /* gleich hoch wie der Kaufknopf, damit nichts springt */
+.pick .face > canvas { grid-area: 1 / 1; }
+.pick .face > canvas + canvas { align-self: end; justify-self: end; position: relative; z-index: 1; background: #000; }
 .boons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 14px; max-width: 270px; }
 #menu.boon { justify-content: flex-end; gap: 10px; background: linear-gradient(transparent, #000 45%); touch-action: none; padding-bottom: calc(var(--safe-bottom) + 28px); }
 #menu .card { width: min(360px, 100%); min-height: 68px; display: grid; grid-template-columns: 36px 1fr 24px; align-items: center; gap: 12px; padding: 0 12px; border: 3px solid var(--gelb); background: #000; text-align: left; }

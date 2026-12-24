@@ -446,3 +446,48 @@ test('levels: every level has several circles to fly', () => {
     assert.ok(found >= 3, `level ${i + 1}: ${found}`);
   });
 });
+
+// ---------- Figuren ----------
+const who = name => C.HEROES.findIndex(h => h.id === name);
+test('heroes: six with fixed order and price, the first one is free', () => {
+  assert.deepStrictEqual(C.HEROES.map(h => [h.id, h.cost]), [['glimm', 0], ['funk', 100], ['muemmel', 200], ['klotz', 350], ['schwade', 500], ['zacke', 800]]);
+  assert.strictEqual(C.newGame(1).hero, 0);
+});
+test('heroes: each perk works, in endless mode and in levels', () => {
+  const after = hero => { const g = C.newGame(3, hero); g.started = true; C.tick(g, 1); return g.flood; };
+  assert.deepStrictEqual([0, who('funk')].map(h => C.lightMoves(C.newGame(1, h))), [8, 11]);
+  assert.deepStrictEqual([0, who('muemmel')].map(h => C.newGame(1, h).energy), [100, 140]);
+  assert.deepStrictEqual([0, who('klotz')].map(h => C.newGame(1, h).guard), [0, 1]);
+  assert.ok(after(who('schwade')) < after(0));
+  const wide = hero => { const g = on(ring(), 1, 1, { hero }); g.grid[0][3] = T.SPIKE; fly(g, lap); return g.grid[0][3]; };
+  assert.deepStrictEqual([wide(0), wide(who('zacke'))], [T.SPIKE, T.WALL]);
+  assert.deepStrictEqual([C.loadLevel(LEVELS[0], 0, who('muemmel')).energy, C.loadLevel(LEVELS[0], 0, who('klotz')).guard], [140, 1]);
+});
+test('heroes: perks stack with boons and do not use up their limit', () => {
+  const g = C.newGame(1, who('funk')); g.offer = ['lang']; C.choose(g, 0);
+  assert.strictEqual(C.lightMoves(g), 14);
+  assert.deepStrictEqual(g.boons, { lang: 1 });
+});
+test('heroes: the built-in shield goes first and never becomes a bought one', () => {
+  const g = on(grid('#...x'), 1, 0, { guard: 1, shield: 1 });
+  C.move(g, 'right'); assert.deepStrictEqual([g.guard, g.shield, g.dead], [0, 1, false]);
+  g.invuln = 0; C.move(g, 'right'); assert.deepStrictEqual([g.shield, g.dead], [0, false]);
+  g.invuln = 0; C.move(g, 'right'); assert.strictEqual(g.dead, true);
+});
+test('heroes: buying costs coins once, choosing an owned one is free', () => {
+  const s = { coins: 250, owned: [0], hero: 0 };
+  assert.strictEqual(C.pickHero(s, 1), false);
+  assert.strictEqual(C.buyHero(s, 1), true);
+  assert.deepStrictEqual(s, { coins: 150, owned: [0, 1], hero: 1 });
+  assert.strictEqual(C.buyHero(s, 1), false);
+  assert.strictEqual(C.buyHero(s, 2), false);
+  assert.strictEqual(C.buyHero(s, 9), false);
+  assert.strictEqual(C.pickHero(s, 0), true);
+  assert.deepStrictEqual(s, { coins: 150, owned: [0, 1], hero: 0 });
+  assert.strictEqual(C.buyHero({ coins: 100, owned: [0], hero: 0 }, 1), true, 'exact amount is enough');
+});
+test('heroes: old and damaged saves fall back to what is owned', () => {
+  assert.deepStrictEqual(C.cleanHeroes(undefined, undefined), { owned: [0], hero: 0 });
+  assert.deepStrictEqual(C.cleanHeroes([1, 'x', 99, 3, 3, -1, 1.5], 3), { owned: [0, 1, 3], hero: 3 });
+  assert.deepStrictEqual(C.cleanHeroes([1], 5), { owned: [0, 1], hero: 0 });
+});

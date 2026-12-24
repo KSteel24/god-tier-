@@ -2,7 +2,7 @@
 // Erzeugt icons/icon-{180,192,512}.png. Nur Node-Bordmittel: node scripts/make-icons.js
 const fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib');
 
-const { ART } = require('../sprites.js'), FIGURE = ART.stand, N = 12;
+const { ART } = require('../sprites.js'), FIGURE = ART['glimm.stand'], N = 12;
 
 const crc = b => { let c = ~0; for (const v of b) { c ^= v; for (let i = 0; i < 8; i++) c = (c >>> 1) ^ (c & 1 ? 0xedb88320 : 0); } return ~c >>> 0; };
 function chunk(type, data) {

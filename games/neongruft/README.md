@@ -11,6 +11,8 @@ Eigenes Wisch-Labyrinth für das iPhone im Hochformat. Glimm, die Laternenfigur,
 - **Segen:** Nach jedem Endlos-Abschnitt 1 aus 3 (elf Arten, stapelbar, vom Seed bestimmt). Wischen links, hoch, rechts oder tippen.
 - **Tagesgruft:** Alle spielen am selben Datum dieselbe Gruft, ohne mitgebrachte Schilde. Der eigene beste Lauf des Tages fliegt grau mit. Teilen gibt nur Text an das Gerät weiter.
 
+- **Figuren:** Glimm (frei), Funk 100 (Spur hält länger), Mümmel 200 (mehr Lichtenergie), Klotz 350 (startet mit Schild), Schwade 500 (langsamere Flut), Zacke 800 (größere Sprengung). Einmal mit Münzen kaufen. In der Tagesgruft zählt nur das Aussehen.
+
 | Datei | Inhalt |
 |---|---|
 | `core.js` | Regeln, Löser, Generator (ohne DOM) |

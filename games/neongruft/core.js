@@ -365,17 +365,44 @@
     { id: 'hall', name: 'NACHHALL', text: 'KREIS SENKT FLUT', max: 3 },
     { id: 'atem', name: 'LANGER ATEM', text: 'SERIE HÄLT LÄNGER', max: 3 },
   ];
-  const boon = (g, name) => g.boons[name] || 0;
+  // Figuren: Reihenfolge ist der gespeicherte Index, nur hinten anhaengen. gift = Segen, den die Figur von Haus aus hat
+  const HEROES = [
+    { id: 'glimm', name: 'GLIMM', color: '#ffe600', cost: 0, perk: 'KANN ALLES EIN WENIG' },
+    { id: 'funk', name: 'FUNK', color: '#c4ff3d', cost: 100, perk: 'SPUR HÄLT LÄNGER', gift: 'lang' },
+    { id: 'muemmel', name: 'MÜMMEL', color: '#ffc9e2', cost: 200, perk: 'MEHR LICHTENERGIE', gift: 'glut' },
+    { id: 'klotz', name: 'KLOTZ', color: '#ffb84d', cost: 350, perk: 'STARTET MIT SCHILD', guard: 1 },
+    { id: 'schwade', name: 'SCHWADE', color: '#d4c2ff', cost: 500, perk: 'LANGSAMERE FLUT', gift: 'ruhe' },
+    { id: 'zacke', name: 'ZACKE', color: '#ff9270', cost: 800, perk: 'GRÖSSERE SPRENGUNG', gift: 'wucht' },
+  ];
+  const boon = (g, name) => (g.boons[name] || 0) + (HEROES[g.hero].gift === name ? 1 : 0);
+  function equip(g, hero) {
+    g.hero = hero; g.guard = HEROES[hero].guard || 0; g.energy = maxEnergy(g);
+    return g;
+  }
+  function pickHero(save, i) {
+    if (!save.owned.includes(i)) return false;
+    save.hero = i; return true;
+  }
+  function buyHero(save, i) {
+    const h = HEROES[i];
+    if (!h || save.owned.includes(i) || save.coins < h.cost) return false;
+    save.coins -= h.cost; save.owned.push(i); save.hero = i;
+    return true;
+  }
+  function cleanHeroes(owned, hero) {
+    const list = [...new Set([0, ...(Array.isArray(owned) ? owned : [])])].filter(i => Number.isInteger(i) && i in HEROES);
+    return { owned: list, hero: list.includes(hero) ? hero : 0 };
+  }
   // Eigener Zufallsstrom aus Seed und Abschnitt: unabhaengig davon, wie gespielt wurde
   function offerFor(g, section) {
     const s = { rng: Math.imul(g.seed ^ 0x5bd1e995, 31) + Math.imul(section, 0x9E3779B1) | 0 }, pool = BOONS.map(b => b.id);
     for (let i = pool.length - 1; i > 0; i--) { const j = int(s, 0, i); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-    return pool.filter(b => boon(g, b) < BOONS.find(q => q.id === b).max && (b !== 'schild' || g.shield < MAX_SHIELD)).slice(0, 3);
+    return pool.filter(b => (g.boons[b] || 0) < BOONS.find(q => q.id === b).max && (b !== 'schild' || g.shield < MAX_SHIELD)).slice(0, 3);
   }
   function choose(g, i) {
     if (!g.offer || g.dead || !(i in g.offer)) return false;
     const name = g.offer[i];
-    g.offer = null; g.boons[name] = boon(g, name) + 1;
+    g.offer = null; g.boons[name] = (g.boons[name] || 0) + 1;
     if (name === 'schild') g.shield = Math.min(MAX_SHIELD, g.shield + 1);
     if (name === 'glut') light(g, 40);
     if (g.level === null) grow(g);
@@ -392,11 +419,12 @@
     flood: -7, level: null, won: false, started: false, dead: false, cause: '',
     shield: 0, freeze: 0, magnet: 0, invuln: 0, dots: 0, coins: 0, stars: 0, combo: 0, comboT: 0, points: 0, best: 0,
     trail: [], turn: 0, claimed: [], loops: 0, marks: [0], aim: false, energy: 100, boons: {}, offer: null,
+    hero: 0, guard: 0, // guard = Schild der Figur, wird zuerst verbraucht und nie gespeichert
   });
 
-  function loadLevel(level, index) {
+  function loadLevel(level, index, hero = 0) {
     const { grid, drones, start } = parse(level);
-    const g = { ...blank(1), grid, drones, x: start.x, y: start.y, level: index };
+    const g = equip({ ...blank(1), grid, drones, x: start.x, y: start.y, level: index }, hero);
     for (const [x, y] of analyze(level).cells) if (grid[y][x] === T.EMPTY && !(x === start.x && y === start.y)) grid[y][x] = T.DOT;
     return g;
   }
@@ -410,8 +438,8 @@
       for (const d of c.drones) g.drones.push(d.axis ? { ...d, y0: d.y0 + base, y1: d.y1 + base } : { ...d, y: d.y + base });
     }
   }
-  function newGame(seed) {
-    const g = blank(seed);
+  function newGame(seed, hero = 0) {
+    const g = equip(blank(seed), hero);
     grow(g);
     g.y = g.best = slide(g.grid, ENTRY, -1, 'up').y;
     if (g.grid[g.y][g.x] !== T.EMPTY) g.grid[g.y][g.x] = T.EMPTY;
@@ -440,7 +468,8 @@
 
   // Treffer: ein Schild faengt ihn ab, sonst Tod
   function hit(g, cause) {
-    if (g.shield) { g.shield--; g.invuln = 1; }
+    if (g.guard) { g.guard--; g.invuln = 1; }
+    else if (g.shield) { g.shield--; g.invuln = 1; }
     else { g.dead = true; g.cause = cause; }
   }
 
@@ -630,7 +659,7 @@
   }
 
   const api = { T, W, H, SPEED, MAX_SHIELD, RHYTHM_PERIOD, RHYTHM_SAFE, solid, slide, solve, timedOn, labyrinth, arm, makeChunk, newGame, loadLevel, analyze, tour, move, tick, route, flyerPos, rhythmOn, multiplier, score, rand, int,
-    LIGHT_MOVES, BOONS, MAX_LOG, loopIn, preview, unstuck, offerFor, choose, lightMoves, maxEnergy, dailySeed, ghostAt, cleanLog, shareText };
+    HEROES, pickHero, buyHero, cleanHeroes, LIGHT_MOVES, BOONS, MAX_LOG, loopIn, preview, unstuck, offerFor, choose, lightMoves, maxEnergy, dailySeed, ghostAt, cleanLog, shareText };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Core = api;
 })(this);
