@@ -232,8 +232,8 @@ function setSound(on) {
   $('sound').setAttribute('aria-pressed', on);
   $('sound').textContent = on ? 'Klang an' : 'Klang aus';
   localStorage.setItem('klang', on ? '1' : '0');
-  // Klang an: auch bei stummgeschaltetem iPhone hörbar (Safari ab 16.4)
-  if (navigator.audioSession) navigator.audioSession.type = on ? 'playback' : 'auto';
+  // Wie Tastaturklicks: kein Wiedergabe-Symbol, Musik läuft weiter, Stummschalter gilt (Safari ab 16.4)
+  if (navigator.audioSession) navigator.audioSession.type = 'ambient';
 }
 $('night').onclick = () => setNight(!document.documentElement.classList.contains('night'));
 $('sound').onclick = () => { setSound(!soundOn); click(false); };
