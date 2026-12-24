@@ -8,9 +8,9 @@
 
   const HEROES = C.HEROES;
   // Zonen: Kante, Grund, Stein
-  const ZONES = [['#d99a3d', '#120c10', '#3a2418'], ['#35c9e8', '#07131a', '#123040'], ['#4fd67a', '#08140e', '#173524'], ['#c65bd6', '#140a1a', '#341844'], ['#e0334c', '#19070a', '#47141c']];
+  const ZONES = [['#ffd23f', '#0e1216', '#1d5560', '#123740'], ['#4fe0e8', '#140f0a', '#6b5316', '#47370c'], ['#4fd67a', '#0b120c', '#245238', '#163524'], ['#ff7be0', '#120a16', '#4a2458', '#31163b'], ['#ff6a4a', '#180808', '#5e2024', '#3e1216']];
   const HERO_ART = ['spartaner', 'poseidon', 'athena', 'hermes', 'achilles', 'zeus'];
-  const ITEMS = { [T.GEM]: 'amphora', [T.SHIELD]: 'aegis', [T.FREEZE]: 'trident', [T.MAGNET]: 'laurel', [T.BOLT]: 'bolt' };
+  const ITEMS = { [T.GEM]: 'amphora', [T.SHIELD]: 'aegis', [T.FREEZE]: 'trident', [T.MAGNET]: 'laurel', [T.BOLT]: 'bolt', [T.CHEST]: 'chest' };
   // Sprite mittig auf (m, n) zeichnen, ohne Glaettung
   function stamp(c, name, m, n, size, flip = false, squashX = 1, squashY = 1) {
     c.save(); c.imageSmoothingEnabled = false; c.translate(m, n); c.scale(flip ? -squashX : squashX, squashY);
@@ -98,6 +98,8 @@
     const r = C.move(g, dir);
     if (!r) return;
     face = dir;
+    const n = r.path.length; // nach einem Sprungfeld in Fahrtrichtung schauen
+    if (n > 1 && !r.usedShield) { const [ax, ay] = r.path[n - 2], [bx, by] = r.path[n - 1]; face = bx > ax ? 'right' : bx < ax ? 'left' : by > ay ? 'up' : 'down'; }
     const bounced = had && r.usedShield;
     anim = { pts: [from, ...r.path, ...(bounced ? [from] : [])], t: 0, events: r.events, bounced, levelUp: g.current > level ? g.current : 0 };
     beep(220, 0.09, 'sawtooth', 0.08, 660);
@@ -205,25 +207,65 @@
 
   const zoneNow = () => ZONES[Math.floor(g.current / 4) % ZONES.length];
 
+  // Tempelstein je Zone: 0 Quader, 1 Maeander, 2 gesprungen
+  const MEANDER = ['................', '.##############.', '.#............#.', '.#.##########.#.', '.#.#........#.#.', '.#.#.######.#.#.', '.#.#.#....#.#.#.', '.#.#.#.##.#.#.#.', '.#.#.#..#.#.#.#.', '.#.#.####.#.#.#.', '.#.#......#.#.#.', '.#.########.#.#.', '.#..........#.#.', '.############.#.', '..............#.', '................'];
+  const tiles = {};
+  function wallTile(zone, kind) {
+    const key = zone[0] + kind;
+    if (tiles[key]) return tiles[key];
+    const c = document.createElement('canvas'); c.width = c.height = 16;
+    const x = c.getContext('2d'), px = (col, a, b, w = 1, h = 1) => { x.fillStyle = col; x.fillRect(a, b, w, h); };
+    px(zone[2], 0, 0, 16, 16);
+    px('#ffffff22', 0, 0, 16, 1); px('#ffffff22', 0, 0, 1, 16); px(zone[3], 0, 15, 16, 1); px(zone[3], 15, 0, 1, 16);
+    if (kind === 1) MEANDER.forEach((r, j) => [...r].forEach((ch, i) => ch === '#' && px(zone[3], i, j)));
+    else {
+      px(zone[3], 1, 7, 14, 1); px(zone[3], 5, 1, 1, 6); px(zone[3], 11, 8, 1, 7);
+      if (kind === 2) [[9, 1], [9, 2], [8, 3], [9, 4], [10, 5], [3, 9], [4, 10], [4, 11], [5, 12], [3, 12]].forEach(([a, b]) => px('#0009', a, b));
+    }
+    return (tiles[key] = c);
+  }
+  // Magma als kachelbares Muster
+  let magma = null;
+  function magmaPattern() {
+    if (magma) return magma;
+    const c = document.createElement('canvas'); c.width = c.height = 32;
+    const x = c.getContext('2d');
+    for (let j = 0; j < 32; j++) for (let i = 0; i < 32; i++) {
+      const v = Math.sin(i * Math.PI / 8 + Math.sin(j * Math.PI / 8) * 1.7) + Math.sin(j * Math.PI / 16 * 3 + Math.sin(i * Math.PI / 16) * 2);
+      x.fillStyle = Math.abs(v) < 0.22 ? '#ffd23f' : Math.abs(v) < 0.55 ? '#ff7a1f' : v > 0 ? '#c92a2a' : '#8f1530';
+      x.fillRect(i, j, 1, 1);
+    }
+    return (magma = ctx.createPattern(c, 'repeat'));
+  }
+
   function drawTile(t, x, y, edge, pending) {
     const px = sx(x), py = sy(y), m = px + cell / 2, n = py + cell / 2;
     const at = pending.get(x + ',' + y);
     if (at !== undefined) t = at;
     if (t === T.WALL) {
-      const zone = zoneNow();
-      ctx.fillStyle = zone[2]; ctx.fillRect(px, py, cell, cell);
-      // Mauerwerk
-      ctx.fillStyle = '#0006';
-      ctx.fillRect(px, py + cell / 2 - 1, cell, 2); ctx.fillRect(px, py + cell - 2, cell, 2);
-      ctx.fillRect(px + ((x + y) % 2 ? cell * 0.3 : cell * 0.7), py, 2, cell / 2);
-      ctx.fillRect(px + ((x + y) % 2 ? cell * 0.75 : cell * 0.2), py + cell / 2, 2, cell / 2);
-      ctx.fillStyle = edge;
-      if (!solid(x, y + 1)) ctx.fillRect(px, py, cell, 3);
-      if (!solid(x, y - 1)) ctx.fillRect(px, py + cell - 3, cell, 3);
-      if (!solid(x - 1, y)) ctx.fillRect(px, py, 3, cell);
-      if (!solid(x + 1, y)) ctx.fillRect(px + cell - 3, py, 3, cell);
+      const zone = zoneNow(), h = (x * 7 + y * 13) % 11;
+      const open = [!solid(x, y + 1), !solid(x, y - 1), !solid(x - 1, y), !solid(x + 1, y)];
+      if (open[2] && open[3]) stamp(ctx, 'column', m, n, cell); // freistehend: Saeule
+      else {
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(wallTile(zone, h < 3 ? 1 : h === 3 ? 2 : 0), px, py, cell, cell);
+        ctx.fillStyle = edge;
+        if (open[0]) ctx.fillRect(px, py, cell, 3);
+        if (open[1]) ctx.fillRect(px, py + cell - 3, cell, 3);
+        if (open[2]) ctx.fillRect(px, py, 3, cell);
+        if (open[3]) ctx.fillRect(px + cell - 3, py, 3, cell);
+      }
     } else if (t === T.SPIKE) {
-      stamp(ctx, 'skull', m, n + Math.sin(clock * 6 + x * 2 + y) * 1.5, cell * 1.05);
+      // an Boden oder Decke: Stacheln, frei schwebend: brennender Schaedel
+      if (solid(x, y - 1)) stamp(ctx, 'spikes', m, n, cell);
+      else if (solid(x, y + 1)) stamp(ctx, 'spikes', m, n, cell, false, 1, -1);
+      else stamp(ctx, 'skull', m, n + Math.sin(clock * 6 + x * 2 + y) * 1.5, cell * 1.05);
+    } else if (t >= T.PAD_UP) {
+      const pulse = 1 + 0.08 * Math.sin(clock * 8);
+      ctx.save(); ctx.translate(m, n);
+      ctx.rotate(t === T.PAD_LEFT ? -Math.PI / 2 : t === T.PAD_RIGHT ? Math.PI / 2 : 0);
+      stamp(ctx, 'pad', 0, 0, cell * pulse);
+      ctx.restore();
     } else if (t === T.DOT) {
       stamp(ctx, 'coin', m, n, cell * 0.8, false, 0.35 + 0.65 * Math.abs(Math.cos(clock * 3 + x + y)));
     } else if (t >= T.GEM) {
@@ -255,7 +297,7 @@
       else if (!e.done) {
         e.done = true; burst(e.x, e.y, e.t === T.DOT ? '#ffd23f' : '#fff', e.t === T.DOT ? 4 : 18);
         if (e.t === T.DOT) beep(hz(660, Math.min(24, g.combo)), 0.05, 'square', 0.05);
-        else { beep(520, 0.3, 'triangle', 0.2, 1560); say(e.x, e.y, { 4: '+250', 5: 'AEGIS', 6: 'DREIZACK', 7: 'LORBEER', 8: 'BLITZ!' }[e.t], '#fff'); }
+        else { beep(520, 0.3, 'triangle', 0.2, 1560); say(e.x, e.y, { 4: '+250', 5: 'AEGIS', 6: 'DREIZACK', 7: 'LORBEER', 8: 'BLITZ!', 9: 'SCHATZ +3' }[e.t], '#fff'); }
       }
     }
     const top = Math.ceil(cam + H * 0.62 / cell) + 1, bottom = Math.max(0, Math.floor(cam - H * 0.4 / cell) - 1);
@@ -307,14 +349,19 @@
     // Rauschflut
     const fy = sy(g.flood - 1);
     if (fy < H + 20) {
-      const color2 = g.freeze > 0 ? '#35c9e8' : '#ff6a1f';
-      const gr = ctx.createLinearGradient(0, fy, 0, fy + 220);
-      gr.addColorStop(0, color2 + 'dd'); gr.addColorStop(1, '#3a0508f5');
-      ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(-20, H + 20);
-      for (let x = -20; x <= W + 20; x += 14) ctx.lineTo(x, fy + Math.sin(x * 0.04 + clock * 4) * 5 + (g.freeze > 0 ? 0 : Math.random() * 6));
-      ctx.lineTo(W + 20, H + 20); ctx.fill();
-      ctx.fillStyle = '#ffd23faa';
-      if (g.freeze <= 0) for (let i = 0; i < 14; i++) ctx.fillRect(Math.random() * W, fy + 8 + Math.random() * 90, 3 + Math.random() * 6, 3 + Math.random() * 6);
+      const frozen = g.freeze > 0, wave = x => fy + Math.round((Math.sin(x * 0.05 + clock * (frozen ? 0 : 4)) * 5) / 3) * 3;
+      ctx.beginPath(); ctx.moveTo(-20, H + 20);
+      for (let x = -20; x <= W + 20; x += 8) { ctx.lineTo(x, wave(x)); ctx.lineTo(x + 8, wave(x)); }
+      ctx.lineTo(W + 20, H + 20);
+      ctx.save(); ctx.clip();
+      ctx.imageSmoothingEnabled = false;
+      const scroll = frozen ? 0 : (clock * 14) % 96;
+      ctx.translate(scroll, fy); ctx.scale(3, 3);
+      ctx.fillStyle = magmaPattern(); ctx.fillRect(-scroll / 3 - 12, -4, W / 3 + 60, (H - fy) / 3 + 24);
+      ctx.restore();
+      if (frozen) { ctx.fillStyle = '#35c9e8aa'; ctx.fillRect(0, fy, W, H - fy + 20); }
+      ctx.fillStyle = frozen ? '#e8fbff' : '#ffe66d';
+      for (let x = 0; x <= W; x += 8) ctx.fillRect(x, wave(x), 8, 3);
     }
 
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `900 ${cell * 0.6}px system-ui`;

@@ -1,7 +1,9 @@
 'use strict';
 // Reine Spiellogik: kein DOM, kein Netz. y = 0 ist unten, grid[y][x].
 (function (root) {
-  const T = { EMPTY: 0, WALL: 1, SPIKE: 2, DOT: 3, GEM: 4, SHIELD: 5, FREEZE: 6, MAGNET: 7, BOLT: 8 };
+  const T = { EMPTY: 0, WALL: 1, SPIKE: 2, DOT: 3, GEM: 4, SHIELD: 5, FREEZE: 6, MAGNET: 7, BOLT: 8, CHEST: 9, PAD_UP: 10, PAD_LEFT: 11, PAD_RIGHT: 12 };
+  // Sprungfelder lenken um. Keines zeigt nach unten und je Abschnitt liegt hoechstens eines: keine Schleifen
+  const PADS = { 10: 'up', 11: 'left', 12: 'right' };
   const W = 11, H = 10;
   const DIRS = { up: [0, 1], down: [0, -1], left: [-1, 0], right: [1, 0] };
 
@@ -25,7 +27,7 @@
   const int = (s, a, b) => a + Math.floor(rand(s) * (b - a + 1));
 
   function slide(grid, x, y, dir, shield) {
-    const [dx, dy] = DIRS[dir];
+    let [dx, dy] = DIRS[dir];
     const path = [];
     let cx = x, cy = y;
     for (;;) {
@@ -36,6 +38,7 @@
       if (t === T.WALL) break;
       path.push([nx, ny]);
       cx = nx; cy = ny;
+      if (PADS[t]) [dx, dy] = DIRS[PADS[t]];
       if (t === T.SPIKE) {
         // Schild: Zug wird zurueckgefedert, dadurch entstehen keine ungeprueften Positionen
         if (shield) return { x, y, path, dead: false, usedShield: true };
@@ -113,6 +116,7 @@
     scatter(s, rows, r.land, T.FREEZE, 0.12);
     scatter(s, rows, r.land, T.MAGNET, 0.1);
     scatter(s, rows, r.land, T.BOLT, difficulty < 3 ? 0 : 0.12);
+    scatter(s, rows, r.land, T.CHEST, difficulty < 1 ? 0 : 0.08);
     // Medusa ersetzt einen Mauerstein, aendert also keinen Weg
     if (difficulty >= 2 && rand(s) < 0.45) placeMedusa(s, chunk);
     if (difficulty < 3 || rand(s) > Math.min(0.8, difficulty * 0.08)) return;
@@ -144,6 +148,10 @@
           else if (v < wall + spike) rows[y][x] = T.SPIKE;
         }
       if (rows[0][entryX] !== T.EMPTY) rows[0][entryX] = T.EMPTY;
+      if (difficulty >= 1 && rand(s) < 0.6) {
+        const x = int(s, 1, W - 2), y = int(s, 0, H - 2);
+        if (!(y === 0 && x === entryX)) rows[y][x] = int(s, T.PAD_UP, T.PAD_RIGHT);
+      }
       const r = solve(rows, entryX);
       // Landung im Abschnitt, Loesung braucht mehr als einen Zug
       if (!r.solvable || !r.softlockFree || r.land.y >= H - 1 || r.moves < 2) continue;
@@ -185,7 +193,7 @@
     const row = g.grid[y];
     if (!row) return;
     const t = row[x];
-    if (t < T.DOT) return;
+    if (t < T.DOT || t > T.CHEST) return;
     row[x] = T.EMPTY;
     events.push({ x, y, t });
     if (t === T.DOT) {
@@ -193,6 +201,7 @@
       g.comboT = 2;
       g.dots++; g.points += 10 * Math.min(5, 1 + Math.floor(g.combo / 10));
     } else if (t === T.GEM) { g.gems += g.hero === 4 ? 2 : 1; g.points += 250; }
+    else if (t === T.CHEST) { g.gems += g.hero === 4 ? 6 : 3; g.points += 750; }
     else if (t === T.SHIELD) g.shield = true;
     else if (t === T.FREEZE) g.freeze = 4;
     else if (t === T.MAGNET) g.magnet = 8;

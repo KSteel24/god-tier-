@@ -170,3 +170,38 @@ test('generator: medusas sit on walls with open view, only in later chunks', () 
   }
   assert.ok(seen > 30, `seen ${seen}`);
 });
+const open5 = () => [[1, 0, 0, 0, 0, 0, 1], [1, 0, 0, 0, 0, 0, 1], [1, 0, 0, 0, 0, 0, 1]];
+test('pad: turns the slide into its direction', () => {
+  const g = open5(); g[0][3] = T.PAD_UP;
+  const r = C.slide(g, 1, 0, 'right');
+  assert.deepStrictEqual([r.x, r.y > 2], [3, true]);
+  g[0][3] = T.PAD_LEFT;
+  assert.deepStrictEqual([C.slide(g, 5, 0, 'left').x, C.slide(g, 3, -1, 'up').x], [1, 1]);
+});
+test('pad: stays on the field and is never collected', () => {
+  const g = running(0); g.drones = []; g.medusas = [];
+  g.grid[g.y] = [1, 0, 0, T.PAD_RIGHT, 0, 0, 0, 0, 0, 0, 1]; g.x = 1;
+  C.move(g, 'right');
+  assert.strictEqual(g.grid[g.y][3], T.PAD_RIGHT);
+});
+test('chest: gives three amphorae, six for Achilles', () => {
+  const open = hero => {
+    const g = running(hero);
+    g.grid[g.y] = [1, 0, T.CHEST, 1, 1, 1, 1, 1, 1, 1, 1]; g.x = 1;
+    C.move(g, 'right'); return g.gems;
+  };
+  assert.deepStrictEqual([open(0), open(4)], [3, 6]);
+});
+test('generator: at most one pad per chunk, pads really occur', () => {
+  let pads = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    const s = { rng: seed };
+    let entry = 5;
+    for (let i = 0; i < 8; i++) {
+      const c = C.makeChunk(s, entry, i);
+      const n = c.rows.flat().filter(t => t === T.PAD_UP || t === T.PAD_LEFT || t === T.PAD_RIGHT).length;
+      assert.ok(n <= 1); pads += n; entry = c.exitX;
+    }
+  }
+  assert.ok(pads > 60, `pads ${pads}`);
+});

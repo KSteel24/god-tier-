@@ -20,6 +20,10 @@
     aegis: ['........', '...YYYYY', '..Yyyyyy', '.Yyybbbb', '.Yybbbbb', '.Yybbwwb', '.Yybwkbb', '.Yybbwwk', '.Yybbbbb', '.Yyybbbb', '..Yyybbb', '...Yyyyy', '....YYyy', '......YY', '........', '........'],
     trident: ['.......b', 'b.....bb', 'bb.....b', '.b.....b', '.b.....b', '.bb....b', '..bbbbbb', '.......B', '.......B', '.......B', '.......B', '.......B', '......yB', '.......B', '.......B', '........'],
     laurel: ['........', '....g...', '...gG.g.', '..gG.gG.', '..G.gG..', '.gG.G...', '.GgG....', '.gG.....', '.GgG....', '.gG.....', '..GgG...', '..gG.gg.', '...GgGG.', '.....yyy', '....y..y', '........'],
+    chest: ['........', '........', '...kkkkk', '..kBbbbb', '.kyBbbbb', '.kyBBBBB', '.kyyyyyy', '.kkkkkyy', '.kyBbkyk', '.kyBbbky', '.kyBbbbb', '.kyBbbbb', '.kyyyyyy', '.kkkkkkk', '........', '........'],
+    column: ['yyyyyyyy', '.YYYYYYY', '..yyyyyy', '...yYwyY', '...yYwyY', '...yYwyY', '...yYwyY', '...yYwyY', '...yYwyY', '...yYwyY', '...yYwyY', '...yYwyY', '...yYwyY', '..yyyyyy', '.YYYYYYY', 'yyyyyyyy'],
+    spikes: ['........', '........', '........', '........', '........', '........', '.r...r..', '.r...r..', '.w...w..', '.rr..rr.', 'rrR.rrR.', 'rrR.rrR.', 'rRR.rRR.', 'rRRrrRRr', 'RRRRRRRR', 'YYYYYYYY'],
+    pad: ['........', '.......y', '......yy', '.....yyy', '....yyyy', '......yy', 'w.....yy', 'ww......', 'www.....', 'wwwwkkkk', '.wwkyyyy', '..kyyYYY', '..kYYYYY', '.kkkkkkk', '........', '........'],
   };
   const FULL = {
     bolt: ['................', '.........yyyy...', '........ywwY....', '.......ywwY.....', '......ywwY......', '.....ywwY.......', '....ywwwyyyy....', '...yyyywwwY.....', '.......ywY......', '......ywY.......', '.....ywY........', '....ywY.........', '....yY..........', '...yY...........', '...Y............', '................'],
