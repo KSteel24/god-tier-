@@ -1,54 +1,51 @@
 :root {
-  --paper: #aeacb6; --ink: #2e2b29; --soft: #2f2c2b;
-  --light: 214, 204, 186; --sheet: #f2f1f0;
+  --paper: #b9bbc9; --ink: #3a3533; --soft: #35313a;
+  --light: 250, 243, 218; --warm: 247, 226, 190; --sheet: #f2f1f0;
   --type: "Courier Prime", "Courier New", Courier, monospace;
   color-scheme: light;
 }
 :root.night {
   --paper: #141316; --ink: #e9ddc6; --soft: #a69c8a;
-  --light: 190, 128, 52; --sheet: #211f23;
+  --light: 214, 160, 84; --warm: 150, 100, 50; --sheet: #211f23;
   color-scheme: dark;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; overflow: hidden; background: var(--paper); color: var(--ink);
   font-family: var(--type); transition: background-color .8s, color .8s; }
-/* Farben am Vorbild gemessen: kühles Grau, oben und rechts dunkler */
-:root:not(.night) body { background: linear-gradient(to bottom left, #908c95, rgba(144,140,149,0) 55%),
-  linear-gradient(#9e99a4, #b2b1bc 35%, #b8b6ba 70%, #b4b0ae); }
+/* Farben am Vorbild: kühles Blaugrau, oben rechts dunkler */
+:root:not(.night) body { background: linear-gradient(to bottom left, #99929c, rgba(153,146,156,0) 55%),
+  linear-gradient(to right, #c6ccdd, #b4b2be 80%); }
 #app { position: fixed; inset: 0 0 auto 0; height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 
-/* Licht: Kegel von unten auf die Schreibzeile */
-#glow { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none;
-  transition: transform .45s cubic-bezier(.2,.7,.2,1); }
-#glow::before, #glow::after { content: ""; position: absolute; transform: translate(-50%, -50%); border-radius: 50%; }
-#glow::before { width: 150vmax; height: 105vmax;
-  background: radial-gradient(closest-side, rgba(var(--light), .85), rgba(var(--light), .38) 35%, rgba(var(--light), 0)); }
-#glow::after { width: 260px; height: 120px; margin-top: 14px;
-  background: radial-gradient(closest-side, rgba(var(--light), 1), rgba(var(--light), 0));
-  animation: breathe 5s ease-in-out infinite; }
-@keyframes breathe { 50% { opacity: .65; transform: translate(-50%, -50%) scale(1.08); } }
-
-/* Maschine: feste Schreibstelle in der Mitte, Lampe im Schreibkopf */
+/* Schiene und fahrende Lampe: Licht fällt als Kegel nach oben */
 #machine { position: absolute; left: 0; right: 0; height: 0; pointer-events: none; }
-#beam { position: absolute; left: 0; right: 0; bottom: -4px; height: 190px; filter: blur(16px);
-  animation: flicker 6s ease-in-out infinite; }
-#beam::before { content: ""; position: absolute; inset: 0; clip-path: polygon(44% 100%, 56% 100%, 94% 0, 6% 0);
-  background: linear-gradient(to top, rgba(var(--light), 1), rgba(var(--light), 0)); }
-@keyframes flicker { 50% { opacity: .75; } }
-#platen { position: absolute; left: 0; right: 0; top: 4px; height: 9px;
-  background: linear-gradient(#55525a 0 3px, #c3c1c4 3px); box-shadow: 0 6px 14px rgba(0,0,0,.14); }
-#head { position: absolute; left: 50%; top: -3px; width: 66px; height: 20px; margin-left: -33px; border-radius: 10px;
-  background: linear-gradient(#d9d8da, #aeacaf); box-shadow: 0 0 18px 4px rgba(var(--light), .8), 0 2px 5px rgba(0,0,0,.3); }
-#head::after { content: "•••"; position: absolute; inset: 0; text-align: center; font: 11px/20px var(--type); color: #57524a; letter-spacing: 2px; }
-/* Typenhebel */
-#head i { position: absolute; left: 50%; bottom: 100%; width: 2px; height: 6px; margin-left: -1px; background: #4a4743; }
-#head i::before { content: ""; position: absolute; left: -5px; top: -2px; width: 12px; height: 2px; background: #4a4743; }
+#rail { position: absolute; left: 0; right: 0; top: -2px; height: 4px;
+  background: linear-gradient(#77747d, #3f3c44 50%, #d6d8e2); }
+#lamp { position: absolute; left: 0; top: 0; transition: transform .1s ease-out; }
+#machine.return #lamp { transition: transform .45s cubic-bezier(.3,.9,.3,1); }
+#light { position: absolute; left: -700px; bottom: -6px; width: 1400px; height: 760px; animation: breathe 6s ease-in-out infinite;
+  background:
+    radial-gradient(ellipse 130px 150px at 50% 100%, rgba(var(--light), 1) 20%, rgba(var(--light), 0)),
+    radial-gradient(ellipse 340px 62vh at 50% 100%, rgba(var(--light), .95), rgba(var(--warm), .8) 45%, rgba(var(--warm), .3) 75%, rgba(var(--warm), 0));
+  -webkit-mask-image: conic-gradient(from -78deg at 50% 100%, transparent, #000 22deg, #000 134deg, transparent 156deg, transparent);
+  mask-image: conic-gradient(from -78deg at 50% 100%, transparent, #000 22deg, #000 134deg, transparent 156deg, transparent); }
+@keyframes breathe { 50% { opacity: .86; } }
+#head { position: absolute; left: -26px; top: -10px; width: 68px; height: 20px; border-radius: 10px;
+  background: linear-gradient(#fdfcfa, #d5d3d6); box-shadow: 0 0 14px 3px rgba(var(--light), .8), 0 2px 4px rgba(0,0,0,.28); }
+#head b { position: absolute; left: 9px; top: 8px; width: 4px; height: 4px; border-radius: 50%; background: #fff3cf;
+  box-shadow: 7px 0 #fff3cf, 14px 0 #55505a; }
+/* T-Stift zeigt auf die Schreibstelle */
+#head i { position: absolute; left: 25px; bottom: 100%; width: 2px; height: 13px; background: #2f2b2b; }
+#head i::before { content: ""; position: absolute; left: -5px; top: -2px; width: 12px; height: 3px; background: #2f2b2b; }
 #head.strike i { animation: strike .14s ease-out; }
-@keyframes strike { 40% { transform: translateY(-9px); } }
+@keyframes strike { 40% { transform: translateY(-7px); } }
 
-header, footer { position: relative; display: flex; justify-content: space-between; align-items: center; padding: 4px 12px; }
-#count { font-size: 13px; color: var(--soft); padding-right: 8px; }
+header { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-end; padding: 2px 8px; transition: opacity .6s; }
+header div { display: flex; align-items: center; }
+#count { font-size: 13px; color: var(--soft); padding-right: 6px; }
+#openList { max-width: 70%; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+#app.zen header { opacity: .18; }
 button, .btn { font: 14px var(--type); color: var(--soft); background: none; border: 0; min-height: 44px; min-width: 44px;
   padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
   -webkit-tap-highlight-color: transparent; transition: transform .15s, color .3s; }
@@ -57,25 +54,21 @@ button[aria-pressed="true"] { color: var(--ink); text-decoration: underline; tex
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 main { position: relative; flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(transparent, #000 34%); mask-image: linear-gradient(transparent, #000 34%); }
-.sheet { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); width: min(100%, calc(19ch + 48px)); margin: 0 auto;
-  font: 17px/1.75 var(--type); transition: transform .12s ease-out; }
-.sheet.return { transition: transform .42s cubic-bezier(.3,.9,.3,1); }
-#mirror, #editor { grid-area: 1 / 1; font: 17px/1.75 var(--type); letter-spacing: 0; padding: 0 24px;
+  -webkit-mask-image: linear-gradient(transparent, #000 18%); mask-image: linear-gradient(transparent, #000 18%); }
+.sheet { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); width: min(100%, calc(62ch + 48px));
+  margin: 0 auto; font: 16px/1.7 var(--type); }
+#mirror, #editor { grid-area: 1 / 1; font: 16px/1.7 var(--type); letter-spacing: 0; padding: 0 24px;
   white-space: pre-wrap; overflow-wrap: break-word; word-break: break-word; tab-size: 4; }
 #mirror { pointer-events: none; }
 #editor { width: 100%; height: 100%; border: 0; outline: 0; resize: none; overflow: hidden; background: transparent;
   color: transparent; -webkit-text-fill-color: transparent; caret-color: transparent; }
 #editor::selection { background: rgba(150, 120, 80, .3); }
 #mirror .hintText { color: var(--soft); }
-.ink { animation: ink .5s ease-out both; }
-@keyframes ink { from { opacity: 0; text-shadow: 0 0 9px currentColor; } to { opacity: 1; text-shadow: 0 0 0 transparent; } }
+.ink { animation: ink .9s ease-out both; }
+@keyframes ink { from { opacity: .15; text-shadow: 0 0 6px currentColor; } to { opacity: 1; text-shadow: 0 0 0 transparent; } }
 
-#caret { position: absolute; left: 0; top: 0; width: 2px; height: 22px; background: var(--ink); opacity: 0; pointer-events: none;
-  transition: transform .09s ease-out; }
-#editor:focus ~ #caret { opacity: 1; animation: blink 1.1s steps(1) infinite; }
-#caret.typing { animation: none !important; }
-@keyframes blink { 50% { opacity: 0; } }
+/* unsichtbar: der T-Stift ist die Schreibmarke */
+#caret { position: absolute; left: 0; top: 0; width: 1px; height: 22px; opacity: 0; pointer-events: none; }
 
 dialog { margin: auto auto 0; width: min(100%, 640px); max-width: 100%; max-height: 82dvh; border: 0; border-radius: 20px 20px 0 0;
   background: var(--sheet); color: var(--ink); font-family: var(--type); padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); }
@@ -91,7 +84,7 @@ li small { font-size: 12px; color: var(--soft); }
 li [aria-current="true"] span { text-decoration: underline; text-underline-offset: 4px; }
 .hint { font-size: 12px; color: var(--soft); padding: 4px 8px; }
 
-#toast { position: fixed; left: 50%; bottom: calc(64px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+#toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%);
   display: flex; align-items: center; gap: 8px; padding: 0 8px 0 16px; border-radius: 999px; background: var(--sheet);
   box-shadow: 0 6px 24px rgba(0,0,0,.2); font-size: 14px; white-space: nowrap; z-index: 2; }
 #toast[hidden] { display: none; }

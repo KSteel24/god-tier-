@@ -2,13 +2,13 @@ import { countWords, titleOf, insertedRange, fileName, parseBackup, mergeNotes }
 import { allNotes, putNote, deleteNote } from './db.js';
 
 const $ = (id) => document.getElementById(id);
-const editor = $('editor'), mirror = $('mirror'), caret = $('caret'), glow = $('glow'),
+const editor = $('editor'), mirror = $('mirror'), caret = $('caret'),
   scroller = $('scroller'), app = $('app'), list = $('list'), toast = $('toast'),
-  machine = $('machine'), head = $('head');
+  machine = $('machine'), lamp = $('lamp'), head = $('head');
 const sheet = editor.parentElement;
-const ANCHOR = 0.62; // Höhe der Schreibzeile im sichtbaren Feld
+const ANCHOR = 0.66; // Höhe der Schreibzeile im sichtbaren Feld
 
-let notes = [], note, last = '', shownAt = 0, lineY = 0, saveTimer, typingTimer, toastTimer, selTimer, settle, frame;
+let notes = [], note, last = '', shownAt = 0, lineY = 0, saveTimer, toastTimer, selTimer, settle, frame;
 
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const blank = () => ({ id: newId(), text: '', created: Date.now(), updated: Date.now() });
@@ -21,7 +21,7 @@ function render(range) {
   // Messmarke an der Schreibmarke, frische Zeichen einzeln als Tinte
   const cuts = [...new Set([0, at, t.length, ...(range || [])])].sort((a, b) => a - b);
   const parts = [];
-  const mark = el('span');
+  const mark = el('span', { textContent: '\u2060' }); // Wortbinder: am Umbruch gehört die Marke zur unteren Zeile
   cuts.forEach((from, i) => {
     if (from === at) parts.push(mark);
     const to = cuts[i + 1];
@@ -32,6 +32,7 @@ function render(range) {
   });
   parts.push(t ? '\u200b' : el('span', { className: 'hintText', textContent: 'Schreib die erste Zeile …' }));
   mirror.replaceChildren(...parts);
+  $('openList').textContent = `${titleOf(t)} ✎`;
   $('count').textContent = countWords(t) === 1 ? '1 Wort' : `${countWords(t)} Wörter`;
   follow(mark);
 }
@@ -51,13 +52,11 @@ function follow(mark, smooth = true) {
       const goal = Math.min(target, scroller.scrollHeight - scroller.clientHeight);
       if (Math.abs(scroller.scrollTop - goal) > 2) scroller.scrollTo({ top: goal, behavior: 'smooth' });
     }, 450);
-    // Wagen: beim Schreiben wandert das Papier, die Schreibstelle bleibt in der Mitte
-    sheet.classList.toggle('return', y !== lineY);
+    // Lampe fährt auf der Schiene zur Schreibstelle, der Text bleibt stehen
+    machine.classList.toggle('return', y !== lineY);
     lineY = y;
-    sheet.style.transform = document.activeElement === editor ? `translateX(${s.width / 2 - x}px)` : '';
-    const gy = scroller.offsetTop + scroller.clientHeight * ANCHOR + 16;
-    glow.style.transform = `translate(${app.clientWidth / 2}px, ${gy}px)`;
-    machine.style.top = `${gy}px`;
+    lamp.style.transform = `translateX(${x + s.left - app.getBoundingClientRect().left}px)`;
+    machine.style.top = `${scroller.offsetTop + scroller.clientHeight * ANCHOR + 38}px`;
   });
 }
 
@@ -110,9 +109,6 @@ editor.addEventListener('input', (e) => {
   const range = insertedRange(last, t, editor.selectionEnd);
   last = note.text = t;
   note.updated = Date.now();
-  caret.classList.add('typing');
-  clearTimeout(typingTimer);
-  typingTimer = setTimeout(() => caret.classList.remove('typing'), 600);
   click(e.inputType === 'insertLineBreak');
   head.classList.remove('strike');
   void head.offsetWidth; // Animation neu starten
@@ -130,8 +126,6 @@ document.addEventListener('selectionchange', () => {
   }
 });
 scroller.addEventListener('touchstart', () => clearTimeout(settle), { passive: true }); // selbst blättern gewinnt
-editor.addEventListener('focus', () => render());
-editor.addEventListener('blur', () => render()); // ohne Tastatur liegt das Blatt mittig zum Lesen
 addEventListener('pagehide', save);
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 addEventListener('resize', layout);
@@ -182,7 +176,8 @@ async function remove(n) {
 $('openList').onclick = openList;
 $('closeList').onclick = () => list.close();
 list.addEventListener('close', () => document.body.append(toast));
-$('newNote').onclick = () => { save(); show(blank()); editor.focus(); };
+$('newNote').onclick = () => { save(); list.close(); show(blank()); editor.focus(); };
+$('zen').onclick = () => $('zen').setAttribute('aria-pressed', app.classList.toggle('zen'));
 
 /* ---------- Teilen, Sichern, Laden ---------- */
 async function handOut(name, content, type) {
@@ -218,7 +213,7 @@ $('restore').onchange = async (e) => {
 /* ---------- Schalter ---------- */
 function setNight(on) {
   document.documentElement.classList.toggle('night', on);
-  document.querySelector('meta[name="theme-color"]').content = on ? '#141316' : '#9e99a4';
+  document.querySelector('meta[name="theme-color"]').content = on ? '#141316' : '#aeadbc';
   $('night').setAttribute('aria-pressed', on);
   localStorage.setItem('night', on ? '1' : '0');
 }
@@ -231,7 +226,7 @@ function setSound(on) {
 $('night').onclick = () => setNight(!document.documentElement.classList.contains('night'));
 $('sound').onclick = () => { setSound(!soundOn); click(false); };
 // Tastatur offen halten, wenn unten ein Schalter getippt wird
-for (const id of ['sound', 'night']) $(id).addEventListener('pointerdown', (e) => e.preventDefault());
+for (const id of ['night', 'zen']) $(id).addEventListener('pointerdown', (e) => e.preventDefault());
 
 /* ---------- Start ---------- */
 setNight((localStorage.getItem('night') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? '1' : '0')) === '1');

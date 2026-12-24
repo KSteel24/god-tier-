@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#9e99a4">
+<meta name="theme-color" content="#aeadbc">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Lichtzeile">
 <title>Lichtzeile</title>
@@ -15,11 +15,15 @@
 </head>
 <body>
 <div id="app">
-  <div id="glow" aria-hidden="true"></div>
-  <div id="machine" aria-hidden="true"><div id="beam"></div><div id="platen"></div><div id="head"><i></i></div></div>
+  <div id="machine" aria-hidden="true"><div id="rail"></div>
+    <div id="lamp"><div id="light"></div><div id="head"><i></i><b></b></div></div></div>
   <header>
-    <button id="openList" type="button">Seiten</button>
-    <span id="count">0 Wörter</span>
+    <div>
+      <span id="count">0 Wörter</span>
+      <button id="night" type="button" aria-pressed="false" aria-label="Nacht">☼</button>
+      <button id="zen" type="button" aria-pressed="false" aria-label="Fokus">⤢</button>
+    </div>
+    <button id="openList" type="button">Leere Seite ✎</button>
   </header>
   <main id="scroller">
     <div class="sheet">
@@ -28,16 +32,15 @@
       <div id="caret" aria-hidden="true"></div>
     </div>
   </main>
-  <footer>
-    <button id="newNote" type="button">Neue Seite</button>
-    <button id="sound" type="button" aria-pressed="false">Klang aus</button>
-    <button id="night" type="button" aria-pressed="false">Nacht</button>
-    <button id="share" type="button">Teilen</button>
-  </footer>
 </div>
 
 <dialog id="list" aria-label="Seiten">
   <div class="bar"><strong>Seiten</strong><button id="closeList" type="button">Fertig</button></div>
+  <div class="bar">
+    <button id="newNote" type="button">Neue Seite</button>
+    <button id="share" type="button">Teilen</button>
+    <button id="sound" type="button" aria-pressed="false">Klang aus</button>
+  </div>
   <ul id="notes"></ul>
   <div class="bar">
     <button id="backup" type="button">Sichern</button>
