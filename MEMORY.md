@@ -62,3 +62,4 @@
 2026-12-24 [projekt] Tomb of Olympus oeffentlich live: https://tomb-of-olympus.pages.dev (Cloudflare Pages, Dateien in _worker.js, da Asset-Upload am Proxy scheitert). Aktualisieren = neues Deployment, nur auf Sirs Auftrag.
 2026-12-24 [projekt] Tomb of Olympus nutzt Sirs selbst erzeugte Grafiken (assets/sheet.png, scripts/pack-sheet.py); Helden Ares(0)..Hercules(7), Minotaurus offen (Sir erzeugt neu, Index 8). Oeffentliche Seite noch alter Stand bis Sirs Ja.
 2026-12-24 [projekt] Oeffentliche Seite tomb-of-olympus.pages.dev auf Stand 0e0b2f5 aktualisiert (mit Sirs Grafiken, auf sein Ja). Stil-Angleichung danach noch nicht oeffentlich.
+2026-12-24 [regel] Animation bei Bild-Sprites: nie das Standbild stauchen, scheren oder drehen; echte Einzelbilder im Pack-Skript erzeugen. Oeffentliche Seite steht auf d573fdb.
