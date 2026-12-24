@@ -154,10 +154,10 @@ function hud(){
   $('best').textContent=Math.max(best,G.score);
   for(const k of ['hammer','undo']){const el=$(k);el.querySelector('b').textContent=G[k];el.setAttribute('aria-label',(k==='undo'?'Zurück':'Hammer')+', '+G[k]+' übrig')}
   $('hammer').disabled=!G.hammer||G.over;$('hammer').classList.toggle('on',hammering);
-  $('undo').disabled=!G.undo||!prev;
+  $('undo').disabled=!G.undo||!prev||G.over;
   $('mute').querySelector('span').textContent=muted?'Ton aus':'Ton an';
   $('pips').innerHTML=G.combo?[0,1,2].map(i=>`<i class="${i<3-G.miss?'on':''}"></i>`).join(''):'';
-  $('info').textContent=hammering?'Tippe ins Feld: 3×3 zerschlagen':stuck()&&G.hammer&&!G.over?'Kein Platz mehr. Nutze den Hammer!':G.combo?'Combo ×'+G.combo:G.daily?'Tagesschmiede':'';
+  $('info').textContent=hammering?'Tippe ins Feld: 3×3 zerschlagen':G.combo?'Combo ×'+G.combo:G.daily?'Tagesschmiede':'';
 }
 const stuck=()=>!G.tray.some(p=>p&&canPlaceAnywhere(G.board,p.s));
 
@@ -380,7 +380,7 @@ function drop(i,t){
   check();
 }
 function check(){
-  if(stuck()&&!G.hammer){
+  if(stuck()){
     G.over=true;hammering=false;
     tone(220,.3,'sawtooth');tone(150,.5,'sawtooth',.25);
   }
@@ -430,9 +430,9 @@ cv.addEventListener('pointerup',e=>{
 cv.addEventListener('pointercancel',()=>drag=null);
 $('hammer').onclick=()=>{hammering=!hammering;hud()};
 $('undo').onclick=()=>{
-  if(!prev||!G.undo)return;
+  if(!prev||!G.undo||G.over)return;
   const left=G.undo-1;G=JSON.parse(prev);G.undo=left;prev=null;hammering=false;
-  $('over').classList.remove('show');hud();persist();
+  hud();persist();
 };
 $('mute').onclick=()=>{muted=!muted;save('gw.mute',muted);hud()};
 $('menu').onclick=()=>open('Schmiedepause','Fülle Reihen oder Spalten. Combos halten 3 Züge. Alle 10 Reihen ein Hammer, alle 15 ein Zurück.');
@@ -446,7 +446,7 @@ function boot(data){
   G=valid(g)?g:fresh(false);
   layout();hud();requestAnimationFrame(draw);
   new ResizeObserver(layout).observe($('stage'));
-  if(G.over)open('Kurzschluss',G.score+' Punkte');
+  if(G.over)open('Kurzschluss',G.score+' Punkte');else if(stuck())check();
 }
 window.claude?.hot?.snapshot?.(()=>({game:G}));
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
