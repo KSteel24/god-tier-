@@ -92,11 +92,11 @@ function show(n) {
 }
 
 /* ---------- Klang: erzeugt, keine Dateien ---------- */
-let audio, soundOn = localStorage.getItem('sound') === '1';
+let audio, soundOn = localStorage.getItem('klang') !== '0';
 function click(isBreak) {
   if (!soundOn) return;
   audio ??= new AudioContext();
-  if (audio.state === 'suspended') audio.resume();
+  if (audio.state !== 'running') audio.resume(); // iOS kennt auch "interrupted"
   const len = isBreak ? 0.09 : 0.025;
   const buf = audio.createBuffer(1, audio.sampleRate * len, audio.sampleRate);
   const d = buf.getChannelData(0);
@@ -231,7 +231,9 @@ function setSound(on) {
   soundOn = on;
   $('sound').setAttribute('aria-pressed', on);
   $('sound').textContent = on ? 'Klang an' : 'Klang aus';
-  localStorage.setItem('sound', on ? '1' : '0');
+  localStorage.setItem('klang', on ? '1' : '0');
+  // Klang an: auch bei stummgeschaltetem iPhone hörbar (Safari ab 16.4)
+  if (navigator.audioSession) navigator.audioSession.type = on ? 'playback' : 'auto';
 }
 $('night').onclick = () => setNight(!document.documentElement.classList.contains('night'));
 $('sound').onclick = () => { setSound(!soundOn); click(false); };
