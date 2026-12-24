@@ -2,9 +2,8 @@
 """Packt die freigestellten PNGs in assets/sheet.png. Aufruf: python3 scripts/pack-sheet.py <Ordner mit PNGs>
 
 Ein Bildraster fuer alles: 32 Bildpunkte = eine Kachel, wie Mauern und Gegenstaende (world.js).
-Zelle 128x128, Zellmitte = Trefferposition. Zeile 0 Helden im Stand, 1 Masken der Auswahl (40x40), 2 Monster, 3 Helden fuer den Titel,
-4 bis 11 Heldenposen (POSES), 12 bis 14 weitere Monsterbilder. Kopf und Waffe der Helden stammen aus dem Quellbild,
-der Koerper wird je Pose aus Gelenkpunkten gemalt (rig.py); gibt es einen Posenbogen, gilt der (poses.py). Das Spiel verformt nichts.
+Zelle 128x128, Zellmitte = Trefferposition. Zeile 0 Masken der Auswahl (40x40), 1 Monster, 2 Helden fuer den Titel (doppelt so fein),
+3 bis 5 weitere Monsterbilder. Der kleine Held im Spiel steht nicht hier, sondern Punkt fuer Punkt in sprites.js (FIGURES).
 Reihenfolge = SHEET.rows in sprites.js. Neuer Held: hinten an HEROES anhaengen, ebenso in sprites.js (ART) und core.js (HEROES).
 """
 import math
@@ -13,18 +12,17 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter
 
 import poses
-import rig
 
 CELL, COLS, TILE, FEET = 128, 9, 32, 15
 INK = (22, 11, 14)  # gemeinsame Umrissfarbe
 teal = lambda r, g, b: b > r + 8 and g > r + 4 and r < 150
 moss = lambda r, g, b: g >= r - 6
-# Ganzkoerper fuer den Titel. name: (halbe Hoehe in Bildpunkten, Wischflaeche im Quellbild, Farbregel dafuer, Aufhellung).
+# name: (halbe Hoehe in Bildpunkten, Wischflaeche im Quellbild, Farbregel dafuer, Aufhellung).
 # Die gemalten Wischflaechen fallen weg, Fahrtwind zeichnet das Spiel selbst
 HEROES = {
-    'ares': (40, None, None, 1.2), 'poseidon': (43, None, None, 1.08), 'athena': (41, (0, 40, 50, 119), moss, 1.08),
-    'hermes': (40, (0, 15, 96, 113), teal, 1.08), 'medusa': (39, None, None, 1.08), 'zeus': (42, None, None, 1.08),
-    'hades': (42, None, None, 1.08), 'hercules': (40, (0, 38, 40, 92), lambda r, g, b: True, 1.4),
+    'ares': (42, None, None, 1.2), 'poseidon': (43, None, None, 1.08), 'athena': (43, (0, 40, 50, 119), moss, 1.08),
+    'hermes': (43, (0, 15, 96, 113), teal, 1.08), 'medusa': (41, None, None, 1.08), 'zeus': (42, None, None, 1.08),
+    'hades': (43, None, None, 1.08), 'hercules': (42, (0, 38, 40, 92), lambda r, g, b: True, 1.4),
 }
 # name: (groesste Breite, groesste Hoehe, Aufhellung)
 FOES = {
@@ -187,12 +185,6 @@ def mask(src):
     return cell
 
 
-def anchor(im, ax, ay, hip):
-    """Buendigkeit aus rig.POSES: -1/1 an der Kante, 0 mittig, None Huefte mittig."""
-    x0, y0, x1, y1 = im.getchannel('A').getbbox()
-    return place(im, {None: hip, 0: (x0 + x1) / 2, 1: x1 - FEET}[ax], {0: (y0 + y1) / 2, 1: y1 - FEET, -1: y0 + FEET}[ay])
-
-
 def reduce(sheet, colors):
     """Begrenzte Palette: (Index je Bildpunkt, Farben); durchsichtig = colors."""
     solid = [i for i, v in enumerate(sheet.getchannel('A').tobytes()) if v]
@@ -206,17 +198,14 @@ def reduce(sheet, colors):
 
 
 def main(folder):
-    size = (CELL * COLS, CELL * (2 + len(rig.POSES) + ORDER))
+    size = (CELL * COLS, CELL * (2 + ORDER))
     sheet = Image.new('RGBA', size)
     for i, (n, (h, wipe, rule, light)) in enumerate(HEROES.items()):
-        im = load(folder / f'{n}.png', wipe, rule, 60, 2)
-        w = im.width * h / im.height
-        big = shrink(im, w * 2, h * 2, light)
-        sheet.paste(place(big, big.width / 2, big.height - FEET * 2), (i * CELL, 3 * CELL))
-        for row, (pose, (ax, ay)) in zip((0, *range(4, 4 + len(rig.POSES))), rig.POSES.items()):
-            small = shrink(rig.draw(im, n, pose), rig.SIZE, rig.SIZE, 1.1)
-            sheet.paste(anchor(small, ax, ay, rig.SIZE / 2), (i * CELL, row * CELL))
-        sheet.paste(mask(folder / f'mask-{n}.png'), (i * CELL, CELL))
+        sheet.paste(mask(folder / f'mask-{n}.png'), (i * CELL, 0))
+        if n not in poses.SHEETS:
+            im = load(folder / f'{n}.png', wipe, rule, 60, 2)
+            big = shrink(im, im.width * h / im.height * 2, h * 2, light)
+            sheet.paste(place(big, big.width / 2, big.height - FEET * 2), (i * CELL, 2 * CELL))
     for i, (n, (mw, mh, light)) in enumerate(FOES.items()):
         im = load(folder / f'{n}.png', None, None, 900, 5)
         k = min(mw / im.width, mh / im.height)
@@ -225,25 +214,21 @@ def main(folder):
             big = frame(im, n, t)
             small = shrink(big, big.width * k, big.height * k, light)
             ay = small.getchannel('A').getbbox()[3] - FEET if floor else small.height / 2 + (1 if t == 2 else 0)
-            sheet.paste(place(small, small.width / 2, ay), (i * CELL, (2 + len(rig.POSES) + t if t else 2) * CELL))
+            sheet.paste(place(small, small.width / 2, ay), (i * CELL, (2 + t if t else 1) * CELL))
     # Grundbestand und Posenboegen haben je eine eigene Palette: ein neuer Bogen faerbt die anderen Figuren nicht um
     index, colors = reduce(sheet, COLORS)
     out = Image.frombytes('P', size, bytes(index))
     colors += [0, 0, 0]
     names = [n for n in HEROES if n in poses.SHEETS]
     for k, n in enumerate(names):
-        own, i = poses.load(folder / poses.SHEETS[n], INK, shrink), list(HEROES).index(n)
-        column = Image.new('RGBA', (CELL, size[1]))
-        for row, (pose, (ax, ay)) in zip((0, *range(4, 4 + len(rig.POSES))), rig.POSES.items()):
-            column.paste(anchor(own[pose], ax, ay, poses.middle(own[pose])), (0, row * CELL))
-        big = own['stand'].resize((own['stand'].width * 2, own['stand'].height * 2), Image.NEAREST)  # Titel: jeder Punkt doppelt
-        column.paste(place(big, big.width / 2, big.height - FEET * 2), (0, 3 * CELL))
+        own, i = poses.stand(folder / poses.SHEETS[n], INK, shrink), list(HEROES).index(n)
+        big = own.resize((own.width * 2, own.height * 2), Image.NEAREST)  # jeder Punkt doppelt
+        column = place(big, big.width / 2, big.height - FEET * 2)
         few = min(48, (255 - COLORS) // len(names))
         cells, more = reduce(column, few)
         base = len(colors) // 3
         cells = Image.frombytes('P', column.size, bytes(COLORS if v == few else base + v for v in cells))
-        for row in (0, 3, *range(4, 3 + len(rig.POSES))):
-            out.paste(cells.crop((0, row * CELL, CELL, (row + 1) * CELL)), (i * CELL, row * CELL))
+        out.paste(cells, (i * CELL, 2 * CELL))
         colors += more
     out.putpalette(colors)
     target = Path(__file__).resolve().parent.parent / 'assets' / 'sheet.png'

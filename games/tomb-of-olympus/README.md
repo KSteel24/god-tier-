@@ -10,8 +10,8 @@ Testen: `npm test`
 |---|---|
 | `core.js` | Regeln, Level-Laden, Endlos-Generator mit Löser |
 | `levels.js` | fünf Level als Text, Legende im Kopf |
-| `sprites.js` | Pixelfiguren mit Einzelbildern (`zeus.dash0`, `harpy.1`), 24×24-Masken, Schriftzug und Pixelschrift als Text; `SHEET` und `ART` beschreiben den Atlas |
-| `assets/sheet.png` | gemalte Götter mit eigenen Haltungen (Stand, Flug, Landung), Masken, Monster und Titelhelden (eigene Grafiken); fehlt er, zeichnet das Spiel die Code-Figuren |
+| `sprites.js` | die acht kleinen Götter Punkt für Punkt in Schichten mit Umriss und drei Tönen je Werkstoff (`FIGURES`, 32×32 = eine Kachel, dazu `.blink` und `.land`), Code-Monster (`harpy.1`), 24×24-Masken, Schriftzug und Pixelschrift als Text; `SHEET` und `ART` beschreiben den Atlas |
+| `assets/sheet.png` | gemalte Masken, Monster und große Titelhelden (eigene Grafiken); fehlt er, zeichnet das Spiel Code-Figuren |
 | `world.js` | Mauern, Tempel und Gegenstände im Raster und Licht der Figuren (32 Bildpunkte = eine Kachel) |
 | `game.js` | Grafik, Eingabe, Klang, Menüs |
 
@@ -21,8 +21,7 @@ Offline: über `https://` oder `localhost` einmal öffnen, danach läuft es ohne
 Auf dem iPhone: Safari, Teilen, „Zum Home-Bildschirm“. Icons neu erzeugen: `node scripts/make-icons.js`.
 
 Grafiken neu packen: `python3 scripts/pack-sheet.py <Ordner mit PNGs>` (braucht Pillow).
-Eigene Posen für einen Helden: ein Bogen mit fünf Figuren nebeneinander (Stand, Flug seitwärts, Flug hoch, Fall, Landung geduckt),
-schwarzer Hintergrund, Blick nach rechts. Als `poses-<name>.jpg` oder `.png` zu den PNGs legen, in `SHEETS` von `scripts/poses.py` eintragen,
-packen, `CACHE` in `sw.js` (und die Prüfung in `pwa.test.js`) hochzählen. Zeus nutzt das schon; ohne Bogen malt `scripts/rig.py` den Körper.
+Titelheld aus einem Posenbogen: Figuren nebeneinander, links der Stand, schwarzer Hintergrund, Blick nach rechts. Als `poses-<name>.jpg`
+oder `.png` zu den PNGs legen, in `SHEETS` von `scripts/poses.py` eintragen, packen, `CACHE` in `sw.js` (und die Prüfung in `pwa.test.js`) hochzählen. Zeus nutzt das.
 Neuer Held (z. B. Minotaurus, Index 8, Spalte ist frei): je einen Eintrag hinten anfügen in `HEROES` von `scripts/pack-sheet.py`,
-`ART` in `sprites.js` und `HEROES` in `core.js`, dann packen und `CACHE` in `sw.js` hochzählen.
+`ART` und `FIGURES` in `sprites.js` und `HEROES` in `core.js`, dann packen und `CACHE` in `sw.js` hochzählen.

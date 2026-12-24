@@ -1,8 +1,8 @@
-"""Posenboegen fuer pack-sheet.py: fertig gemalte Haltungen statt des Gelenkkoerpers aus rig.py.
+"""Posenboegen fuer pack-sheet.py: die Standfigur eines Bogens als Titelheld, statt der Figur aus <name>.png.
 
-Format: ein Bild, schwarzer Hintergrund, fuenf Figuren nebeneinander mit Luft dazwischen, Blick nach rechts:
-Stand, Flug seitwaerts, Flug hoch, Fall, Landung geduckt. Der gemalte Bildpunkt darf beliebig gross sein;
-sein Raster wird gemessen und jeder Punkt aus seiner Mitte gelesen, so bleiben JPEG-Saeume draussen.
+Format: ein Bild, schwarzer Hintergrund, Figuren nebeneinander mit Luft dazwischen, ganz links der Stand, Blick nach rechts.
+Der gemalte Bildpunkt darf beliebig gross sein; sein Raster wird gemessen und jeder Punkt aus seiner Mitte gelesen,
+so bleiben JPEG-Saeume draussen.
 """
 import cmath
 import math
@@ -12,9 +12,6 @@ from PIL import Image, ImageChops
 SHEETS = {
     'zeus': 'poses-zeus.jpg',
 }
-ORDER = ('stand', 'dash', 'up', 'down', 'squat')
-# Haltungen ohne eigenes Bild: an der Seitenwand stemmen Hand und Fuss, an der Decke greift der Arm nach oben
-USE = {'cling': 'down', 'brace': 'down', 'hang': 'up', 'tuck': 'up'}
 DARK = 26           # heller = Figur
 TALL = (42, 51)     # Standhoehe in Bildpunkten, die unveraendert uebernommen wird, sonst Verkleinerung auf GOAL
 GOAL = 46
@@ -78,30 +75,12 @@ def cutout(im, ink):
     return out
 
 
-def load(src, ink, shrink):
-    """Die fuenf Haltungen eines Bogens als {Name: Bild}, alle im selben Massstab."""
+def stand(src, ink, shrink):
+    """Die Figur ganz links, bis zur ersten breiten Luecke."""
     im = cutout(native(Image.open(src).convert('RGB')), ink)
     a = im.getchannel('A')
     used = [x for x in range(im.width) if a.crop((x, 0, x + 1, im.height)).getbbox()]
-    gaps = sorted(sorted(((b - c, b) for c, b in zip(used, used[1:])), reverse=True)[:len(ORDER) - 1], key=lambda g: g[1])
-    assert len(gaps) == len(ORDER) - 1 and min(g[0] for g in gaps) > 1, f'{src}: fuenf getrennte Figuren erwartet'
-    cuts = [used[0]] + [b for _, b in gaps] + [im.width]
-    parts = [im.crop((l, 0, r, im.height)) for l, r in zip(cuts, cuts[1:])]
-    parts = [p.crop(p.getchannel('A').getbbox()) for p in parts]
-    if not TALL[0] <= parts[0].height <= TALL[1]:
-        k = GOAL / parts[0].height
-        parts = [shrink(p, p.width * k, p.height * k) for p in parts]
-    out = dict(zip(ORDER, parts))
-    out.update({pose: out[own] for pose, own in USE.items()})
-    return out
-
-
-def middle(im):
-    """Koerpermitte: halbe Flaeche links, halbe rechts. Abstehende Waffen verschieben sie kaum."""
-    a = im.getchannel('A')
-    mass = [sum(a.crop((x, 0, x + 1, im.height)).tobytes()) for x in range(im.width)]
-    run = 0
-    for x, v in enumerate(mass):
-        run += v
-        if run * 2 >= sum(mass):
-            return x + .5
+    end = next((b for b, c in zip(used, used[1:]) if c - b > 4), used[-1])
+    im = im.crop((used[0], 0, end + 1, im.height))
+    im = im.crop(im.getchannel('A').getbbox())
+    return im if TALL[0] <= im.height <= TALL[1] else shrink(im, im.width * GOAL / im.height, GOAL)
