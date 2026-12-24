@@ -71,3 +71,4 @@
 2026-12-24 [projekt] Kleine Figuren + Kugelflug nach Video (9f0b062) privat; oeffentliche Seite noch 365667f, wartet auf Sirs Ja. Zeus kostet testweise 0 (sonst 150).
 2026-12-24 [projekt] Oeffentliche Seite auf 9f0b062 (kleine Figuren, Kugelflug) auf Sirs Ja; Rueckfall-Stand 365667f.
 2026-12-24 [entscheidung] Sir: Goetter-Thema fuer neuen Anlauf verworfen; neues eigenes Arcade-Spiel games/neongruft im flachen Neon-Look der Videoreferenz. Tomb of Olympus bleibt bestehen.
+2026-12-24 [entscheidung] Neongruft-Entwurf (Figur Glimm, flacher Neon-Look) von Sir genehmigt; Bau laeuft. Vor breiter Veroeffentlichung eigeneren Look pruefen.
