@@ -37,7 +37,7 @@ test('page: one main, no foreign origins, no inline script or style', () => {
   const html = read('index.html');
   assert.strictEqual((html.match(/<main/g) || []).length, 1);
   assert.doesNotMatch(html, /<script>|<style|style="| on[a-z]+="/);
-  for (const f of ['index.html', 'style.css', 'fight.js', 'titans.js', 'core.js', 'levels.js', 'sprites.js', 'heroes.js', 'scene.js', 'juice.js', 'flight.js', 'music.js', 'game.js', 'sw.js', 'manifest.webmanifest']) assert.doesNotMatch(read(f), /https?:\/\/|\/\/[a-z0-9-]+\.[a-z]{2,}/i, f);
+  for (const f of ['index.html', 'style.css', 'fight.js', 'titans.js', 'core.js', 'levels.js', 'sprites.js', 'heroes.js', 'scene.js', 'juice.js', 'flight.js', 'music.js', 'show.js', 'game.js', 'sw.js', 'manifest.webmanifest']) assert.doesNotMatch(read(f), /https?:\/\/|\/\/[a-z0-9-]+\.[a-z]{2,}/i, f);
 });
 const FINE = ['shade', 'frostwing', 'tengu', 'plague', 'cthulhu', 'anubis', 'astronaut', 'kunoichi', 'raijin', 'jackal', 'mecha', 'shinigami', 'vampire', 'orochi']; // alle im feinen Raster
 test('sprites: rectangular, tiles are 12x12, fine heroes 24x24, font covers the letters used in the game', () => {
@@ -153,7 +153,7 @@ test('heroes in the level: the detailed pictures stay in the menus', () => {
 test('flight: the same beam for every hero, the old trails and loose bits are gone, removed heroes too', () => {
   assert.deepStrictEqual(Object.keys(F()).sort(), ['GONE', 'pose', 'stripes', 'ticks']);
   assert.doesNotMatch(read('game.js') + read('flight.js'), /drawBit|drawComet|drawWake|drawSand|drawWind|drawRay|feather|bubble|KIND|BITS|\.burst\(|\.shed\(/);
-  for (const f of ['core.js', 'sprites.js', 'heroes.js', 'scene.js', 'titans.js', 'juice.js', 'flight.js', 'music.js', 'game.js', 'README.md', 'scripts/make-icons.js']) assert.doesNotMatch(read(f), /goldmas|valkyrie|\baxo|\bfins?\b|swell|keel|spray|\bhai/i, f);
+  for (const f of ['core.js', 'sprites.js', 'heroes.js', 'scene.js', 'titans.js', 'juice.js', 'flight.js', 'music.js', 'show.js', 'game.js', 'README.md', 'scripts/make-icons.js']) assert.doesNotMatch(read(f), /goldmas|valkyrie|\baxo|\bfins?\b|swell|keel|spray|\bhai/i, f);
   assert.match(read('scripts/make-icons.js'), /ART\.shade/);
 });
 test('rename: new name is shown, saves and daily seeds survive, old caches are cleared', () => {
@@ -164,7 +164,7 @@ test('rename: new name is shown, saves and daily seeds survive, old caches are c
   assert.doesNotMatch(read('index.html') + read('manifest.webmanifest'), /neongruft/i);
   const on = {}, gone = [];
   new Function('self', 'caches', 'location', read('sw.js'))({ addEventListener: (n, f) => { on[n] = f; }, clients: { claim() {} } },
-    { keys: () => Promise.resolve(['neongruft-v3', 'loopcrypt-v23', 'other-v1', 'loopcrypt-v15']), delete: k => { gone.push(k); return Promise.resolve(true); } }, { origin: '' });
+    { keys: () => Promise.resolve(['neongruft-v3', 'loopcrypt-v24', 'other-v1', 'loopcrypt-v15']), delete: k => { gone.push(k); return Promise.resolve(true); } }, { origin: '' });
   let done; on.activate({ waitUntil: p => { done = p; } });
   return done.then(() => assert.deepStrictEqual(gone, ['neongruft-v3', 'loopcrypt-v15']));
 });

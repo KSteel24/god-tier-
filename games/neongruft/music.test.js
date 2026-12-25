@@ -50,5 +50,5 @@ test('music: the game uses one player, cuts it off when it leaves the play, slee
   const game = read('game.js'), html = read('index.html'), sw = read('sw.js');
   assert.match(game, /N = window\.Songs/); assert.strictEqual(game.match(/N\.pull\(/g).length, 1); assert.doesNotMatch(game, /const BASS/);
   assert.match(game, /function hush/); assert.match(game, /document\.hidden\) \{[^}]*hush\(\)[^}]*ac\.suspend/); assert.match(game, /N\.BOSS\[g\.boss\.id\]/); assert.match(game, /'flug:'/); assert.match(game, /'sieg'/);
-  assert.match(sw, /'\.\/music\.js'/); assert.match(sw, /'v23'/); assert.ok(html.indexOf('music.js') > 0 && html.indexOf('music.js') < html.indexOf('game.js')); assert.doesNotMatch(read('music.js'), /https?:|document|fetch|new Audio\(/);
+  assert.match(sw, /'\.\/music\.js'/); assert.match(sw, /'v24'/); assert.ok(html.indexOf('music.js') > 0 && html.indexOf('music.js') < html.indexOf('game.js')); assert.doesNotMatch(read('music.js'), /https?:|document|fetch|new Audio\(/);
 });

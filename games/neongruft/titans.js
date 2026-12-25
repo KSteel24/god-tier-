@@ -115,7 +115,7 @@
       if (hurt(s)) { x = 3; y = -2; jaw = 4; shut = true; hands = -5; }
       if (s.tired) { y = 4 + breath; jaw = 3; shut = true; hands = 3; }
       if (v) { pen.floor = 18; y = Math.round(26 * Math.max(0, v - 0.35)); x = shake(s, v < 1.2); jaw = 5; lid = -1; }
-      jaw = Math.min(jaw, 7); rect(x - 10, y + 7, 20, 6 + jaw, INK.o, true);
+      jaw = Math.min(jaw, 7); rect(x - 10, y + 7, 20, 6 + jaw, roars(s) ? INK['-'] : INK.o, true);
       stamp('zJaw', x, y + 13 + jaw); if (jaw > 2) rect(x - 5, y + 13 + jaw - 2, 10, 2, INK['-']);
       stamp('zHorn', x, y - 18); stamp('zHead', x, y - 3); stamp('zTusk', x - 8, y + 10 + jaw); stamp('zTusk', x + 8, y + 10 + jaw, true);
       if (s.phase) for (const [i, j] of [[-12, -4], [-11, -3], [-12, -2], [-11, -1], ...(s.phase > 1 ? [[11, -9], [12, -8], [11, -7], [12, 1], [11, 2], [12, 3]] : [])]) dot(x + i, y + j, INK.o);
