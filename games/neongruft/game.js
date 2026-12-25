@@ -1,7 +1,7 @@
 'use strict';
 // Darstellung, Eingabe, Klang. Spielregeln stehen in core.js.
 (() => {
-  const C = window.Core, T = C.T, S = window.Sprites, A = window.HeroArt, B = window.Scene, J = window.Juice, F = window.Flight, K = window.Fight, M = window.Titans, LEVELS = window.LEVELS, BOSSES = window.BOSSES;
+  const C = window.Core, T = C.T, S = window.Sprites, A = window.HeroArt, B = window.Scene, J = window.Juice, F = window.Flight, N = window.Songs, K = window.Fight, M = window.Titans, LEVELS = window.LEVELS, BOSSES = window.BOSSES;
   const $ = id => document.getElementById(id);
   const cv = $('c'), ctx = cv.getContext('2d'), menu = $('menu'), pauseBtn = $('pause'), skipBtn = $('skip'), live = $('live');
   const calmQuery = matchMedia('(prefers-reduced-motion: reduce)');
@@ -87,7 +87,7 @@
   }
 
   // ---------- Klang (vollstaendig synthetisch) ----------
-  let ac = null, master = null, hiss = null, nextNote = 0, step = 0;
+  let ac = null, master = null, hiss = null, band = null, tune = N.player();
   function audio() {
     if (!ac) {
       const A = window.AudioContext || window.webkitAudioContext;
@@ -104,34 +104,42 @@
   const silent = () => !ac || save.mute || (mode === 'demo' && !loud); // die Vorfuehrung hinter dem Menue bleibt stumm
   const ui = f => { loud = true; f(); loud = false; };
   const click = () => ui(() => tone(620, 0.05, 'square', 0.07, 880));
-  function tone(f, dur, type = 'square', vol = 0.1, to = 0, delay = 0) {
+  function tone(f, dur, type = 'square', vol = 0.1, to = 0, delay = 0, out = master) {
     if (silent()) return;
     const t = ac.currentTime + delay, o = ac.createOscillator(), v = ac.createGain();
     o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
     v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(v); v.connect(master); o.start(t); o.stop(t + dur);
+    o.connect(v); v.connect(out); o.start(t); o.stop(t + dur);
   }
-  function noise(dur, vol, from, to, delay = 0) {
+  function noise(dur, vol, from, to, delay = 0, out = master) {
     if (silent()) return;
     const t = ac.currentTime + delay, n = ac.createBufferSource(), f = ac.createBiquadFilter(), v = ac.createGain();
     n.buffer = hiss; f.type = 'bandpass'; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + dur);
     v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    n.connect(f); f.connect(v); v.connect(master); n.start(t); n.stop(t + dur);
+    n.connect(f); f.connect(v); v.connect(out); n.start(t); n.stop(t + dur);
   }
   const chime = (notes, base = 440, gap = 0.07) => notes.forEach((n, i) => tone(base * 2 ** (n / 12), 0.14, 'square', 0.09, 0, i * gap));
-  // Eigene Endlosschleife: phrygischer Bass, wird enger, wenn die Flut naht
-  const BASS = [0, 0, 12, 0, 1, 0, 8, 7, 0, 0, 12, 0, 5, 3, 1, 3], LEAD = [24, -1, 19, 20, -1, 24, 27, -1, 25, -1, 20, 19, -1, 15, 13, -1];
+  // Welches Stueck gehoert zu diesem Augenblick? Endlos: je Ebene ein neues, dazwischen das Flugmotiv; Waechter: eigenes, dichter je Phase
+  function wanted() {
+    if (screen === 'over' && g.boss && g.won) return goal && goal.shown ? { key: 'sieg', part: 0 } : null; // erst nach dem letzten Einschlag
+    if ((screen !== 'play' && screen !== 'boon') || mode === 'demo') return null;
+    if (g.boss) return g.boss.hp ? { key: N.BOSS[g.boss.id], part: K.phase(g.boss) } : null; // Untergang: Stille
+    const ebene = c => N.tier(Math.floor(c / C.RISE_EVERY));
+    if (climb && g.rise) return { key: 'flug:' + g.rise.section, song: 'flug', part: 0, then: ebene(g.rise.section), left: (g.rise.len - g.rise.s) / g.rise.speed };
+    // Gefahr macht schneller: Flut oder Jaeger
+    const danger = g.level === null ? Math.max(0, 1 - (g.y - g.flood) / 12) : g.hunter && g.started && g.hunter.stun <= 0 ? Math.max(0.2, 1 - g.hunter.way.length / 16) : 0;
+    return { key: g.level === null ? ebene(g.current - (g.rise ? 1 : 0)) : 'gruft', part: 0, rate: 1 - danger * 0.28 };
+  }
+  // Alles Geplante und Nachklingende der Musik sofort weg, die Geraeusche bleiben
+  function hush() {
+    if (!band) return; const old = band; band = null;
+    old.gain.setTargetAtTime(0, ac.currentTime, 0.012); setTimeout(() => old.disconnect(), 120);
+  }
   function music() {
-    if (silent() || (screen !== 'play' && screen !== 'boon') || ac.state !== 'running') return;
-    const danger = g.level === null ? Math.max(0, 1 - (g.y - g.flood) / 12) : g.hunter && g.started && g.hunter.stun <= 0 ? Math.max(0.2, 1 - g.hunter.way.length / 16) : g.boss && g.started && g.boss.hp ? 0.45 + 0.27 * K.phase(g.boss) : 0, beat = 0.16 - danger * 0.045;
-    if (nextNote < ac.currentTime) nextNote = ac.currentTime + 0.04;
-    while (nextNote < ac.currentTime + 0.14) {
-      const at = nextNote - ac.currentTime, i = step % 16, bar = (step >> 4) % 4;
-      tone(55 * 2 ** ((BASS[i] + (bar === 3 ? 3 : 0)) / 12), 0.13, 'triangle', 0.26, 0, at);
-      if (bar % 2 && LEAD[i] >= 0) tone(55 * 2 ** (LEAD[i] / 12), 0.09, 'square', 0.03, 0, at);
-      if (i % 4 === 2) tone(5200, 0.025, 'square', 0.012, 3000, at);
-      nextNote += beat; step++;
-    }
+    const want = silent() || ac.state !== 'running' ? null : wanted(); if (!want) return hush();
+    if (!band) { band = ac.createGain(); band.connect(master); }
+    const now = ac.currentTime;
+    N.pull(tune, want, now, (e, at) => e.f ? tone(e.f, e.dur, e.wave, e.vol, e.to || 0, at - now, band) : noise(e.dur, e.vol, e.from, e.to, at - now, band));
   }
 
   // ---------- Ablauf ----------
@@ -150,7 +158,7 @@
   }
   function start(m, i = 0, phase = 0) { // phase: ein Waechter geht dort weiter, wo man schon war
     begin(m, i, phase); const key = m === 'level' && stageOf(i).lesson; if (key && !save.seen[key]) { lesson = { key, turn: -1, aimed: false }; skipBtn.hidden = false; }
-    screen = 'play'; menu.hidden = true; pauseBtn.hidden = false; step = 0; openWipe(); noise(0.22, 0.12, 300, 2400);
+    screen = 'play'; menu.hidden = true; pauseBtn.hidden = false; hush(); tune = N.player(); openWipe(); noise(0.22, 0.12, 300, 2400);
     live.textContent = m === 'level' ? i < N_LEVELS ? `Level ${i + 1}, ${LEVELS[i].name}` : `Wächter, ${stageOf(i).name}` : m === 'daily' ? 'Tagesgruft' : 'Endlos';
     cv.focus({ preventScroll: true });
   }
@@ -966,7 +974,7 @@
       stopAim(); if (touch) touch.dir = ''; queued = []; if (calm()) { C.hushRise(g); keep(); }
       climb = { t: 0, past: [], from: theme(g.rise.section - 1), to: theme(g.rise.section), len: g.rise.len, x: 2, s: 0, hush: calm(), steered: false };
       parts = []; notes = []; banner = null; live.textContent = 'Aufstieg'; openWipe();
-      noise(1.2, 0.22, 220, 5200); tone(110, climb.len / 26, 'sawtooth', 0.07, 440); tone(55, climb.len / 26, 'triangle', 0.2, 220);
+      noise(1.2, 0.22, 220, 5200); tone(110, climb.len / 26, 'sawtooth', 0.035, 440); tone(55, climb.len / 26, 'triangle', 0.08, 220); // leise: hier spielt das Flugmotiv
     }
     climb.t += dt; clock += dt; if (toast && (toast.t -= dt) <= 0) toast = null;
     opened += dt; shake = Math.max(0, shake - dt); for (const k in fresh) fresh[k] += dt;
@@ -1118,7 +1126,7 @@
   addEventListener('blur', () => { stopAim(); touch = null; });
   skipBtn.onclick = () => { audio(); skipLesson(); cv.focus({ preventScroll: true }); };
   pauseBtn.onclick = () => { audio(); pause(); };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { touch = null; pause(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { touch = null; pause(); hush(); if (ac) ac.suspend().catch(() => {}); } else if (ac) ac.resume().catch(() => {}); });
   addEventListener('resize', resize);
   document.addEventListener('contextmenu', e => e.preventDefault());
 

@@ -10,6 +10,7 @@ Eigenes Wisch-Labyrinth für das iPhone im Hochformat. Shade, der gehörnte Scha
 - **Welt 2 und 3:** je zehn erzeugte Level mit eigener Mauerfarbe. Neu sind Prallplatten (lenken um 90 Grad um), Portalpaare (gleiches Zeichen gehört zusammen), Pfeilspeier (Linie blinkt, dann kommt der Pfeil) und das Irrlicht, das der eigenen Spur folgt und sich vier Sekunden bannen lässt, wenn man es umkreist. Wer die alte Welt 1 schon durch hatte, findet Welt 2 offen.
 - **Wächter:** Nach dem zehnten Level wartet neben dem Tor der Karte Golem, Zyklop oder Medusa. Jeder ist ein Kampf in Echtzeit mit drei Phasen, die Folge läuft auch weiter, wenn man stehen bleibt. Golem: Felsen, Stampfwellen (darüber hinwegfliegen), Sturmangriff. Zyklop: Augenstrahl, Fächer, Schwenk, ein Auge, das verfolgt. Medusa: Schlangen, Kristalle in den Gängen, ein Blick, unter dem man sich nicht bewegen darf. Jeder Schlag wird mindestens 0,8 Sekunden vorher gezeigt und ist zu hören. Zwei Lichtschlingen sprengen seinen Panzer, oder man übersteht die Folge; dann ist er erschöpft und die nächste Schlinge trifft. Sechs Treffer besiegen ihn, nach jedem zweiten wechselt er Block, Farbe und Gefahren. Wer stirbt, beginnt sofort wieder ab der erreichten Phase. Die Stachelwände der Arena lassen sich nicht wegsprengen. Der erste Sieg bringt 25 Münzen; die nächste Welt ist auch ohne Sieg offen. Sterne und Punkte stehen in `guards` im Spielstand.
 - **Aufstieg:** Im Endlos und in der Tagesgruft führt jedes dritte Tor im Freiflug durch einen Schacht. Links und rechts wischen wechselt die Bahn, die Flut wartet. Alles erwischt: 300 Punkte. Bei reduzierter Bewegung ein kurzes ruhiges Bild mit drei Münzen.
+- **Musik:** eigene Chiptune-Stücke, im Gerät erzeugt. Endlos und Tagesgruft wechseln bei jedem Aufstieg das Stück (sechs im Kreis, der Freiflug hat sein eigenes Motiv in der Tonart des nächsten). Jeder Wächter hat sein Stück, das je Phase dichter und schneller wird, danach kommt eine Fanfare.
 - **Aufgaben:** drei am Tag, vom Datum bestimmt, mit Münzbelohnung. Nicht Abgeholtes wird am nächsten Tag gutgeschrieben. Alles bleibt auf dem Gerät.
 - **Lichtschlinge:** Die Flugspur leuchtet acht Züge lang. Wer sie kreuzt und damit eine Fläche umschließt, sprengt Gegner und Stacheln darin und bekommt alle Funde. Jede Fläche zahlt nur einmal.
 - **Zeitlupe:** Finger ruhig halten (oder `Umschalt`/Leertaste), ziehen zeigt Bahn, Landeplatz, Gefahr und Schlinge, loslassen fliegt, zurück zur Mitte bricht ab. Kostet Lichtenergie.
@@ -32,6 +33,7 @@ Eigenes Wisch-Labyrinth für das iPhone im Hochformat. Shade, der gehörnte Scha
 | `sprites.js` | Gegner, Funde, Symbole und Pixelschrift |
 | `heroes.js` | die vierzehn Figurenbilder für Titel, Auswahl und Icons (30 bis 52 Bildpunkte im Quadrat), aus Bildvorlagen des Nutzers gerastert |
 | `flight.js` | Pose und Streifenstrahl der Figuren im Flug (ohne DOM) |
+| `music.js` | Alle Musikstücke als Noten und die Uhr dazu (ohne DOM) |
 | `game.js`, `style.css` | Darstellung, Eingabe, Klang |
 | `scripts/make-icons.js` | App-Icons |
 
