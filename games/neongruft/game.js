@@ -14,6 +14,7 @@
   const TURN = { down: 0, left: Math.PI / 2, up: Math.PI, right: -Math.PI / 2 };
   const ITEM = { [T.COIN]: 'coin', [T.STAR]: 'star', [T.SHIELD]: 'shield', [T.FREEZE]: 'flake', [T.MAGNET]: 'magnet' };
   const BOON_ICON = { lang: 'ring', glut: 'lamp', ruhe: 'wave', sog: 'magnet', schild: 'shield', gier: 'coin', funke: 'spark', frost: 'flake', wucht: 'boom', hall: 'push', atem: 'glass' };
+  const PLATE = ['#ff9a1f', '#a34d00'];
   const GHOST = '#8a90a8', HOLD = 0.22;  // so lange muss der Finger ruhen, bis die Zeitlupe beginnt
   const HINTS = { loop: 'KREIS FLIEGEN SPRENGT ALLES DARIN', aim: 'FINGER HALTEN: ZEITLUPE UND ZIELEN', daily: 'GRAU: DEIN BESTER LAUF VON HEUTE' };
   const SHIELD_PRICE = 25, FREEZE_TIME = 5, MAGNET_TIME = 8;
@@ -44,7 +45,7 @@
   let W = 0, H = 0, dpr = 1, cell = 24, u = 2, ox = 0, camx = 0, safeTop = 0, safeBottom = 0, cam = 0;
   let anim = null, queued = [], stand = 'down', landed = 9, nose = '', trails = [], bits = [], parts = [], dust = [], notes = [], banner = null, shake = 0, death = null, demoWait = 0;
   let touch = null, aimDir = '', keyAim = false, blasts = [], orbs = [], hint = null, log = [], ghost = [], day = '', banked = 0, boonAt = 0, view = save.hero, lesson = null;
-  let freeze = 0, rings = [], hits = null, bumped = 9, bumpDir = [0, 0], opened = 9, flying = [], fresh = { star: 9, coin: 9, mult: 9 }, goal = null, tally = null, loud = false, toast = null;
+  let freeze = 0, rings = [], hits = null, bumped = 9, bumpDir = [0, 0], opened = 9, flying = [], fresh = { star: 9, coin: 9, mult: 9 }, goal = null, tally = null, springs = [], loud = false, toast = null;
   const skin = () => C.HEROES[save.hero]; // nur Aussehen; Kraefte stecken in g.hero
   const danger = () => skin().risk || CYAN;
   // Mauern heben sich von der Figur und ihrer Gefahrenfarbe ab
@@ -126,7 +127,7 @@
     mode = m; level = i;
     g = m === 'level' ? C.loadLevel(LEVELS[i], i, save.hero) : m === 'endless' ? C.newGame((Math.random() * 2 ** 31) | 0, save.hero) : C.newGame(m === 'daily' ? C.dailySeed(day = today()) : (Math.random() * 2 ** 31) | 0);
     if (m === 'level' || m === 'endless') g.shield = save.shield; // Tagesgruft: gleiche Bedingungen fuer jeden Lauf
-    blasts = []; orbs = []; hint = null; log = []; banked = 0; ghost = m === 'daily' && save.daily.date === day ? save.daily.ghost : [];
+    blasts = []; orbs = []; springs = []; hint = null; log = []; banked = 0; ghost = m === 'daily' && save.daily.date === day ? save.daily.ghost : [];
     anim = null; queued = []; trails = []; bits = []; parts = []; dust = []; notes = []; banner = null; death = null; shake = 0; landed = 9; nose = ''; pages = new Map();
     freeze = 0; rings = []; hits = null; bumped = 9; opened = 9; flying = []; fresh = { star: 9, coin: 9, mult: 9 }; goal = null; tally = null;
     stand = solidAt(g.x, g.y - 1) ? 'down' : solidAt(g.x, g.y + 1) ? 'up' : solidAt(g.x - 1, g.y) ? 'left' : 'right';
@@ -149,7 +150,7 @@
   function steer(dir) {
     if (screen !== 'play' || g.dead || g.won) return;
     if (anim) { // bis zu zwei Zuege vormerken, sie starten im Augenblick der Ankunft
-      if (dir === (queued.length ? queued[queued.length - 1] : anim.dir)) return;
+      if (dir === (queued.length ? queued[queued.length - 1] : anim.r.dir)) return; // nach einer Prallplatte zaehlt die neue Richtung
       if (queued.length > 1) queued.pop();
       queued.push(dir); return;
     }
@@ -158,10 +159,15 @@
   function go(dir, ahead) {
     const from = [g.x, g.y], gate = g.current, at = g.t, old = g.trail, r = C.move(g, dir);
     if (!r) { stand = dir; return false; } // direkt an der Wand: Figur setzt sich um
-    const flight = r.bounced ? (r.path.length) / 2 : r.path.length;
-    anim = { pts: [from, ...r.path], t: ahead, dir, r, flight, old, done: 0, gate: g.current > gate ? g.current : 0 };
-    trails.push({ x: from[0], y: from[1], d: WAY[dir], len: flight, t: ahead, ticks: r.events.filter(e => e.t === T.DOT && e.i < flight).map(e => e.i + 1) });
-    if (mode === 'daily' && !r.bounced && log.length < C.MAX_LOG) log.push([Math.round(at * 1000) / 1000, ...from, g.x, g.y]);
+    const flight = r.bounced ? (r.path.length) / 2 : r.path.length, bends = r.path.flatMap(([x, y], i) => i < flight && C.plate(g.grid[y] && g.grid[y][x]) ? [{ x, y, i, from: r.dirs[i] }] : []);
+    anim = { pts: [from, ...r.path], t: ahead, dir, r, flight, old, bends, done: 0, gate: g.current > gate ? g.current : 0 };
+    // je geradem Stueck eine Spur; vor einem Knick reicht sie bis in die Ecke
+    for (let i = 0, at = from; i < flight;) {
+      let k = i; while (k + 1 < flight && r.dirs[k + 1] === r.dirs[i]) k++;
+      const len = k + 1 - i, t = { x: at[0], y: at[1], d: WAY[r.dirs[i]], dir: r.dirs[i], len: len + (k + 1 < flight ? 0.4 : 0), t: ahead - i }; t.flight = t.len;
+      trails.push(t); at = r.path[k]; i = k + 1;
+    }
+    if (mode === 'daily' && !r.bounced) log.push(...C.flightLog(at, from, r).slice(0, Math.max(0, C.MAX_LOG - log.length)));
     noise(0.1, 0.16, 900, 4200);
     if (mode !== 'demo') work({ ...C.tally(r), gates: mode === 'endless' && g.current > gate ? g.current - gate : 0, daily: mode === 'daily' && g.turn === 1 ? 1 : 0, wins: g.won ? 1 : 0 });
     keep();
@@ -218,9 +224,16 @@
       if (e.t === T.SHIELD || e.t === T.MAGNET) chime([0, 5, 12], 330);
       if (e.t === T.FREEZE) tone(1800, 0.5, 'triangle', 0.14, 300);
     }
+    for (const b of a.bends) if (!b.seen && b.i + 1 <= until) { b.seen = true; boing(b); }
     for (const s of a.r.smashed) if (!s.seen && s.i + 1 <= until) { s.seen = true; shatter(s.axis ? 'jelly' : 'cog', s.x + 0.5, s.y + 0.5, 0, ICE); noise(0.15, 0.3, 3000, 400); notes.push({ x: s.x + 0.5, y: s.y + 0.5, s: s.blast ? '+200' : '+100', life: 0.8 }); }
     if (a.r.blast && !a.blasted && a.r.blast.i + 1 <= until) { a.blasted = true; blastFx(a.r.blast); }
     for (const i of a.r.shielded) if (a.done <= i && i + 1 <= until) { a.done = i + 1; const [x, y] = a.pts[i + 1]; guarded(x, y); }
+  }
+  // Prallplatte: federt zurueck, Funken in die neue Richtung, heller Federklang
+  function boing(b) {
+    springs = springs.filter(s => s.x !== b.x || s.y !== b.y); springs.push({ x: b.x, y: b.y, t: 0 });
+    spark(b.x + 0.5, b.y + 0.5, '#ffffff', 7, 8); bump(b.from, 5);
+    tone(230, 0.16, 'triangle', 0.24, 760); tone(690, 0.1, 'square', 0.05, 1380, 0.03);
   }
   function blastFx(b) {
     pages.clear(); shake = 0.4; freeze = J.HOLD.blast; save.seen.loop = true;
@@ -234,11 +247,11 @@
   function land() {
     const a = anim, over = a.t - (a.pts.length - 1); a.t = Infinity; passed(a); anim = null;
     if (g.dead) { queued = []; return die(); }
-    landed = 0; nose = a.r.bounced ? '' : a.dir;
+    landed = 0; nose = a.r.bounced ? '' : a.r.dir;
     if (a.r.bounced) guarded(g.x, g.y);
     else {
-      stand = a.dir; hits = { x: g.x, y: g.y, dir: a.dir, t: 0 }; bump(a.dir, a.flight); tone(130 - Math.min(a.flight, 12) * 3, 0.07, 'square', 0.09 + Math.min(a.flight, 12) * 0.005, 48);
-      const [dx, dy] = WAY[a.dir];
+      stand = a.r.dir; hits = { x: g.x, y: g.y, dir: a.r.dir, t: 0 }; bump(a.r.dir, a.flight); tone(130 - Math.min(a.flight, 12) * 3, 0.07, 'square', 0.09 + Math.min(a.flight, 12) * 0.005, 48);
+      const [dx, dy] = WAY[a.r.dir];
       bits.push(...F.burst(skin().id, [g.x + 0.5, g.y + 0.5], [dx, dy], calm()));
     }
     if (a.gate) { banner = { s: 'ABSCHNITT ' + (a.gate + 1), t: 1.3 }; const c = g.chunks[a.gate - 1], p = a.gate - 1; pages.delete(p); pages.delete(p + 1); spark(c.exitX + 0.5, c.base + C.H - 0.5, YELLOW, 12, 4); chime([0, 7, 12], 330); }
@@ -616,12 +629,15 @@
     const p = aimDir && C.preview(g, aimDir);
     if (!p) return;
     if (p.loop) { ctx.fillStyle = YELLOW; for (const [x, y] of p.loop.inside) for (const [i, j] of [[1, 1], [7, 1], [4, 4], [10, 4], [1, 7], [7, 7], [4, 10], [10, 10]]) ctx.fillRect(X(x) + i * u, Y(y + 1) + j * u, u, u); }
-    const color = p.cause ? danger() : '#fff', [dx, dy] = WAY[aimDir];
-    ctx.fillStyle = color;
-    for (let i = 1.5; i <= p.path.length - 0.5; i += 0.5) ctx.fillRect(X(g.x + 0.5 + dx * i) - u, Y(g.y + 0.5 + dy * i) - u, 2 * u, 2 * u);
-    if (p.cause) stamp('cross', p.x + 0.5, p.y + 0.5, danger()); else { ctx.globalAlpha = 0.7; stamp(skin().id + '.stand', p.x + 0.5, p.y + 0.5, '#ffffff', TURN[aimDir]); ctx.globalAlpha = 1; }
+    ctx.fillStyle = p.cause ? danger() : '#fff';
+    for (let i = 2; i < p.path.length * 2; i++) { // alle halben Kacheln ein Punkt, um jede Ecke herum
+      const a = p.path[(i >> 1) - 1], b = p.path[i >> 1], f = i % 2 / 2; if (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) > 1 && f) continue;
+      ctx.fillRect(X(a[0] + 0.5 + (b[0] - a[0]) * f) - u, Y(a[1] + 0.5 + (b[1] - a[1]) * f) - u, 2 * u, 2 * u);
+    }
+    if (p.cause) stamp('cross', p.x + 0.5, p.y + 0.5, danger()); else { ctx.globalAlpha = 0.7; stamp(skin().id + '.stand', p.x + 0.5, p.y + 0.5, '#ffffff', TURN[p.dir]); ctx.globalAlpha = 1; }
   }
 
+  const heading = () => anim && { t: anim.t, dir: anim.r.dirs[Math.min(anim.r.dirs.length - 1, Math.floor(anim.t))], flight: Infinity }; // Blickrichtung im Flug
   function heroAt() {
     if (!anim) return [g.x, g.y];
     const i = Math.min(anim.pts.length - 1, Math.floor(anim.t)), f = Math.min(1, anim.t - i), a = anim.pts[i], b = anim.pts[Math.min(anim.pts.length - 1, i + 1)];
@@ -652,6 +668,7 @@
     for (const [x, y, t] of items) {
       const wet = y + 0.5 < surf;
       if (t === T.DOT) { ctx.fillStyle = wet ? '#000' : YELLOW; ctx.fillRect(X(x) + 5 * u, Y(y + 1) + 5 * u, 2 * u, 2 * u); }
+      else if (C.plate(t)) drawPlate(x, y, t);
       else if (t === T.RHYTHM) drawRhythm(x, y, risk);
       else if (t === T.EXIT) { stamp('door', x + 0.5, y + 0.5, YELLOW); if (calm() || clock % 0.8 < 0.55) { ctx.fillStyle = YELLOW; ctx.fillRect(X(x) + 5 * u, Y(y + 1) + 6 * u, 2 * u, 5 * u); } }
       else stamp(t === T.COIN && !calm() && (clock * 1.5 + x * 0.3) % 1 < 0.16 ? 'coin2' : ITEM[t], x + 0.5, y + 0.5, wet ? '#000000' : YELLOW);
@@ -681,6 +698,15 @@
       ctx.fillStyle = '#000'; ctx.fillRect(snap(x - w / 2 - 8), snap(y - 8), w + 16, 7 * k + 16); S.text(ctx, n.s, x, snap(y), k, YELLOW, 0.5);
     } else S.text(ctx, n.s, Math.min(W - 40, Math.max(40, X(n.x))), Y(n.y + 0.9 - n.life * 0.8), u, YELLOW, 0.5);
   }
+  // Prallplatte: dicke Schraege mit Feder zur Mauer hin. Beim Treffer staucht sie sich und schwingt aus
+  function drawPlate(x, y, t) {
+    const q = springs.find(s => s.x === x && s.y === y), push = q && !calm() ? Math.round(Math.cos(q.t * 26) * 3 * (1 - q.t / 0.5)) : 0, hot = q && q.t < 0.1;
+    const wallLeft = solidAt(x - 1, y), wallUp = solidAt(x, y + 1), sx = wallLeft ? 1 : -1, sy = wallUp ? 1 : -1; // Diagonale liegt zur Mauerecke hin
+    const px = (i, j, c, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect(X(x) + (sx > 0 ? i : 12 - i - w) * u, Y(y + 1) + (sy > 0 ? j : 12 - j - h) * u, w * u, h * u); };
+    for (let i = 0; i < 8; i++) for (let j = 0; i + j < 8 - push; j++) if ([-4, 0, 4].includes(i - j + (((i + j) >> 1) & 1))) px(i, j, PLATE[0]); // drei Federn
+    const glint = calm() ? -9 : Math.floor(clock * 14 + x * 5) % 40;
+    for (let k = 8; k < 12; k++) for (let i = Math.max(0, k - 11 - push); i < 12; i++) { const j = k - i - push; if (j >= 0 && j < 12) px(i, j, hot || k === 11 || Math.abs(i - glint) < 2 ? '#fff' : k === 8 ? PLATE[1] : PLATE[0]); }
+  }
   function drawRhythm(x, y, color) {
     const t = g.et % C.RHYTHM_PERIOD, out = C.rhythmOn(g.et), soon = !out && t > C.RHYTHM_SAFE - 0.35, h = out ? 4 : soon ? 2 : 1;
     ctx.fillStyle = color;
@@ -695,7 +721,7 @@
     if (g.dead && !anim) return;
     const [x, y] = heroAt();
     if (g.invuln > 0 && Math.floor(clock * 14) & 1) return;
-    const own = F.pose(skin().id, anim, landed, nose, calm()); // zeigt in Flugrichtung oder steht an der Wand
+    const own = F.pose(skin().id, heading(), landed, nose, calm()); // zeigt in Flugrichtung oder steht an der Wand
     if (own) return own.dir ? stamp(own.name, x + 0.5, y + 0.5, skin().color, { up: -Math.PI / 2, down: Math.PI / 2 }[own.dir] || 0, own.dir === 'left' ? -1 : 1) : stamp(own.name, x + 0.5, y + 0.5, skin().color, TURN[stand]);
     const beat = clock % 3.1, name = landed < 0.09 ? 'land' : beat < 0.13 ? 'blink' : !calm() && Math.floor(clock * 2.6) & 1 ? 'idle' : 'stand';
     stamp(skin().id + '.' + name, x + 0.5, y + 0.5, skin().color, TURN[stand], clock % 7 > 4.6 ? -1 : 1);
@@ -777,6 +803,7 @@
     for (const b of blasts) b.t += dt; blasts = blasts.filter(b => b.t < 0.9);
     for (const r of rings) r.t += dt; rings = rings.filter(r => r.t < 0.4);
     for (const o of flying) o.t += dt; flying = flying.filter(o => o.t < 0.4);
+    for (const q of springs) q.t += dt; springs = springs.filter(q => q.t < 0.5);
     if (hits) hits.t += dt; bumped += dt; opened += dt; for (const k in fresh) fresh[k] += dt;
     if (tally) { tally.t += dt; const n = J.count(tally.t, tally.n); if (n !== tally.at) { tally.at = n; tally.p.firstChild.replaceWith(label(String(n), 5)[0]); if (mode !== 'demo') tone(500 + 500 * tally.t, 0.02, 'square', 0.02); } if (tally.t > 0.6) tally = null; }
     if (goal && !goal.shown && (goal.t += dt) > (calm() ? 0.15 : 0.55)) { goal.shown = true; goal.show(); }
@@ -789,7 +816,7 @@
     if (g.shield + g.guard < had) { guarded(g.x, g.y); keep(); }
     for (const t of trails) t.t += dt * C.SPEED;
     trails = trails.filter(t => t.t < t.len + 5.4);
-    if (anim) bits.push(...F.shed(skin().id, anim, anim.pts[0], WAY[anim.dir], calm()));
+    if (anim) for (const t of trails) bits.push(...F.shed(skin().id, t, [t.x, t.y], t.d, calm()));
     bits = F.drift(bits, dt, solidAt);
     if (anim) { anim.t += dt * C.SPEED; if (anim.t >= anim.pts.length - 1) land(); else passed(anim); }
     else if (g.dead && !death) die();
@@ -827,14 +854,14 @@
     if (area === menu && screen !== 'boon') return;
     audio(); if (touch && touch.id !== e.pointerId) return; touch = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, dir: '', held: 0, aim: false };
   });
-  const heading = (dx, dy) => Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
+  const swiped = (dx, dy) => Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
   const PICK = { left: 0, up: 1, right: 2 };
   addEventListener('pointermove', e => {
     if (!touch || e.pointerId !== touch.id) return;
-    if (touch.aim) { const a = e.clientX - touch.x0, b = e.clientY - touch.y0; aimDir = Math.max(Math.abs(a), Math.abs(b)) < 16 ? '' : heading(a, b); return; } // zurueck zur Mitte = abbrechen
+    if (touch.aim) { const a = e.clientX - touch.x0, b = e.clientY - touch.y0; aimDir = Math.max(Math.abs(a), Math.abs(b)) < 16 ? '' : swiped(a, b); return; } // zurueck zur Mitte = abbrechen
     const dx = e.clientX - touch.x, dy = e.clientY - touch.y;
     if (Math.max(Math.abs(dx), Math.abs(dy)) < 12) return;
-    const dir = heading(dx, dy);
+    const dir = swiped(dx, dy);
     if (screen === 'boon') { if (dir in PICK) pickBoon(PICK[dir]); return; }
     touch.x = e.clientX; touch.y = e.clientY;
     if (dir !== touch.dir) { touch.dir = dir; if (screen === 'play') steer(dir); } // ohne Absetzen weiterwischen geht

@@ -156,9 +156,9 @@ test('rename: new name is shown, saves and daily seeds survive, old caches are c
   assert.doesNotMatch(read('index.html') + read('manifest.webmanifest'), /neongruft/i);
   const on = {}, gone = [];
   new Function('self', 'caches', 'location', read('sw.js'))({ addEventListener: (n, f) => { on[n] = f; }, clients: { claim() {} } },
-    { keys: () => Promise.resolve(['neongruft-v3', 'loopcrypt-v14', 'other-v1', 'loopcrypt-v13']), delete: k => { gone.push(k); return Promise.resolve(true); } }, { origin: '' });
+    { keys: () => Promise.resolve(['neongruft-v3', 'loopcrypt-v15', 'other-v1', 'loopcrypt-v14']), delete: k => { gone.push(k); return Promise.resolve(true); } }, { origin: '' });
   let done; on.activate({ waitUntil: p => { done = p; } });
-  return done.then(() => assert.deepStrictEqual(gone, ['neongruft-v3', 'loopcrypt-v13']));
+  return done.then(() => assert.deepStrictEqual(gone, ['neongruft-v3', 'loopcrypt-v14']));
 });
 test('frostwing: the visor glows white as a third colour in the level and in the flying splinters', () => {
   const { ART } = require('./sprites.js'), white = f => ART['frostwing.' + f].join('').split('*').length - 1;

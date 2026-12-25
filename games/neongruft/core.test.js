@@ -6,7 +6,7 @@ const { T, W, H } = C;
 const DIRS = ['up', 'down', 'left', 'right'];
 
 // Zeichnung: oberste Zeile zuerst; grid[0] ist unten
-const CH = { '#': T.WALL, '.': T.EMPTY, x: T.SPIKE, o: T.DOT, R: T.RHYTHM, E: T.EXIT };
+const CH = { '#': T.WALL, '.': T.EMPTY, x: T.SPIKE, o: T.DOT, R: T.RHYTHM, E: T.EXIT, '/': T.RISE, '~': T.FALL };
 const grid = (...l) => l.reverse().map(r => [...r].map(c => CH[c]));
 const clone = g => JSON.parse(JSON.stringify(g));
 // Spielstand auf einem kleinen Feld, Flut weit weg
@@ -640,4 +640,59 @@ test('levels: enemies already move while the player looks around, and nobody die
     if (g.drones.length) assert.notStrictEqual(JSON.stringify(g.drones.map(d => C.flyerPos(d, g.et))), from);
   });
   const e = C.newGame(3); wait(e, 20); assert.deepStrictEqual([e.flood, e.et, e.dead], [-7, 0, false], 'endless still waits');
+});
+
+// ---------- Prallplatten ----------
+test('plates: turn the flight by 90 degrees, both ways, from every side', () => {
+  const at = (ch, x, y, dir) => { const r = C.slide(grid('.....', '.....', `..${ch}..`, '.....', '.....'), x, y, dir); return [r.x, r.y, r.dir]; };
+  assert.deepStrictEqual([at('/', 0, 2, 'right'), at('/', 4, 2, 'left'), at('/', 2, 4, 'down')], [[2, 5, 'up'], [2, 0, 'down'], [0, 2, 'left']]);
+  assert.deepStrictEqual(at('/', 2, 0, 'up'), [4, 2, 'right']);
+  assert.deepStrictEqual([at('~', 0, 2, 'right'), at('~', 4, 2, 'left'), at('~', 2, 0, 'up'), at('~', 2, 4, 'down')], [[2, 0, 'down'], [2, 5, 'up'], [0, 2, 'left'], [4, 2, 'right']]);
+});
+test('plates: path and heading are known field by field, spikes behind the bend kill', () => {
+  const r = C.slide(grid('##x#', '##.#', '#./#', '####'), 1, 1, 'right');
+  assert.deepStrictEqual([r.path, r.dirs, r.dead, r.dir], [[[2, 1], [2, 2]], ['right', 'up'], true, 'up']);
+});
+test('plates: a ring of four never spins for ever, the flight ends where it began', () => {
+  const rows = grid('######', '#/..~#', '#....#', '#~../#', '######'), r = C.slide(rows, 2, 1, 'right');
+  assert.deepStrictEqual([r.x, r.y, r.path.length], [2, 1, 10]);
+  for (let seed = 1; seed <= 300; seed++) { // beliebige Felder: jeder Flug endet
+    const s = { rng: seed }, g = Array.from({ length: 12 }, () => Array.from({ length: W }, () => [T.EMPTY, T.EMPTY, T.EMPTY, T.WALL, T.RISE, T.FALL][C.int(s, 0, 5)]));
+    for (const d of DIRS) for (let x = 0; x < W; x++) assert.ok(C.slide(g, x, 6, d).path.length <= 12 * W * 2);
+  }
+});
+test('plates: move, preview, light and circles follow the bend', () => {
+  const g = on(grid('######', '#/..~#', '#.##.#', '#...../'.slice(0, 5) + '#', '######'), 1, 1), p = C.preview(g, 'right');
+  const h = clone(g), r = C.move(h, 'right');
+  assert.deepStrictEqual([h.x, h.y], [4, 1]); assert.deepStrictEqual([p.x, p.y, p.dir], [4, 1, 'right']); assert.strictEqual(r.dir, 'right');
+  const q = C.move(h, 'up'); // ueber zwei Platten ganz herum, dabei schliesst sich der Kreis
+  assert.deepStrictEqual([h.x, h.y, q.dir], [1, 1, 'down']); assert.ok(q.blast, 'the bent flight closes the circle'); assert.strictEqual(q.dirs.length, q.path.length);
+});
+test('plates: a shield throws the player back along the whole bend', () => {
+  const g = on(grid('##x#', '##.#', '#./#', '####'), 1, 1, { shield: 1 }), r = C.move(g, 'right');
+  assert.deepStrictEqual([r.bounced, g.x, g.y, r.dirs], [true, 1, 1, ['right', 'up', 'down', 'left']]);
+});
+test('plates: level map knows both, dots and blasts leave them alone', () => {
+  const level = { map: ['#####E#########', '#/...~#########', '#.###.#########', '#S###.#########', '###############'] }, g = C.loadLevel(level, 0);
+  assert.deepStrictEqual([g.grid[3][1], g.grid[3][5]], [T.RISE, T.FALL]);
+});
+test('generator: plates turn up from the third section on, only in true corners, and really bend flights', () => {
+  let plates = 0, bent = 0;
+  for (let seed = 1; seed <= 30; seed++) for (const d of [0, 1, 4, 9]) {
+    const { rows, drones } = C.makeChunk({ rng: seed }, 7, d), open = (x, y) => rows[y] && rows[y][x] !== undefined && !C.solid(rows[y][x]);
+    const { nodes } = C.solve(rows, 7, drones);
+    rows.forEach((r, y) => r.forEach((t, x) => {
+      if (t !== T.RISE && t !== T.FALL) return;
+      plates++; assert.ok(d > 1);
+      const [a, b] = [[-1, 1], [1, -1], [-1, -1], [1, 1]].slice(t === T.RISE ? 0 : 2, t === T.RISE ? 2 : 4).find(([p, q]) => open(x + p, y) && open(x, y + q)) || [];
+      assert.ok(a && !open(x - a, y) && !open(x, y - b), `seed ${seed} corner ${x},${y}`);
+      if (nodes.some(n => n.out.some(e => e.safe && e.path.some(([p, q]) => p === x && q === y)))) bent++;
+    }));
+  }
+  assert.ok(plates > 60, `plates ${plates}`); assert.ok(bent > plates * 0.96, `used ${bent} of ${plates}`);
+});
+test('ghost: a bent flight is logged piece by piece', () => {
+  const rows = grid('######', '#/..~#', '#.##.#', '#....#', '######'), g = on(rows, 4, 1), r = C.move(g, 'up'), log = C.flightLog(0, [4, 1], r);
+  assert.deepStrictEqual(log.map(e => e.slice(1)), [[4, 1, 4, 3], [4, 3, 1, 3], [1, 3, 1, 1]]);
+  const q = C.ghostAt(log, 3 / C.SPEED); assert.ok(Math.abs(q.x - 3) < 0.05 && q.y === 3); assert.strictEqual(C.cleanLog(log).length, 3);
 });

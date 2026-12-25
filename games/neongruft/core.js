@@ -1,7 +1,7 @@
 'use strict';
 // Reine Spiellogik: kein DOM, kein Netz. y = 0 ist unten, grid[y][x].
 (function (root) {
-  const T = { EMPTY: 0, WALL: 1, SPIKE: 2, DOT: 3, COIN: 4, STAR: 5, SHIELD: 6, FREEZE: 7, MAGNET: 8, RHYTHM: 9, EXIT: 10 };
+  const T = { EMPTY: 0, WALL: 1, SPIKE: 2, DOT: 3, COIN: 4, STAR: 5, SHIELD: 6, FREEZE: 7, MAGNET: 8, RHYTHM: 9, EXIT: 10, RISE: 11, FALL: 12 }; // RISE = Prallplatte /, FALL = \
   const W = 15, H = 18, ENTRY = 7;
   const SPEED = 42;                    // Flug in Kacheln je Sekunde
   const MAX_SHIELD = 3;
@@ -11,6 +11,11 @@
   const rhythmOn = t => t % RHYTHM_PERIOD >= RHYTHM_SAFE;
   // Stachelwand ist eine Mauer, an der man nicht landen darf
   const solid = t => t === T.WALL || t === T.SPIKE;
+
+  // Prallplatten lenken im Flug um 90 Grad
+  const BEND = { [T.RISE]: { right: 'up', up: 'right', left: 'down', down: 'left' }, [T.FALL]: { right: 'down', down: 'right', left: 'up', up: 'left' } };
+  const BACK = { up: 'down', down: 'up', left: 'right', right: 'left' };
+  const plate = t => t === T.RISE || t === T.FALL;
 
   // Zustandsbasierter Zufall (mulberry32), damit der Spielstand reines JSON bleibt
   function rand(s) {
@@ -22,19 +27,23 @@
   const int = (s, a, b) => a + Math.floor(rand(s) * (b - a + 1));
   const pick = (s, list) => list[int(s, 0, list.length - 1)];
 
+  // dirs = Flugrichtung in jedes Feld von path, dir = Richtung am Ende. Jeder Flug laesst sich rueckwaerts lesen,
+  // deshalb kann er nur im eigenen Startfeld kreisen: dort endet er
   function slide(grid, x, y, dir) {
-    const [dx, dy] = DIRS[dir], path = [];
+    const path = [], dirs = [], sx = x, sy = y, first = dir;
     let exit = false, dead = false;
     for (;;) {
-      const nx = x + dx, ny = y + dy;
+      const nx = x + DIRS[dir][0], ny = y + DIRS[dir][1];
       if (nx < 0 || ny < 0 || nx >= grid[0].length) break;
-      if (ny >= grid.length) { path.push([nx, ny]); x = nx; y = ny; break; } // hinaus in den naechsten Abschnitt
+      if (ny >= grid.length) { path.push([nx, ny]); dirs.push(dir); x = nx; y = ny; break; } // hinaus in den naechsten Abschnitt
       const t = grid[ny][nx];
       if (solid(t)) { dead = t === T.SPIKE && path.length > 0; break; }
-      path.push([nx, ny]); x = nx; y = ny;
+      path.push([nx, ny]); dirs.push(dir); x = nx; y = ny;
       if (t === T.EXIT) { exit = true; break; }
+      if (plate(t)) dir = BEND[t][dir];
+      if (x === sx && y === sy && dir === first) break;
     }
-    return { x, y, path, dead, exit };
+    return { x, y, path, dirs, dir, dead, exit };
   }
 
   // ---------- Loeser ----------
@@ -268,7 +277,18 @@
     return r.moves >= minMoves && reached(rows, r) === 1 ? { rows, exitX: c.exitX } : null;
   }
 
-  // Gefahren: want = { spikes, drones, rhythm }
+  // Knicke im Gang, in die eine Prallplatte passt: genau zwei offene Seiten ueber Eck
+  function corners(rows, drones, entryX) {
+    const open = (x, y) => rows[y] !== undefined && !solid(rows[y][x]), out = [];
+    for (let y = 0; y < rows.length - 1; y++) for (let x = 1; x < W - 1; x++) {
+      if (rows[y][x] !== T.EMPTY || (!y && x === entryX) || exposed(rows, drones, x, y)) continue;
+      const l = open(x - 1, y), r = open(x + 1, y), u = open(x, y + 1), d = open(x, y - 1);
+      if (l !== r && u !== d) out.push([x, y, l === u ? T.RISE : T.FALL]);
+    }
+    return out;
+  }
+
+  // Gefahren und Mechanik: want = { spikes, drones, rhythm, plates }
   function arm(s, chunk, entryX, want) {
     const { rows, drones } = chunk, h = rows.length, open = (x, y) => rows[y] !== undefined && rows[y][x] !== undefined && !solid(rows[y][x]);
     // Gefahren duerfen hoechstens ein paar Felder unerreichbar machen: keine toten Gaenge
@@ -283,6 +303,10 @@
       const d = { speed: 2 + rand(s) * 2, phase: rand(s) * 10 };
       Object.assign(d, upright ? { axis: 'y', x, y0: y - ends[0], y1: y + ends[1] } : { y, x0: x - ends[0], x1: x + ends[1] });
       if (ok(solve(rows, entryX, [...drones, d]))) { drones.push(d); n++; } else for (const [a, b] of dug) rows[b][a] = T.WALL;
+    }
+    for (let i = 0, n = 0, spots = want.plates ? corners(rows, drones, entryX) : []; i < 40 && n < (want.plates || 0) && spots.length; i++) {
+      const [x, y, t] = spots.splice(int(s, 0, spots.length - 1), 1)[0], used = r => r.nodes.some(q => q.out.some(e => e.safe && e.path.some(([a, b]) => a === x && b === y)));
+      if (attempt(rows, entryX, drones, [[x, y]], t, r => ok(r) && used(r))) n++;
     }
     for (let i = 0, n = 0; i < want.spikes * 40 && n < want.spikes; i++) {
       const flat = rand(s) < 0.5, x = int(s, 0, W - 1), y = int(s, 0, h - 2), len = int(s, 1, 5), side = rand(s) < 0.5 ? 1 : -1, cells = [];
@@ -311,7 +335,8 @@
     drop(T.MAGNET, 0.15);
   }
 
-  const wanted = d => ({ spikes: d ? Math.min(8, 1 + d) : 0, drones: d < 2 ? 0 : Math.min(3, 1 + Math.floor((d - 2) / 4)), rhythm: d ? Math.min(3, 1 + Math.floor(d / 4)) : 0 });
+  const wanted = d => ({ spikes: d ? Math.min(8, 1 + d) : 0, drones: d < 2 ? 0 : Math.min(3, 1 + Math.floor((d - 2) / 4)), rhythm: d ? Math.min(3, 1 + Math.floor(d / 4)) : 0,
+    plates: d < 2 ? 0 : Math.min(5, d) });
 
   function makeChunk(s, entryX, difficulty) {
     for (let i = 0; i < 200; i++) {
@@ -331,7 +356,7 @@
   }
 
   // ---------- Level ----------
-  const MAP = { '#': T.WALL, x: T.SPIKE, R: T.RHYTHM, o: T.COIN, '*': T.STAR, s: T.SHIELD, f: T.FREEZE, m: T.MAGNET, E: T.EXIT };
+  const MAP = { '#': T.WALL, x: T.SPIKE, R: T.RHYTHM, o: T.COIN, '*': T.STAR, s: T.SHIELD, f: T.FREEZE, m: T.MAGNET, E: T.EXIT, '/': T.RISE, '~': T.FALL };
   function parse(level) {
     const lines = [...level.map].reverse(), grid = lines.map(line => [...line].map(c => MAP[c] || T.EMPTY));
     const drones = [];
@@ -504,7 +529,7 @@
   function newGame(seed, hero = 0) {
     const g = equip(blank(seed), hero);
     grow(g);
-    g.y = g.best = slide(g.grid, ENTRY, -1, 'up').y;
+    const land = slide(g.grid, ENTRY, -1, 'up'); g.x = land.x; g.y = g.best = land.y;
     if (g.grid[g.y][g.x] !== T.EMPTY) g.grid[g.y][g.x] = T.EMPTY;
     return g;
   }
@@ -601,15 +626,15 @@
     if (g.dead || g.won || g.offer) return null;
     const r = slide(g.grid, g.x, g.y, dir);
     if (!r.path.length) return null;
-    let { path, x, y } = r, cause = r.dead ? 'spike' : '';
+    let { path, x, y, dir: to } = r, cause = r.dead ? 'spike' : '';
     if (g.freeze <= 0 && g.invuln <= 0) for (let i = 0; i < path.length; i++) {
       const c = danger(g, ...path[i], g.et + (i + 1) / SPEED);
-      if (c) { cause = c; [x, y] = path[i]; path = path.slice(0, i + 1); break; }
+      if (c) { cause = c; [x, y] = path[i]; to = r.dirs[i]; path = path.slice(0, i + 1); break; }
     }
     const claimed = new Set(g.claimed);
     let loop = null;
     for (const l of loops(lit(g, g.x, g.y), path)) if (l.inside.some(([a, b]) => !claimed.has(id(a, b)) || g.grid[b][a] === T.SPIKE)) { loop = l; break; }
-    return { path, x, y, cause, exit: r.exit && !cause, loop };
+    return { path, x, y, dir: to, cause, exit: r.exit && !cause, loop };
   }
 
   function move(g, dir) {
@@ -621,7 +646,7 @@
     g.trail = lit(g, g.x, g.y); g.turn++;
     const rings = loops(g.trail, r.path);
     let ring = rings.next().value, blast = null;
-    const done = (path, extra) => { g.fly = path.length / SPEED; return { path, events, smashed, shielded, blast, bounced: false, ...extra }; };
+    const done = (path, extra) => { g.fly = path.length / SPEED; return { path, dirs: r.dirs.slice(0, path.length), dir: r.dirs[path.length - 1], events, smashed, shielded, blast, bounced: false, ...extra }; };
     // Feld fuer Feld zum Zeitpunkt des Vorbeiflugs
     for (let i = 0; i < r.path.length; i++) {
       const [x, y] = r.path[i];
@@ -642,13 +667,14 @@
         if (pull && g.grid[y + dy] && g.grid[y + dy][x + dx] === T.DOT) collect(g, x + dx, y + dy, events, i);
       while (ring && ring.i === i) { if (!blast) blast = explode(g, ring, g.freeze > 0 ? g.et : g.et + (i + 1) / SPEED, events, smashed); ring = rings.next().value; }
     }
-    const [dx, dy] = DIRS[dir], ahead = g.grid[r.y + dy];
+    const [dx, dy] = DIRS[r.dir], ahead = g.grid[r.y + dy];
     if (r.dead && ahead[r.x + dx] === T.SPIKE) { // die Schlinge kann die Stachelwand gerade gesprengt haben
       hit(g, 'spike');
       if (g.dead) { g.x = r.x; g.y = r.y; return done(r.path); }
       // zurueck zum Start: so entsteht nie ein ungeprueftes Ruhefeld
       const back = [...r.path.slice(0, -1).reverse(), [g.x, g.y]];
-      return done([...r.path, ...back], { bounced: true });
+      const dirs = [...r.dirs, ...r.dirs.map(d => BACK[d]).reverse()];
+      return done([...r.path, ...back], { bounced: true, dirs, dir: dirs[dirs.length - 1] });
     }
     g.x = r.x; g.y = r.y;
     // Neue Spur; nach einer Schlinge bleibt nur der Rest ab dem Kreuzungspunkt
@@ -666,7 +692,7 @@
       g.best = Math.max(g.best, g.y);
       if (!g.offer) grow(g); // sonst erst bei der Segenswahl: kein Ruckler mitten im Flug
     }
-    return done(r.path);
+    return done(r.path, { dir: r.dir });
   }
 
   const floodSpeed = g => Math.min(3, 0.8 + g.current * 0.11) * 0.9 ** boon(g, 'ruhe');
@@ -738,6 +764,16 @@
     return { dots: n(T.DOT), coins: n(T.COIN), stars: n(T.STAR), loops: r.blast ? 1 : 0, foes: r.smashed.length, spikes: r.blast ? r.blast.spikes.length : 0 };
   }
 
+  // Ein Flug als gerade Stuecke fuer die Mitschrift; r = Ergebnis von move
+  function flightLog(at, [x, y], r) {
+    const log = []; let from = [x, y], t0 = 0;
+    const round = t => Math.round((at + t / SPEED) * 1000) / 1000;
+    r.path.forEach((c, i) => {
+      if (i + 1 < r.path.length && r.dirs[i + 1] === r.dirs[i]) return;
+      log.push([round(t0), ...from, ...c]); from = c; t0 = i + 1;
+    });
+    return log;
+  }
   // Mitschrift eines Laufs: je Flug [Startzeit, x, y, Ziel-x, Ziel-y]
   function ghostAt(log, t) {
     let lo = 0, hi = log.length;
@@ -758,7 +794,7 @@
   }
 
   const api = { T, W, H, SPEED, MAX_SHIELD, RHYTHM_PERIOD, RHYTHM_SAFE, solid, slide, solve, timedOn, labyrinth, arm, makeChunk, newGame, loadLevel, analyze, tour, move, tick, route, flyerPos, rhythmOn, multiplier, score, rand, int,
-    HEROES, SHELF, pickHero, buyHero, cameraX, cleanHeroes, chosen, refund, LIGHT_MOVES, BOONS, MAX_LOG, MOVED, progress, loopIn, loopRoute, guide, preview, unstuck, offerFor, choose, lightMoves, maxEnergy, dailySeed, TASKS, tasksFor, cleanTasks, advance, claim, tally, ghostAt, cleanLog, shareText };
+    HEROES, SHELF, pickHero, buyHero, cameraX, cleanHeroes, chosen, refund, LIGHT_MOVES, BOONS, MAX_LOG, MOVED, progress, loopIn, loopRoute, guide, preview, unstuck, offerFor, choose, lightMoves, maxEnergy, dailySeed, TASKS, tasksFor, cleanTasks, advance, claim, tally, ghostAt, flightLog, plate, cleanLog, shareText };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Core = api;
 })(this);
