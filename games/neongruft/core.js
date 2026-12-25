@@ -398,6 +398,9 @@
     save.coins -= h.cost; save.owned.push(i); save.hero = i;
     return true;
   }
+  // Kamera seitlich: linke Bildkante in Kacheln; passt alles auf den Schirm, bleibt das Level mittig
+  const cameraX = (x, view, cols) => view >= cols ? (cols - view) / 2 : Math.min(cols - view, Math.max(0, x - view / 2));
+
   function cleanHeroes(owned, hero) {
     const list = [...new Set([0, ...(Array.isArray(owned) ? owned : [])])].filter(i => Number.isInteger(i) && i in HEROES);
     return { owned: list, hero: list.includes(hero) ? hero : 0 };
@@ -669,7 +672,7 @@
   }
 
   const api = { T, W, H, SPEED, MAX_SHIELD, RHYTHM_PERIOD, RHYTHM_SAFE, solid, slide, solve, timedOn, labyrinth, arm, makeChunk, newGame, loadLevel, analyze, tour, move, tick, route, flyerPos, rhythmOn, multiplier, score, rand, int,
-    HEROES, SHELF, pickHero, buyHero, cleanHeroes, LIGHT_MOVES, BOONS, MAX_LOG, loopIn, preview, unstuck, offerFor, choose, lightMoves, maxEnergy, dailySeed, ghostAt, cleanLog, shareText };
+    HEROES, SHELF, pickHero, buyHero, cameraX, cleanHeroes, LIGHT_MOVES, BOONS, MAX_LOG, loopIn, preview, unstuck, offerFor, choose, lightMoves, maxEnergy, dailySeed, ghostAt, cleanLog, shareText };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Core = api;
 })(this);

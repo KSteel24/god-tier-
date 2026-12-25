@@ -35,7 +35,7 @@
 
   // ---------- Zustand ----------
   let g = C.newGame(1), mode = 'demo', level = 0, screen = 'title', clock = 0;
-  let W = 0, H = 0, dpr = 1, cell = 24, u = 2, ox = 0, safeTop = 0, safeBottom = 0, cam = 0;
+  let W = 0, H = 0, dpr = 1, cell = 24, u = 2, ox = 0, camx = 0, safeTop = 0, safeBottom = 0, cam = 0;
   let anim = null, queued = [], stand = 'down', landed = 9, trails = [], parts = [], dust = [], notes = [], banner = null, shake = 0, death = null, demoWait = 0;
   let touch = null, aimDir = '', keyAim = false, blasts = [], orbs = [], hint = null, log = [], ghost = [], day = '', banked = 0, boonAt = 0, view = save.hero;
   const skin = () => C.HEROES[save.hero]; // nur Aussehen; Kraefte stecken in g.hero
@@ -48,8 +48,9 @@
     dpr = Math.min(devicePixelRatio || 1, 4); W = innerWidth; H = innerHeight;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     // Kachel = Vielfaches von 12 Geraetepixeln: jeder Bildpunkt ist gleich gross
-    const px = Math.max(1, Math.floor(Math.min(W, H * 0.62) * dpr / C.W / P));
-    u = px / dpr; cell = P * u; ox = snap((W - cell * C.W) / 2);
+    // etwa ein Drittel naeher dran als "alles passt": die Kamera faehrt in beide Richtungen mit
+    const fit = Math.max(1, Math.floor(Math.min(W, H * 0.62) * dpr / C.W / P)), px = fit + Math.max(1, Math.round(fit / 4));
+    u = px / dpr; cell = P * u; lookX(camx + W / cell / 2);
     const css = getComputedStyle(menu);
     safeTop = parseFloat(css.paddingTop) - 16; safeBottom = parseFloat(css.paddingBottom) - 20;
     pauseBtn.style.top = safeTop + 4 + 'px'; pauseBtn.style.right = Math.max(4, (W - 520) / 2) + 'px';
@@ -110,7 +111,7 @@
     blasts = []; orbs = []; hint = null; log = []; banked = 0; ghost = m === 'daily' && save.daily.date === day ? save.daily.ghost : [];
     anim = null; queued = []; trails = []; parts = []; dust = []; notes = []; banner = null; death = null; shake = 0; landed = 9; pages = new Map();
     stand = solidAt(g.x, g.y - 1) ? 'down' : solidAt(g.x, g.y + 1) ? 'up' : solidAt(g.x - 1, g.y) ? 'left' : 'right';
-    cam = camTarget(g.y);
+    cam = camTarget(g.y); lookX(g.x + 0.5);
   }
   function start(m, i = 0) {
     begin(m, i); screen = 'play'; menu.hidden = true; pauseBtn.hidden = false; step = 0;
@@ -373,6 +374,8 @@
     const low = 0.44 * H / cell - 4, high = g.grid.length - (0.56 * H - safeTop - 84) / cell;
     return low > high ? (low + high) / 2 : Math.min(high, Math.max(low, y));
   };
+  const camXTarget = x => C.cameraX(x, W / cell, C.W);
+  function lookX(x) { camx = camXTarget(x); ox = -camx * cell; }
   const X = x => snap(ox + x * cell), Y = y => snap(0.56 * H - (y - cam) * cell);
 
   // Mauern: nur ein schmales Band entlang der Gaenge ist farbig, das Innere bleibt schwarz
@@ -603,7 +606,8 @@
     parts = age(parts); dust = age(dust); notes = age(notes);
     if (banner && (banner.t -= dt) <= 0) banner = null;
     if (death && screen === 'over' && !death.shown && (death.t += dt) > 0.8) { death.shown = true; showOver(); }
-    cam += (camTarget(heroAt()[1]) - cam) * (1 - Math.exp(-dt * (calm() ? 30 : 9)));
+    const follow = 1 - Math.exp(-dt * (calm() ? 30 : 9)), [hx, hy] = heroAt();
+    cam += (camTarget(hy) - cam) * follow; camx += (camXTarget(hx + 0.5) - camx) * follow; ox = -camx * cell;
   }
   function draw() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
