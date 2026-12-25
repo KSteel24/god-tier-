@@ -689,10 +689,51 @@ test('generator: plates turn up from the third section on, only in true corners,
       if (nodes.some(n => n.out.some(e => e.safe && e.path.some(([p, q]) => p === x && q === y)))) bent++;
     }));
   }
-  assert.ok(plates > 60, `plates ${plates}`); assert.ok(bent > plates * 0.96, `used ${bent} of ${plates}`);
+  assert.ok(plates > 60, `plates ${plates}`); assert.strictEqual(bent, plates);
 });
 test('ghost: a bent flight is logged piece by piece', () => {
   const rows = grid('######', '#/..~#', '#.##.#', '#....#', '######'), g = on(rows, 4, 1), r = C.move(g, 'up'), log = C.flightLog(0, [4, 1], r);
   assert.deepStrictEqual(log.map(e => e.slice(1)), [[4, 1, 4, 3], [4, 3, 1, 3], [1, 3, 1, 1]]);
   const q = C.ghostAt(log, 3 / C.SPEED); assert.ok(Math.abs(q.x - 3) < 0.05 && q.y === 3); assert.strictEqual(C.cleanLog(log).length, 3);
+});
+// ---------- Portale ----------
+// Zahlen in der Zeichnung sind Paare; so liest auch parse die Karte
+const portals = (...l) => { const g = l.reverse().map(r => [...r].map(c => c >= '1' && c <= '3' ? T.EMPTY : CH[c])); for (const n of '123') { const at = l.flatMap((r, y) => [...r].flatMap((c, x) => c === n ? [[x, y]] : [])); if (at.length) { const [a, b] = at; g[a[1]][a[0]] = C.portal(n - 1, b[0] - a[0], b[1] - a[1]); g[b[1]][b[0]] = C.portal(n - 1, a[0] - b[0], a[1] - b[1]); } } return g; };
+test('portals: the flight goes on at the partner in the same direction, both ways', () => {
+  const g = portals('#1....#', '#######', '#....1#');
+  const r = C.slide(g, 1, 0, 'right'), back = C.slide(g, 5, 2, 'left');
+  assert.deepStrictEqual([r.x, r.y, r.dir, r.path.slice(-6)], [5, 2, 'right', [[5, 0], [1, 2], [2, 2], [3, 2], [4, 2], [5, 2]]]);
+  assert.deepStrictEqual([back.x, back.y], [1, 0]);
+});
+test('portals: work inside a slice of rows, end on spikes, never spin for ever', () => {
+  const g = portals('#1..x', '#####', '#...1', '#####'); assert.strictEqual(C.slide(g.slice(1), 1, 0, 'right').dead, true);
+  const ring = portals('#1...1#'); const r = C.slide(ring, 3, 0, 'right'); assert.deepStrictEqual([r.x, r.y], [3, 0]);
+  for (let seed = 1; seed <= 300; seed++) {
+    const s = { rng: seed }, h = 12, q = Array.from({ length: h }, () => Array.from({ length: W }, () => [T.EMPTY, T.EMPTY, T.WALL, T.RISE, T.FALL][C.int(s, 0, 4)]));
+    for (let n = 0; n < 3; n++) { const [a, b, c, d] = [C.int(s, 0, 6), C.int(s, 0, 11), C.int(s, 8, 14), C.int(s, 0, 11)]; if (C.isPortal(q[b][a]) || C.isPortal(q[d][c])) continue; q[b][a] = C.portal(n, c - a, d - b); q[d][c] = C.portal(n, a - c, b - d); }
+    for (const d of DIRS) for (let x = 0; x < W; x++) assert.ok(C.slide(q, x, 6, d).path.length <= h * W * 3);
+  }
+});
+test('portals: level map pairs equal digits, dots spare them', () => {
+  const g = C.loadLevel({ map: ['#######E#######', '#1......#######', '###############', '#S.....1#######', '###############'] }, 0);
+  assert.ok(C.isPortal(g.grid[1][7]) && C.isPortal(g.grid[3][1]));
+  const r = C.move(g, 'right'); assert.deepStrictEqual([g.x, g.y, r.path.length], [7, 3, 13]); C.move(g, 'up'); assert.ok(g.won);
+});
+test('portals: a jump tears the light, it closes no circle over the gap', () => {
+  const g = on(portals('#1...#', '######', '#...1#'), 1, 0); g.grid[2][4] = T.EMPTY; const r = C.move(g, 'right');
+  assert.strictEqual(r.blast, null); assert.deepStrictEqual(C.legs([1, 0], r).map(l => [l.from, l.to, l.dir, l.t]), [[[1, 0], [4, 0], 'right', 0], [[1, 2], [4, 2], 'right', 4]]);
+  assert.deepStrictEqual(C.flightLog(0, [1, 0], r).map(e => e.slice(1)), [[1, 0, 4, 0], [1, 2, 4, 2]]);
+});
+test('generator: portals from the fifth section on, always a pair in one section, used in both directions, nobody rests on one', () => {
+  let pairs = 0;
+  for (let seed = 1; seed <= 30; seed++) for (const d of [3, 4, 6, 9]) {
+    const { rows, drones } = C.makeChunk({ rng: seed }, 7, d), { nodes } = C.solve(rows, 7, drones), at = rows.flatMap((r, y) => r.flatMap((t, x) => C.isPortal(t) ? [[x, y, t]] : []));
+    if (at.length) assert.ok(d > 3); assert.ok(at.length % 2 === 0); pairs += at.length / 2;
+    for (const [x, y, t] of at) {
+      const [a, b] = C.partner(x, y, t); assert.ok(rows[b] && C.isPortal(rows[b][a])); assert.deepStrictEqual(C.partner(a, b, rows[b][a]), [x, y]);
+      assert.ok(!nodes.some(n => n.x === x && n.y === y), `seed ${seed} rests on a portal`);
+      assert.ok(nodes.some(n => n.out.some(e => e.safe && e.path.some(([p, q], i) => p === x && q === y && e.path[i + 1] && e.path[i + 1][0] === a && e.path[i + 1][1] === b))), `seed ${seed} difficulty ${d} unused`);
+    }
+  }
+  assert.ok(pairs > 50, `pairs ${pairs}`);
 });

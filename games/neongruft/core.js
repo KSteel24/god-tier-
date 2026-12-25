@@ -17,6 +17,11 @@
   const BACK = { up: 'down', down: 'up', left: 'right', right: 'left' };
   const plate = t => t === T.RISE || t === T.FALL;
 
+  // Portal: die Kachel selbst traegt Paarnummer und Abstand zum Partner, so gilt sie in jedem Ausschnitt der Karte
+  const portal = (n, dx, dy) => (n + 1) * 10000 + (dy + 64) * 64 + dx + 32;
+  const isPortal = t => t >= 10000, pairOf = t => Math.floor(t / 10000) - 1;
+  const partner = (x, y, t) => { const k = t % 10000; return [x + k % 64 - 32, y + Math.floor(k / 64) - 64]; };
+
   // Zustandsbasierter Zufall (mulberry32), damit der Spielstand reines JSON bleibt
   function rand(s) {
     let t = (s.rng = (s.rng + 0x6D2B79F5) | 0);
@@ -41,6 +46,7 @@
       path.push([nx, ny]); dirs.push(dir); x = nx; y = ny;
       if (t === T.EXIT) { exit = true; break; }
       if (plate(t)) dir = BEND[t][dir];
+      if (isPortal(t)) { [x, y] = partner(x, y, t); path.push([x, y]); dirs.push(dir); }
       if (x === sx && y === sy && dir === first) break;
     }
     return { x, y, path, dirs, dir, dead, exit };
@@ -288,11 +294,25 @@
     return out;
   }
 
-  // Gefahren und Mechanik: want = { spikes, drones, rhythm, plates }
+  // Ein Portalpaar: beide Seiten liegen auf sicheren Wegen, niemand bleibt darauf stehen
+  function link(s, rows, drones, entryX, n, ok, needs) {
+    const spots = rows.flatMap((r, y) => r.flatMap((t, x) => t === T.EMPTY && y < rows.length - 1 && !(y < 2 && x === entryX) && !exposed(rows, drones, x, y) ? [[x, y]] : []));
+    for (let i = 0; i < 60; i++) {
+      const [x, y] = pick(s, spots), [a, b] = pick(s, spots); if (Math.abs(x - a) + Math.abs(y - b) < 7) continue;
+      rows[y][x] = portal(n, a - x, b - y); rows[b][a] = portal(n, x - a, y - b);
+      const seen = (r, p, q, v, w) => r.nodes.some(m => m.out.some(e => e.safe && e.path.some(([c, d], k) => c === p && d === q && k + 2 < e.path.length && e.path[k + 1][0] === v && e.path[k + 1][1] === w)));
+      const used = r => !r.nodes.some(m => (m.x === x && m.y === y) || (m.x === a && m.y === b)) && seen(r, x, y, a, b) && seen(r, a, b, x, y), r = solve(rows, entryX, drones);
+      if (ok(r) && used(r)) { needs.push(used); return true; }
+      rows[y][x] = rows[b][a] = T.EMPTY;
+    }
+    return false;
+  }
+
+  // Gefahren und Mechanik: want = { spikes, drones, rhythm, plates, portals }
   function arm(s, chunk, entryX, want) {
     const { rows, drones } = chunk, h = rows.length, open = (x, y) => rows[y] !== undefined && rows[y][x] !== undefined && !solid(rows[y][x]);
     // Gefahren duerfen hoechstens ein paar Felder unerreichbar machen: keine toten Gaenge
-    const flown = r => reached(rows, r) * openCells(rows), base = flown(solve(rows, entryX, drones)), ok = r => fine(r) && flown(r) >= base * 0.92;
+    const flown = r => reached(rows, r) * openCells(rows), base = flown(solve(rows, entryX, drones)), needs = [], ok = r => fine(r) && flown(r) >= base * 0.92 && needs.every(f => f(r)); // needs: Portale und Platten bleiben benutzt
     for (let i = 0, n = 0; i < want.drones * 60 && n < want.drones; i++) {
       // Patrouillenschacht: gerade Linie, die vorhandene Gaenge quert; wo Mauer steht, wird geoeffnet
       const upright = rand(s) < 0.5, len = int(s, 4, 8), x = int(s, 1, upright ? W - 2 : W - 1 - len), y = int(s, 0, upright ? h - 1 - len : h - 2);
@@ -304,9 +324,10 @@
       Object.assign(d, upright ? { axis: 'y', x, y0: y - ends[0], y1: y + ends[1] } : { y, x0: x - ends[0], x1: x + ends[1] });
       if (ok(solve(rows, entryX, [...drones, d]))) { drones.push(d); n++; } else for (const [a, b] of dug) rows[b][a] = T.WALL;
     }
+    for (let n = 0; n < (want.portals || 0); n++) link(s, rows, drones, entryX, n, ok, needs);
     for (let i = 0, n = 0, spots = want.plates ? corners(rows, drones, entryX) : []; i < 40 && n < (want.plates || 0) && spots.length; i++) {
       const [x, y, t] = spots.splice(int(s, 0, spots.length - 1), 1)[0], used = r => r.nodes.some(q => q.out.some(e => e.safe && e.path.some(([a, b]) => a === x && b === y)));
-      if (attempt(rows, entryX, drones, [[x, y]], t, r => ok(r) && used(r))) n++;
+      if (attempt(rows, entryX, drones, [[x, y]], t, r => ok(r) && used(r))) { n++; needs.push(used); }
     }
     for (let i = 0, n = 0; i < want.spikes * 40 && n < want.spikes; i++) {
       const flat = rand(s) < 0.5, x = int(s, 0, W - 1), y = int(s, 0, h - 2), len = int(s, 1, 5), side = rand(s) < 0.5 ? 1 : -1, cells = [];
@@ -336,7 +357,7 @@
   }
 
   const wanted = d => ({ spikes: d ? Math.min(8, 1 + d) : 0, drones: d < 2 ? 0 : Math.min(3, 1 + Math.floor((d - 2) / 4)), rhythm: d ? Math.min(3, 1 + Math.floor(d / 4)) : 0,
-    plates: d < 2 ? 0 : Math.min(5, d) });
+    plates: d < 2 ? 0 : Math.min(5, d), portals: d < 4 ? 0 : d < 10 ? 1 : 2 });
 
   function makeChunk(s, entryX, difficulty) {
     for (let i = 0; i < 200; i++) {
@@ -357,6 +378,7 @@
 
   // ---------- Level ----------
   const MAP = { '#': T.WALL, x: T.SPIKE, R: T.RHYTHM, o: T.COIN, '*': T.STAR, s: T.SHIELD, f: T.FREEZE, m: T.MAGNET, E: T.EXIT, '/': T.RISE, '~': T.FALL };
+  // Gleiche Ziffern 1 bis 3 sind ein Portalpaar
   function parse(level) {
     const lines = [...level.map].reverse(), grid = lines.map(line => [...line].map(c => MAP[c] || T.EMPTY));
     const drones = [];
@@ -368,6 +390,10 @@
       if (c === 'H') drones.push({ y, x0: x - span(x, y, -1, 0), x1: x + span(x, y, 1, 0), speed: 2.4, phase: drones.length * 3 });
       if (c === 'V') drones.push({ axis: 'y', x, y0: y - span(x, y, 0, -1), y1: y + span(x, y, 0, 1), speed: 2.4, phase: drones.length * 3 });
     }));
+    for (const n of '123') {
+      const [a, b] = lines.flatMap((l, y) => [...l].flatMap((c, x) => c === n ? [[x, y]] : []));
+      if (b) { grid[a[1]][a[0]] = portal(n - 1, b[0] - a[0], b[1] - a[1]); grid[b[1]][b[0]] = portal(n - 1, a[0] - b[0], a[1] - b[1]); }
+    }
     return { grid, drones, start };
   }
   const starsOf = grid => grid.flatMap((r, y) => r.flatMap((t, x) => t === T.STAR ? [[x, y]] : []));
@@ -764,16 +790,17 @@
     return { dots: n(T.DOT), coins: n(T.COIN), stars: n(T.STAR), loops: r.blast ? 1 : 0, foes: r.smashed.length, spikes: r.blast ? r.blast.spikes.length : 0 };
   }
 
-  // Ein Flug als gerade Stuecke fuer die Mitschrift; r = Ergebnis von move
-  function flightLog(at, [x, y], r) {
-    const log = []; let from = [x, y], t0 = 0;
-    const round = t => Math.round((at + t / SPEED) * 1000) / 1000;
-    r.path.forEach((c, i) => {
-      if (i + 1 < r.path.length && r.dirs[i + 1] === r.dirs[i]) return;
-      log.push([round(t0), ...from, ...c]); from = c; t0 = i + 1;
-    });
-    return log;
+  // Ein Flug in geraden Stuecken; t = Kacheln seit Abflug. Zwischen zwei Portalen liegt eine Luecke
+  function legs(start, r, n = r.path.length) {
+    const out = []; let from = start, t = 0;
+    const close = (i, to) => { if (i > t) out.push({ from, to, dir: r.dirs[i - 1], t, len: i - t }); };
+    for (let i = 1; i < n; i++) {
+      const [a, b] = r.path[i - 1], [c, d] = r.path[i];
+      if (Math.abs(a - c) + Math.abs(b - d) > 1) { close(i, r.path[i - 1]); from = r.path[i]; t = i + 1; } else if (r.dirs[i] !== r.dirs[i - 1]) { close(i, r.path[i - 1]); from = r.path[i - 1]; t = i; }
+    }
+    close(n, r.path[n - 1]); return out;
   }
+  const flightLog = (at, from, r) => legs(from, r).map(l => [Math.round((at + l.t / SPEED) * 1000) / 1000, ...l.from, ...l.to]);
   // Mitschrift eines Laufs: je Flug [Startzeit, x, y, Ziel-x, Ziel-y]
   function ghostAt(log, t) {
     let lo = 0, hi = log.length;
@@ -794,7 +821,7 @@
   }
 
   const api = { T, W, H, SPEED, MAX_SHIELD, RHYTHM_PERIOD, RHYTHM_SAFE, solid, slide, solve, timedOn, labyrinth, arm, makeChunk, newGame, loadLevel, analyze, tour, move, tick, route, flyerPos, rhythmOn, multiplier, score, rand, int,
-    HEROES, SHELF, pickHero, buyHero, cameraX, cleanHeroes, chosen, refund, LIGHT_MOVES, BOONS, MAX_LOG, MOVED, progress, loopIn, loopRoute, guide, preview, unstuck, offerFor, choose, lightMoves, maxEnergy, dailySeed, TASKS, tasksFor, cleanTasks, advance, claim, tally, ghostAt, flightLog, plate, cleanLog, shareText };
+    HEROES, SHELF, pickHero, buyHero, cameraX, cleanHeroes, chosen, refund, LIGHT_MOVES, BOONS, MAX_LOG, MOVED, progress, loopIn, loopRoute, guide, preview, unstuck, offerFor, choose, lightMoves, maxEnergy, dailySeed, TASKS, tasksFor, cleanTasks, advance, claim, tally, ghostAt, flightLog, legs, plate, portal, isPortal, pairOf, partner, cleanLog, shareText };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Core = api;
 })(this);

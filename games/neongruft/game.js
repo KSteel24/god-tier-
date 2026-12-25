@@ -15,6 +15,8 @@
   const ITEM = { [T.COIN]: 'coin', [T.STAR]: 'star', [T.SHIELD]: 'shield', [T.FREEZE]: 'flake', [T.MAGNET]: 'magnet' };
   const BOON_ICON = { lang: 'ring', glut: 'lamp', ruhe: 'wave', sog: 'magnet', schild: 'shield', gier: 'coin', funke: 'spark', frost: 'flake', wucht: 'boom', hall: 'push', atem: 'glass' };
   const PLATE = ['#ff9a1f', '#a34d00'];
+  const PAIR = ['#ff9a1f', '#9dff57', '#ff8ad8']; // Portalpaare
+  const RING = [[4, 0], [5, 0], [6, 0], [7, 0], [8, 1], [9, 1], [10, 2], [10, 3], [11, 4], [11, 5], [11, 6], [11, 7], [10, 8], [10, 9], [9, 10], [8, 10], [7, 11], [6, 11], [5, 11], [4, 11], [3, 10], [2, 10], [1, 9], [1, 8], [0, 7], [0, 6], [0, 5], [0, 4], [1, 3], [1, 2], [2, 1], [3, 1]];
   const GHOST = '#8a90a8', HOLD = 0.22;  // so lange muss der Finger ruhen, bis die Zeitlupe beginnt
   const HINTS = { loop: 'KREIS FLIEGEN SPRENGT ALLES DARIN', aim: 'FINGER HALTEN: ZEITLUPE UND ZIELEN', daily: 'GRAU: DEIN BESTER LAUF VON HEUTE' };
   const SHIELD_PRICE = 25, FREEZE_TIME = 5, MAGNET_TIME = 8;
@@ -159,13 +161,10 @@
   function go(dir, ahead) {
     const from = [g.x, g.y], gate = g.current, at = g.t, old = g.trail, r = C.move(g, dir);
     if (!r) { stand = dir; return false; } // direkt an der Wand: Figur setzt sich um
-    const flight = r.bounced ? (r.path.length) / 2 : r.path.length, bends = r.path.flatMap(([x, y], i) => i < flight && C.plate(g.grid[y] && g.grid[y][x]) ? [{ x, y, i, from: r.dirs[i] }] : []);
+    const flight = r.bounced ? (r.path.length) / 2 : r.path.length, bends = r.path.flatMap(([x, y], i) => { const t = i < flight && g.grid[y] ? g.grid[y][x] : 0; return C.plate(t) || (C.isPortal(t) && i + 1 < flight && String(r.path[i + 1]) === String(C.partner(x, y, t))) ? [{ x, y, i, t, from: r.dirs[i] }] : []; });
     anim = { pts: [from, ...r.path], t: ahead, dir, r, flight, old, bends, done: 0, gate: g.current > gate ? g.current : 0 };
-    // je geradem Stueck eine Spur; vor einem Knick reicht sie bis in die Ecke
-    for (let i = 0, at = from; i < flight;) {
-      let k = i; while (k + 1 < flight && r.dirs[k + 1] === r.dirs[i]) k++;
-      const len = k + 1 - i, t = { x: at[0], y: at[1], d: WAY[r.dirs[i]], dir: r.dirs[i], len: len + (k + 1 < flight ? 0.4 : 0), t: ahead - i }; t.flight = t.len;
-      trails.push(t); at = r.path[k]; i = k + 1;
+    for (const l of C.legs(from, r, flight)) { // je geradem Stueck eine Spur; vor einem Knick reicht sie bis in die Ecke
+      const len = l.len + (l.t + l.len < flight ? 0.4 : 0); trails.push({ x: l.from[0], y: l.from[1], d: WAY[l.dir], dir: l.dir, len, flight: len, t: ahead - l.t });
     }
     if (mode === 'daily' && !r.bounced) log.push(...C.flightLog(at, from, r).slice(0, Math.max(0, C.MAX_LOG - log.length)));
     noise(0.1, 0.16, 900, 4200);
@@ -224,7 +223,7 @@
       if (e.t === T.SHIELD || e.t === T.MAGNET) chime([0, 5, 12], 330);
       if (e.t === T.FREEZE) tone(1800, 0.5, 'triangle', 0.14, 300);
     }
-    for (const b of a.bends) if (!b.seen && b.i + 1 <= until) { b.seen = true; boing(b); }
+    for (const b of a.bends) if (!b.seen && b.i + 1 <= until) { b.seen = true; if (C.plate(b.t)) boing(b); else warp(b); }
     for (const s of a.r.smashed) if (!s.seen && s.i + 1 <= until) { s.seen = true; shatter(s.axis ? 'jelly' : 'cog', s.x + 0.5, s.y + 0.5, 0, ICE); noise(0.15, 0.3, 3000, 400); notes.push({ x: s.x + 0.5, y: s.y + 0.5, s: s.blast ? '+200' : '+100', life: 0.8 }); }
     if (a.r.blast && !a.blasted && a.r.blast.i + 1 <= until) { a.blasted = true; blastFx(a.r.blast); }
     for (const i of a.r.shielded) if (a.done <= i && i + 1 <= until) { a.done = i + 1; const [x, y] = a.pts[i + 1]; guarded(x, y); }
@@ -234,6 +233,12 @@
     springs = springs.filter(s => s.x !== b.x || s.y !== b.y); springs.push({ x: b.x, y: b.y, t: 0 });
     spark(b.x + 0.5, b.y + 0.5, '#ffffff', 7, 8); bump(b.from, 5);
     tone(230, 0.16, 'triangle', 0.24, 760); tone(690, 0.1, 'square', 0.05, 1380, 0.03);
+  }
+  // Portal: am Eingang verschluckt, am Partner ausgespuckt
+  function warp(b) {
+    const [x, y] = C.partner(b.x, b.y, b.t), color = PAIR[C.pairOf(b.t)];
+    for (const [c, d] of [[b.x, b.y], [x, y]]) { ringFx(c + 0.5, d + 0.5, color, 1.6); spark(c + 0.5, d + 0.5, color, 8, 7); }
+    tone(880, 0.12, 'sine', 0.2, 220); tone(260, 0.2, 'triangle', 0.18, 1240, 0.07);
   }
   function blastFx(b) {
     pages.clear(); shake = 0.4; freeze = J.HOLD.blast; save.seen.loop = true;
@@ -641,6 +646,7 @@
   function heroAt() {
     if (!anim) return [g.x, g.y];
     const i = Math.min(anim.pts.length - 1, Math.floor(anim.t)), f = Math.min(1, anim.t - i), a = anim.pts[i], b = anim.pts[Math.min(anim.pts.length - 1, i + 1)];
+    if (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) > 1) return f < 0.5 ? a : b; // durchs Portal
     return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
   }
 
@@ -669,6 +675,7 @@
       const wet = y + 0.5 < surf;
       if (t === T.DOT) { ctx.fillStyle = wet ? '#000' : YELLOW; ctx.fillRect(X(x) + 5 * u, Y(y + 1) + 5 * u, 2 * u, 2 * u); }
       else if (C.plate(t)) drawPlate(x, y, t);
+      else if (C.isPortal(t)) drawPortal(x, y, t);
       else if (t === T.RHYTHM) drawRhythm(x, y, risk);
       else if (t === T.EXIT) { stamp('door', x + 0.5, y + 0.5, YELLOW); if (calm() || clock % 0.8 < 0.55) { ctx.fillStyle = YELLOW; ctx.fillRect(X(x) + 5 * u, Y(y + 1) + 6 * u, 2 * u, 5 * u); } }
       else stamp(t === T.COIN && !calm() && (clock * 1.5 + x * 0.3) % 1 < 0.16 ? 'coin2' : ITEM[t], x + 0.5, y + 0.5, wet ? '#000000' : YELLOW);
@@ -706,6 +713,12 @@
     for (let i = 0; i < 8; i++) for (let j = 0; i + j < 8 - push; j++) if ([-4, 0, 4].includes(i - j + (((i + j) >> 1) & 1))) px(i, j, PLATE[0]); // drei Federn
     const glint = calm() ? -9 : Math.floor(clock * 14 + x * 5) % 40;
     for (let k = 8; k < 12; k++) for (let i = Math.max(0, k - 11 - push); i < 12; i++) { const j = k - i - push; if (j >= 0 && j < 12) px(i, j, hot || k === 11 || Math.abs(i - glint) < 2 ? '#fff' : k === 8 ? PLATE[1] : PLATE[0]); }
+  }
+  // Portal: vier wandernde Bogen um einen Kern, beide Seiten eines Paars gleich in Farbe und Kern
+  function drawPortal(x, y, t) {
+    const n = C.pairOf(t), color = PAIR[n], step = calm() ? 0 : Math.floor(clock * 9), l = X(x), o = Y(y + 1);
+    RING.forEach(([i, j], k) => { ctx.fillStyle = (k + step) % 7 < 2 ? '#fff' : color; if ((k + step) % 7 !== 6) ctx.fillRect(l + i * u, o + j * u, u, u); });
+    ctx.fillStyle = color; for (const [i, j, w, h] of [[[5, 3, 2, 6], [3, 5, 6, 2]], [[4, 4, 4, 4]], [[3, 4, 6, 1], [3, 7, 6, 1]]][n]) ctx.fillRect(l + i * u, o + j * u, w * u, h * u);
   }
   function drawRhythm(x, y, color) {
     const t = g.et % C.RHYTHM_PERIOD, out = C.rhythmOn(g.et), soon = !out && t > C.RHYTHM_SAFE - 0.35, h = out ? 4 : soon ? 2 : 1;
