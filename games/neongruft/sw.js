@@ -1,9 +1,9 @@
 'use strict';
 // Offline-Modus: online immer die neueste Fassung, ohne Netz die gespeicherte
 const PREFIX = 'loopcrypt-', OLD = 'neongruft-'; // OLD: Speicher unter dem frueheren Namen, wird aufgeraeumt
-const CACHE = PREFIX + 'v24';
+const CACHE = PREFIX + 'v25';
 const FILES = [
-  './', './index.html', './style.css', './fight.js', './titans.js', './core.js', './levels.js', './bosses.js', './sprites.js', './heroes.js', './scene.js', './juice.js', './flight.js', './music.js', './show.js', './feats.js', './game.js', './manifest.webmanifest',
+  './', './index.html', './style.css', './fight.js', './titans.js', './core.js', './levels.js', './bosses.js', './sprites.js', './heroes.js', './scene.js', './juice.js', './flight.js', './music.js', './show.js', './options.js', './game.js', './manifest.webmanifest',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png',
 ];
 self.addEventListener('install', e => {

@@ -108,7 +108,7 @@
       if (s.key === want.key && s.step % 4 === 0) s.part = want.part;
       for (const e of events(s.song, s.step, s.part, s.shift)) emit(e, s.next);
       const left = song.fly && want.left !== undefined ? (want.left - (s.next - now)) / (song.len - s.step) : 0; // der Flug endet genau mit der Landung
-      s.next += song.fly ? Math.min(0.2, Math.max(0.07, left || song.beat[0])) : (song.beat[s.part] || song.beat[0]) * (want.rate || 1); s.step++;late = false;
+      s.next += song.fly ? Math.min(0.2, Math.max(0.07, left || song.beat[0])) : (song.beat[s.part] || song.beat[0]) * (want.rate || 1); s.step++; late = false;
     }
   }
   const api = { SONGS, TIERS, BOSS, tier, events, player, pull };

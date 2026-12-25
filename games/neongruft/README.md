@@ -11,8 +11,7 @@ Eigenes Wisch-Labyrinth für das iPhone im Hochformat. Shade, der gehörnte Scha
 - **Wächter:** Nach dem zehnten Level wartet neben dem Tor der Karte Golem, Zyklop oder Medusa. Jeder ist ein Kampf in Echtzeit mit drei Phasen, die Folge läuft auch weiter, wenn man stehen bleibt. Golem: Felsen, Stampfwellen (darüber hinwegfliegen), Sturmangriff. Zyklop: Augenstrahl, Fächer, Schwenk, ein Auge, das verfolgt. Medusa: Schlangen, Kristalle in den Gängen, ein Blick, unter dem man sich nicht bewegen darf. Jeder Schlag wird mindestens 0,8 Sekunden vorher gezeigt und ist zu hören. Zwei Lichtschlingen sprengen seinen Panzer, oder man übersteht die Folge; dann ist er erschöpft und die nächste Schlinge trifft. Sechs Treffer besiegen ihn, nach jedem zweiten wechselt er Block, Farbe und Gefahren. Wer stirbt, beginnt sofort wieder ab der erreichten Phase. Die Stachelwände der Arena lassen sich nicht wegsprengen. Der erste Sieg bringt 25 Münzen; die nächste Welt ist auch ohne Sieg offen. Sterne und Punkte stehen in `guards` im Spielstand. Vor dem Kampf tritt er riesig auf, brüllt und nennt seinen Namen (Tippen überspringt, nach einem Tod entfällt es). Jeder hat eine eigene Körperfarbe, nur Angriffe tragen die Gefahrfarbe. Nach dem Sieg zerfällt er, Münzen regnen (bei Wiederholung Sterne), dann kommt die Tafel.
 - **Aufstieg:** Im Endlos und in der Tagesgruft führt jedes dritte Tor im Freiflug durch einen Schacht. Links und rechts wischen wechselt die Bahn, die Flut wartet. Alles erwischt: 300 Punkte. Bei reduzierter Bewegung ein kurzes ruhiges Bild mit drei Münzen.
 - **Musik:** eigene Chiptune-Stücke, im Gerät erzeugt. Endlos und Tagesgruft wechseln bei jedem Aufstieg das Stück (sechs im Kreis, der Freiflug hat sein eigenes Motiv in der Tonart des nächsten). Jeder Wächter hat sein Stück, das je Phase dichter und schneller wird, danach kommt eine Fanfare.
-- **Einstellungen:** Musik und Effekte getrennt, ruhiges Bild (ohne Wackeln, Funken und Fahrten, auch wenn das Gerät es nicht verlangt), Spielstand löschen mit Rückfrage. Unter Erfolge stehen fünfzehn Ziele mit Münzen und die Statistik, nur auf dem Gerät.
-- **Abspann:** nach dem Sieg über die Medusa, später jederzeit in den Einstellungen.
+- **Einstellungen:** Musik und Effekte getrennt, ruhiges Bild (ohne Wackeln, Funken und Fahrten, auch wenn das Gerät es nicht verlangt), Spielstand löschen mit Rückfrage.
 - **Aufgaben:** drei am Tag, vom Datum bestimmt, mit Münzbelohnung. Nicht Abgeholtes wird am nächsten Tag gutgeschrieben. Alles bleibt auf dem Gerät.
 - **Lichtschlinge:** Die Flugspur leuchtet acht Züge lang. Wer sie kreuzt und damit eine Fläche umschließt, sprengt Gegner und Stacheln darin und bekommt alle Funde. Jede Fläche zahlt nur einmal.
 - **Zeitlupe:** Finger ruhig halten (oder `Umschalt`/Leertaste), ziehen zeigt Bahn, Landeplatz, Gefahr und Schlinge, loslassen fliegt, zurück zur Mitte bricht ab. Kostet Lichtenergie.
@@ -35,7 +34,7 @@ Eigenes Wisch-Labyrinth für das iPhone im Hochformat. Shade, der gehörnte Scha
 | `sprites.js` | Gegner, Funde, Symbole und Pixelschrift |
 | `heroes.js` | die vierzehn Figurenbilder für Titel, Auswahl und Icons (30 bis 52 Bildpunkte im Quadrat), aus Bildvorlagen des Nutzers gerastert |
 | `flight.js` | Pose und Streifenstrahl der Figuren im Flug (ohne DOM) |
-| `feats.js` | Einstellungen, Statistik, Erfolge, Abspanntext (ohne DOM) |
+| `options.js` | Einstellungen aus dem Spielstand lesen (ohne DOM) |
 | `show.js` | Bühne der Wächter: Ausschnitt, Farben, Auftritt, Münzregen (ohne DOM) |
 | `music.js` | Alle Musikstücke als Noten und die Uhr dazu (ohne DOM) |
 | `game.js`, `style.css` | Darstellung, Eingabe, Klang |
