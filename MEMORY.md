@@ -77,3 +77,4 @@
 2026-12-24 [projekt] Neongruft: sechs freischaltbare Figuren mit je einer Kraft in Arbeit (Glimm, Funk, Muemmel, Klotz, Schwade, Zacke), Kauf mit Muenzen.
 2026-12-24 [projekt] Neongruft online: neongruft.pages.dev (Stand 5e84cad), auf Sirs Ja; nur zur eigenen Nutzung wegen Naehe zum Original.
 2026-12-24 [entscheidung] Neongruft wird zu Loopcrypt umbenannt; neue, kreativere Figuren erst als Entwurf zeigen. Neue Adresse erst nach Sirs Ja.
+2026-12-25 [präferenz] Loopcrypt: Level-Figuren müssen sich wie Glimm bewegen (12x12, einfarbig, kompakt); Sirs Bilder nur in Menü/Titel/Icons; Held ist Shade; neue Adresse erst nach Sirs Ja.
