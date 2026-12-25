@@ -1,0 +1,691 @@
+'use strict';
+// Reine Spiellogik: kein DOM, kein Netz. y = 0 ist unten, grid[y][x].
+(function (root) {
+  const T = { EMPTY: 0, WALL: 1, SPIKE: 2, DOT: 3, COIN: 4, STAR: 5, SHIELD: 6, FREEZE: 7, MAGNET: 8, RHYTHM: 9, EXIT: 10 };
+  const W = 15, H = 18, ENTRY = 7;
+  const SPEED = 42;                    // Flug in Kacheln je Sekunde
+  const MAX_SHIELD = 3;
+  const DIRS = { up: [0, 1], down: [0, -1], left: [-1, 0], right: [1, 0] };
+  // Takt-Stacheln: 1,4 s eingefahren, 1 s ausgefahren
+  const RHYTHM_PERIOD = 2.4, RHYTHM_SAFE = 1.4;
+  const rhythmOn = t => t % RHYTHM_PERIOD >= RHYTHM_SAFE;
+  // Stachelwand ist eine Mauer, an der man nicht landen darf
+  const solid = t => t === T.WALL || t === T.SPIKE;
+
+  // Zustandsbasierter Zufall (mulberry32), damit der Spielstand reines JSON bleibt
+  function rand(s) {
+    let t = (s.rng = (s.rng + 0x6D2B79F5) | 0);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  const int = (s, a, b) => a + Math.floor(rand(s) * (b - a + 1));
+  const pick = (s, list) => list[int(s, 0, list.length - 1)];
+
+  function slide(grid, x, y, dir) {
+    const [dx, dy] = DIRS[dir], path = [];
+    let exit = false, dead = false;
+    for (;;) {
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= grid[0].length) break;
+      if (ny >= grid.length) { path.push([nx, ny]); x = nx; y = ny; break; } // hinaus in den naechsten Abschnitt
+      const t = grid[ny][nx];
+      if (solid(t)) { dead = t === T.SPIKE && path.length > 0; break; }
+      path.push([nx, ny]); x = nx; y = ny;
+      if (t === T.EXIT) { exit = true; break; }
+    }
+    return { x, y, path, dead, exit };
+  }
+
+  // ---------- Loeser ----------
+  const onLine = (d, x, y) => d.axis ? x === d.x && y >= d.y0 && y <= d.y1 : y === d.y && x >= d.x0 && x <= d.x1;
+  const exposed = (rows, drones, x, y) => (rows[y] && rows[y][x] === T.RHYTHM) || drones.some(d => onLine(d, x, y));
+  // Zeitabhaengige Gefahren auf einem Weg. Infinity = Weg entlang einer Patrouille: dort gibt es keine sichere Luecke
+  function timedOn(rows, drones, path) {
+    let n = 0;
+    for (const [x, y] of path) if (rows[y] && rows[y][x] === T.RHYTHM) n++;
+    for (const d of drones) {
+      const k = path.filter(([x, y]) => onLine(d, x, y)).length;
+      if (k > 1) return Infinity;
+      n += k;
+    }
+    return n;
+  }
+  // Sicher heisst: hoechstens eine Gefahr wird gekreuzt (man wartet die Luecke ab) und das Ziel liegt frei.
+  // Wer selbst auf einer Patrouille steht, kann nicht warten und braucht einen voellig freien Weg.
+  function isSafe(rows, drones, x, y, r) {
+    if (!r.exit && exposed(rows, drones, r.x, r.y)) return false;
+    return timedOn(rows, drones, r.path) <= (exposed(rows, drones, x, y) ? 0 : 1);
+  }
+
+  // Alle erreichbaren Ruheplaetze; good = von dort fuehrt ein sicherer Weg zum Ausgang
+  function explore(rows, x, y, drones = []) {
+    const key = (a, b) => b * 64 + a, first = { x, y, exit: false, out: [], back: [] };
+    const nodes = new Map([[key(x, y), first]]), queue = [first];
+    for (let i = 0; i < queue.length; i++) {
+      const n = queue[i];
+      for (const dir in DIRS) {
+        const r = slide(rows, n.x, n.y, dir);
+        if (r.dead || !r.path.length) continue;
+        const safe = isSafe(rows, drones, n.x, n.y, r), leaves = r.exit || r.y >= rows.length;
+        const edge = { dir, path: r.path, safe, leaves, to: null };
+        n.out.push(edge);
+        if (leaves) { if (safe) n.exit = true; continue; }
+        const k = key(r.x, r.y);
+        if (!nodes.has(k)) { const m = { x: r.x, y: r.y, exit: false, out: [], back: [] }; nodes.set(k, m); queue.push(m); }
+        edge.to = nodes.get(k);
+        if (safe) edge.to.back.push(n);
+      }
+    }
+    return { nodes: queue, good: closure(queue.filter(n => n.exit)) };
+  }
+  // Kuerzeste sichere Zugfolge zum Ausgang; mit stars vorher ueber alle Sterne
+  function findRoute(start, stars = []) {
+    const all = (1 << stars.length) - 1, index = new Map(stars.map(([x, y], i) => [x + ',' + y, i]));
+    const queue = [{ n: start, mask: 0, route: [] }], seen = new Map([[start, new Set([0])]]);
+    for (let i = 0; i < queue.length; i++) {
+      const q = queue[i];
+      for (const e of q.n.out) {
+        if (!e.safe) continue;
+        let mask = q.mask;
+        for (const [x, y] of e.path) { const s = index.get(x + ',' + y); if (s !== undefined) mask |= 1 << s; }
+        if (e.leaves) { if (mask === all) return q.route.concat(e.dir); continue; }
+        if (!seen.has(e.to)) seen.set(e.to, new Set());
+        if (seen.get(e.to).has(mask)) continue;
+        seen.get(e.to).add(mask);
+        queue.push({ n: e.to, mask, route: q.route.concat(e.dir) });
+      }
+    }
+    return null;
+  }
+
+  function solve(rows, entryX, drones = []) {
+    const land = slide(rows, entryX, -1, 'up');
+    const none = { solvable: false, softlockFree: false, nodes: [], moves: 0, land };
+    if (land.dead || !land.path.length || timedOn(rows, drones, land.path)) return none;
+    if (land.y >= rows.length) return { ...none, solvable: true, softlockFree: true };
+    const { nodes, good } = explore(rows, land.x, land.y, drones);
+    const best = findRoute(nodes[0]);
+    return { solvable: !!best, softlockFree: good.size === nodes.length, nodes, moves: best ? best.length : 0, land };
+  }
+  // Felder, die auf sicheren Wegen ueberflogen werden
+  function covered(nodes) {
+    const cells = new Map();
+    for (const n of nodes) for (const e of n.out) if (e.safe) for (const [x, y] of e.path) cells.set(x + ',' + y, [x, y]);
+    return [...cells.values()];
+  }
+
+  // ---------- Lichtschlinge ----------
+  const LIGHT_MOVES = 8;               // so viele Zuege bleibt die Flugspur liegen
+  const id = (x, y) => y * W + x;
+  // Vom Ring umschlossene Felder: alles, was von aussen (auch schraeg) nicht erreichbar ist
+  function enclosed(ring) {
+    let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1;
+    const wall = new Set();
+    for (const [x, y] of ring) { wall.add(id(x, y)); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    if (x1 - x0 < 2 || y1 - y0 < 2) return [];
+    const w = x1 - x0 + 3, h = y1 - y0 + 3, seen = new Uint8Array(w * h), stack = [0];
+    seen[0] = 1;
+    while (stack.length) {
+      const k = stack.pop(), a = k % w, b = (k - a) / w;
+      for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) {
+        const c = a + i, d = b + j, n = d * w + c;
+        if (c < 0 || d < 0 || c >= w || d >= h || seen[n] || wall.has(id(c + x0 - 1, d + y0 - 1))) continue;
+        seen[n] = 1; stack.push(n);
+      }
+    }
+    const inside = [];
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!seen[(y - y0 + 1) * w + x - x0 + 1] && !wall.has(id(x, y))) inside.push([x, y]);
+    return inside;
+  }
+  // Erstes Feld auf path, das die Lichtspur trifft und mit ihr eine Flaeche umschliesst
+  function* loops(trail, path) {
+    const line = trail.map(([x, y]) => [x, y]), first = new Map();
+    line.forEach(([x, y], i) => { if (!first.has(id(x, y))) first.set(id(x, y), i); });
+    for (let i = 0; i < path.length; i++) {
+      const [x, y] = path[i], from = first.get(id(x, y));
+      if (from === undefined) first.set(id(x, y), line.length);
+      line.push([x, y]);
+      if (from === undefined || line.length - from < 9) continue; // kleinster Kreis: 8 Felder um eines
+      const ring = line.slice(from), inside = enclosed(ring);
+      if (inside.length) yield { i, ring, inside };
+    }
+  }
+  // Laesst sich ab dem Eingang irgendwo innerhalb von acht sicheren Zuegen ein Kreis schliessen?
+  function loopIn(rows, entryX, drones) {
+    const { nodes } = solve(rows, entryX, drones);
+    let budget = 900;
+    const walk = (n, trail, depth) => {
+      for (const e of n.out) {
+        if (!e.safe || e.leaves || budget-- < 0) continue;
+        if (!loops(trail, e.path).next().done) return true;
+        if (depth > 1 && walk(e.to, trail.concat(e.path), depth - 1)) return true;
+      }
+      return false;
+    };
+    for (let depth = 4; depth <= LIGHT_MOVES; depth += 2) for (const n of nodes) if (walk(n, [[n.x, n.y]], depth)) return true;
+    return false;
+  }
+
+  // ---------- Generator ----------
+  // Gaenge liegen auf ungeraden Spalten und geraden Zeilen. Gegraben wird in Zuegen: jeder Zug endet an einer
+  // Mauer, die danach stehen bleiben muss (locked). So entstehen lange Gaenge, die sich wirklich fliegen lassen.
+  function carve(s, h, entryX) {
+    const rows = Array.from({ length: h }, () => Array(W).fill(T.WALL)), locked = new Set();
+    const key = (x, y) => y * W + x, inside = (x, y) => x > 0 && x < W - 1 && y >= 0 && y < h - 1;
+    function dig(x, y, dir, steps) {
+      const [dx, dy] = DIRS[dir], cells = [];
+      for (let i = 0; i < steps * 2; i++) {
+        x += dx; y += dy;
+        if (!inside(x, y) || locked.has(key(x, y))) return null;
+        cells.push([x, y]);
+      }
+      const ex = x + dx, ey = y + dy;
+      if (rows[ey] && !solid(rows[ey][ex])) return null; // auch der Ausgang ist kein Halt
+      for (const [a, b] of cells) rows[b][a] = T.EMPTY;
+      locked.add(key(ex, ey));
+      return [x, y];
+    }
+    rows[0][entryX] = T.EMPTY;
+    const up = int(s, 0, 2);
+    let at = up ? dig(entryX, 0, 'up', up) : [entryX, 0];
+    if (!at) return null;
+    if (!up) locked.add(key(entryX, 1));
+    const stops = [at];
+    let vertical = true, exitX = 0;
+    for (let i = 0; i < h * 4 && !exitX; i++) {
+      const [x, y] = at;
+      if (!vertical && y >= h - 6) { // von hier senkrecht hinaus?
+        const free = Array.from({ length: h - 2 - y }, (_, k) => y + 1 + k).every(b => !locked.has(key(x, b)));
+        if (free) { for (let b = y; b < h; b++) rows[b][x] = T.EMPTY; exitX = x; break; }
+      }
+      let next = null;
+      for (let k = 0; k < 12 && !next; k++) {
+        const dir = vertical ? pick(s, ['left', 'right']) : rand(s) < 0.74 ? 'up' : 'down';
+        next = dig(x, y, dir, vertical ? int(s, 1, 6) : int(s, 1, dir === 'up' ? 3 : 2));
+      }
+      if (!next) return null;
+      stops.push(at = next); vertical = !vertical;
+    }
+    return exitX ? { rows, exitX, stops, dig, locked, key } : null;
+  }
+
+  const fine = r => r.solvable && r.softlockFree;
+  // Aenderung nur behalten, wenn der Abschnitt danach noch beweisbar schaffbar ist
+  function attempt(rows, entryX, drones, cells, type, ok = fine) {
+    const old = cells.map(([x, y]) => rows[y][x]);
+    for (const [x, y] of cells) rows[y][x] = type;
+    const r = solve(rows, entryX, drones);
+    if (ok(r)) return r;
+    cells.forEach(([x, y], i) => { rows[y][x] = old[i]; });
+    return null;
+  }
+
+  const openCells = rows => rows.reduce((n, r) => n + r.filter(t => !solid(t)).length, 0);
+  // Anteil der offenen Felder, die sich wirklich befliegen lassen (Ausgangsreihe zaehlt mit)
+  const reached = (rows, r) => new Set([...covered(r.nodes), ...r.land.path].filter(([, y]) => y < rows.length).map(([x, y]) => y * W + x)).size / openCells(rows);
+
+  function labyrinth(s, h, entryX, minMoves) {
+    const c = carve(s, h, entryX);
+    if (!c || !fine(solve(c.rows, entryX))) return null;
+    const { rows } = c;
+    // Seitengaenge und Schleifen
+    const full = (0.44 + rand(s) * 0.08) * (W - 2) * (h - 1);
+    for (let i = 0; i < h * 7 && openCells(rows) < full; i++) {
+      const [x, y] = pick(s, c.stops), dir = pick(s, Object.keys(DIRS));
+      const before = rows.map(r => r.slice()), locks = new Set(c.locked);
+      const end = c.dig(x, y, dir, dir === 'left' || dir === 'right' ? int(s, 1, 6) : int(s, 1, 4));
+      if (!end) continue;
+      if (fine(solve(rows, entryX))) { c.stops.push(end); continue; }
+      before.forEach((r, k) => { rows[k] = r; });
+      c.locked.clear(); for (const k of locks) c.locked.add(k);
+    }
+    // kleine Kammern: Zwischenwaende oeffnen
+    for (let i = 0; i < h / 4; i++) {
+      const x = int(s, 1, 5) * 2, y = int(s, 0, h / 2 - 2) * 2 + 1, n = int(s, 1, 3), cells = [];
+      for (let k = 0; k < n; k++) if (x + k < W - 1 && rows[y][x + k] === T.WALL) cells.push([x + k, y]);
+      if (cells.length) attempt(rows, entryX, [], cells, T.EMPTY, r => fine(r) && reached(rows, r) === 1);
+    }
+    const r = solve(rows, entryX);
+    return r.moves >= minMoves && reached(rows, r) === 1 ? { rows, exitX: c.exitX } : null;
+  }
+
+  // Gefahren: want = { spikes, drones, rhythm }
+  function arm(s, chunk, entryX, want) {
+    const { rows, drones } = chunk, h = rows.length, open = (x, y) => rows[y] !== undefined && rows[y][x] !== undefined && !solid(rows[y][x]);
+    // Gefahren duerfen hoechstens ein paar Felder unerreichbar machen: keine toten Gaenge
+    const flown = r => reached(rows, r) * openCells(rows), base = flown(solve(rows, entryX, drones)), ok = r => fine(r) && flown(r) >= base * 0.92;
+    for (let i = 0, n = 0; i < want.drones * 60 && n < want.drones; i++) {
+      // Patrouillenschacht: gerade Linie, die vorhandene Gaenge quert; wo Mauer steht, wird geoeffnet
+      const upright = rand(s) < 0.5, len = int(s, 4, 8), x = int(s, 1, upright ? W - 2 : W - 1 - len), y = int(s, 0, upright ? h - 1 - len : h - 2);
+      const line = Array.from({ length: len }, (_, k) => upright ? [x, y + k] : [x + k, y]), dug = line.filter(([a, b]) => rows[b][a] === T.WALL);
+      if (dug.length === len || dug.length < 2 || line.some(([a, b]) => rows[b][a] === T.SPIKE)) continue;
+      for (const [a, b] of dug) rows[b][a] = T.EMPTY;
+      const ends = [-1, 1].map(d => { let k = 0; while (upright ? y + d * (k + 1) >= 0 && y + d * (k + 1) < h - 1 && open(x, y + d * (k + 1)) : open(x + d * (k + 1), y)) k++; return k; });
+      const d = { speed: 2 + rand(s) * 2, phase: rand(s) * 10 };
+      Object.assign(d, upright ? { axis: 'y', x, y0: y - ends[0], y1: y + ends[1] } : { y, x0: x - ends[0], x1: x + ends[1] });
+      if (ok(solve(rows, entryX, [...drones, d]))) { drones.push(d); n++; } else for (const [a, b] of dug) rows[b][a] = T.WALL;
+    }
+    for (let i = 0, n = 0; i < want.spikes * 40 && n < want.spikes; i++) {
+      const flat = rand(s) < 0.5, x = int(s, 0, W - 1), y = int(s, 0, h - 2), len = int(s, 1, 5), side = rand(s) < 0.5 ? 1 : -1, cells = [];
+      for (let k = 0; k < len; k++) {
+        const a = flat ? x + k : x, b = flat ? y : y + k;
+        if (b > h - 2 || a > W - 1 || rows[b][a] !== T.WALL || !open(flat ? a : a + side, flat ? b + side : b)) break;
+        cells.push([a, b]);
+      }
+      if (cells.length && attempt(rows, entryX, drones, cells, T.SPIKE, ok)) n++;
+    }
+    for (let i = 0, n = 0; i < want.rhythm * 25 && n < want.rhythm; i++) {
+      const x = int(s, 1, W - 2), y = int(s, 0, h - 2);
+      if (rows[y][x] === T.EMPTY && attempt(rows, entryX, drones, [[x, y]], T.RHYTHM, ok)) n++;
+    }
+  }
+
+  function scatter(s, chunk, entryX, difficulty) {
+    const { rows, drones } = chunk, r = solve(rows, entryX, drones);
+    const cells = covered(r.nodes).filter(([x, y]) => y < rows.length - 1 && rows[y][x] === T.EMPTY);
+    for (const [x, y] of cells) rows[y][x] = T.DOT;
+    const drop = (type, chance) => { if (cells.length && rand(s) < chance) { const [x, y] = cells.splice(int(s, 0, cells.length - 1), 1)[0]; rows[y][x] = type; } };
+    drop(T.COIN, 1); drop(T.COIN, 0.7); drop(T.COIN, 0.4);
+    drop(T.STAR, 0.35);
+    drop(T.SHIELD, 0.1);
+    drop(T.FREEZE, difficulty < 1 ? 0 : 0.2);
+    drop(T.MAGNET, 0.15);
+  }
+
+  const wanted = d => ({ spikes: d ? Math.min(8, 1 + d) : 0, drones: d < 2 ? 0 : Math.min(3, 1 + Math.floor((d - 2) / 4)), rhythm: d ? Math.min(3, 1 + Math.floor(d / 4)) : 0 });
+
+  function makeChunk(s, entryX, difficulty) {
+    for (let i = 0; i < 200; i++) {
+      const maze = labyrinth(s, H, entryX, Math.min(9, 5 + difficulty));
+      if (!maze) continue;
+      const chunk = { ...maze, drones: [], fallback: false };
+      arm(s, chunk, entryX, wanted(difficulty));
+      if (i < 60 && !loopIn(chunk.rows, entryX, chunk.drones)) continue; // Schlingen sollen fast immer moeglich sein
+      scatter(s, chunk, entryX, difficulty);
+      return chunk;
+    }
+    // Notnagel: leere Halle, Ausgang in der gegenueberliegenden Ecke
+    const rows = Array.from({ length: H }, (_, y) => Array.from({ length: W }, (_, x) => (x === 0 || x === W - 1 || y === H - 1 ? T.WALL : T.EMPTY)));
+    const exitX = entryX === 1 ? W - 2 : 1;
+    rows[H - 1][exitX] = T.EMPTY;
+    return { rows, exitX, drones: [], fallback: true };
+  }
+
+  // ---------- Level ----------
+  const MAP = { '#': T.WALL, x: T.SPIKE, R: T.RHYTHM, o: T.COIN, '*': T.STAR, s: T.SHIELD, f: T.FREEZE, m: T.MAGNET, E: T.EXIT };
+  function parse(level) {
+    const lines = [...level.map].reverse(), grid = lines.map(line => [...line].map(c => MAP[c] || T.EMPTY));
+    const drones = [];
+    let start = null;
+    const free = (x, y) => grid[y] && grid[y][x] !== undefined && !solid(grid[y][x]) && grid[y][x] !== T.EXIT;
+    const span = (x, y, dx, dy) => { let k = 0; while (free(x + dx * (k + 1), y + dy * (k + 1))) k++; return k; };
+    lines.forEach((line, y) => [...line].forEach((c, x) => {
+      if (c === 'S') start = { x, y };
+      if (c === 'H') drones.push({ y, x0: x - span(x, y, -1, 0), x1: x + span(x, y, 1, 0), speed: 2.4, phase: drones.length * 3 });
+      if (c === 'V') drones.push({ axis: 'y', x, y0: y - span(x, y, 0, -1), y1: y + span(x, y, 0, 1), speed: 2.4, phase: drones.length * 3 });
+    }));
+    return { grid, drones, start };
+  }
+  const starsOf = grid => grid.flatMap((r, y) => r.flatMap((t, x) => t === T.STAR ? [[x, y]] : []));
+
+  // Alle Ruheplaetze, von denen ein sicherer Weg zu einem der Zielplaetze fuehrt
+  function closure(targets) {
+    const set = new Set(targets);
+    for (const n of set) for (const p of n.back) set.add(p);
+    return set;
+  }
+  // starsSafe: von jedem Ruheplatz aus ist jeder Stern noch erreichbar (ohne das Level dabei zu verlassen).
+  // Nach jedem Stern steht man wieder auf einem Ruheplatz, also lassen sich alle nacheinander holen.
+  function analyze(level) {
+    const { grid, drones, start } = parse(level), { nodes, good } = explore(grid, start.x, start.y, drones), stars = starsOf(grid);
+    const best = findRoute(nodes[0]);
+    return {
+      solvable: !!best, softlockFree: good.size === nodes.length, moves: best ? best.length : 0,
+      starsSafe: stars.every(([a, b]) => closure(nodes.filter(n => n.out.some(e => e.safe && !e.leaves && e.path.some(([x, y]) => x === a && y === b)))).size === nodes.length), cells: covered(nodes),
+    };
+  }
+  function tour(level) {
+    const { grid, drones, start } = parse(level);
+    return findRoute(explore(grid, start.x, start.y, drones).nodes[0], starsOf(grid));
+  }
+
+  // ---------- Segen ----------
+  // Reihenfolge und id nie aendern: Angebote haengen am Seed. Texte in Grossschrift fuer die Pixelschrift
+  const BOONS = [
+    { id: 'lang', name: 'LANGES LICHT', text: 'SPUR HÄLT LÄNGER', max: 3 },
+    { id: 'glut', name: 'TIEFE GLUT', text: 'MEHR LICHTENERGIE', max: 3 },
+    { id: 'ruhe', name: 'ZÄHE FLUT', text: 'LANGSAMERE FLUT', max: 4 },
+    { id: 'sog', name: 'SOG', text: 'ZIEHT PUNKTE AN', max: 2 },
+    { id: 'schild', name: 'SCHUTZLICHT', text: 'SOFORT EIN SCHILD', max: Infinity },
+    { id: 'gier', name: 'MÜNZREGEN', text: 'MÜNZEN ZÄHLEN MEHR', max: 3 },
+    { id: 'funke', name: 'FUNKENHERZ', text: 'SCHNELLER FAKTOR', max: 3 },
+    { id: 'frost', name: 'FROSTHAUCH', text: 'FROST ZUM AUFTAKT', max: 3 },
+    { id: 'wucht', name: 'DRUCKWELLE', text: 'GRÖSSERER KREIS', max: 2 },
+    { id: 'hall', name: 'NACHHALL', text: 'KREIS SENKT FLUT', max: 3 },
+    { id: 'atem', name: 'LANGER ATEM', text: 'SERIE HÄLT LÄNGER', max: 3 },
+  ];
+  // Figuren: Reihenfolge ist der gespeicherte Index, nur hinten anhaengen. Die ersten sechs Plaetze behalten die Kraft, die dort frueher gekauft wurde.
+  // gift = Segen von Haus aus, risk = eigene Gefahrenfarbe, wenn die Figur selbst cyan oder hellblau ist
+  // null = aufgegebener Platz (7 und 15): bleibt leer, damit sich in alten Spielstaenden nichts verschiebt
+  const HEROES = [
+    { id: 'shade', name: 'SHADE', color: '#c65cff', cost: 0, perk: 'KANN ALLES EIN WENIG' },
+    { id: 'kunoichi', name: 'KUNOICHI', color: '#fa5d5b', cost: 100, perk: 'SPUR HÄLT LÄNGER', gift: 'lang' },
+    { id: 'raijin', name: 'RAIJIN', color: '#07ebca', cost: 200, perk: 'MEHR LICHTENERGIE', gift: 'glut', risk: '#ff4df0' },
+    { id: 'jackal', name: 'JACKAL', color: '#aab2ff', cost: 350, perk: 'STARTET MIT SCHILD', guard: 1 },
+    { id: 'plague', name: 'PLAGUE', color: '#4df714', cost: 500, perk: 'LANGSAMERE FLUT', gift: 'ruhe' },
+    { id: 'mecha', name: 'MECHA-X', color: '#86cfe8', cost: 800, perk: 'GRÖSSERE SPRENGUNG', gift: 'wucht', risk: '#ff4df0' },
+    { id: 'astronaut', name: 'ASTRONAUT', color: '#dfe6f0', cost: 50, perk: 'KANN ALLES EIN WENIG' },
+    null,
+    { id: 'shinigami', name: 'SHINIGAMI', color: '#c053e7', cost: 1200, perk: 'SPUR HÄLT LÄNGER', gift: 'lang' },
+    { id: 'vampire', name: 'VAMPIRE', color: '#f40230', cost: 1500, perk: 'LANGSAMERE FLUT', gift: 'ruhe' },
+    { id: 'cthulhu', name: 'CTHULHU', color: '#df22be', cost: 2000, perk: 'GRÖSSERE SPRENGUNG', gift: 'wucht' },
+    { id: 'orochi', name: 'OROCHI', color: '#fbbd09', cost: 3000, perk: 'MEHR LICHTENERGIE', gift: 'glut' },
+    { id: 'tengu', name: 'TENGU', color: '#fdd405', cost: 150, perk: 'KANN ALLES EIN WENIG' },
+    { id: 'frostwing', name: 'FROSTWING', color: '#8fdcff', cost: 0, perk: 'KANN ALLES EIN WENIG', risk: '#ff4df0' },
+    { id: 'anubis', name: 'ANUBIS', color: '#ffab1a', cost: 650, perk: 'STARTET MIT SCHILD', guard: 1 },
+    null,
+  ];
+  const SHELF = HEROES.flatMap((h, i) => h ? [i] : []).sort((a, b) => HEROES[a].cost - HEROES[b].cost); // Reihenfolge in der Auswahl
+  const boon = (g, name) => (g.boons[name] || 0) + (HEROES[g.hero].gift === name ? 1 : 0);
+  function equip(g, hero) {
+    g.hero = hero; g.guard = HEROES[hero].guard || 0; g.energy = maxEnergy(g);
+    return g;
+  }
+  function pickHero(save, i) {
+    if (!save.owned.includes(i)) return false;
+    save.hero = i; return true;
+  }
+  function buyHero(save, i) {
+    const h = HEROES[i];
+    if (!h || save.owned.includes(i) || save.coins < h.cost) return false;
+    save.coins -= h.cost; save.owned.push(i); save.hero = i;
+    return true;
+  }
+  // Kamera seitlich, linke Bildkante in Kacheln: im Level bleibt die Figur mittig, sonst steht das Bild
+  const cameraX = (x, view, cols, follow) => follow ? x - view / 2 : (cols - view) / 2;
+
+  function cleanHeroes(owned, hero) {
+    const free = HEROES.flatMap((h, i) => !h || h.cost ? [] : [i]); // Gratisfiguren gehoeren auch alten Spielstaenden
+    const list = [...new Set([...free, ...(Array.isArray(owned) ? owned : [])])].filter(i => Number.isInteger(i) && HEROES[i]);
+    return { owned: list, hero: list.includes(hero) ? hero : 0 };
+  }
+  // Shade und Frostwing haben die Plaetze 0 und 13 getauscht, beide gratis. Spielstaende ohne cast: 2 stammen von vorher, dort war 13 Shade
+  const chosen = old => old.cast !== 2 && old.hero === 13 ? 0 : old.hero;
+  // Platz 7 kostete 1000 Muenzen und kommt zurueck, solange er noch im Spielstand steht (cleanHeroes wirft ihn danach hinaus).
+  // Auf der Testseite waren 4, 7, 10, 12 und 14 gratis und stehen deshalb genau so vorn: dort wurde nichts bezahlt
+  function refund(owned) {
+    if (!Array.isArray(owned) || !owned.includes(7)) return 0;
+    return owned.filter(i => ![0, 13, 15].includes(i)).slice(0, 5).join() === '4,7,10,12,14' ? 0 : 1000;
+  }
+  // Eigener Zufallsstrom aus Seed und Abschnitt: unabhaengig davon, wie gespielt wurde
+  function offerFor(g, section) {
+    const s = { rng: Math.imul(g.seed ^ 0x5bd1e995, 31) + Math.imul(section, 0x9E3779B1) | 0 }, pool = BOONS.map(b => b.id);
+    for (let i = pool.length - 1; i > 0; i--) { const j = int(s, 0, i); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    return pool.filter(b => (g.boons[b] || 0) < BOONS.find(q => q.id === b).max && (b !== 'schild' || g.shield < MAX_SHIELD)).slice(0, 3);
+  }
+  function choose(g, i) {
+    if (!g.offer || g.dead || !(i in g.offer)) return false;
+    const name = g.offer[i];
+    g.offer = null; g.boons[name] = (g.boons[name] || 0) + 1;
+    if (name === 'schild') g.shield = Math.min(MAX_SHIELD, g.shield + 1);
+    if (name === 'glut') light(g, 40);
+    if (g.level === null) grow(g);
+    if (boon(g, 'frost')) g.freeze = Math.max(g.freeze, 1.5 * boon(g, 'frost'));
+    return true;
+  }
+  const lightMoves = g => LIGHT_MOVES + 3 * boon(g, 'lang');
+  const maxEnergy = g => 100 + 40 * boon(g, 'glut');
+  const light = (g, n) => { g.energy = Math.min(maxEnergy(g), g.energy + n); };
+
+  // t = Spielzeit, et = Zeit der Gegner (steht bei Frost), fly = Restflug der Figur
+  const blank = seed => ({
+    rng: seed | 0, seed: seed | 0, grid: [], chunks: [], drones: [], current: 0, x: ENTRY, y: 0, t: 0, et: 0, fly: 0,
+    flood: -7, level: null, won: false, started: false, dead: false, cause: '',
+    shield: 0, freeze: 0, magnet: 0, invuln: 0, dots: 0, coins: 0, stars: 0, combo: 0, comboT: 0, points: 0, best: 0,
+    trail: [], turn: 0, claimed: [], loops: 0, marks: [0], aim: false, energy: 100, boons: {}, offer: null,
+    hero: 0, guard: 0, // guard = Schild der Figur, wird zuerst verbraucht und nie gespeichert
+  });
+
+  function loadLevel(level, index, hero = 0) {
+    const { grid, drones, start } = parse(level);
+    const g = equip({ ...blank(1), grid, drones, x: start.x, y: start.y, level: index }, hero);
+    for (const [x, y] of analyze(level).cells) if (grid[y][x] === T.EMPTY && !(x === start.x && y === start.y)) grid[y][x] = T.DOT;
+    return g;
+  }
+
+  function grow(g) {
+    while (g.chunks.length < g.current + 4) {
+      const i = g.chunks.length, base = g.grid.length;
+      const c = makeChunk(g, i ? g.chunks[i - 1].exitX : ENTRY, i);
+      g.grid.push(...c.rows);
+      g.chunks.push({ base, exitX: c.exitX });
+      for (const d of c.drones) g.drones.push(d.axis ? { ...d, y0: d.y0 + base, y1: d.y1 + base } : { ...d, y: d.y + base });
+    }
+  }
+  function newGame(seed, hero = 0) {
+    const g = equip(blank(seed), hero);
+    grow(g);
+    g.y = g.best = slide(g.grid, ENTRY, -1, 'up').y;
+    if (g.grid[g.y][g.x] !== T.EMPTY) g.grid[g.y][g.x] = T.EMPTY;
+    return g;
+  }
+
+  const multiplier = g => Math.min(20, 1 + Math.floor(g.combo / (10 - 2 * boon(g, 'funke'))));
+  const score = g => g.points + (g.level === null ? g.best * 5 : 0);
+
+  const POWER = { [T.DOT]: 0.8, [T.COIN]: 6, [T.STAR]: 25 }; // Lichtenergie je Fund
+  function collect(g, x, y, events, i, loop = false) {
+    const row = g.grid[y], t = row && row[x];
+    if (!(t >= T.DOT && t <= T.MAGNET)) return;
+    row[x] = T.EMPTY;
+    events.push(loop ? { x, y, t, i, loop } : { x, y, t, i });
+    light(g, POWER[t] || 0);
+    if (t === T.DOT) {
+      g.combo = g.comboT > 0 ? g.combo + 1 : 1; g.comboT = 2.5 + boon(g, 'atem');
+      g.dots++; g.points += 10 * multiplier(g);
+    } else if (t === T.COIN) { g.coins += 1 + boon(g, 'gier'); g.points += 50; }
+    else if (t === T.STAR) { g.stars++; g.points += 500; }
+    else if (t === T.SHIELD) g.shield = Math.min(MAX_SHIELD, g.shield + 1);
+    else if (t === T.FREEZE) g.freeze = 5;
+    else g.magnet = 8;
+  }
+
+  // Treffer: ein Schild faengt ihn ab, sonst Tod
+  function hit(g, cause) {
+    if (g.guard) { g.guard--; g.invuln = 1; }
+    else if (g.shield) { g.shield--; g.invuln = 1; }
+    else { g.dead = true; g.cause = cause; }
+  }
+
+  function patrol(a, b, d, t) {
+    const span = b - a;
+    if (!span) return a;
+    const p = (t * d.speed + d.phase) % (2 * span);
+    return a + (p > span ? 2 * span - p : p);
+  }
+  const flyerPos = (d, t) => d.axis ? [d.x, patrol(d.y0, d.y1, d, t)] : [patrol(d.x0, d.x1, d, t), d.y];
+  const near = ([a, b], x, y) => Math.abs(a - x) < 0.6 && Math.abs(b - y) < 0.6;
+
+  const danger = (g, x, y, t) => g.grid[y] && g.grid[y][x] === T.RHYTHM && rhythmOn(t) ? 'spike' : g.drones.some(d => near(flyerPos(d, t), x, y)) ? 'enemy' : '';
+
+  // Aktueller Abschnitt (im Level das ganze Feld) in eigenen Koordinaten; die Zeilen sind die echten
+  function section(g) {
+    if (g.level !== null) return { rows: g.grid, base: 0, drones: g.drones };
+    const { base } = g.chunks[g.current];
+    return { rows: g.grid.slice(base, base + H), base, drones: g.drones.map(d => d.axis ? { ...d, y0: d.y0 - base, y1: d.y1 - base } : { ...d, y: d.y - base }) };
+  }
+  // Fuehrt von jedem Ruheplatz, der ab hier erreichbar ist, noch ein sicherer Weg hinaus?
+  function unstuck(g) {
+    const { rows, base, drones } = section(g), { nodes, good } = explore(rows, g.x, g.y - base, drones);
+    return good.size === nodes.length;
+  }
+
+  const lit = (g, x, y) => { const l = g.trail[g.trail.length - 1]; return l && l[0] === x && l[1] === y ? g.trail : [[x, y, g.turn]]; };
+  // Was die Schlinge erreicht: Inneres plus Druckwelle, nur im aktuellen Abschnitt
+  function blastArea(g, { ring, inside }) {
+    const { rows, base } = section(g), n = boon(g, 'wucht'), area = new Map();
+    const add = (x, y) => { if (x >= 0 && x < W && y >= base && y < base + rows.length) area.set(id(x, y), [x, y]); };
+    for (const [x, y] of inside) add(x, y);
+    for (const [x, y] of ring) for (let b = -n; b <= n; b++) for (let a = -n; a <= n; a++) add(x + a, y + b);
+    return area;
+  }
+  function explode(g, loop, t, events, smashed) {
+    const claimed = new Set(g.claimed), fresh = loop.inside.filter(([x, y]) => !claimed.has(id(x, y)));
+    const area = blastArea(g, loop), cells = [...area.values()], { i } = loop, on = new Set(loop.ring.map(([x, y]) => id(x, y)));
+    const hits = (x, y) => area.has(id(x, y)) || on.has(id(x, y));
+    const foes = g.drones.map(d => [d, flyerPos(d, t)]).filter(([, [x, y]]) => hits(Math.round(x), Math.round(y)));
+    const spikes = cells.filter(([x, y]) => g.grid[y][x] === T.SPIKE), loot = cells.filter(([x, y]) => g.grid[y][x] >= T.DOT && g.grid[y][x] <= T.MAGNET);
+    const beats = [...cells, ...loop.ring].filter(([x, y]) => g.grid[y] && g.grid[y][x] === T.RHYTHM);
+    if (!fresh.length && !foes.length && !spikes.length && !loot.length && !beats.length) return null;
+    const calmBefore = unstuck(g);
+    for (const [d, [x, y]] of foes) { smashed.push({ x, y, i, axis: d.axis, blast: true }); g.drones.splice(g.drones.indexOf(d), 1); }
+    for (const [x, y] of beats) g.grid[y][x] = T.EMPTY;
+    // Aus Stachel wird Mauer. Dadurch entsteht ein neuer Halteplatz, also nachweisen, dass er keine Falle ist
+    const set = (list, type) => { for (const [x, y] of list) g.grid[y][x] = type; };
+    set(spikes, T.WALL);
+    const gone = [...spikes];
+    if (calmBefore && !unstuck(g)) {
+      set(spikes, T.SPIKE); gone.length = 0;
+      for (const c of spikes) { set([c], T.WALL); if (unstuck(g)) gone.push(c); else set([c], T.SPIKE); }
+    }
+    for (const [x, y] of loot) collect(g, x, y, events, i, true);
+    const gain = (fresh.length ? 100 + 20 * fresh.length : 0) * multiplier(g) + 200 * foes.length + 50 * (gone.length + beats.length);
+    g.points += gain; g.loops++; g.marks[g.marks.length - 1]++;
+    g.flood -= 2 * boon(g, 'hall');
+    light(g, 35);
+    g.claimed.push(...fresh.map(([x, y]) => id(x, y)));
+    return { ...loop, gain, spikes: gone, area: cells };
+  }
+
+  // Vorschau fuer das Zielen: aendert nichts. cause = woran der Flug jetzt scheitern wuerde
+  function preview(g, dir) {
+    if (g.dead || g.won || g.offer) return null;
+    const r = slide(g.grid, g.x, g.y, dir);
+    if (!r.path.length) return null;
+    let { path, x, y } = r, cause = r.dead ? 'spike' : '';
+    if (g.freeze <= 0 && g.invuln <= 0) for (let i = 0; i < path.length; i++) {
+      const c = danger(g, ...path[i], g.et + (i + 1) / SPEED);
+      if (c) { cause = c; [x, y] = path[i]; path = path.slice(0, i + 1); break; }
+    }
+    const claimed = new Set(g.claimed);
+    let loop = null;
+    for (const l of loops(lit(g, g.x, g.y), path)) if (l.inside.some(([a, b]) => !claimed.has(id(a, b)) || g.grid[b][a] === T.SPIKE)) { loop = l; break; }
+    return { path, x, y, cause, exit: r.exit && !cause, loop };
+  }
+
+  function move(g, dir) {
+    if (g.dead || g.won || g.offer) return null;
+    const r = slide(g.grid, g.x, g.y, dir);
+    if (!r.path.length) return null;
+    g.started = true;
+    const events = [], smashed = [], shielded = [];
+    g.trail = lit(g, g.x, g.y); g.turn++;
+    const rings = loops(g.trail, r.path);
+    let ring = rings.next().value, blast = null;
+    const done = (path, extra) => { g.fly = path.length / SPEED; return { path, events, smashed, shielded, blast, bounced: false, ...extra }; };
+    // Feld fuer Feld zum Zeitpunkt des Vorbeiflugs
+    for (let i = 0; i < r.path.length; i++) {
+      const [x, y] = r.path[i];
+      if (g.freeze > 0) {
+        for (const d of g.drones.filter(d => near(flyerPos(d, g.et), x, y))) { const [a, b] = flyerPos(d, g.et); smashed.push({ x: a, y: b, i, axis: d.axis }); g.points += 100; g.drones.splice(g.drones.indexOf(d), 1); }
+      } else if (g.invuln <= 0) {
+        const t = g.et + (i + 1) / SPEED;
+        const cause = danger(g, x, y, t);
+        if (cause) {
+          hit(g, cause);
+          if (g.dead) { g.x = x; g.y = y; return done(r.path.slice(0, i + 1)); }
+          shielded.push(i);
+        }
+      }
+      collect(g, x, y, events, i);
+      const pull = Math.max(g.magnet > 0 ? 1 : 0, boon(g, 'sog'));
+      for (let dy = -pull; dy <= pull; dy++) for (let dx = -pull; dx <= pull; dx++)
+        if (pull && g.grid[y + dy] && g.grid[y + dy][x + dx] === T.DOT) collect(g, x + dx, y + dy, events, i);
+      while (ring && ring.i === i) { if (!blast) blast = explode(g, ring, g.freeze > 0 ? g.et : g.et + (i + 1) / SPEED, events, smashed); ring = rings.next().value; }
+    }
+    const [dx, dy] = DIRS[dir], ahead = g.grid[r.y + dy];
+    if (r.dead && ahead[r.x + dx] === T.SPIKE) { // die Schlinge kann die Stachelwand gerade gesprengt haben
+      hit(g, 'spike');
+      if (g.dead) { g.x = r.x; g.y = r.y; return done(r.path); }
+      // zurueck zum Start: so entsteht nie ein ungeprueftes Ruhefeld
+      const back = [...r.path.slice(0, -1).reverse(), [g.x, g.y]];
+      return done([...r.path, ...back], { bounced: true });
+    }
+    g.x = r.x; g.y = r.y;
+    // Neue Spur; nach einer Schlinge bleibt nur der Rest ab dem Kreuzungspunkt
+    const fresh = r.path.map(([x, y]) => [x, y, g.turn]);
+    g.trail = (blast ? fresh.slice(blast.i) : g.trail.concat(fresh)).filter(c => c[2] > g.turn - lightMoves(g));
+    if (r.exit) g.won = true;
+    if (g.level === null) {
+      const from = g.current;
+      for (let c = g.chunks[g.current]; g.y >= c.base + H; c = g.chunks[++g.current]) g.grid[c.base + H - 1][c.exitX] = T.WALL; // Schleuse zu
+      if (g.current > from) {
+        const { base } = g.chunks[g.current];
+        g.trail = g.trail.filter(c => c[1] >= base); g.claimed = []; g.marks.push(0); g.aim = false;
+        const offer = offerFor(g, g.current); g.offer = offer.length ? offer : null;
+      }
+      g.best = Math.max(g.best, g.y);
+      if (!g.offer) grow(g); // sonst erst bei der Segenswahl: kein Ruckler mitten im Flug
+    }
+    return done(r.path);
+  }
+
+  const floodSpeed = g => Math.min(3, 0.8 + g.current * 0.11) * 0.9 ** boon(g, 'ruhe');
+  // aim = Finger liegt auf: die Welt laeuft mit einem Zehntel, solange Lichtenergie da ist
+  function tick(g, real) {
+    if (g.dead || g.won || !g.started || g.offer) return;
+    let dt = real;
+    if (g.aim && g.energy > 0) { g.energy = Math.max(0, g.energy - 30 * real); dt = real * 0.1; }
+    g.t += dt;
+    g.fly = Math.max(0, g.fly - real);
+    for (const k of ['comboT', 'magnet', 'invuln']) g[k] = Math.max(0, g[k] - dt);
+    if (g.comboT === 0) g.combo = 0;
+    if (g.freeze > 0) { g.freeze = Math.max(0, g.freeze - dt); return; }
+    g.et += dt;
+    if (g.level === null) g.flood = Math.max(g.flood + floodSpeed(g) * dt, g.y - 17);
+    if (g.fly > 0) return; // im Flug zaehlt nur die Pruefung in move
+    if (g.level === null && g.flood >= g.y + 0.3) { g.dead = true; g.cause = 'flood'; return; }
+    if (g.invuln > 0) return;
+    if (g.grid[g.y][g.x] === T.RHYTHM && rhythmOn(g.et)) hit(g, 'spike');
+    else if (g.drones.some(d => near(flyerPos(d, g.et), g.x, g.y))) hit(g, 'enemy');
+  }
+
+  // Kuerzeste sichere Zugfolge aus dem aktuellen Abschnitt bzw. zum Levelausgang
+  function route(g) {
+    if (g.level !== null) return findRoute(explore(g.grid, g.x, g.y, g.drones).nodes[0]) || [];
+    const { rows, base, drones } = section(g);
+    return findRoute(explore(rows, g.x, g.y - base, drones).nodes[0]) || [];
+  }
+
+  // ---------- Tagesgruft ----------
+  function dailySeed(date) {
+    let h = 2166136261;
+    // alter Name bleibt: sonst aendert sich die Gruft des Tages und der eigene Geist passt nicht mehr
+    for (const ch of 'neongruft:' + date) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    return h | 0;
+  }
+  // Mitschrift eines Laufs: je Flug [Startzeit, x, y, Ziel-x, Ziel-y]
+  function ghostAt(log, t) {
+    let lo = 0, hi = log.length;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (log[m][0] <= t) lo = m + 1; else hi = m; }
+    if (!lo) return log.length ? { x: log[0][1], y: log[0][2], flying: false } : null;
+    const [t0, x, y, a, b] = log[lo - 1], len = Math.abs(a - x) + Math.abs(b - y), f = len ? Math.min(1, (t - t0) * SPEED / len) : 1;
+    return { x: x + (a - x) * f, y: y + (b - y) * f, flying: f < 1 };
+  }
+  const MAX_LOG = 4000;
+  function cleanLog(log) {
+    if (!Array.isArray(log) || log.length > MAX_LOG) return [];
+    const ok = log.every((e, i) => Array.isArray(e) && e.length === 5 && e.every(Number.isFinite) && (!i || log[i - 1][0] <= e[0]));
+    return ok ? log : [];
+  }
+  function shareText(g, date) {
+    const marks = g.marks.map((n, i) => g.dead && i === g.marks.length - 1 ? '🟥' : n ? '⭕' : '🟨'), more = marks.length - 15;
+    return `Loopcrypt, Tagesgruft ${date.split('-').reverse().join('.')}\n${score(g)} Punkte, Abschnitt ${g.current + 1}, ${g.loops} ${g.loops === 1 ? 'Lichtschlinge' : 'Lichtschlingen'}\n${more > 0 ? '+' + more + ' ' : ''}${marks.slice(-15).join('')}`;
+  }
+
+  const api = { T, W, H, SPEED, MAX_SHIELD, RHYTHM_PERIOD, RHYTHM_SAFE, solid, slide, solve, timedOn, labyrinth, arm, makeChunk, newGame, loadLevel, analyze, tour, move, tick, route, flyerPos, rhythmOn, multiplier, score, rand, int,
+    HEROES, SHELF, pickHero, buyHero, cameraX, cleanHeroes, chosen, refund, LIGHT_MOVES, BOONS, MAX_LOG, loopIn, preview, unstuck, offerFor, choose, lightMoves, maxEnergy, dailySeed, ghostAt, cleanLog, shareText };
+  if (typeof module !== 'undefined') module.exports = api;
+  else root.Core = api;
+})(this);

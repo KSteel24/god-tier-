@@ -1,0 +1,563 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const C = require('./core.js');
+const { T, W, H } = C;
+const DIRS = ['up', 'down', 'left', 'right'];
+
+// Zeichnung: oberste Zeile zuerst; grid[0] ist unten
+const CH = { '#': T.WALL, '.': T.EMPTY, x: T.SPIKE, o: T.DOT, R: T.RHYTHM, E: T.EXIT };
+const grid = (...l) => l.reverse().map(r => [...r].map(c => CH[c]));
+const clone = g => JSON.parse(JSON.stringify(g));
+// Spielstand auf einem kleinen Feld, Flut weit weg
+const on = (rows, x, y, extra = {}) => ({ ...C.newGame(1), grid: rows, drones: [], x, y, flood: -99, level: 0, ...extra });
+const wait = (g, s) => { for (let i = 0; i < Math.round(s * 100); i++) C.tick(g, 0.01); };
+
+test('slide: stops in front of a wall', () => {
+  const r = C.slide(grid('#....#'), 1, 0, 'right');
+  assert.deepStrictEqual([r.x, r.dead, r.path.length], [4, false, 3]);
+});
+test('slide: landing on a spike wall kills, gliding past it does not', () => {
+  assert.strictEqual(C.slide(grid('#...x'), 1, 0, 'right').dead, true);
+  assert.strictEqual(C.slide(grid('##x##', '#...#'), 1, 0, 'right').dead, false);
+});
+test('slide: pushing against a spike wall without a run is no move', () => {
+  const r = C.slide(grid('#.x'), 1, 0, 'right');
+  assert.deepStrictEqual([r.dead, r.path.length], [false, 0]);
+});
+test('slide: exit tile catches the player', () => {
+  const r = C.slide(grid('#..E.#'), 1, 0, 'right');
+  assert.deepStrictEqual([r.x, r.exit], [3, true]);
+});
+
+test('solver: straight shaft is solvable, sealed shaft is not', () => {
+  assert.strictEqual(C.solve(grid('#.#', '#.#'), 1).solvable, true);
+  assert.strictEqual(C.solve(grid('###', '#.#'), 1).solvable, false);
+});
+test('solver: detects a one-way trap', () => {
+  const trap = C.solve(grid('#.#####', '#.....#', '###.###', 'x.....#'), 3);
+  assert.deepStrictEqual([trap.solvable, trap.softlockFree], [true, false]);
+});
+test('solver: a patrol along the only corridor blocks it, a crossing patrol does not', () => {
+  const rows = grid('#.#######', '#.......#', '#######.#', '#.......#');
+  assert.strictEqual(C.solve(rows, 1, []).solvable, true);
+  assert.strictEqual(C.solve(rows, 1, [{ y: 0, x0: 2, x1: 6, speed: 2, phase: 0 }]).solvable, false);
+  const wide = grid('#######.#', '#.......#', '#...#.#.#', '#.......#', '#...#.#.#');
+  assert.strictEqual(C.solve(wide, 1, [{ axis: 'y', x: 5, y0: 0, y1: 3, speed: 2, phase: 0 }]).solvable, true);
+});
+test('solver: never relies on resting on rhythm spikes or on two timed hazards at once', () => {
+  const rest = grid('####.##', '#....##', '#.#####');
+  assert.strictEqual(C.solve(rest, 1).solvable, true);
+  rest[1][4] = T.RHYTHM;
+  assert.strictEqual(C.solve(rest, 1).solvable, false);
+  const one = grid('######.#', '#..R...#', '#.######');
+  assert.strictEqual(C.solve(one, 1).solvable, true);
+  one[1][4] = T.RHYTHM;
+  assert.strictEqual(C.solve(one, 1).solvable, false);
+});
+
+test('generator: 1200 sections solvable, softlock-free, chained, almost never fallback', () => {
+  let fallbacks = 0, moves = 0;
+  const seen = { spike: 0, drone: 0, rhythm: 0 };
+  for (let seed = 1; seed <= 80; seed++) {
+    const s = { rng: seed };
+    let entry = 7;
+    for (let i = 0; i < 15; i++) {
+      const c = C.makeChunk(s, entry, i), r = C.solve(c.rows, entry, c.drones), tag = `seed ${seed} section ${i}`;
+      assert.ok(r.solvable && r.softlockFree, tag);
+      assert.strictEqual(c.rows.length, H);
+      assert.strictEqual(c.rows[H - 1].filter(t => !C.solid(t)).length, 1, tag);
+      assert.ok(!C.solid(c.rows[0][entry]) && !C.solid(c.rows[H - 1][c.exitX]), tag);
+      assert.ok(c.rows.every(row => row.length === W && C.solid(row[0]) && C.solid(row[W - 1])), tag);
+      assert.strictEqual(C.timedOn(c.rows, c.drones, r.land.path), 0, tag + ' entry must be free of timed hazards');
+      if (c.fallback) fallbacks++; else moves += r.moves;
+      seen.drone += c.drones.length;
+      for (const t of c.rows.flat()) { if (t === T.SPIKE) seen.spike++; if (t === T.RHYTHM) seen.rhythm++; }
+      entry = c.exitX;
+    }
+  }
+  assert.ok(fallbacks < 12, `fallbacks ${fallbacks}`);
+  assert.ok(moves / 1200 > 5, `average moves ${moves / 1200}`);
+  assert.ok(seen.spike > 1500 && seen.drone > 900 && seen.rhythm > 300, JSON.stringify(seen));
+});
+test('generator: long winding corridors, not open halls', () => {
+  let open = 0, narrow = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const { rows } = C.makeChunk({ rng: seed }, 7, 3), free = (x, y) => rows[y] && rows[y][x] !== undefined && !C.solid(rows[y][x]);
+    for (let y = 0; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (free(x, y)) {
+      open++;
+      if (!(free(x - 1, y) || free(x + 1, y)) || !(free(x, y - 1) || free(x, y + 1))) narrow++;
+    }
+  }
+  const share = open / 40 / ((W - 2) * (H - 1));
+  assert.ok(share > 0.3 && share < 0.62, `open ${share}`);
+  assert.ok(narrow / open > 0.6, `narrow ${narrow / open}`);
+});
+test('generator: no dead corridors, nearly every open field can be flown through', () => {
+  for (let seed = 1; seed <= 40; seed++) for (const d of [0, 6]) {
+    const { rows, drones } = C.makeChunk({ rng: seed }, 7, d), shaft = new Set(drones.flatMap(q => Array.from({ length: W * H }, (_, i) => [i % W, Math.floor(i / W)]).filter(([x, y]) => q.axis ? x === q.x && y >= q.y0 && y <= q.y1 : y === q.y && x >= q.x0 && x <= q.x1).map(String))), idle = rows.flatMap((r, y) => r.filter((t, x) => t === T.EMPTY && !shaft.has(x + ',' + y))).length, open = rows.flat().filter(t => !C.solid(t)).length;
+    assert.ok(idle <= (d ? 0.12 * open + 2 : 2), `seed ${seed} difficulty ${d}: ${idle} of ${open}`);
+  }
+});
+test('generator: the first section has no timed hazards and no spikes', () => {
+  for (let seed = 1; seed <= 40; seed++) {
+    const c = C.makeChunk({ rng: seed }, 7, 0);
+    assert.ok(!c.drones.length && !c.rows.flat().some(t => t === T.SPIKE || t === T.RHYTHM));
+  }
+});
+
+// Spielt eine Zugfolge und wartet vor jedem Zug, bis er sicher ist
+function play(g, route) {
+  for (const dir of route) {
+    let ok = false;
+    for (let i = 0; i < 2000 && !ok; i++) {
+      const probe = { ...clone(g), shield: 0 };
+      ok = !!C.move(probe, dir) && !probe.dead;
+      if (!ok) { g.flood = -99; C.tick(g, 0.02); if (g.dead) return false; }
+    }
+    if (!ok) return false;
+    C.move(g, dir); g.flood = -99; C.tick(g, 0.3);
+    if (g.dead) return false;
+  }
+  return true;
+}
+test('endless: solver route survives real enemies and spikes for 10 sections', () => {
+  for (let seed = 1; seed <= 25; seed++) {
+    let g = C.newGame(seed);
+    for (let n = 0; n < 10; n++) {
+      const c = g.chunks[g.current], before = g.current;
+      g.shield = 0;
+      if (g.offer) C.choose(g, (seed + n) % g.offer.length);
+      assert.ok(play(g, C.route(g)), `died, seed ${seed} section ${before} ${g.cause}`);
+      assert.ok(g.current > before);
+      assert.strictEqual(g.grid[c.base + H - 1][c.exitX], T.WALL, 'gate closes behind');
+      g = clone(g); // reines JSON
+    }
+  }
+});
+test('endless: same seed gives the same crypt', () => {
+  assert.deepStrictEqual(C.newGame(7).grid, C.newGame(7).grid);
+  assert.notDeepStrictEqual(C.newGame(7).grid, C.newGame(8).grid);
+});
+test('flood: waits for the first move, rises, kills, only in endless mode', () => {
+  const g = C.newGame(3), y = g.flood;
+  C.tick(g, 5); assert.strictEqual(g.flood, y);
+  C.move(g, C.route(g)[0]); C.tick(g, 1); assert.ok(g.flood > y);
+  g.drones = []; for (let i = 0; i < 900 && !g.dead; i++) C.tick(g, 0.1);
+  assert.deepStrictEqual([g.dead, g.cause], [true, 'flood']);
+  assert.strictEqual(C.move(g, 'up'), null);
+  const l = on(grid('#...#'), 1, 0, { started: true, flood: -3 });
+  wait(l, 5); assert.deepStrictEqual([l.flood, l.dead], [-3, false]);
+});
+
+const row = () => grid('#........#');
+test('enemy: hits in mid-flight at the time of passing', () => {
+  const at = phase => { const g = on([...grid('#...##...#'), ...row()], 1, 1, { drones: [{ axis: 'y', x: 5, y0: 1, y1: 5, speed: 2, phase }] }); C.move(g, 'right'); return [g.dead, g.x]; };
+  assert.deepStrictEqual(at(0), [true, 5]);
+  assert.deepStrictEqual(at(4), [false, 8]);
+});
+test('enemy: cannot hit the landing spot before the player has arrived', () => {
+  const g = on(row(), 1, 0, { drones: [{ axis: 'y', x: 8, y0: -3, y1: 1, speed: 20, phase: 3.2 }] });
+  C.move(g, 'right');
+  assert.ok(!g.dead && g.fly > 0.1);
+  C.tick(g, 0.001);
+  assert.strictEqual(g.dead, false);
+});
+test('enemy: touching a resting player kills, a shield absorbs exactly one hit', () => {
+  const g = on(row(), 4, 0, { started: true, shield: 1, drones: [{ y: 0, x0: 4, x1: 4, speed: 1, phase: 0 }] });
+  C.tick(g, 0.01); assert.deepStrictEqual([g.dead, g.shield], [false, 0]);
+  wait(g, 1.1); assert.deepStrictEqual([g.dead, g.cause], [true, 'enemy']);
+});
+test('shield: spike wall throws the player back to where he came from', () => {
+  const g = on(grid('#...x'), 1, 0, { shield: 2 });
+  const r = C.move(g, 'right');
+  assert.deepStrictEqual([r.bounced, g.x, g.shield, g.dead], [true, 1, 1, false]);
+  g.invuln = 0; g.shield = 0; C.move(g, 'right');
+  assert.deepStrictEqual([g.dead, g.cause], [true, 'spike']);
+});
+test('shield: an enemy and a spike wall in one flight cost two shields', () => {
+  const foe = () => ({ drones: [{ y: 0, x0: 3, x1: 3, speed: 1, phase: 0 }] });
+  const one = on(grid('#....x'), 1, 0, { shield: 1, ...foe() }), two = on(grid('#....x'), 1, 0, { shield: 2, ...foe() });
+  C.move(one, 'right'); C.move(two, 'right');
+  assert.deepStrictEqual([one.dead, two.dead, two.shield, two.x], [true, false, 0, 1]);
+});
+test('rhythm spikes: safe when retracted, deadly when out, also at rest', () => {
+  const at = et => { const g = on(grid('#..R..#'), 1, 0, { et }); C.move(g, 'right'); return g.dead; };
+  assert.deepStrictEqual([at(0.2), at(1.8)], [false, true]);
+  const g = on(grid('#R#'), 1, 0, { started: true });
+  wait(g, 1.2); assert.strictEqual(g.dead, false);
+  wait(g, 0.4); assert.strictEqual(g.dead, true);
+});
+test('freeze: stops flood and enemies, frozen enemies shatter in flight', () => {
+  const g = C.newGame(3); g.started = true; g.freeze = 4; const { flood, et } = g;
+  C.tick(g, 1); assert.deepStrictEqual([g.flood, g.et], [flood, et]);
+  C.tick(g, 3.5); C.tick(g, 0.5); assert.ok(g.flood > flood);
+  const f = on(row(), 1, 0, { freeze: 2, drones: [{ y: 0, x0: 5, x1: 5, speed: 1, phase: 0 }] });
+  const r = C.move(f, 'right');
+  assert.deepStrictEqual([f.dead, f.drones.length, r.smashed.length], [false, 0, 1]);
+});
+test('pickups: dots build the multiplier, items count, magnet pulls neighbours', () => {
+  const g = on([Array.from({ length: 30 }, (_, i) => i === 0 || i === 29 ? 1 : T.DOT)], 1, 0);
+  g.grid[0][5] = T.COIN; g.grid[0][6] = T.STAR; g.grid[0][7] = T.SHIELD; g.grid[0][8] = T.FREEZE;
+  const r = C.move(g, 'right');
+  assert.deepStrictEqual([g.coins, g.stars, g.shield, g.freeze > 0], [1, 1, 1, true]);
+  assert.ok(C.multiplier(g) >= 3 && r.events.length === 27);
+  const m = on([...grid('#oooo#'), ...grid('#....#')], 1, 1, { magnet: 5 });
+  C.move(m, 'right'); assert.strictEqual(m.dots, 4);
+});
+test('pickups: never more than three shields', () => {
+  const g = on(grid('#..#'), 1, 0, { shield: 3 }); g.grid[0][2] = T.SHIELD;
+  C.move(g, 'right'); assert.strictEqual(g.shield, 3);
+});
+test('level: reaching the exit wins, no moves afterwards', () => {
+  const g = on(grid('#..E#'), 1, 0);
+  C.move(g, 'right');
+  assert.strictEqual(g.won, true);
+  assert.ok(DIRS.every(d => C.move(g, d) === null));
+});
+test('level: dying in front of the exit does not win', () => {
+  const g = on(grid('#..RE#'), 1, 0, { et: 1.8 });
+  C.move(g, 'right');
+  assert.deepStrictEqual([g.dead, g.won], [true, false]);
+});
+test('levels: analyze flags a trap and an unreachable star', () => {
+  const trap = C.analyze({ map: ['#####E#', '#.....#', '###.###', 'x..S..#', '#######'] });
+  assert.strictEqual(trap.softlockFree, false);
+  const star = C.analyze({ map: ['####E#', '#S...#', '######', '#*####', '######'] });
+  assert.deepStrictEqual([star.solvable, star.starsSafe], [true, false]);
+});
+
+const LEVELS = require('./levels.js');
+test('levels: five levels, each provably solvable, no softlock, all stars and dots reachable', () => {
+  assert.strictEqual(LEVELS.length, 5);
+  LEVELS.forEach((level, i) => {
+    assert.ok(level.map.every(r => r.length === W), `width level ${i + 1}`);
+    const a = C.analyze(level);
+    assert.deepStrictEqual([a.solvable, a.softlockFree, a.starsSafe], [true, true, true], `level ${i + 1}`);
+    const g = C.loadLevel(level, i);
+    assert.strictEqual(g.grid.flat().filter(t => t === T.STAR).length, 3);
+    assert.ok(g.grid.flat().filter(t => t === T.DOT).length > 60);
+    assert.ok(a.moves >= 8, `level ${i + 1}: ${a.moves} moves`);
+  });
+});
+test('levels: tour through all three stars to the exit survives with real enemies', () => {
+  assert.ok(LEVELS.length);
+  LEVELS.forEach((level, i) => {
+    const g = C.loadLevel(level, i), tour = C.tour(level);
+    assert.ok(play(g, tour), `level ${i + 1} died: ${g.cause}`);
+    assert.deepStrictEqual([g.won, g.stars], [true, 3], `level ${i + 1}`);
+  });
+});
+test('levels: hazards increase', () => {
+  const n = LEVELS.map(l => [...l.map.join('')].filter(c => 'xRHV'.includes(c)).length);
+  assert.strictEqual(n.length, 5);
+  for (let i = 1; i < n.length; i++) assert.ok(n[i] > n[i - 1], n.join());
+});
+
+// ---------- Lichtschlinge ----------
+const ring = () => grid('#######', '#.....#', '#.###.#', '#.x##.#', '#.###.#', '#.....#', '#######');
+const lap = ['right', 'up', 'left', 'down'];
+const fly = (g, dirs) => dirs.map(d => C.move(g, d)).pop();
+test('loop: closing a circle blasts the inside, spikes become harmless wall', () => {
+  const g = on(ring(), 1, 1);
+  assert.strictEqual(fly(g, lap.slice(0, 3)).blast, null);
+  const r = C.move(g, 'down');
+  assert.strictEqual(r.blast.inside.length, 9);
+  assert.deepStrictEqual([g.loops, g.grid[3][2], g.points > 0], [1, T.WALL, true]);
+});
+test('loop: enemies and rhythm spikes inside or on the circle vanish, those outside stay', () => {
+  const at = (x, y) => ({ y, x0: x, x1: x, speed: 1, phase: 0 });
+  const g = on(ring(), 1, 1, { invuln: 9, drones: [at(3, 3), at(1, 3), at(9, 9)] });
+  g.grid[3][5] = T.RHYTHM;
+  const r = fly(g, lap);
+  assert.deepStrictEqual([g.drones.length, r.smashed.length, g.grid[3][5]], [1, 2, T.EMPTY]);
+});
+test('loop: dots and coins inside fly to the player', () => {
+  const g = on(ring(), 1, 1); g.grid[3][3] = T.COIN; g.grid[4][3] = T.DOT;
+  const r = fly(g, lap);
+  assert.deepStrictEqual([g.coins, r.events.filter(e => e.loop).length], [1, 2]);
+});
+test('loop: flying back and forth on one line is no circle', () => {
+  const g = on(row(), 1, 0);
+  for (const d of ['right', 'left', 'right', 'left']) assert.strictEqual(C.move(g, d).blast, null);
+});
+test('loop: the same area pays only once', () => {
+  const g = on(ring(), 1, 1); fly(g, lap); const { points } = g;
+  fly(g, [...lap, ...lap]);
+  assert.deepStrictEqual([g.points, g.loops], [points, 1]);
+});
+test('loop: light fades after eight moves', () => {
+  const g = on(ring(), 1, 1);
+  fly(g, ['right', 'left', 'right', 'left', 'right', 'left', 'right', 'up', 'left']);
+  assert.ok(new Set(g.trail.map(c => c[2])).size <= C.LIGHT_MOVES);
+  assert.strictEqual(C.LIGHT_MOVES, 8);
+  assert.strictEqual(C.move(g, 'down').blast !== null, true); // Beginn (1,1) liegt noch im Licht
+});
+test('loop: a spike wall blasted in mid-flight no longer kills on landing', () => {
+  // Kreis schliesst bei (1,3), der Flug geht weiter nach unten auf eine innere Stachelwand zu
+  const g = on(ring(), 1, 1), dirs = lap.slice(0, 3); fly(g, dirs);
+  g.grid[0][1] = T.SPIKE; g.boons = { wucht: 1 }; // Druckwelle reicht ein Feld ueber den Kreis hinaus
+  const r = C.move(g, 'down');
+  assert.deepStrictEqual([!!r.blast, g.dead, g.grid[0][1]], [true, false, T.WALL]);
+});
+test('loop: a spike whose removal would open a trap stays standing', () => {
+  // Ohne den Stachel landet man links unten in einem Teil ohne Rueckweg
+  const g = on(grid('#E######', '#..##..#', '#....#.#', '#x.....#', '#...##.#', '#..#...#', '########'), 1, 5);
+  assert.strictEqual(C.unstuck({ ...clone(g), grid: g.grid.map(r => r.map(t => t === T.SPIKE ? T.WALL : t)) }), false);
+  g.trail = [[2, 5], [3, 5], [3, 4], [3, 3], [3, 2], [2, 2], [1, 2], [0, 2], [0, 3], [0, 4], [0, 5], [1, 5]].map(([x, y]) => [x, y, 0]);
+  const r = C.move(g, 'right');
+  assert.deepStrictEqual([!!r.blast, r.blast.spikes, g.grid[3][1], C.unstuck(g)], [true, [], T.SPIKE, true]);
+});
+test('loop: afterwards only the light from the crossing point on remains', () => {
+  const g = on(ring(), 1, 1); fly(g, lap);
+  assert.deepStrictEqual(g.trail.map(c => c.slice(0, 2)), [[1, 1]]);
+});
+test('loop: state stays JSON', () => {
+  const g = on(ring(), 1, 1); fly(g, lap); assert.deepStrictEqual(clone(g), g);
+});
+test('loop: random flights never lead into a softlock, even after blasts', () => {
+  let blasts = 0, removed = 0;
+  for (let seed = 1; seed <= 30; seed++) {
+    const g = C.newGame(seed), s = { rng: seed * 31 };
+    for (let n = 0; n < 160; n++) {
+      if (g.offer) C.choose(g, C.int(s, 0, g.offer.length - 1));
+      g.invuln = 1e9; g.shield = 0;
+      const route = C.route(g), dir = n % 6 === 5 && route.length ? route[0] : DIRS[C.int(s, 0, 3)], p = C.preview(g, dir);
+      if (!p || p.cause) continue;
+      const spikes = () => g.grid.flat().filter(t => t === T.SPIKE).length, before = spikes(), len = g.grid.length, r = C.move(g, dir);
+      if (r.blast) { blasts++; if (g.grid.length === len) removed += before - spikes(); }
+      if (!g.offer) assert.ok(C.unstuck(g), `seed ${seed} move ${n}`);
+    }
+  }
+  assert.ok(blasts > 60 && removed > 20, `blasts ${blasts} spikes ${removed}`);
+});
+test('loop: nearly every section offers a circle within eight moves', () => {
+  let yes = 0, all = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const s = { rng: seed }; let entry = 7;
+    for (let i = 0; i < 6; i++) { const c = C.makeChunk(s, entry, i); all++; if (C.loopIn(c.rows, entry, c.drones)) yes++; entry = c.exitX; }
+  }
+  assert.ok(yes / all >= 0.95, `${yes} of ${all}`);
+});
+
+// ---------- Zeitlupe ----------
+test('aim: slows the world, costs light, ends when the light is used up', () => {
+  const g = C.newGame(3); g.started = true; const n = clone(g);
+  g.aim = true; C.tick(g, 0.5); C.tick(n, 0.5);
+  assert.ok(g.et < n.et * 0.2 && g.flood - -7 < (n.flood - -7) * 0.2);
+  assert.ok(g.energy < 100 && n.energy === 100);
+  for (let i = 0; i < 80; i++) C.tick(g, 0.05);
+  assert.strictEqual(g.energy, 0);
+  const { et } = g; C.tick(g, 0.1); assert.ok(g.et - et > 0.09);
+});
+test('aim: collecting refills light up to the maximum', () => {
+  const g = on(grid('#ooooo#'), 1, 0, { energy: 10 }); C.move(g, 'right'); assert.ok(g.energy > 10);
+  const f = on(grid('#ooooo#'), 1, 0, { energy: 100 }); C.move(f, 'right'); assert.strictEqual(f.energy, 100);
+});
+test('preview: shows path, landing spot, danger and circle without changing anything', () => {
+  const g = on(grid('#...x'), 1, 0), before = clone(g), p = C.preview(g, 'right');
+  assert.deepStrictEqual([p.x, p.path.length, p.cause], [3, 2, 'spike']);
+  assert.strictEqual(C.preview(g, 'left'), null);
+  assert.deepStrictEqual(g, before);
+  const l = on(ring(), 1, 1); fly(l, lap.slice(0, 3));
+  assert.strictEqual(C.preview(l, 'down').loop.inside.length, 9);
+  const e = on(row(), 1, 0, { drones: [{ y: 0, x0: 5, x1: 5, speed: 1, phase: 0 }] });
+  assert.strictEqual(C.preview(e, 'right').cause, 'enemy');
+});
+
+// ---------- Segen ----------
+const cross = seed => { const g = C.newGame(seed); play(g, C.route(g)); return g; };
+test('boons: a new section offers three different ones and waits for the choice', () => {
+  const g = cross(4);
+  assert.strictEqual(new Set(g.offer).size, 3);
+  const { flood, t } = g; C.tick(g, 1);
+  assert.deepStrictEqual([g.flood, g.t, DIRS.every(d => C.move(g, d) === null)], [flood, t, true]);
+  assert.strictEqual(C.choose(g, 3), false);
+  const id = g.offer[1];
+  assert.strictEqual(C.choose(g, 1), true);
+  assert.deepStrictEqual([g.boons[id], g.offer, C.choose(g, 0)], [1, null, false]);
+});
+test('boons: offers depend only on the seed, at least eight kinds exist and all occur', () => {
+  assert.deepStrictEqual(cross(4).offer, cross(4).offer);
+  assert.ok([1, 2, 3, 4, 5].some(k => C.offerFor(C.newGame(k), 1).join() !== C.offerFor(C.newGame(9), 1).join()), 'seed matters');
+  const ids = new Set(C.BOONS.map(b => b.id)), seen = new Set();
+  assert.ok(ids.size >= 8 && ids.size === C.BOONS.length);
+  for (let seed = 1; seed < 60; seed++) for (const id of C.offerFor(C.newGame(1), seed)) seen.add(id);
+  assert.strictEqual(seen.size, ids.size);
+});
+test('boons: maxed ones are no longer offered, full shields neither', () => {
+  const g = C.newGame(1); g.shield = 3; g.boons = Object.fromEntries(C.BOONS.map(b => [b.id, b.max]));
+  g.boons.lang = 0;
+  for (let i = 1; i < 30; i++) assert.deepStrictEqual(C.offerFor(g, i), ['lang']);
+});
+const gift = (g, id, n = 1) => { for (let i = 0; i < n; i++) { g.offer = [id]; C.choose(g, 0); } return g; };
+test('boons: every single one has a measurable, stacking effect', () => {
+  const base = () => on(row(), 1, 0), pay = (g, t) => { g.grid[0][3] = t; C.move(g, 'right'); return g; };
+  const flooded = n => { const g = gift(C.newGame(3), 'ruhe', n); g.started = true; C.tick(g, 1); return g.flood; };
+  assert.ok(flooded(2) < flooded(1) && flooded(1) < flooded(0));
+  assert.deepStrictEqual([0, 1, 2].map(n => C.lightMoves(gift(base(), 'lang', n))), [8, 11, 14]);
+  assert.deepStrictEqual([0, 1, 2].map(n => gift(base(), 'glut', n).energy), [100, 140, 180]);
+  assert.deepStrictEqual([1, 2].map(n => gift(base(), 'schild', n).shield), [1, 2]);
+  assert.deepStrictEqual([0, 1, 2].map(n => pay(gift(base(), 'gier', n), T.COIN).coins), [1, 2, 3]);
+  assert.deepStrictEqual([0, 1, 2].map(n => C.multiplier({ ...gift(base(), 'funke', n), combo: 48 })), [5, 7, 9]);
+  assert.deepStrictEqual([1, 2].map(n => gift(base(), 'frost', n).freeze), [1.5, 3]);
+  assert.deepStrictEqual([0, 1, 2].map(n => pay(gift(base(), 'atem', n), T.DOT).comboT), [2.5, 3.5, 4.5]);
+  const near = n => { const g = gift(on([...grid('#oooo#'), ...grid('#oooo#'), ...grid('#....#')], 1, 2), 'sog', n); C.move(g, 'right'); return g.dots; };
+  assert.deepStrictEqual([0, 1, 2].map(near), [0, 4, 8]);
+  const back = n => { const g = gift(on(ring(), 1, 1), 'hall', n); fly(g, lap); return g.flood; };
+  assert.deepStrictEqual([0, 1, 2].map(back), [-99, -101, -103]);
+  const wide = n => { const g = gift(on(ring(), 1, 1), 'wucht', n); g.grid[0][3] = T.SPIKE; fly(g, lap); return g.grid[0][3]; };
+  assert.deepStrictEqual([0, 1].map(wide), [T.SPIKE, T.WALL]);
+  assert.strictEqual(C.BOONS.length, 11);
+});
+test('boons: levels never offer any', () => {
+  const g = C.loadLevel(LEVELS[0], 0); play(g, C.tour(LEVELS[0])); assert.strictEqual(g.offer, null);
+});
+
+// ---------- Tagesgruft ----------
+test('daily: seed depends only on the date', () => {
+  assert.strictEqual(C.dailySeed('2026-12-24'), C.dailySeed('2026-12-24'));
+  assert.notStrictEqual(C.dailySeed('2026-12-24'), C.dailySeed('2026-12-25'));
+});
+test('ghost: follows the logged flights, unknown before the first and resting after the last', () => {
+  const log = [[0, 1, 0, 9, 0], [2, 9, 0, 9, 8]];
+  assert.deepStrictEqual(C.ghostAt(log, 1), { x: 9, y: 0, flying: false });
+  const mid = C.ghostAt(log, 2 + 4 / C.SPEED);
+  assert.ok(mid.flying && Math.abs(mid.y - 4) < 1e-9);
+  assert.deepStrictEqual(C.ghostAt(log, 99), { x: 9, y: 8, flying: false });
+  assert.strictEqual(C.ghostAt([], 1), null);
+});
+test('ghost: damaged data from storage is rejected', () => {
+  assert.deepStrictEqual(C.cleanLog([[0, 1, 0, 9, 0]]), [[0, 1, 0, 9, 0]]);
+  for (const bad of [null, 'x', [[1, 2]], [[0, 1, 0, 9, 'a']], [[0, 1, 0, 9, null]], [[2, 1, 0, 9, 0], [1, 1, 0, 9, 0]]]) assert.deepStrictEqual(C.cleanLog(bad), []);
+});
+test('share text: date, score, sections and circles, nothing else', () => {
+  const g = { ...C.newGame(1), points: 1200, best: 40, current: 2, loops: 3, marks: [0, 3, 0], dead: true };
+  assert.strictEqual(C.shareText(g, '2026-12-24'), 'Loopcrypt, Tagesgruft 24.12.2026\n1400 Punkte, Abschnitt 3, 3 Lichtschlingen\n🟨⭕🟥');
+});
+test('levels: every level has several circles to fly', () => {
+  LEVELS.forEach((level, i) => {
+    let found = 0;
+    for (let seed = 1; seed <= 30 && found < 3; seed++) {
+      const g = C.loadLevel(level, i), s = { rng: seed };
+      for (let n = 0; n < 150 && !g.won && g.loops < 3; n++) { g.invuln = 1e9; const d = DIRS[C.int(s, 0, 3)], p = C.preview(g, d); if (p && !p.cause && !p.exit) C.move(g, d); }
+      found = Math.max(found, g.loops);
+    }
+    assert.ok(found >= 3, `level ${i + 1}: ${found}`);
+  });
+});
+
+// ---------- Figuren ----------
+const who = name => C.HEROES.findIndex(h => h && h.id === name);
+const CAST = C.HEROES.filter(Boolean); // ohne die aufgegebenen Plaetze
+test('heroes: fourteen with fixed slot and price, Shade is first, Frostwing is free too, Orochi costs most', () => {
+  assert.deepStrictEqual(C.HEROES.map(h => h && [h.id, h.cost]), [['shade', 0], ['kunoichi', 100], ['raijin', 200], ['jackal', 350], ['plague', 500], ['mecha', 800],
+    ['astronaut', 50], null, ['shinigami', 1200], ['vampire', 1500], ['cthulhu', 2000], ['orochi', 3000], ['tengu', 150], ['frostwing', 0], ['anubis', 650], null]);
+  assert.strictEqual(CAST.length, 14);
+  assert.deepStrictEqual(C.SHELF.slice(0, 2), [0, 13]);
+  assert.strictEqual(Math.max(...CAST.map(h => h.cost)), C.HEROES[who('orochi')].cost);
+  assert.strictEqual(C.newGame(1).hero, 0);
+});
+test('heroes: every one of the six perks belongs to two, plus four all-rounders', () => {
+  const perk = h => h.gift || (h.guard ? 'guard' : 'none'), n = {};
+  for (const h of CAST) (n[perk(h)] = n[perk(h)] || []).push(h.perk);
+  assert.deepStrictEqual(Object.keys(n).sort(), ['glut', 'guard', 'lang', 'none', 'ruhe', 'wucht']);
+  for (const [k, texts] of Object.entries(n)) assert.ok(texts.length === ({ none: 4 }[k] || 2) && new Set(texts).size === 1, k);
+});
+test('heroes: slots bought with the first six keep their perk, and none of the new ones is given away', () => {
+  assert.deepStrictEqual(C.HEROES.slice(0, 6).map(h => h.gift || h.guard || 0), [0, 'lang', 'glut', 1, 'ruhe', 'wucht']);
+  assert.deepStrictEqual(C.cleanHeroes([0, 1, 2, 3, 4, 5], 5), { owned: [0, 13, 1, 2, 3, 4, 5], hero: 5 });
+  const s = { coins: 3000, ...C.cleanHeroes([0, 5], 5) };
+  assert.strictEqual(C.pickHero(s, who('orochi')), false);
+  assert.strictEqual(C.buyHero(s, who('orochi')), true);
+  assert.deepStrictEqual(s, { coins: 0, owned: [0, 13, 5, 11], hero: 11 });
+});
+test('heroes: Anubis has his own slot, costs 650 and starts with a shield, Jackal keeps his', () => {
+  assert.deepStrictEqual([who('anubis'), who('jackal')], [14, 3]);
+  const s = { coins: 700, ...C.cleanHeroes([0, 3, 12, 13], 3) }; // Spielstand von vorher: Jackal bleibt, Anubis ist nicht geschenkt
+  assert.deepStrictEqual([s.owned, s.hero, C.pickHero(s, 14)], [[0, 13, 3, 12], 3, false]);
+  assert.strictEqual(C.buyHero(s, 14), true);
+  assert.deepStrictEqual(s, { coins: 50, owned: [0, 13, 3, 12, 14], hero: 14 });
+  assert.deepStrictEqual(C.cleanHeroes(s.owned, s.hero), { owned: [0, 13, 3, 12, 14], hero: 14 });
+  assert.strictEqual(C.buyHero({ coins: 649, owned: [0], hero: 0 }, 14), false);
+  assert.deepStrictEqual([C.newGame(1, 14).guard, C.loadLevel(LEVELS[0], 0, 14).guard], [1, 1]);
+});
+test('heroes: the shelf shows each one once, cheapest first', () => {
+  assert.deepStrictEqual([...C.SHELF].sort((a, b) => a - b), C.HEROES.flatMap((h, i) => h ? [i] : []));
+  assert.ok(C.SHELF.every((h, i) => !i || C.HEROES[C.SHELF[i - 1]].cost < C.HEROES[h].cost || !C.HEROES[h].cost));
+});
+test('heroes: each perk works, in endless mode and in levels', () => {
+  const after = hero => { const g = C.newGame(3, hero); g.started = true; C.tick(g, 1); return g.flood; };
+  assert.deepStrictEqual([0, who('kunoichi')].map(h => C.lightMoves(C.newGame(1, h))), [8, 11]);
+  assert.deepStrictEqual([0, who('raijin')].map(h => C.newGame(1, h).energy), [100, 140]);
+  assert.deepStrictEqual([0, who('jackal')].map(h => C.newGame(1, h).guard), [0, 1]);
+  assert.ok(after(who('plague')) < after(0));
+  const wide = hero => { const g = on(ring(), 1, 1, { hero }); g.grid[0][3] = T.SPIKE; fly(g, lap); return g.grid[0][3]; };
+  assert.deepStrictEqual([wide(0), wide(who('mecha'))], [T.SPIKE, T.WALL]);
+  assert.deepStrictEqual([who('anubis'), who('shinigami'), who('orochi')].map(h => { const g = C.newGame(1, h); return [g.guard, C.lightMoves(g), g.energy]; }), [[1, 8, 100], [0, 11, 100], [0, 8, 140]]);
+  assert.ok(after(who('vampire')) < after(0)); assert.strictEqual(wide(who('cthulhu')), T.WALL);
+  assert.deepStrictEqual([C.loadLevel(LEVELS[0], 0, who('raijin')).energy, C.loadLevel(LEVELS[0], 0, who('jackal')).guard], [140, 1]);
+});
+test('heroes: perks stack with boons and do not use up their limit', () => {
+  const g = C.newGame(1, who('kunoichi')); g.offer = ['lang']; C.choose(g, 0);
+  assert.strictEqual(C.lightMoves(g), 14);
+  assert.deepStrictEqual(g.boons, { lang: 1 });
+});
+test('heroes: the built-in shield goes first and never becomes a bought one', () => {
+  const g = on(grid('#...x'), 1, 0, { guard: 1, shield: 1 });
+  C.move(g, 'right'); assert.deepStrictEqual([g.guard, g.shield, g.dead], [0, 1, false]);
+  g.invuln = 0; C.move(g, 'right'); assert.deepStrictEqual([g.shield, g.dead], [0, false]);
+  g.invuln = 0; C.move(g, 'right'); assert.strictEqual(g.dead, true);
+});
+test('heroes: buying costs coins once, choosing an owned one is free', () => {
+  const s = { coins: 250, owned: [0], hero: 0 };
+  assert.strictEqual(C.pickHero(s, 1), false);
+  assert.strictEqual(C.buyHero(s, 1), true);
+  assert.deepStrictEqual(s, { coins: 150, owned: [0, 1], hero: 1 });
+  assert.strictEqual(C.buyHero(s, 1), false);
+  assert.strictEqual(C.buyHero(s, 2), false);
+  assert.strictEqual(C.buyHero(s, 9), false);
+  assert.strictEqual(C.pickHero(s, 0), true);
+  assert.deepStrictEqual(s, { coins: 150, owned: [0, 1], hero: 0 });
+  assert.strictEqual(C.buyHero({ coins: 100, owned: [0], hero: 0 }, 1), true, 'exact amount is enough');
+});
+test('heroes: old and damaged saves fall back to what is owned', () => {
+  assert.deepStrictEqual(C.cleanHeroes(undefined, undefined), { owned: [0, 13], hero: 0 });
+  assert.deepStrictEqual(C.cleanHeroes([1, 'x', 16, 99, 3, 3, -1, 1.5], 3), { owned: [0, 13, 1, 3], hero: 3 });
+  assert.deepStrictEqual(C.cleanHeroes([1], 5), { owned: [0, 13, 1], hero: 0 });
+  const s = { coins: 7, ...C.cleanHeroes([0, 3, 12], 0) };
+  assert.deepStrictEqual([s.owned.map(i => C.HEROES[i].id), C.HEROES[s.hero].id], [['shade', 'frostwing', 'jackal', 'tengu'], 'shade']);
+  assert.ok(C.pickHero(s, who('frostwing')) && !C.pickHero(s, who('orochi')));
+  assert.deepStrictEqual(C.cleanHeroes(s.owned, s.hero), { owned: [0, 13, 3, 12], hero: 13 });
+});
+
+test('heroes: Fin and Axo are gone, every other slot stays, whoever had them falls back to Shade', () => {
+  for (const gone of [7, 15]) {
+    assert.deepStrictEqual(C.cleanHeroes([0, 13, 3, gone, 12], gone), { owned: [0, 13, 3, 12], hero: 0 });
+    assert.deepStrictEqual(C.cleanHeroes([0, 13, 3, gone, 12], 12), { owned: [0, 13, 3, 12], hero: 12 });
+    const s = { coins: 9999, owned: [0], hero: 0 };
+    assert.deepStrictEqual([C.pickHero(s, gone), C.buyHero(s, gone), C.SHELF.includes(gone), s.coins], [false, false, false, 9999]);
+  }
+  assert.deepStrictEqual([1, 8, 14].map(i => C.HEROES[i].id), ['kunoichi', 'shinigami', 'anubis']);
+});
+test('heroes: Shade and Frostwing swapped places, nobody loses a hero, a coin or a chosen Shade', () => {
+  const before = { coins: 321, owned: [0, 13, 3, 12, 14], hero: 14 }, s = { coins: before.coins + C.refund(before.owned), ...C.cleanHeroes(before.owned, C.chosen(before)) };
+  assert.deepStrictEqual(s, before); // gekaufte Plaetze, Auswahl und Muenzen bleiben
+  assert.ok(['shade', 'frostwing'].every(id => s.owned.includes(who(id)) && C.pickHero(s, who(id))) && s.coins === 321);
+  assert.deepStrictEqual([{ hero: 13 }, { hero: 0 }, { hero: 5 }, {}].map(C.chosen), [0, 0, 5, undefined]); // alter Stand: 13 war Shade
+  assert.deepStrictEqual([{ hero: 13, cast: 2 }, { hero: 0, cast: 2 }].map(C.chosen), [13, 0]); // neuer Stand: 13 ist Frostwing und bleibt gewaehlt
+});
+test('heroes: the 1000 coins paid for slot 7 come back once, the free test page earns nothing', () => {
+  assert.deepStrictEqual([[0, 13, 7], [0, 13, 15, 3, 12, 7], [0, 7, 4, 10, 12, 14], [0, 7, 7]].map(o => C.refund(o)), [1000, 1000, 1000, 1000]);
+  assert.deepStrictEqual([undefined, null, 'x', {}, [], [0, 13, 15, 3], ['7'], C.cleanHeroes([0, 13, 7], 7).owned].map(o => C.refund(o)), [0, 0, 0, 0, 0, 0, 0, 0]);
+  // Testseite: fuenf Figuren gratis, stehen immer vorn und in dieser Reihenfolge; so auch nach dem Laden in der echten Fassung
+  assert.deepStrictEqual([[0, 4, 7, 10, 12, 13, 14], [0, 4, 7, 10, 12, 13, 14, 15, 3], [0, 13, 15, 4, 7, 10, 12, 14, 3]].map(o => C.refund(o)), [0, 0, 0]);
+});
+
+test('camera like the videos: levels keep the hero centred, endless stays put sideways', () => {
+  assert.strictEqual(C.cameraX(7.5, 12, 15, true), 1.5);
+  assert.strictEqual(C.cameraX(1.5, 12, 15, true), -4.5); // auch ueber den Rand hinaus
+  assert.strictEqual(C.cameraX(13.5, 12, 15, true), 7.5);
+  assert.strictEqual(C.cameraX(1.5, 15, 15, false), 0); // Endlos: ganze Breite, kein Seitwaertsschwenk
+  assert.strictEqual(C.cameraX(13.5, 17, 15, false), -1);
+});

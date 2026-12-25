@@ -53,3 +53,34 @@
 2026-12-10 [meilenstein] PreToolUse-Wächter .claude/hooks/pretool_guard.py (blockiert --no-verify/-n/core.hooksPath, Schreiben auf *-state.json und .git/hooks; fragt bei Änderung an Wächter/Settings), 50 Tests, 157 Mutanten (5 begründet äquivalent). Grenze: verschleierte Namen/eigene Skripte unsichtbar.
 2026-12-10 [regel] mutate.py prüft jetzt den Grundlauf: rote Tests ohne Mutation brechen ab (sonst gilt jeder Mutant fälschlich als gefangen; der erste Wächter-Lauf zeigte so zu Unrecht 147/147).
 2026-12-10 [meilenstein] Waechter global: scripts/install-global-guard.py (18 Tests), Umgebungs-Setup-Skript (god-tier-Apps), sync-global.ps1 erweitert (ungetestet, kein pwsh). Live belegt: nach globaler Installation blockierte pretool_guard.py git commit --no-verify und rm .tdd-state.json (Exit 2). Ursache vorher: Cloud-Sitzung startet im Heimverzeichnis, Repo nur als Zusatzverzeichnis, Projekt-Settings und damit SessionStart-Hooks werden nicht gelesen.
+2026-12-24 [projekt] Spiel Voltschacht (eigenes Swipe-Kletterspiel, `games/voltschacht/`): offline, ohne Abhaengigkeiten; Level-Generator prueft jeden Abschnitt per Loeser (schaffbar, ohne Sackgasse). Branch claude/wonderful-shannon-dtfr0n, kein PR.
+2026-12-24 [entscheidung] Spiel auf Thema "Tartaros Flucht" umgestellt (Vorlage von Sir nur als Stil; eigene 16x16-Pixelsprites in `games/voltschacht/sprites.js`, kein Bildimport). Neu: Medusa (Blick), Blitz-Power-up.
+2026-12-24 [projekt] Spiel heisst jetzt "Tomb of Olympus" (`games/tomb-of-olympus/`, vorher voltschacht): 5 Level (levels.js, Loeser prueft Sackgassen), Endlos, 7 Masken. Start: npm start. Ersetzt die frueheren Voltschacht-Eintraege.
+2026-12-24 [präferenz] Sir: fuer jedes Design und jede Animation immer das staerkste verfuegbare Modell einsetzen (Unteragent, z. B. model fable), Ergebnis selbst pruefen.
+2026-12-24 [präferenz] Sir: Design/Animation bleiben bei model opus (Opus 5.6); Fable nicht nutzen (braucht Zusatz-Credits). Praezisiert den vorigen Eintrag.
+2026-12-24 [projekt] Tomb of Olympus hat Icon (icons/, scripts/make-icons.js) und Offline-Modus (sw.js, manifest). Noch nicht oeffentlich gehostet; Veroeffentlichung braucht Sirs ausdrueckliches Ja.
+2026-12-24 [projekt] Tomb of Olympus oeffentlich live: https://tomb-of-olympus.pages.dev (Cloudflare Pages, Dateien in _worker.js, da Asset-Upload am Proxy scheitert). Aktualisieren = neues Deployment, nur auf Sirs Auftrag.
+2026-12-24 [projekt] Tomb of Olympus nutzt Sirs selbst erzeugte Grafiken (assets/sheet.png, scripts/pack-sheet.py); Helden Ares(0)..Hercules(7), Minotaurus offen (Sir erzeugt neu, Index 8). Oeffentliche Seite noch alter Stand bis Sirs Ja.
+2026-12-24 [projekt] Oeffentliche Seite tomb-of-olympus.pages.dev auf Stand 0e0b2f5 aktualisiert (mit Sirs Grafiken, auf sein Ja). Stil-Angleichung danach noch nicht oeffentlich.
+2026-12-24 [regel] Animation bei Bild-Sprites: nie das Standbild stauchen, scheren oder drehen; echte Einzelbilder im Pack-Skript erzeugen. Oeffentliche Seite steht auf d573fdb.
+2026-12-24 [präferenz] Heldenbewegung in Tomb of Olympus: Gefuehl wie Swipe-Maze-Genre (kompakter Maskenkopf, blitzschneller Dash, buendig an der Wand), keine laufende Koerperfigur, kein Wippen.
+2026-12-24 [präferenz] Tomb of Olympus: Held immer mit ganzem Koerper, nie nur Kopf/Maske; schneller Dash und Steuerung bleiben.
+2026-12-24 [projekt] Tomb of Olympus: eigene Posenboegen des Nutzers je Held (Stand, Flug seitwaerts, hoch, runter, Landung) via scripts/poses.py; Zeus eingebaut, 7 Boegen offen.
+2026-12-24 [projekt] Oeffentliche Seite tomb-of-olympus.pages.dev auf Stand 699a4c1 (Zeus-Posen), auf Sirs Ja.
+2026-12-24 [präferenz] Tomb of Olympus Bewegung nach Sirs Video: Figur ca. 1 Kachel auf der Wand (gedreht), Flug als Kugel mit 3 Linien; eigene Figuren, keine Kopie des Originals.
+2026-12-24 [projekt] Kleine Figuren + Kugelflug nach Video (9f0b062) privat; oeffentliche Seite noch 365667f, wartet auf Sirs Ja. Zeus kostet testweise 0 (sonst 150).
+2026-12-24 [projekt] Oeffentliche Seite auf 9f0b062 (kleine Figuren, Kugelflug) auf Sirs Ja; Rueckfall-Stand 365667f.
+2026-12-24 [entscheidung] Sir: Goetter-Thema fuer neuen Anlauf verworfen; neues eigenes Arcade-Spiel games/neongruft im flachen Neon-Look der Videoreferenz. Tomb of Olympus bleibt bestehen.
+2026-12-24 [entscheidung] Neongruft-Entwurf (Figur Glimm, flacher Neon-Look) von Sir genehmigt; Bau laeuft. Vor breiter Veroeffentlichung eigeneren Look pruefen.
+2026-12-24 [projekt] games/neongruft fertig (Glimm, 5 Level + Endlos, 36 Tests); privat als Artefakt, oeffentlich erst nach Sirs Ja.
+2026-12-24 [entscheidung] Neongruft bekommt eigene Features: Lichtschlinge, Zeitlupe mit Vorschau, Segen-Auswahl, Tagesgruft mit Geist (Auftrag Sir: god tier, anders als Original).
+2026-12-24 [projekt] Neongruft: sechs freischaltbare Figuren mit je einer Kraft in Arbeit (Glimm, Funk, Muemmel, Klotz, Schwade, Zacke), Kauf mit Muenzen.
+2026-12-24 [projekt] Neongruft online: neongruft.pages.dev (Stand 5e84cad), auf Sirs Ja; nur zur eigenen Nutzung wegen Naehe zum Original.
+2026-12-24 [entscheidung] Neongruft wird zu Loopcrypt umbenannt; neue, kreativere Figuren erst als Entwurf zeigen. Neue Adresse erst nach Sirs Ja.
+2026-12-25 [präferenz] Loopcrypt: Level-Figuren müssen sich wie Glimm bewegen (12x12, einfarbig, kompakt); Sirs Bilder nur in Menü/Titel/Icons; Held ist Shade; neue Adresse erst nach Sirs Ja.
+2026-12-25 [entscheidung] Loopcrypt: Tengu, Valkyrie, Plague, Cthulhu und Anubis (Platz 14, 650 Münzen, Schild) haben 24x24-Level-Figuren mit eigenem Dash (flight.js); übrige bleiben 12x12 mit Kugelflug. Öffentlich erst nach Sirs Ja.
+2026-12-25 [entscheidung] Loopcrypt: Axo (Axolotl, Schlängelspur mit Luftblasen) ersetzt Goldmask auf Platz 0 samt Logo und App-Icons, Fin (Hai, V-Kielwasser, Gefahr pink) ersetzt Valkyrie auf Platz 7 mit gleichem Preis und Schild; Nutzer will künftig eher kraftvolle Helden/Kreaturen als niedliche
+2026-12-25 [entscheidung] Loopcrypt: Frostwing (geflügelter Eisritter, Eiskomet, weißes Visier, Gefahr pink) ist Gratis-Held auf Platz 0 samt Logo und App-Icons; Axo bleibt gratis auf Platz 15, Regal jetzt 4x4
+2026-12-25 [entscheidung] Loopcrypt: Fin und Axo wieder entfernt (14 Figuren); Plätze 7 und 15 bleiben als null leer, nie neu vergeben; 1000 Münzen für Platz 7 werden erstattet, außer bei Testseiten-Speicherständen (dort gratis)
+2026-12-25 [entscheidung] Loopcrypt: Shade neu nach Plagues Bauplan ist der Star auf Platz 0 (Titel, Logo, Icons), Flug nur violetter Neonstrahl ohne Teilchen; Frostwing bleibt gratis auf Platz 13; cast: 2 im Spielstand schützt gewählte Shades
+2026-12-25 [präferenz] Loopcrypt: Shades Menübild, Logo und Icons kommen aus den echten Pixeln von Sirs Vorlage, nie nachgezeichnet; im Level bleibt die eigene Figur
