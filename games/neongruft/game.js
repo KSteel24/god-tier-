@@ -33,7 +33,7 @@
   // ---------- Spielstand ----------
   const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-'); };
   const KEY = 'neongruft.v1'; // frueherer Name, damit alte Spielstaende erhalten bleiben
-  const save = { cast: 2, world: 1, coins: 0, best: 0, shield: 0, mute: false, ...C.progress(null, LEVELS.length), daily: { date: '', score: 0, ghost: [] }, seen: {}, guards: C.cleanGuards(null, BOSSES.length), ...C.cleanHeroes() };
+  const save = { cast: 2, world: 1, tuned: 1, coins: 0, best: 0, shield: 0, mute: false, ...C.progress(null, LEVELS.length), daily: { date: '', score: 0, ghost: [] }, seen: {}, guards: C.cleanGuards(null, BOSSES.length), ...C.cleanHeroes() };
   try {
     const old = JSON.parse(localStorage.getItem(KEY)) || {}, n = (v, max = 1e9) => Number.isFinite(v) ? Math.min(max, Math.max(0, Math.floor(v))) : 0;
     save.coins = n(n(old.coins) + C.refund(old.owned)); save.best = n(old.best); save.shield = n(old.shield, C.MAX_SHIELD); save.mute = old.mute === true;
@@ -232,12 +232,12 @@
       spark(x, y, YELLOW, 10);
       if (e.t === T.COIN) { fresh.coin = 0; toHud(x, y, 'coin'); chime([12, 19], 520, 0.05); }
       if (e.t !== T.COIN) ringFx(x, y, YELLOW, e.t === T.STAR ? 2.2 : 1.4);
-      if (e.t === T.STAR) { fresh.star = 0; toHud(x, y, 'star'); chime([0, 7, 12, 16, 24], 520, 0.05); notes.push({ x, y, s: '+500', life: 0.8 }); }
+      if (e.t === T.STAR) { fresh.star = 0; toHud(x, y, 'star'); chime([0, 7, 12, 16, 24], 520, 0.05); notes.push({ x, y, d: WAY[a.r.dirs[e.i]], s: '+500', life: 0.8 }); }
       if (e.t === T.SHIELD || e.t === T.MAGNET) chime([0, 5, 12], 330);
       if (e.t === T.FREEZE) tone(1800, 0.5, 'triangle', 0.14, 300);
     }
     for (const b of a.bends) if (!b.seen && b.i + 1 <= until) { b.seen = true; if (C.plate(b.t)) boing(b); else warp(b); }
-    for (const s of a.r.smashed) if (!s.seen && s.i + 1 <= until) { s.seen = true; shatter(s.shot ? 'spit' : s.axis ? 'jelly' : 'cog', s.x + 0.5, s.y + 0.5, 0, ICE); noise(0.15, 0.3, 3000, 400); notes.push({ x: s.x + 0.5, y: s.y + 0.5, s: s.blast ? '+200' : '+100', life: 0.8 }); }
+    for (const s of a.r.smashed) if (!s.seen && s.i + 1 <= until) { s.seen = true; shatter(s.shot ? 'spit' : s.axis ? 'jelly' : 'cog', s.x + 0.5, s.y + 0.5, 0, ICE); noise(0.15, 0.3, 3000, 400); notes.push({ x: s.x + 0.5, y: s.y + 0.5, d: WAY[a.r.dirs[Math.min(s.i, a.r.dirs.length - 1)]], s: s.blast ? '+200' : '+100', life: 0.8 }); }
     if (a.r.blast && !a.blasted && a.r.blast.i + 1 <= until) { a.blasted = true; blastFx(a.r.blast); }
     for (const i of a.r.shielded) if (a.done <= i && i + 1 <= until) { a.done = i + 1; const [x, y] = a.pts[i + 1]; guarded(x, y); }
   }
@@ -685,11 +685,13 @@
     const [hx, hy] = heroAt();
     for (const o of orbs) if (o.t > 0) { const f = (o.t / 0.38) ** 2, x = o.x + (hx + 0.5 - o.x) * f, y = o.y + (hy + 0.5 - o.y) * f; if (o.name) stamp(o.name, x, y, YELLOW); else { ctx.fillStyle = YELLOW; ctx.fillRect(X(x) - u, Y(y) - u, 2 * u, 2 * u); } }
     for (const p of parts) { ctx.fillStyle = p.color; blip(p.x, p.y); }
-    for (const n of notes) if (n.big) { // Belohnung erst zeigen, wenn die Bloecke zersprungen sind
-      if (n.life > 1.25) continue;
-      const k = 2 * u, w = S.textWidth(n.s) * k, x = Math.min(W - w / 2 - 14, Math.max(w / 2 + 14, X(n.x))), y = Y(n.y) - 3.5 * k;
-      ctx.fillStyle = '#000'; ctx.fillRect(snap(x - w / 2 - 8), snap(y - 8), w + 16, 7 * k + 16); S.text(ctx, n.s, x, snap(y), k, YELLOW, 0.5);
-    } else S.text(ctx, n.s, Math.min(W - 40, Math.max(40, X(n.x))), Y(n.y + 0.9 - n.life * 0.8), u, YELLOW, 0.5);
+    for (const n of notes) { // klein und neben der Bahn; der Kreis zeigt seine Summe erst, wenn die Bloecke zersprungen sind
+      if (n.big && n.life > 1.25) continue;
+      const k = Math.max(1, Math.round((n.big ? J.NOTE.big : J.NOTE.small) * u * dpr)) / dpr, w = S.textWidth(n.s) * k, wide = w / cell;
+      if (n.d && n.d[1] && X(n.x + 0.7) + w > W - 8) n.x -= 1.4 + wide; // rechts kein Platz: links daneben
+      const [a, b] = J.aside([n.x, n.y], n.d, [hx + 0.5, hy + 0.5], wide), x = Math.min(W - w / 2 - 8, Math.max(w / 2 + 8, X(a))), y = snap(Y(b + (n.d ? 0.4 - n.life * 0.4 : 0)) - 3.5 * k);
+      ctx.fillStyle = '#000'; ctx.fillRect(snap(x - w / 2 - 2 * k), y - 2 * k, w + 4 * k, 11 * k); S.text(ctx, n.s, x, y, k, YELLOW, 0.5);
+    }
   }
   // Prallplatte: dicke Schraege mit Feder zur Mauer hin. Beim Treffer staucht sie sich und schwingt aus
   function drawPlate(x, y, t) {
@@ -776,6 +778,19 @@
       for (let i = -3; i <= 3; i++) { const b = -Math.abs(i) * u; ctx.fillRect(x + (dx ? dx * b : i * u) - u, y + (dx ? i * u : -dy * b) - u, 2 * u, 2 * u); }
     }
   }
+  // unten links: Schild, Lichtenergie, Restzeit
+  function drawGauges(l) {
+    const b = 3, bx = l + 10, by = snap(H - safeBottom - 112), art = S.ART.emblem;
+    ctx.fillStyle = '#000'; art.forEach((row, j) => { const a = row.indexOf('#'), e = row.lastIndexOf('#'); ctx.fillRect(bx + (a - 1) * b, by + (j - 1) * b, (e - a + 3) * b, 3 * b); }); ctx.fillRect(bx + 16 * b, by + 28, 18, 18);
+    ctx.drawImage(S.sprite('emblem', YELLOW), bx, by, 16 * b, 15 * b); S.text(ctx, String(g.shield + g.guard), bx + 17 * b, by + 31, 5 / 3, YELLOW);
+    // Lichtenergie fuer die Zeitlupe
+    const ex = bx + 70, max = C.maxEnergy(g), ew = Math.round(64 * max / 100), low = g.energy < 15;
+    ctx.fillStyle = '#000'; ctx.fillRect(ex - 3, by + 6, ew + 32, 30); ctx.drawImage(S.sprite('lamp', YELLOW), ex, by + 9, 24, 24);
+    ctx.fillStyle = aiming() && g.energy > 0 ? '#fff' : YELLOW; ctx.fillRect(ex + 27, by + 14, ew, 14); ctx.fillStyle = '#000'; ctx.fillRect(ex + 29, by + 16, ew - 4, 10);
+    if (!low || calm() || clock % 0.4 < 0.25) { ctx.fillStyle = aiming() && g.energy > 0 ? '#fff' : YELLOW; ctx.fillRect(ex + 31, by + 18, snap((ew - 8) * g.energy / max), 6); }
+    const [left, full, name] = g.freeze > 0 ? [g.freeze, FREEZE_TIME, 'flake'] : [g.magnet, MAGNET_TIME, 'magnet'];
+    if (left > 0) { const w = snap(120 * left / full); ctx.fillStyle = '#000'; ctx.fillRect(bx - 3, by + 53, w + 38, 30); ctx.drawImage(S.sprite(name, YELLOW), bx, by + 56, 24, 24); ctx.fillStyle = YELLOW; ctx.fillRect(bx + 30, by + 58, w, 20); }
+  }
   function drawHud() {
     const wide = Math.min(W, 520), l = snap((W - wide) / 2), r = l + wide, y = snap(safeTop + 14), q = Math.max(1, Math.round(1.34 * dpr)) / dpr, h = y + 46;
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, h);
@@ -787,17 +802,7 @@
     if (g.level !== null) for (let i = 0; i < 3; i++) ctx.drawImage(S.sprite(i < g.stars ? 'star' : 'starOff', YELLOW), ...(i === g.stars - 1 ? grow('star', l + 8 + i * 15, y + 22, 12) : [l + 8 + i * 15, y + 22, 12, 12]));
     if (guard) drawHearts();
     for (const o of flying) { const f = (o.t / 0.4) ** 2, tx = l + (o.name === 'star' ? 14 + o.slot * 15 : 20), ty = y + (o.name === 'star' ? 28 : 7), z = cell * (1 - f * 0.5); ctx.drawImage(S.sprite(o.name, YELLOW), snap(o.x + (tx - o.x) * f - z / 2), snap(o.y + (ty - o.y) * f - z / 2), z, z); }
-    // unten links: Schild und Restzeit
-    const b = 3, bx = l + 10, by = snap(H - safeBottom - 112), art = S.ART.emblem;
-    ctx.fillStyle = '#000'; art.forEach((row, j) => { const a = row.indexOf('#'), e = row.lastIndexOf('#'); ctx.fillRect(bx + (a - 1) * b, by + (j - 1) * b, (e - a + 3) * b, 3 * b); }); ctx.fillRect(bx + 16 * b, by + 28, 18, 18);
-    ctx.drawImage(S.sprite('emblem', YELLOW), bx, by, 16 * b, 15 * b); S.text(ctx, String(g.shield + g.guard), bx + 17 * b, by + 31, 5 / 3, YELLOW);
-    // Lichtenergie fuer die Zeitlupe
-    const ex = bx + 70, max = C.maxEnergy(g), ew = Math.round(64 * max / 100), low = g.energy < 15;
-    ctx.fillStyle = '#000'; ctx.fillRect(ex - 3, by + 6, ew + 32, 30); ctx.drawImage(S.sprite('lamp', YELLOW), ex, by + 9, 24, 24);
-    ctx.fillStyle = aiming() && g.energy > 0 ? '#fff' : YELLOW; ctx.fillRect(ex + 27, by + 14, ew, 14); ctx.fillStyle = '#000'; ctx.fillRect(ex + 29, by + 16, ew - 4, 10);
-    if (!low || calm() || clock % 0.4 < 0.25) { ctx.fillStyle = aiming() && g.energy > 0 ? '#fff' : YELLOW; ctx.fillRect(ex + 31, by + 18, snap((ew - 8) * g.energy / max), 6); }
-    const [left, full, name] = g.freeze > 0 ? [g.freeze, FREEZE_TIME, 'flake'] : [g.magnet, MAGNET_TIME, 'magnet'];
-    if (left > 0) { const w = snap(120 * left / full); ctx.fillStyle = '#000'; ctx.fillRect(bx - 3, by + 53, w + 38, 30); ctx.drawImage(S.sprite(name, YELLOW), bx, by + 56, 24, 24); ctx.fillStyle = YELLOW; ctx.fillRect(bx + 30, by + 58, w, 20); }
+    if (!climb) drawGauges(l); // im Schacht gehoert der Platz dem Strahl
     const plate = (str, yy, scale) => { const w = S.textWidth(str) * scale; ctx.fillStyle = '#000'; ctx.fillRect(snap(W / 2 - w / 2 - 10), yy - 9, w + 20, 7 * scale + 18); S.text(ctx, str, W / 2, yy, scale, YELLOW, 0.5); };
     if (climb && (climb.t < 1 || climb.hush)) plate(climb.hush ? 'AUFSTIEG +' + C.RISE_GIFT : 'AUFSTIEG', snap(H * 0.3), 3);
     if (climb && !climb.hush && !climb.steered && !save.seen.rise) plate('LINKS UND RECHTS WISCHEN', snap(H * 0.3) + 44, 1.6);

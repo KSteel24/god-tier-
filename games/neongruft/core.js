@@ -478,6 +478,7 @@
   // ---------- Fortschritt ----------
   // Aus fuenf Leveln wurden zehn: neuer Platz jedes frueheren Levels. Spielstaende ohne world: 1 stammen von vorher
   const MOVED = [3, 4, 6, 8, 9], WORLD = 10; // Level je Welt
+  const REBUILT = [4, 5, 6, 9]; // neu gebaut fuer den sanften Anstieg: Sterne bleiben, der alte Rekord (ohne tuned: 1) beginnt neu
   function progress(old, count) {
     const whole = (v, max) => Number.isFinite(v) ? Math.min(max, Math.max(0, Math.floor(v))) : 0, list = v => Array.isArray(v) ? v : [];
     const now = { unlocked: 0, stars: Array(count).fill(0), scores: Array(count).fill(0) };
@@ -485,6 +486,7 @@
     const at = i => old.world === 1 ? i : MOVED[i], n = old.world === 1 ? count : MOVED.length;
     now.unlocked = at(whole(old.unlocked, n - 1));
     for (let i = 0; i < n; i++) { now.stars[at(i)] = whole(list(old.stars)[i], 3); now.scores[at(i)] = whole(list(old.scores)[i], 1e9); }
+    if (old.tuned !== 1) for (const i of REBUILT) if (now.scores[i]) now.scores[i] = 1;
     while (now.unlocked < count - 1 && now.scores[now.unlocked]) now.unlocked++; // wer das letzte Level einer Fassung geschafft hat, findet die neuen offen
     return now;
   }
@@ -737,10 +739,11 @@
   }
   function explode(g, loop, t, events, smashed) {
     const claimed = new Set(g.claimed), fresh = loop.inside.filter(([x, y]) => !claimed.has(id(x, y)));
+    // Beim Waechter bleiben Stacheln stehen: seine Stufen sind mit ihnen bewiesen
     const area = blastArea(g, loop), cells = [...area.values()], { i } = loop, on = new Set(loop.ring.map(([x, y]) => id(x, y)));
     const hits = (x, y) => area.has(id(x, y)) || on.has(id(x, y));
     const foes = g.drones.map(d => [d, d.shot ? mouth(d) : flyerPos(d, t)]).filter(([, [x, y]]) => hits(Math.round(x), Math.round(y)));
-    const spikes = cells.filter(([x, y]) => g.grid[y][x] === T.SPIKE), loot = cells.filter(([x, y]) => g.grid[y][x] >= T.DOT && g.grid[y][x] <= T.MAGNET);
+    const spikes = g.boss ? [] : cells.filter(([x, y]) => g.grid[y][x] === T.SPIKE), loot = cells.filter(([x, y]) => g.grid[y][x] >= T.DOT && g.grid[y][x] <= T.MAGNET);
     const beats = [...cells, ...loop.ring].filter(([x, y]) => g.grid[y] && g.grid[y][x] === T.RHYTHM);
     const bound = !!g.hunter && hits(...hunterPos(g.hunter).map(Math.round));
     const boss = !!g.boss && g.boss.hp > 0 && around(g.boss.at)(loop.inside);
@@ -949,7 +952,7 @@
   }
 
   const api = { bossRoute, resting, setStage, cleanGuards, around, loops, explore, LANES, RISE_GIFT, RISE_EVERY, steerRise, hushRise, glide, T, W, H, SPEED, MAX_SHIELD, RHYTHM_PERIOD, RHYTHM_SAFE, solid, slide, solve, timedOn, labyrinth, arm, makeChunk, newGame, loadLevel, analyze, tour, move, tick, route, hunterPos, flyerPos, mouth, seat, charge, SPIT_PERIOD, SPIT_AIM, SPIT_SPEED, rhythmOn, multiplier, score, rand, int,
-    HEROES, SHELF, pickHero, buyHero, cameraX, cleanHeroes, chosen, refund, LIGHT_MOVES, BOONS, MAX_LOG, MOVED, WORLD, LESSONS, progress, loopIn, loopRoute, guide, preview, unstuck, offerFor, choose, lightMoves, maxEnergy, dailySeed, TASKS, tasksFor, cleanTasks, advance, claim, tally, ghostAt, flightLog, legs, plate, portal, isPortal, pairOf, partner, cleanLog, shareText };
+    HEROES, SHELF, pickHero, buyHero, cameraX, cleanHeroes, chosen, refund, LIGHT_MOVES, BOONS, MAX_LOG, MOVED, REBUILT, WORLD, LESSONS, progress, loopIn, loopRoute, guide, preview, unstuck, offerFor, choose, lightMoves, maxEnergy, dailySeed, TASKS, tasksFor, cleanTasks, advance, claim, tally, ghostAt, flightLog, legs, plate, portal, isPortal, pairOf, partner, cleanLog, shareText };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Core = api;
 })(this);

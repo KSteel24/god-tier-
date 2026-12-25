@@ -1,7 +1,7 @@
 'use strict';
 // Offline-Modus: online immer die neueste Fassung, ohne Netz die gespeicherte
 const PREFIX = 'loopcrypt-', OLD = 'neongruft-'; // OLD: Speicher unter dem frueheren Namen, wird aufgeraeumt
-const CACHE = PREFIX + 'v18';
+const CACHE = PREFIX + 'v19';
 const FILES = [
   './', './index.html', './style.css', './core.js', './levels.js', './bosses.js', './sprites.js', './heroes.js', './scene.js', './juice.js', './flight.js', './game.js', './manifest.webmanifest',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png',

@@ -164,7 +164,7 @@ test('rename: new name is shown, saves and daily seeds survive, old caches are c
   assert.doesNotMatch(read('index.html') + read('manifest.webmanifest'), /neongruft/i);
   const on = {}, gone = [];
   new Function('self', 'caches', 'location', read('sw.js'))({ addEventListener: (n, f) => { on[n] = f; }, clients: { claim() {} } },
-    { keys: () => Promise.resolve(['neongruft-v3', 'loopcrypt-v18', 'other-v1', 'loopcrypt-v15']), delete: k => { gone.push(k); return Promise.resolve(true); } }, { origin: '' });
+    { keys: () => Promise.resolve(['neongruft-v3', 'loopcrypt-v19', 'other-v1', 'loopcrypt-v15']), delete: k => { gone.push(k); return Promise.resolve(true); } }, { origin: '' });
   let done; on.activate({ waitUntil: p => { done = p; } });
   return done.then(() => assert.deepStrictEqual(gone, ['neongruft-v3', 'loopcrypt-v15']));
 });
@@ -219,4 +219,27 @@ test('juice: menus are heard although the demo behind them is silent, reduced mo
 test('tasks: own screen with chests, saved on the device only', () => {
   const game = read('game.js');
   assert.match(game, /function tasksMenu/); assert.match(game, /C\.cleanTasks\(/); assert.match(game, /'chestOpen'/);
+});
+
+test('title: the portrait of Shade is a closed shape, nothing is cut off at the edge of the picture', () => {
+  const { frames } = require('./heroes.js').ART.shade;
+  for (const f of ['face', 'wink']) {
+    const s = frames[f], n = Math.sqrt(s.length), rows = Array.from({ length: n }, (_, y) => s.slice(y * n, y * n + n)), wide = r => r.trim().replace(/^\.+|\.+$/g, '').length;
+    assert.ok(rows.every(r => r[0] === '.' && r[n - 1] === '.'), f + ' sides');
+    const end = rows.slice(-6).map(wide); assert.ok(end[5] > 0 && end[5] <= 4, f + ' ends in a point: ' + end); for (let i = 1; i < 6; i++) assert.ok(end[i] < end[i - 1], f + ' ' + end);
+    const seen = new Set(), todo = [s.search(/[^.]/)]; while (todo.length) { const i = todo.pop(); if (seen.has(i) || !s[i] || s[i] === '.') continue; seen.add(i); todo.push(i + 1, i - 1, i + n, i - n, i + n + 1, i + n - 1, i - n + 1, i - n - 1); }
+    const parts = [...s].filter(c => c !== '.').length - seen.size; assert.ok(parts < 200, f + ' only head and scarf remain');
+  }
+});
+test('notes: small, beside the flight and never on the hero', () => {
+  const { aside, NOTE } = require('./juice.js');
+  assert.ok(NOTE.small < 1 && NOTE.big <= 1, 'at most the size of a picture point');
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let t = 0; t <= 3; t += 0.25) {
+    const [x, y] = aside([5.5, 5.5], [dx, dy], [5.5 + dx * t, 5.5 + dy * t], 1.6); assert.ok(dx ? Math.abs(y - 5.5) >= 0.8 : Math.abs(x - 5.5) >= 1.2, 'next to the corridor');
+  }
+  for (let hx = 0; hx < 10; hx += 0.5) for (let hy = 0; hy < 10; hy += 0.5) { const [x, y] = aside([5, 5], null, [hx, hy], 2.6); assert.ok(Math.abs(x - hx) >= 1.3 + 0.5 || Math.abs(y - hy) >= 1, `${hx},${hy}`); }
+  assert.deepStrictEqual(aside([5, 5], null, [0, 0], 2.6), [5, 5], 'far away it stays in the middle of the circle');
+});
+test('climb: shield and light energy stay hidden, the beam is free', () => {
+  assert.match(read('game.js'), /if \(!climb\) drawGauges\(l\)/);
 });

@@ -4,11 +4,11 @@ const K = {}; // an welcher Stufe Entwuerfe scheitern
 const fs = require('node:fs'), path = require('node:path');
 const C = require('../core.js'), { T, W } = C;
 const PLAN = [
-  { name: 'Der Golem', boss: 'golem', plates: 0, stages: [[1, 0], [1, 0], [2, 0]] },      // [Raeder, Speier]
-  { name: 'Der Zyklop', boss: 'zyklop', plates: 4, stages: [[1, 0], [1, 0], [1, 1]] },
-  { name: 'Die Medusa', boss: 'medusa', plates: 2, stages: [[0, 1], [0, 2], [1, 1]] },
+  { name: 'Der Golem', boss: 'golem', plates: 0, spikes: 4, stages: [[1, 0], [2, 0], [2, 0]] },      // [Raeder, Speier]
+  { name: 'Der Zyklop', boss: 'zyklop', plates: 4, spikes: 4, stages: [[1, 0], [1, 1], [2, 1]] },
+  { name: 'Die Medusa', boss: 'medusa', plates: 2, spikes: 5, stages: [[0, 2], [1, 1], [1, 2]] },
 ];
-const CH = { [T.WALL]: '#', [T.RISE]: '/', [T.FALL]: '~' }, H = 17;
+const CH = { [T.WALL]: '#', [T.SPIKE]: 'x', [T.RISE]: '/', [T.FALL]: '~' }, H = 17;
 // Gerade freie Strecken ab vier Feldern: hier kann etwas patrouillieren oder schiessen
 function lines(map) {
   const out = [], free = (x, y) => map[y] && map[y][x] === '.';
@@ -21,7 +21,7 @@ function lines(map) {
 }
 function draft(seed, plan) {
   const s = { rng: seed }, entry = C.int(s, 1, 6) * 2 - 1, maze = C.labyrinth(s, H, entry, 6); if (!maze) return null;
-  const c = { ...maze, drones: [] }; C.arm(s, c, entry, { spikes: 0, drones: 0, rhythm: 0, plates: plan.plates });
+  const c = { ...maze, drones: [] }; C.arm(s, c, entry, { spikes: plan.spikes, drones: 0, rhythm: 0, plates: plan.plates });
   const map = c.rows.map(r => r.map(t => CH[t] || '.')); map.unshift(Array(W).fill('#')); map[map.length - 1][maze.exitX] = '#'; map[1][entry] = map[1][entry] === '.' ? '.' : map[1][entry];
   const flat = m => [...m].reverse().map(r => r.join('')), rest = map.flatMap((r, y) => r.flatMap((t, x) => t === '.' && map[y - 1] && map[y - 1][x] === '#' ? [[x, y]] : []));
   const [sx, sy] = rest[0]; map[sy][sx] = 'S';
@@ -60,10 +60,10 @@ function draft(seed, plan) {
   for (const [x, y] of stars) map[y][x] = '*';
   return { name: plan.name, boss: plan.boss, map: flat(map), stages, open: C.loopRoute(C.loadLevel({ map: flat(map) }, 0), C.around(stages[0].at)).length };
 }
-// Je Waechter ein eigener Prozess, gut 8 Minuten Suche, der Entwurf mit der passendsten Oeffnung gewinnt
+// Je Waechter ein eigener Prozess, bis zu 15 Minuten Suche, der Entwurf mit der passendsten Oeffnung gewinnt
 if (process.argv[2]) { // Nummer des Waechters
-  const i = +process.argv[2], end = Date.now() + 500000; let best = null, n = 0;
-  for (let seed = 1; Date.now() < end && n < 4; seed++) { const d = draft(seed * 7907 + i, PLAN[i]); if (!d) continue; n++; if (!best || Math.abs(d.open - 5) < Math.abs(best.open - 5)) best = d; }
+  const i = +process.argv[2], end = Date.now() + 900000; let best = null, n = 0;
+  for (let seed = 1; Date.now() < end && n < 4; seed++) { const d = draft(seed * 7907 + i, PLAN[i]); if (!d) continue; n++; if (!best || Math.abs(d.open - 6) < Math.abs(best.open - 6)) best = d; }
   console.error(PLAN[i].name, n, 'Entwuerfe, gescheitert an Stufe', K); process.stdout.write(JSON.stringify(best)); return;
 }
 const run = i => new Promise((ok, no) => require('node:child_process').execFile(process.execPath, [__filename, String(i)], (e, out, log) => { console.log((log || '').trim()); return e ? no(e) : ok(JSON.parse(out)); }));

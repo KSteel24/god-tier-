@@ -11,7 +11,13 @@
   const kick = t => { const f = 1 - clamp(t / 0.12); return f * f; };
   const pop = t => 1 + 0.7 * kick(t / 1.6);
   const count = (t, total) => Math.round(total * (1 - (1 - clamp(t / 0.6)) ** 3));
-  const api = { WIPE, HOLD, note, wipe, kick, pop, count };
+  // Punkte-Einblendung: Schriftgroesse in Bildpunkten und Platz neben der Flugbahn. d = Flugrichtung oder null (Kreis), wide = Breite in Kacheln
+  const NOTE = { small: 0.7, big: 1 };
+  function aside([x, y], d, [hx, hy], wide) {
+    if (d) return d[0] ? [x, y + 1] : [x + 0.7 + wide / 2, y];
+    return Math.abs(x - hx) < wide / 2 + 0.5 && Math.abs(y - hy) < 1.3 ? [x, hy + (y < hy ? -1.4 : 1.4)] : [x, y];
+  }
+  const api = { NOTE, aside, WIPE, HOLD, note, wipe, kick, pop, count };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Juice = api;
 })(this);

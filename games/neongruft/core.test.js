@@ -238,7 +238,7 @@ test('levels: three worlds with ten levels each, every one provably solvable, no
     const g = C.loadLevel(level, i);
     assert.strictEqual(g.grid.flat().filter(t => t === T.STAR).length, 3);
     assert.ok(g.grid.flat().filter(t => t === T.DOT).length > (i < 3 || LEVELS[i].lesson ? 35 : 60));
-    if (![3, 4, 6, 8, 9].includes(i)) assert.strictEqual(g.grid[g.y - 1][g.x], T.WALL, `level ${i + 1} starts on the floor`);
+    if (![3, 8].includes(i)) assert.strictEqual(g.grid[g.y - 1][g.x], T.WALL, `level ${i + 1} starts on the floor`);
     assert.ok(a.moves >= (level.lesson ? 4 : 7), `level ${i + 1}: ${a.moves} moves`);
   });
 });
@@ -258,17 +258,23 @@ test('levels: difficulty rises inside every world, only a level that teaches som
     const list = LEVELS.slice(w, w + 10).map((l, i) => [l, hard[w + i]]).filter(([l], i) => !w || !l.lesson || !i);
     for (let i = 1; i < list.length; i++) assert.ok(list[i][1] > list[i - 1][1], `world ${w / 10 + 1}: ${hard.slice(w, w + 10)}`);
   }
-  assert.ok(hard[29] > hard[19], hard.join());
+  assert.ok(hard[29] > hard[19] && hard[19] > hard[9], 'the last level of each world is harder than the one before: ' + hard.join());
+  for (let i = 1; i < 10; i++) assert.ok(hard[i] - hard[i - 1] <= 8, `world 1 rises gently: ${hard.slice(0, 10)}`);
 });
 test('levels: worlds 2 and 3 bring plates, portals and spitters one after the other, world 1 knows none', () => {
   const first = c => LEVELS.findIndex(l => has(l, c)); assert.deepStrictEqual([first('/~'), first('123'), first('<>^v')], [10, 13, 20]);
   for (const [i, l] of LEVELS.entries()) if (i > 9) assert.ok(has(l, i < 20 ? '/~123' : '<>^v/~123') || l.hunt, l.name);
   for (const c of ['/~', '123']) assert.ok(LEVELS.slice(10, 20).filter(l => has(l, c)).length > 4); assert.ok(LEVELS.slice(20).filter(l => has(l, '<>^v')).length > 5);
 });
-test('levels: the five first ones are unchanged, records stay true', () => {
+test('levels: what was not rebuilt is unchanged, records stay true', () => {
   const hash = l => require('node:crypto').createHash('sha256').update(l.map.join()).digest('hex').slice(0, 12);
-  assert.deepStrictEqual(C.MOVED.map(i => hash(LEVELS[i])), ['f50091a6d6db', 'ef4e9d60b527', '6c03547080fe', '43067d3b0fe1', '26eb4b881aac']);
-  assert.strictEqual(require('node:crypto').createHash('sha1').update(JSON.stringify(LEVELS.slice(0, 10))).digest('hex').slice(0, 12), '27b74b6ab71f', 'world 1 as a whole');
+  assert.deepStrictEqual([3, 8].map(i => hash(LEVELS[i])), ['f50091a6d6db', '43067d3b0fe1']); assert.deepStrictEqual(C.REBUILT, [4, 5, 6, 9]);
+});
+test('progress: rebuilt levels keep stars and open doors, only their old record starts again, once', () => {
+  const old = { world: 1, unlocked: 12, stars: Array(30).fill(2), scores: Array(30).fill(700) }, p = C.progress(old, 30);
+  assert.deepStrictEqual([p.unlocked, p.stars, p.scores.map((n, i) => n === 1 ? i : -1).filter(i => i >= 0)], [30 - 1, old.stars, C.REBUILT]);
+  assert.deepStrictEqual(C.progress({ ...old, tuned: 1 }, 30).scores, old.scores, 'only once');
+  assert.deepStrictEqual(C.progress({ ...old, scores: Array(30).fill(0) }, 30).scores, Array(30).fill(0), 'unplayed stays unplayed');
 });
 test('lessons: every new idea has its own lesson at its first level, no other level interrupts', () => {
   assert.deepStrictEqual(LEVELS.map(l => l.lesson || ''), ['swipe', 'loop', 'aim', '', '', '', '', '', '', '', 'plate', '', '', 'portal', '', '', '', '', '', '', 'spit', '', '', 'hunt', '', '', '', '', '', '']);
@@ -305,10 +311,10 @@ test('loopRoute: is the shortest safe way to a circle from anywhere, null withou
   C.move(free, 'up'); assert.strictEqual(C.loopRoute(free).length, 3);
   assert.strictEqual(C.loopRoute(on(grid('######', '#....#', '######'), 1, 1)), null);
 });
-test('progress: a save from the five level game keeps stars, scores and every open door', () => {
+test('progress: a save from the five level game keeps stars, scores and every open door, a rebuilt level starts a new record', () => {
   const now = C.progress({ unlocked: 2, stars: [3, 1, 0, 0, 0], scores: [900, 500, 0, 0, 0] }, 10);
-  assert.deepStrictEqual(now, { unlocked: 6, stars: [0, 0, 0, 3, 1, 0, 0, 0, 0, 0], scores: [0, 0, 0, 900, 500, 0, 0, 0, 0, 0] });
-  assert.deepStrictEqual(C.progress({ world: 1, ...now }, 10), now, 'new saves are left alone');
+  assert.deepStrictEqual(now, { unlocked: 6, stars: [0, 0, 0, 3, 1, 0, 0, 0, 0, 0], scores: [0, 0, 0, 900, 1, 0, 0, 0, 0, 0] });
+  assert.deepStrictEqual(C.progress({ world: 1, tuned: 1, ...now }, 10), now, 'new saves are left alone');
   assert.strictEqual(C.progress({ unlocked: 4, stars: [], scores: [] }, 10).unlocked, 9);
   assert.strictEqual(C.progress({ unlocked: 0, stars: [0, 0, 0, 0, 0], scores: [0, 0, 0, 0, 0] }, 10).unlocked, 3, 'the first old level stays open');
   assert.strictEqual(C.progress({ world: 1, unlocked: 9, stars: Array(10).fill(3), scores: Array(10).fill(800) }, 30).unlocked, 10, 'who finished world 1 finds world 2 open');
@@ -903,6 +909,14 @@ test('guardians: a circle elsewhere costs them nothing, a hit clears the field f
   assert.deepStrictEqual([r.blast.boss, g.boss.hp, g.boss.at, g.invuln > 1], [true, 2, BOSSES[0].stages[1].at, true]);
   const far = C.loadLevel(BOSSES[0], 30); far.boss.at = [-9, -9]; for (const d of C.bossRoute(C.loadLevel(BOSSES[0], 30))) r = C.move(far, d); assert.ok(r.blast && !r.blast.boss); assert.strictEqual(far.boss.hp, 3);
   assert.strictEqual(C.loadLevel(LEVELS[0], 0).boss, null);
+});
+test('guardians: every stage has at least four dangers and the last one more than the first, their spikes cannot be blasted away', () => {
+  const danger = m => [...m.join('')].filter(c => 'xRHV<>^v'.includes(c)).length;
+  for (const b of BOSSES) {
+    const n = b.stages.map(q => danger(q.map)); assert.ok(n[0] >= 4 && n[2] > n[0] && n[1] >= n[0], `${b.boss}: ${n}`);
+    const g = C.loadLevel(b, 30), count = () => g.grid.flat().filter(t => t === T.SPIKE).length, before = count(); assert.ok(before >= 3, b.boss);
+    for (let n = 0; n < 60 && !g.won; n++) { g.invuln = 9; C.move(g, C.bossRoute(g)[0]); } assert.ok(g.won); assert.strictEqual(count(), before, 'the proof holds to the end');
+  }
 });
 test('guardians: stars and scores live in their own place of the save, damaged data falls back', () => {
   assert.deepStrictEqual(C.cleanGuards(undefined, 3), [[0, 0], [0, 0], [0, 0]]); assert.deepStrictEqual(C.cleanGuards([[3, 900], 'x', [9, -4], [1, 1]], 3), [[3, 900], [0, 0], [3, 0]]);

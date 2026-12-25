@@ -6,9 +6,9 @@ Eigenes Wisch-Labyrinth für das iPhone im Hochformat. Shade, der gehörnte Scha
 - Steuerung: wischen (ab 12 px, zwei Züge Puffer), Pfeiltasten oder WASD, `P`/`Esc` für Pause
 - Cyan ist Gefahr (Pink bei den blauen Figuren Frostwing, Raijin und Mecha-X): Stachelwände (nur beim Landen), Takt-Stacheln, Räder, Quallen, Flut. Frost hält alles an, eingefrorene Gegner zerspringen.
 
-- **Welt 1:** zehn Level auf einer Karte, je drei Sterne, die Schwierigkeit steigt von Level zu Level. Level 1 bis 3 bringen Wischen, Lichtschlinge und Zeitlupe beim Spielen bei (Pfeile und eine Zeile Text, mit `TIPP AUS` abschaltbar). Nach einem Tod geht es im Level sofort von vorn los. Die fünf Level der ersten Fassung stehen jetzt auf den Plätzen 4, 5, 7, 9 und 10; Sterne, Rekorde und offene Türen ziehen beim Laden mit um (`world: 1` im Spielstand).
+- **Welt 1:** zehn Level auf einer Karte, je drei Sterne, die Schwierigkeit steigt sanft von Level zu Level, das Finale liegt unter dem von Welt 2 und 3. Level 1 bis 3 bringen Wischen, Lichtschlinge und Zeitlupe beim Spielen bei (Pfeile und eine Zeile Text, mit `TIPP AUS` abschaltbar). Nach einem Tod geht es im Level sofort von vorn los. Die fünf Level der ersten Fassung stehen jetzt auf den Plätzen 4, 5, 7, 9 und 10; Sterne, Rekorde und offene Türen ziehen beim Laden mit um (`world: 1` im Spielstand).
 - **Welt 2 und 3:** je zehn erzeugte Level mit eigener Mauerfarbe. Neu sind Prallplatten (lenken um 90 Grad um), Portalpaare (gleiches Zeichen gehört zusammen), Pfeilspeier (Linie blinkt, dann kommt der Pfeil) und das Irrlicht, das der eigenen Spur folgt und sich vier Sekunden bannen lässt, wenn man es umkreist. Wer die alte Welt 1 schon durch hatte, findet Welt 2 offen.
-- **Wächter:** Nach dem zehnten Level wartet neben dem Tor der Karte Golem, Zyklop oder Medusa. Nur eine Lichtschlinge um den Kopf verletzt ihn, nach jedem der drei Treffer wechselt er Block und Gefahren. Der erste Sieg bringt 25 Münzen; die nächste Welt ist auch ohne Sieg offen. Sterne und Punkte stehen in `guards` im Spielstand.
+- **Wächter:** Nach dem zehnten Level wartet neben dem Tor der Karte Golem, Zyklop oder Medusa. Nur eine Lichtschlinge um den Kopf verletzt ihn, nach jedem der drei Treffer wechselt er Block und Gefahren. Die Stachelwände der Arena lassen sich nicht wegsprengen. Der erste Sieg bringt 25 Münzen; die nächste Welt ist auch ohne Sieg offen. Sterne und Punkte stehen in `guards` im Spielstand.
 - **Aufstieg:** Im Endlos und in der Tagesgruft führt jedes dritte Tor im Freiflug durch einen Schacht. Links und rechts wischen wechselt die Bahn, die Flut wartet. Alles erwischt: 300 Punkte. Bei reduzierter Bewegung ein kurzes ruhiges Bild mit drei Münzen.
 - **Aufgaben:** drei am Tag, vom Datum bestimmt, mit Münzbelohnung. Nicht Abgeholtes wird am nächsten Tag gutgeschrieben. Alles bleibt auf dem Gerät.
 - **Lichtschlinge:** Die Flugspur leuchtet acht Züge lang. Wer sie kreuzt und damit eine Fläche umschließt, sprengt Gegner und Stacheln darin und bekommt alle Funde. Jede Fläche zahlt nur einmal.
@@ -22,7 +22,7 @@ Eigenes Wisch-Labyrinth für das iPhone im Hochformat. Shade, der gehörnte Scha
 |---|---|
 | `core.js` | Regeln, Löser, Generator (ohne DOM) |
 | `levels.js` | drei Welten mit je zehn Leveln, erzeugt mit `scripts/build-levels.js` (gut 10 Minuten) |
-| `bosses.js` | drei Wächter-Arenen, erzeugt mit `scripts/build-bosses.js` (bis zu 9 Minuten) |
+| `bosses.js` | drei Wächter-Arenen, erzeugt mit `scripts/build-bosses.js` (bis zu 15 Minuten) |
 | `scripts/flee.js` | sucht Fluchtwege für die Level mit Irrlicht |
 | `scene.js` | Tor, Säulen, Statue, Truhen und die Köpfe der Wächter, aus Bildvorlagen des Nutzers gerastert |
 | `juice.js` | Kurven für Effekte und die Punktemelodie (ohne DOM) |
