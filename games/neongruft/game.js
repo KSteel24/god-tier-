@@ -311,10 +311,11 @@
   const soundButton = (small) => { const b = button(save.mute ? 'AUS' : 'AN', () => { save.mute = !save.mute; persist(); audio(); const n = soundButton(small); b.replaceWith(n); n.focus({ preventScroll: true }); }, false); b.prepend(icon(save.mute ? 'mute' : 'sound', 2)); b.setAttribute('aria-label', save.mute ? 'Ton ist aus' : 'Ton ist an'); return b; };
 
   // Figuren: im Titel blaettern oder alle im Regal ansehen. Freie sind sofort gewaehlt, gesperrte zeigen Kraft und Preis
-  const portrait = (h, size, frame = 'stand') => { const px = Math.round(size * dpr), c = document.createElement('canvas'); c.width = c.height = px; c.style.width = c.style.height = px / dpr + 'px'; c.setAttribute('aria-hidden', 'true');
-    const shut = { stand: 'blink', face: 'wink' }[frame], x = c.getContext('2d');
-    c.lids = closed => { x.clearRect(0, 0, px, px); x.drawImage(A.sprite(h.id, closed ? shut : frame, px), 0, 0); }; c.lids(false);
-    if (shut in A.ART[h.id].frames) c.className = 'blinks'; return c;
+  // part: nur der obere Teil des Bildes, im Logo ist es Axos Kopf
+  const portrait = (h, size, part = 1) => { const px = Math.round(size * dpr), c = document.createElement('canvas'); c.width = px; c.height = px * part; c.style.width = px / dpr + 'px'; c.style.height = c.height / dpr + 'px'; c.setAttribute('aria-hidden', 'true');
+    const x = c.getContext('2d');
+    c.lids = closed => { x.clearRect(0, 0, px, px); x.drawImage(A.sprite(h.id, closed ? 'blink' : 'stand', px), 0, 0); }; c.lids(false);
+    if ('blink' in A.ART[h.id].frames) c.className = 'blinks'; return c;
   };
   let lids = false; // Figuren mit eigenem Blinzelbild blinzeln auch in Titel und Auswahl
   function blinkMenu() { const now = !calm() && clock % 3.1 < 0.13; if (now !== lids) { lids = now; for (const c of menu.querySelectorAll('.blinks')) c.lids(now); } }
@@ -364,7 +365,7 @@
     const buy = button(save.shield + '/' + C.MAX_SHIELD, () => { if (save.coins < SHIELD_PRICE || save.shield >= C.MAX_SHIELD) return; save.coins -= SHIELD_PRICE; save.shield++; persist(); title(); chime([0, 5, 12], 330); }, false, [icon('coin', 2), ...label(String(SHIELD_PRICE), 2)]);
     buy.prepend(icon('shield', 2)); buy.disabled = save.coins < SHIELD_PRICE || save.shield >= C.MAX_SHIELD;
     buy.setAttribute('aria-label', `Schild kaufen für ${SHIELD_PRICE} Münzen, ${save.shield} von ${C.MAX_SHIELD} vorhanden`);
-    const low = H < 720, head = el('h1', 'logo', portrait(C.HEROES[0], low ? 66 : 94, 'face'), el('span', '', ...['LOOP', 'CRYPT'].map(s => label(s, low ? 4 : 5)[0])), el('span', 'sr', 'Loopcrypt'));
+    const low = H < 720, head = el('h1', 'logo', portrait(C.HEROES[0], low ? 66 : 94, 2 / 3), el('span', '', ...['LOOP', 'CRYPT'].map(s => label(s, low ? 4 : 5)[0])), el('span', 'sr', 'Loopcrypt'));
     const now = save.daily.date === today() ? save.daily.score : 0;
     menu.className = ''; menu.replaceChildren(head, ...heroPicker(), button('ENDLOS', () => start('endless'), true), line('REKORD ' + save.best),
       button('TAGESGRUFT', () => start('daily')), ...(now ? [line('HEUTE ' + now)] : []), levels, el('div', 'duo', buy, soundButton(true)), el('p', 'row', icon('coin', 2), ...label(String(save.coins), 2), el('span', 'sr', 'Münzen')));
@@ -464,7 +465,22 @@
       cut(tail, Math.min(end, mid), off, wide / 2, tint()); cut(Math.max(tail, mid), end, off, wide, skin().color);
     }
   }
-  const TRAIL = { none() {}, wind: drawWind, sand: drawSand, wake: drawWake };
+  function drawSwell(t) { // Axo: die Wasserspur schlaengelt sich im Takt des Schwanzes und laeuft hinten duenn aus
+    const [dx, dy] = t.d, head = Math.min(t.t, t.len) - 0.45;
+    for (let k = Math.ceil(Math.max(0, t.t - 4) * 24); k / 24 < head; k++) {
+      const old = (t.t - k / 24) / 4, off = Math.round(Math.sin(k / 24 * 3.4) * Math.min(1, old * 3) * 5) / 2 * u, w = (old < 0.3 ? 2 : old < 0.65 ? 1.5 : 1) * u, x = X(t.x + 0.5 + dx * k / 24), y = Y(t.y + 0.5 + dy * k / 24);
+      ctx.fillStyle = old > 0.5 ? tint() : skin().color; ctx.fillRect(x + (dy ? off - w / 2 : 0), y + (dx ? off - w / 2 : 0), dx ? u / 2 : w, dx ? w : u / 2);
+    }
+  }
+  function drawKeel(t) { // Fin: Kielwasser, laeuft hinter der Flosse als V auseinander
+    const [dx, dy] = t.d, head = Math.min(t.t, t.len) - 0.5;
+    for (let k = Math.ceil(Math.max(0, t.t - 4) * 12); k / 12 < head; k++) for (const s of [-1, 1]) {
+      const old = (t.t - k / 12) / 4; if (old > 0.7 && k % 6 > 2) continue;
+      const off = s * (1 + Math.round(old * 7) / 2) * u, w = (old < 0.55 ? 1 : 0.5) * u, x = X(t.x + 0.5 + dx * k / 12), y = Y(t.y + 0.5 + dy * k / 12);
+      ctx.fillStyle = old > 0.4 ? tint() : skin().color; ctx.fillRect(x + (dy ? off : 0) - u / 2, y + (dx ? off : 0) - u / 2, dx ? u : w, dx ? w : u);
+    }
+  }
+  const TRAIL = { none() {}, swell: drawSwell, keel: drawKeel, wind: drawWind, sand: drawSand, wake: drawWake };
   function drawTrail(t) {
     if (kind()) return TRAIL[F.trail(skin().id, calm())](t);
     const head = Math.min(t.t, t.len), [dx, dy] = t.d, cx = t.x + 0.5, cy = t.y + 0.5;

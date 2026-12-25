@@ -368,14 +368,14 @@
   // Figuren: Reihenfolge ist der gespeicherte Index, nur hinten anhaengen. Die ersten sechs Plaetze behalten die Kraft, die dort frueher gekauft wurde.
   // gift = Segen von Haus aus, risk = eigene Gefahrenfarbe, wenn die Figur selbst cyan oder hellblau ist
   const HEROES = [
-    { id: 'goldmask', name: 'GOLDMASK', color: '#ffb02e', cost: 0, perk: 'KANN ALLES EIN WENIG' },
+    { id: 'axo', name: 'AXO', color: '#ff9ec4', cost: 0, perk: 'KANN ALLES EIN WENIG' },
     { id: 'kunoichi', name: 'KUNOICHI', color: '#fa5d5b', cost: 100, perk: 'SPUR HÄLT LÄNGER', gift: 'lang' },
     { id: 'raijin', name: 'RAIJIN', color: '#07ebca', cost: 200, perk: 'MEHR LICHTENERGIE', gift: 'glut', risk: '#ff4df0' },
     { id: 'jackal', name: 'JACKAL', color: '#aab2ff', cost: 350, perk: 'STARTET MIT SCHILD', guard: 1 },
     { id: 'plague', name: 'PLAGUE', color: '#4df714', cost: 500, perk: 'LANGSAMERE FLUT', gift: 'ruhe' },
     { id: 'mecha', name: 'MECHA-X', color: '#86cfe8', cost: 800, perk: 'GRÖSSERE SPRENGUNG', gift: 'wucht', risk: '#ff4df0' },
     { id: 'astronaut', name: 'ASTRONAUT', color: '#dfe6f0', cost: 50, perk: 'KANN ALLES EIN WENIG' },
-    { id: 'valkyrie', name: 'VALKYRIE', color: '#01e0fa', cost: 1000, perk: 'STARTET MIT SCHILD', guard: 1, risk: '#ff4df0' },
+    { id: 'fin', name: 'FIN', color: '#6fa8f0', cost: 1000, perk: 'STARTET MIT SCHILD', guard: 1, risk: '#ff4df0' },
     { id: 'shinigami', name: 'SHINIGAMI', color: '#c053e7', cost: 1200, perk: 'SPUR HÄLT LÄNGER', gift: 'lang' },
     { id: 'vampire', name: 'VAMPIRE', color: '#f40230', cost: 1500, perk: 'LANGSAMERE FLUT', gift: 'ruhe' },
     { id: 'cthulhu', name: 'CTHULHU', color: '#df22be', cost: 2000, perk: 'GRÖSSERE SPRENGUNG', gift: 'wucht' },

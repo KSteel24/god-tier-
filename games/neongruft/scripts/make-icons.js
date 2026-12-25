@@ -2,7 +2,7 @@
 // Erzeugt icons/icon-{180,192,512}.png. Nur Node-Bordmittel: node scripts/make-icons.js
 const fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib');
 
-const { pal, frames } = require('../heroes.js').ART.goldmask, N = Math.sqrt(frames.face.length); // die Goldmaske
+const { pal, frames } = require('../heroes.js').ART.axo, N = Math.sqrt(frames.stand.length); // Axo
 
 const crc = b => { let c = ~0; for (const v of b) { c ^= v; for (let i = 0; i < 8; i++) c = (c >>> 1) ^ (c & 1 ? 0xedb88320 : 0); } return ~c >>> 0; };
 function chunk(type, data) {
@@ -15,7 +15,7 @@ function png(size) {
   const scale = Math.floor(size * 0.84 / N), off = Math.floor((size - N * scale) / 2); // ganze Pixel, Motiv in den mittleren 84 Prozent
   const raw = Buffer.alloc(size * (size * 3 + 1)); // RGB ohne Alphakanal, Grund schwarz
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const i = Math.floor((x - off) / scale), j = Math.floor((y - off) / scale), ch = i >= 0 && i < N && j >= 0 && j < N ? frames.face[j * N + i] : '.';
+    const i = Math.floor((x - off) / scale), j = Math.floor((y - off) / scale), ch = i >= 0 && i < N && j >= 0 && j < N ? frames.stand[j * N + i] : '.';
     raw.writeUIntBE(ch === '.' ? 0 : parseInt(pal[parseInt(ch, 16)].slice(1), 16), y * (size * 3 + 1) + 1 + x * 3, 3);
   }
   const head = Buffer.alloc(13);
