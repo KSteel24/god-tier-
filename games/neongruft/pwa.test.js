@@ -39,7 +39,7 @@ test('page: one main, no foreign origins, no inline script or style', () => {
   assert.doesNotMatch(html, /<script>|<style|style="| on[a-z]+="/);
   for (const f of ['index.html', 'style.css', 'core.js', 'levels.js', 'sprites.js', 'heroes.js', 'scene.js', 'juice.js', 'flight.js', 'game.js', 'sw.js', 'manifest.webmanifest']) assert.doesNotMatch(read(f), /https?:\/\/|\/\/[a-z0-9-]+\.[a-z]{2,}/i, f);
 });
-const RAYS = ['astronaut', 'kunoichi', 'raijin', 'jackal', 'mecha', 'shinigami', 'vampire', 'orochi'], FINE = ['shade', 'frostwing', 'tengu', 'plague', 'cthulhu', 'anubis', ...RAYS]; // alle: feines Raster und eigener Flug
+const FINE = ['shade', 'frostwing', 'tengu', 'plague', 'cthulhu', 'anubis', 'astronaut', 'kunoichi', 'raijin', 'jackal', 'mecha', 'shinigami', 'vampire', 'orochi']; // alle im feinen Raster
 test('sprites: rectangular, tiles are 12x12, fine heroes 24x24, font covers the letters used in the game', () => {
   const { ART, has } = require('./sprites.js');
   for (const [name, a] of Object.entries(ART)) {
@@ -98,7 +98,6 @@ test('fine heroes: 24x24, one colour plus one shade, breathing, blinking, landin
 const F = () => require('./flight.js');
 test('flight: every hero has its own pose, nobody is a ball any more', () => {
   assert.deepStrictEqual([...FINE].sort(), require('./core.js').HEROES.filter(Boolean).map(h => h.id).sort());
-  assert.deepStrictEqual(Object.keys(F().KIND).sort(), [...FINE].sort());
   assert.doesNotMatch(read('game.js'), /stamp\('ball'/);
 });
 test('flight: two poses alternate, a bounced hero turns round, then nose in the wall, then landing', () => {
@@ -110,27 +109,35 @@ test('flight: two poses alternate, a bounced hero turns round, then nose in the 
   assert.deepStrictEqual(pose('tengu', null, 0.1, 'up', false), { name: 'tengu.land' });
   assert.strictEqual(pose('tengu', null, 0.3, 'up', false), null);
 });
-test('flight: reduced motion has one still pose and no loose bits at all', () => {
-  const { KIND, pose, shed, burst, trail } = F();
-  for (const id of Object.keys(KIND)) {
-    for (const t of [0, 2, 4, 7]) assert.strictEqual(pose(id, { t, dir: 'up', flight: 9 }, 9, '', true).name, id + '.dash0');
-    assert.deepStrictEqual([shed(id, { t: 9, flight: 9 }, [5, 5], [1, 0], true), burst(id, [5, 5], [1, 0], true), trail(id, true)], [[], [], KIND[id].bit ? 'wind' : trail(id, false)], id);
-  }
-  assert.deepStrictEqual(['tengu', 'anubis', 'cthulhu', 'plague', 'frostwing', 'shade'].map(id => trail(id, false)), ['wind', 'sand', 'wake', 'none', 'comet', 'beam']); // Plague: die Wolke ist die Spur
+test('flight: reduced motion has one still pose', () => {
+  for (const id of FINE) for (const t of [0, 2, 4, 7]) assert.strictEqual(F().pose(id, { t, dir: 'up', flight: 9 }, 9, '', true).name, id + '.dash0');
 });
-test('flight: bits come loose once each, whatever the frame rate, and only on the way out', () => {
-  const { shed } = F(), run = step => { const fly = { t: 0, flight: 10 }; let n = 0; for (; fly.t < 20; fly.t += step) n += shed('tengu', fly, [0, 0], [1, 0], false).length; return n; };
-  assert.ok(run(0.5) >= 3 && run(0.5) <= 5); assert.strictEqual(run(0.5), run(2));
+const leg = (len, t, more = {}) => ({ t, len, first: true, last: true, d: [1, 0], ...more });
+test('beam: one wide stripe, two thin ones beside it, black gaps between, inside the corridor', () => {
+  const { stripes, ticks } = F(), all = stripes(leg(12, 6), false), [a, b, c, core] = [-4, -2, 3, -1].map(at => all.filter(q => q.at === at));
+  assert.deepStrictEqual([a, b, c, core].map(l => l.map(q => [q.wide, q.core])), [[[1, false]], [[4, false]], [[1, false]], [[2, true]]]);
+  assert.strictEqual(all.length, 4);
+  for (const q of all) assert.ok(q.to > q.from && q.to <= 6 - 0.5 && q.from >= 0, 'ends behind the hero');
+  assert.ok(b[0].to - b[0].from > a[0].to - a[0].from, 'the thin ones are shorter');
+  const n = ticks(leg(12, 6), false); assert.ok(n.length >= 2 && n.every(k => Number.isInteger(k) && k > a[0].from && k < a[0].to)); assert.deepStrictEqual(ticks(leg(12, 6), true), [], 'nothing flickers past with reduced motion');
 });
-test('flight: bits stop at walls and fade away', () => {
-  const { burst, drift, look, KIND } = F(), solid = (x, y) => x !== 1 || y !== 1;
-  for (const id of Object.keys(KIND).filter(id => KIND[id].bit)) {
-    let bits = burst(id, [1.5, 1.5], [1, 0], false); assert.ok(bits.length >= 3, id);
-    for (let i = 0; i < 120; i++) {
-      for (const b of bits) { assert.ok(b.x >= 1 && b.x <= 2 && b.y >= 1 && b.y <= 2, id + ' leaves the corridor'); const r = look(b); assert.ok(r.length && r.every(q => q.length === r[0].length && /^[.#+*]+$/.test(q)), id); }
-      bits = drift(bits, 1 / 60, solid);
-    }
-    assert.strictEqual(bits.length, 0, id);
+test('beam: seen on the shortest hop, stands at the wall on impact and then runs into the hero', () => {
+  const { stripes, GONE } = F(), span = t => { const l = stripes(leg(1, t), false); return l.length ? Math.max(...l.map(q => q.to)) - Math.min(...l.map(q => q.from)) : 0; };
+  assert.ok(span(1) > 0.8, 'hop of one tile'); assert.ok(span(3) > span(5)); assert.strictEqual(span(1 + GONE), 0);
+  const hit = stripes(leg(8, 8.2), false); assert.ok(hit.every(q => q.to > 7.4 && q.to < 7.7), 'reaches the landed hero');
+  for (let t = 0; t < 20; t += 0.05) for (const q of stripes(leg(8, t), false)) assert.ok(q.from >= -0.5 && q.to > q.from && q.to <= 8);
+});
+test('beam: at a spring plate the stripes meet in a clean corner, all four ways round', () => {
+  const { stripes } = F(), P = { right: [1, 0], left: [-1, 0], up: [0, 1], down: [0, -1] }, EPS = 1e-9;
+  // Rechtecke um die Ecke in Bildpunkten, y nach unten
+  const boxes = (t, x, y) => stripes(t, true).map(q => { const [dx, dy] = t.d, a = q.from * 12, b = q.to * 12, u = [x + dx * a, x + dx * b].sort((m, n) => m - n), v = [y - dy * a, y - dy * b].sort((m, n) => m - n); return { at: q.at, core: q.core, x0: dx ? u[0] : x + q.at, x1: dx ? u[1] : x + q.at + q.wide, y0: dx ? y + q.at : v[0], y1: dx ? y + q.at + q.wide : v[1] }; });
+  for (const [p, n] of [['right', 'up'], ['right', 'down'], ['left', 'up'], ['left', 'down'], ['up', 'left'], ['up', 'right'], ['down', 'left'], ['down', 'right']]) {
+    const one = boxes(leg(4, 6, { d: P[p], next: P[n], last: false }), -48 * P[p][0], 48 * P[p][1]), two = boxes(leg(6, 2, { d: P[n], prev: P[p], first: false }), 0, 0);
+    const lit = (x, y, l = [...one, ...two]) => l.some(b => !b.core && x > b.x0 - EPS && x < b.x1 + EPS && y > b.y0 - EPS && y < b.y1 + EPS);
+    let on = 0; for (let x = -5.5; x < 6; x++) for (let y = -5.5; y < 6; y++) on += lit(x, y);
+    // Gehrung: aussen 10, Mitte 8, innen 3 Bildpunkte je Schenkel in der 12er-Kachel
+    assert.strictEqual(on, 2 * 10 - 1 + (2 * 8 * 4 - 16) + 2 * 3 - 1, p + ' ' + n);
+    const out = 3.5, sx = P[p][0] || -P[n][0], sy = P[p][0] ? P[n][1] : -P[p][1]; assert.ok(lit(sx * out, sy * out), p + ' ' + n + ' outer corner is closed'); assert.ok(lit(-sx * out, -sy * out), p + ' ' + n + ' inner corner is closed');
   }
 });
 test('heroes in the level: exactly one tile, like Glimm', () => {
@@ -143,9 +150,9 @@ test('heroes in the level: the detailed pictures stay in the menus', () => {
   assert.strictEqual(game.split('A.sprite(').length, 2); // einzige Stelle: portrait()
   assert.match(game, /const portrait = [\s\S]{0,700}?A\.sprite\(/);
 });
-test('flight: every trail is drawn by the game, nothing of the four removed heroes is left, icons show Shade', () => {
-  const { KIND, trail } = F(), game = read('game.js'), names = game.match(/const TRAIL = \{([^\n]*)\};/)[1];
-  for (const id of Object.keys(KIND)) assert.match(names, new RegExp('\\b' + trail(id, false) + '\\b'), id);
+test('flight: the same beam for every hero, the old trails and loose bits are gone, removed heroes too', () => {
+  assert.deepStrictEqual(Object.keys(F()).sort(), ['GONE', 'pose', 'stripes', 'ticks']);
+  assert.doesNotMatch(read('game.js') + read('flight.js'), /drawBit|drawComet|drawWake|drawSand|drawWind|drawRay|feather|bubble|KIND|BITS|\.burst\(|\.shed\(/);
   for (const f of ['core.js', 'sprites.js', 'heroes.js', 'scene.js', 'juice.js', 'flight.js', 'game.js', 'README.md', 'scripts/make-icons.js']) assert.doesNotMatch(read(f), /goldmas|valkyrie|\baxo|\bfins?\b|swell|keel|spray|\bhai/i, f);
   assert.match(read('scripts/make-icons.js'), /ART\.shade/);
 });
@@ -157,41 +164,15 @@ test('rename: new name is shown, saves and daily seeds survive, old caches are c
   assert.doesNotMatch(read('index.html') + read('manifest.webmanifest'), /neongruft/i);
   const on = {}, gone = [];
   new Function('self', 'caches', 'location', read('sw.js'))({ addEventListener: (n, f) => { on[n] = f; }, clients: { claim() {} } },
-    { keys: () => Promise.resolve(['neongruft-v3', 'loopcrypt-v17', 'other-v1', 'loopcrypt-v15']), delete: k => { gone.push(k); return Promise.resolve(true); } }, { origin: '' });
+    { keys: () => Promise.resolve(['neongruft-v3', 'loopcrypt-v18', 'other-v1', 'loopcrypt-v15']), delete: k => { gone.push(k); return Promise.resolve(true); } }, { origin: '' });
   let done; on.activate({ waitUntil: p => { done = p; } });
   return done.then(() => assert.deepStrictEqual(gone, ['neongruft-v3', 'loopcrypt-v15']));
 });
-test('frostwing: the visor glows white as a third colour in the level and in the flying splinters', () => {
+test('frostwing: the visor glows white as a third colour in the level', () => {
   const { ART } = require('./sprites.js'), white = f => ART['frostwing.' + f].join('').split('*').length - 1;
   for (const f of ['stand', 'idle', 'land', 'dash0', 'dash1']) assert.ok(white(f) >= 20, f);
   assert.strictEqual(white('blink'), 0);
-  assert.match(read('sprites.js'), /'\*': '#fff'/); assert.match(read('game.js'), /c === '\*' \? '#fff'/);
-});
-test('shade: flies as a neon beam only, nothing comes loose in flight or at the wall', () => {
-  const { KIND, shed, burst, beam } = F();
-  for (const calm of [false, true]) for (const dir of [[1, 0], [-1, 0], [0, 1], [0, -1]]) assert.deepStrictEqual([shed('shade', { t: 12, flight: 12 }, [3, 3], dir, calm), burst('shade', [3, 3], dir, calm)], [[], []]);
-  assert.deepStrictEqual(KIND.shade.cuts, []);
-  const mid = beam(4, 12);
-  assert.ok(mid.length >= 4, 'stepped glow'); // aussen dunkel und breit, innen fast weiss und schmal
-  const sum = c => [1, 3, 5].reduce((s, i) => s + parseInt(c.slice(i, i + 2), 16), 0);
-  mid.forEach((b, i) => { assert.ok(b.wide > 0 && b.wide <= 10 && b.to > b.from, 'inside the corridor'); if (i) assert.ok(b.wide < mid[i - 1].wide && sum(b.color) > sum(mid[i - 1].color)); });
-  assert.ok(sum(mid.at(-1).color) > 690, 'core is almost white');
-  assert.ok(Math.max(...mid.map(b => b.to)) <= 4, 'ends at the hero');
-  const reach = t => { const b = beam(t, 12); return b.length ? 12 - Math.min(...b.map(q => q.from)) : 0; };
-  assert.ok(reach(12) > reach(14) && reach(14) > reach(16)); assert.strictEqual(reach(12 + 5.4), 0); // laeuft nach der Landung in die Figur ein und ist weg, bevor das Spiel die Spur loescht
-});
-test('rays: each of the eight has its own clean trail in its colours, seen on short hops, gone after landing, without loose bits', () => {
-  const { KIND, ray, trail, shed, burst } = F(), looks = new Set();
-  for (const id of RAYS) {
-    assert.deepStrictEqual([KIND[id].bit, trail(id, false), trail(id, true), shed(id, { t: 9, flight: 9 }, [5, 5], [1, 0], false), burst(id, [5, 5], [1, 0], false)], [null, 'ray', 'ray', [], []], id);
-    const long = ray(id, 9, 9); looks.add(JSON.stringify(long.map(q => q[1])));
-    assert.ok(long.length > 50 && Math.max(...long.map(q => q[0])) / 12 < 9, id);
-    for (const [k, strips] of long) for (const [edge, wide, tone] of strips) assert.ok(edge >= -6 && edge + wide <= 6 && wide > 0 && [0, 1, 2].includes(tone), `${id} leaves the corridor at ${k}`);
-    const tones = new Set(ray(id, 2, 2).flatMap(q => q[1].map(b => b[2]))); assert.ok(tones.has(0) && tones.has(1), id + ' on a hop of two tiles');
-    assert.ok(ray(id, 1, 1).length >= 6, id + ' on a hop of one tile');
-    assert.ok(ray(id, 11, 9).length < long.length && !ray(id, 9 + 5.4, 9).length, id + ' fades');
-  }
-  assert.strictEqual(looks.size, RAYS.length);
+  assert.match(read('sprites.js'), /'\*': '#fff'/);
 });
 test('shade: eyes glow white in every pose but the blink, the save remembers the new order', () => {
   const { ART } = require('./sprites.js'), white = f => ART['shade.' + f].join('').split('*').length - 1;

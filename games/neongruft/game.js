@@ -53,7 +53,7 @@
   // ---------- Zustand ----------
   let g = C.newGame(1), mode = 'demo', level = 0, screen = 'title', clock = 0;
   let W = 0, H = 0, dpr = 1, cell = 24, u = 2, ox = 0, camx = 0, safeTop = 0, safeBottom = 0, cam = 0;
-  let anim = null, queued = [], stand = 'down', landed = 9, nose = '', trails = [], bits = [], parts = [], dust = [], notes = [], banner = null, shake = 0, death = null, demoWait = 0;
+  let anim = null, queued = [], stand = 'down', landed = 9, nose = '', trails = [], parts = [], dust = [], notes = [], banner = null, shake = 0, death = null, demoWait = 0;
   let touch = null, aimDir = '', keyAim = false, blasts = [], orbs = [], hint = null, log = [], ghost = [], day = '', banked = 0, boonAt = 0, view = save.hero, lesson = null;
   let freeze = 0, rings = [], hits = null, bumped = 9, bumpDir = [0, 0], opened = 9, flying = [], fresh = { star: 9, coin: 9, mult: 9 }, goal = null, tally = null, springs = [], embers = [], climb = null, guard = null, loud = false, toast = null;
   const skin = () => C.HEROES[save.hero]; // nur Aussehen; Kraefte stecken in g.hero
@@ -140,7 +140,7 @@
     g = m === 'level' ? C.loadLevel(stageOf(i), i, save.hero) : m === 'endless' ? C.newGame((Math.random() * 2 ** 31) | 0, save.hero) : C.newGame(m === 'daily' ? C.dailySeed(day = today()) : (Math.random() * 2 ** 31) | 0);
     if (m === 'level' || m === 'endless') g.shield = save.shield; // Tagesgruft: gleiche Bedingungen fuer jeden Lauf
     blasts = []; orbs = []; springs = []; embers = []; climb = null; guard = null; if (g.boss) guard = { t: 0, at: g.boss.at, hit: 9, from: null }; hint = null; log = []; banked = 0; ghost = m === 'daily' && save.daily.date === day ? save.daily.ghost : [];
-    anim = null; queued = []; trails = []; bits = []; parts = []; dust = []; notes = []; banner = null; death = null; shake = 0; landed = 9; nose = ''; pages = new Map();
+    anim = null; queued = []; trails = []; parts = []; dust = []; notes = []; banner = null; death = null; shake = 0; landed = 9; nose = ''; pages = new Map();
     freeze = 0; rings = []; hits = null; bumped = 9; opened = 9; flying = []; fresh = { star: 9, coin: 9, mult: 9 }; goal = null; tally = null;
     stand = solidAt(g.x, g.y - 1) ? 'down' : solidAt(g.x, g.y + 1) ? 'up' : solidAt(g.x - 1, g.y) ? 'left' : 'right';
     lesson = null; skipBtn.hidden = true;
@@ -175,9 +175,10 @@
     const flight = r.bounced ? (r.path.length) / 2 : r.path.length, bends = r.path.flatMap(([x, y], i) => { const t = i < flight && g.grid[y] ? g.grid[y][x] : 0; return C.plate(t) || (C.isPortal(t) && i + 1 < flight && String(r.path[i + 1]) === String(C.partner(x, y, t))) ? [{ x, y, i, t, from: r.dirs[i] }] : []; });
     anim = { pts: [from, ...r.path], t: ahead, dir, r, flight, old, bends, done: 0, gate: g.current > gate ? g.current : 0 };
     anim.gateAt = anim.gate ? r.path.findIndex(c => c[1] >= g.chunks[anim.gate].base) + 1 : 0;
-    for (const l of C.legs(from, r, flight)) { // je geradem Stueck eine Spur; vor einem Knick reicht sie bis in die Ecke
-      const len = l.len + (l.t + l.len < flight ? 0.4 : 0); trails.push({ x: l.from[0], y: l.from[1], d: WAY[l.dir], dir: l.dir, len, flight: len, t: ahead - l.t });
-    }
+    C.legs(from, r, flight).forEach((l, i, all) => { // je geradem Stueck eine Spur; an Knicken kennt sie die Nachbarrichtung, am Portal nicht
+      const p = all[i - 1], n = all[i + 1], turn = (a, b) => a && b && a.dir !== b.dir && String(a.to) === String(b.from);
+      trails.push({ x: l.from[0], y: l.from[1], d: WAY[l.dir], len: l.len, t: ahead - l.t, first: !p, last: !n, prev: turn(p, l) && WAY[p.dir], next: turn(l, n) && WAY[n.dir] });
+    });
     if (mode === 'daily' && !r.bounced) log.push(...C.flightLog(at, from, r).slice(0, Math.max(0, C.MAX_LOG - log.length)));
     noise(0.1, 0.16, 900, 4200);
     if (mode !== 'demo') work({ ...C.tally(r), gates: mode === 'endless' && g.current > gate ? g.current - gate : 0, daily: mode === 'daily' && g.turn === 1 ? 1 : 0, wins: g.won ? 1 : 0 });
@@ -240,10 +241,10 @@
     if (a.r.blast && !a.blasted && a.r.blast.i + 1 <= until) { a.blasted = true; blastFx(a.r.blast); }
     for (const i of a.r.shielded) if (a.done <= i && i + 1 <= until) { a.done = i + 1; const [x, y] = a.pts[i + 1]; guarded(x, y); }
   }
-  // Prallplatte: federt zurueck, Funken in die neue Richtung, heller Federklang
+  // Prallplatte: federt zurueck, heller Federklang; keine Funken ueber dem Strahl
   function boing(b) {
     springs = springs.filter(s => s.x !== b.x || s.y !== b.y); springs.push({ x: b.x, y: b.y, t: 0 });
-    spark(b.x + 0.5, b.y + 0.5, '#ffffff', 7, 8); bump(b.from, 5);
+    bump(b.from, 5);
     tone(230, 0.16, 'triangle', 0.24, 760); tone(690, 0.1, 'square', 0.05, 1380, 0.03);
   }
   // Portal: am Eingang verschluckt, am Partner ausgespuckt
@@ -278,8 +279,6 @@
     if (a.r.bounced) guarded(g.x, g.y);
     else {
       stand = a.r.dir; hits = { x: g.x, y: g.y, dir: a.r.dir, t: 0 }; bump(a.r.dir, a.flight); tone(130 - Math.min(a.flight, 12) * 3, 0.07, 'square', 0.09 + Math.min(a.flight, 12) * 0.005, 48);
-      const [dx, dy] = WAY[a.r.dir];
-      bits.push(...F.burst(skin().id, [g.x + 0.5, g.y + 0.5], [dx, dy], calm()));
     }
     if (a.gate) { banner = { s: 'ABSCHNITT ' + (a.gate + 1), t: 1.3 }; const c = g.chunks[a.gate - 1], p = a.gate - 1; pages.delete(p); pages.delete(p + 1); spark(c.exitX + 0.5, c.base + C.H - 0.5, YELLOW, 12, 4); chime([0, 7, 12], 330); }
     if (g.won) { queued = []; return win(); }
@@ -576,73 +575,16 @@
   const blip = (x, y, w = 1, h = w) => ctx.fillRect(X(x), Y(y), w * u, h * u);
 
   // Eigener Flug der Figuren (flight.js)
-  const kind = () => F.KIND[skin().id], tint = () => S.SHADE[skin().color];
-  function drawBit(b) {
-    const q = F.BITS[b.bit], h = q.scale * u, rows = F.look(b), m = b.bit === 'feather' && b.n & 1 ? -1 : 1, x = snap(X(b.x)), y = snap(Y(b.y)), a = rows[0].length >> 1, k = rows.length >> 1;
-    ctx.globalAlpha = (b.life > 0.3 ? 1 : b.life > 0.15 ? 0.6 : 0.3) * q.alpha;
-    rows.forEach((r, j) => [...r].forEach((c, i) => { if (c !== '.') { ctx.fillStyle = c === '*' ? '#fff' : c === '+' ? tint() : skin().color; ctx.fillRect(x + m * (i - a) * h, y + (j - k) * h, h, h); } }));
-    ctx.globalAlpha = 1;
-  }
   const grain = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
-  function drawSand(t) { // Anubis: Sand wirbelt hinter den Pfoten auf, wird breiter und duenner
-    const [dx, dy] = t.d, head = Math.min(t.t, t.len) - 0.45;
-    for (let k = Math.max(0, Math.ceil((t.t - 6) * 11)); k / 11 < head; k++) {
-      const old = (t.t - k / 11) / 6, r = grain(k + t.x * 9 + t.y * 31); if (old > 0.35 + r * 0.65) continue;
-      const off = (grain(k + 0.5) - 0.5) * 2 * (1.5 + old * 6) * u, size = (r > 0.6 ? 1.5 : 1) * (old > 0.6 ? 0.5 : 1) * u, x = X(t.x + 0.5 + dx * k / 11), y = Y(t.y + 0.5 + dy * k / 11);
-      ctx.fillStyle = k % 3 ? skin().color : tint(); ctx.fillRect(snap(x + (dy ? off : 0) - size / 2), snap(y + (dx ? off : 0) - size / 2), size, size);
-    }
+  // Streifenstrahl aus flight.js in Figurenfarbe. Kerne zuletzt, damit sie auch im Knick durchlaufen
+  const CORE = '#f7e8ff', cored = () => skin().id === 'shade';
+  function drawTrails() {
+    const legs = trails.map(t => [t, F.stripes(t, calm())]);
+    const put = (t, from, to, at, wide) => { const [dx, dy] = t.d, a = X(t.x + 0.5 + dx * from), b = Y(t.y + 0.5 + dy * from), c = X(t.x + 0.5 + dx * to), d = Y(t.y + 0.5 + dy * to); if (dx) ctx.fillRect(Math.min(a, c), b + at * u, Math.abs(c - a), wide * u); else ctx.fillRect(a + at * u, Math.min(b, d), wide * u, Math.abs(d - b)); };
+    ctx.fillStyle = skin().color;
+    for (const [t, list] of legs) { for (const q of list) if (!q.core) put(t, q.from, q.to, q.at, q.wide); for (const k of F.ticks(t, calm())) put(t, k - 1 / 24, k + 1 / 24, -5, 10); }
+    if (cored()) { ctx.fillStyle = CORE; for (const [t, list] of legs) for (const q of list) if (q.core) put(t, q.from, q.to, q.at, q.wide); }
   }
-  function drawWake(t) { // Cthulhu: zwei Wellenlinien wie Wasser hinter den Fangarmen
-    const [dx, dy] = t.d, head = Math.min(t.t, t.len) - 0.5, from = Math.max(0, t.t - 4.5);
-    for (let k = Math.ceil(from * 12); k / 12 < head; k++) for (const s of [-1, 1]) {
-      const old = (t.t - k / 12) / 4.5; if (old > 0.75 && k % 4 > 1) continue;
-      const off = s * (3 + Math.round(Math.sin(k / 12 * 4.2) * 2.6) / 2) * u, x = X(t.x + 0.5 + dx * k / 12), y = Y(t.y + 0.5 + dy * k / 12);
-      ctx.fillStyle = old > 0.45 ? tint() : skin().color; ctx.fillRect(x + (dy ? off : 0) - u / 2, y + (dx ? off : 0) - u / 2, u, u);
-    }
-  }
-  function drawWind(t) { // Windschnitte: vorn kraeftig, hinten duenn und dunkel, enden hinter der Figur
-    const [dx, dy] = t.d, cx = t.x + 0.5, cy = t.y + 0.5, head = Math.min(t.t, t.len) - 0.55;
-    const cut = (a, b, off, w, color) => {
-      a = Math.max(0, a); if (b <= a) return;
-      const p = X(cx + dx * a), q = Y(cy + dy * a), r = X(cx + dx * b), s = Y(cy + dy * b), o = (off - w / 2) * u; ctx.fillStyle = color;
-      if (dx) ctx.fillRect(Math.min(p, r), q + o, Math.abs(r - p), w * u); else ctx.fillRect(p + o, Math.min(q, s), w * u, Math.abs(s - q));
-    };
-    for (const [off, gap, len, wide = 1] of kind().cuts.length ? kind().cuts : F.KIND.tengu.cuts) {
-      const end = head - (t.t < t.len ? gap : 0), tail = t.t - 0.55 - gap - len, mid = tail + len * 0.45;
-      cut(tail, Math.min(end, mid), off, wide / 2, tint()); cut(Math.max(tail, mid), end, off, wide, skin().color);
-    }
-  }
-  function drawComet(t) { // Frostwing: gezackter Eisschweif, innen hell, laeuft spitz aus
-    const [dx, dy] = t.d, head = Math.min(t.t, t.len) - 0.4;
-    for (const [cut, color] of [[0, tint()], [2, skin().color], [5, '#fff']]) for (let k = Math.ceil(Math.max(0, t.t - 3.6) * 12); k / 12 < head; k++) {
-      const old = (t.t - k / 12) / 3.6; ctx.fillStyle = color;
-      for (const s of [-1, 1]) {
-        const jag = ((k + (s > 0 ? 5 : 0)) % 10) / 10, w = Math.round((1 - old) * 9 * (0.5 + 0.5 * jag) - cut) / 2 * u; if (w <= 0) continue;
-        const x = X(t.x + 0.5 + dx * k / 12), y = Y(t.y + 0.5 + dy * k / 12);
-        if (dx) ctx.fillRect(x - u / 2, s > 0 ? y : y - w, u, w); else ctx.fillRect(s > 0 ? x : x - w, y - u / 2, w, u);
-      }
-    }
-  }
-  function drawBeam(t) { // Shade: violetter Neonstrahl, Kern fast weiss
-    const [dx, dy] = t.d;
-    for (const { wide, from, to, color } of F.beam(t.t, t.len)) {
-      const a = X(t.x + 0.5 + dx * from), b = Y(t.y + 0.5 + dy * from), c = X(t.x + 0.5 + dx * to), d = Y(t.y + 0.5 + dy * to), w = wide * u; ctx.fillStyle = color;
-      if (dx) ctx.fillRect(Math.min(a, c), b - w / 2, Math.abs(c - a), w); else ctx.fillRect(a - w / 2, Math.min(b, d), w, Math.abs(d - b));
-    }
-  }
-  function drawRay(t) { // Schweif der Figur aus flight.js, quer zur Flugbahn gestreift
-    const [dx, dy] = t.d, ink = [tint(), skin().color, '#fff'], turn = dx < 0 || dy > 0 ? -1 : 1; // Oberseite bleibt an der Oberseite der Figur
-    for (const [k, strips] of F.ray(skin().id, t.t, t.len)) {
-      const x = X(t.x + 0.5 + dx * k / 12), y = Y(t.y + 0.5 + dy * k / 12);
-      ctx.fillStyle = '#000'; ctx.fillRect(x - (dx ? u / 2 : u), y - (dx ? u : u / 2), (dx ? 1 : 2) * u, (dx ? 2 : 1) * u); // die Lichtspur darunter stoert das Muster nicht
-      for (const [edge, wide, tone] of strips) {
-        const at = (turn > 0 || dx ? edge : -edge - wide) * u; ctx.fillStyle = ink[tone];
-        if (dx) ctx.fillRect(x - u / 2, y + at, u, wide * u); else ctx.fillRect(x + at, y - u / 2, wide * u, u);
-      }
-    }
-  }
-  const TRAIL = { none() {}, beam: drawBeam, ray: drawRay, comet: drawComet, wind: drawWind, sand: drawSand, wake: drawWake };
-  const drawTrail = t => TRAIL[F.trail(skin().id, calm())](t);
 
   // Die liegen gebliebene Spur: aelteres Licht ist dunkler
   function drawLight() {
@@ -733,8 +675,7 @@
     for (const b of blasts) drawBlast(b);
     if (ghost.length) { const q = C.ghostAt(ghost, g.t); if (q && q.y < top && q.y > bottom) { stamp(q.flying ? 'ball' : skin().id + '.stand', q.x + 0.5, q.y + 0.5, GHOST); } }
     if (aiming()) drawAim();
-    for (const t of trails) drawTrail(t);
-    for (const b of bits) drawBit(b);
+    drawTrails();
     if (hits && hits.t < 0.09) { // die getroffene Wand blitzt auf
       const [dx, dy] = WAY[hits.dir], x = X(hits.x + 0.5) + dx * 6 * u, y = Y(hits.y + 0.5) - dy * 6 * u; ctx.fillStyle = '#fff';
       if (dx) ctx.fillRect(dx > 0 ? x : x - 2 * u, y - 7 * u, 2 * u, 14 * u); else ctx.fillRect(x - 7 * u, dy > 0 ? y - 2 * u : y, 14 * u, 2 * u);
@@ -921,7 +862,7 @@
     }
     if (climb.past.sparks) for (const p of climb.past.sparks) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
     climb.s = q.s; const end = Math.min(1, Math.max(0, (q.s - q.len + 12) / 8)); climb.x = q.x + (2 - q.x) * end; // zum Tor hin zur Mitte
-    while (climb.past.length < q.s * 4) climb.past.push(climb.x);
+    for (let n = climb.past.length, x = n ? climb.past[n - 1] : climb.x, more = Math.ceil(q.s * 4) - n, i = 1; i <= more; i++) climb.past.push(x + (climb.x - x) * i / more); // gleichmaessig, sonst wird die Schraege stufig
     if (g.rise) return true;
     climb = null; if (g.clean) { notes.push({ x: g.x + 0.5, y: g.y, s: '+300', life: 1.6, big: true }); chime([0, 4, 7, 12, 16], 520, 0.05); }
     keep(); openWipe(); shake = 0.2; noise(0.25, 0.25, 2600, 200); tone(120, 0.3, 'triangle', 0.3, 45); cam = camTarget(heroAt()[1]);
@@ -952,9 +893,12 @@
     }
     // Der lange Strahl folgt jeder gewechselten Bahn
     const hx = climbX(climb.x);
-    if (!quiet) for (const [wide, slim, reach, color] of [[10, 4, 99, tint()], [6, 2, 15, skin().color], [2, 1, 9, '#fff']]) {
-      ctx.fillStyle = color;
-      for (let k = climb.past.length - 1; k >= 0; k--) { const old = s - k / 4; if (old > reach || y0 + old * cell > H) break; if (old < 0.3) continue; const w = Math.round(wide - (wide - slim) * Math.min(1, old / 14)) * u; ctx.fillRect(snap(climbX(climb.past[k]) - w / 2), snap(y0 + old * cell - cell / 4), w, Math.ceil(cell / 4) + 1); }
+    if (!quiet) { // Reihe fuer Reihe, damit auch beim Bahnwechsel drei klare Streifen bleiben
+      const past = climb.past, rows = []; let last = snap(hx);
+      for (let k = 7; ; k++) { const old = k / 12, y = snap(y0) + k * u, i = Math.max(0, (s - old) * 4), a = past[Math.min(past.length - 1, Math.floor(i))], b = past[Math.min(past.length - 1, Math.floor(i) + 1)]; if (y > H || old > s + 2) break; const x = snap(climbX(a + (b - a) * (i % 1))); rows.push([x, y, Math.min(0, last - x), Math.abs(last - x), Math.floor((s - old) * 4 / 12) !== Math.floor((s - old - 1 / 12) * 4 / 12)]); last = x; }
+      ctx.fillStyle = skin().color;
+      for (const [x, y, lean, gap, tick] of rows) if (tick) ctx.fillRect(x - 5 * u, y, 10 * u, u); else for (const [at, wide] of [[-4, 1], [-2, 4], [3, 1]]) ctx.fillRect(x + at * u + lean, y, wide * u + gap, u);
+      if (cored()) { ctx.fillStyle = CORE; for (const [x, y, lean, gap] of rows) ctx.fillRect(x - u + lean, y, 2 * u + gap, u); }
     }
     for (const p of climb.past.sparks || []) if (p.life > 0) { ctx.fillStyle = YELLOW; ctx.fillRect(snap(p.x), snap(p.y), u, u); }
     const pose = quiet ? null : F.pose(skin().id, { t: s, dir: 'up', flight: Infinity }, 9, '', false);
@@ -988,9 +932,7 @@
     for (const d of g.drones) if (d.shot && C.charge(d, was) && !C.charge(d, g.et) && Math.hypot(C.mouth(d)[0] - g.x, C.mouth(d)[1] - g.y) < 9) { noise(0.12, 0.2, 5200, 900); tone(340, 0.08, 'square', 0.05, 120); }
     if (g.shield + g.guard < had) { guarded(g.x, g.y); keep(); }
     for (const t of trails) t.t += dt * C.SPEED;
-    trails = trails.filter(t => t.t < t.len + 5.4);
-    if (anim) for (const t of trails) bits.push(...F.shed(skin().id, t, [t.x, t.y], t.d, calm()));
-    bits = F.drift(bits, dt, solidAt);
+    trails = trails.filter(t => t.t < t.len + F.GONE + 0.5);
     if (anim) { anim.t += dt * C.SPEED; const over = g.rise ? anim.t - anim.gateAt : -1; if (over >= 0) { anim.t -= over; for (const t of trails) t.t -= over; } // am Tor beginnt der Aufstieg
       if (over < 0 && anim.t >= anim.pts.length - 1) land(); else passed(anim); }
     else if (g.dead && !death) die();
