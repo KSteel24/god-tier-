@@ -449,22 +449,45 @@ test('levels: every level has several circles to fly', () => {
 
 // ---------- Figuren ----------
 const who = name => C.HEROES.findIndex(h => h.id === name);
-test('heroes: six with fixed order and price, the first one is free', () => {
-  assert.deepStrictEqual(C.HEROES.map(h => [h.id, h.cost]), [['glimm', 0], ['funk', 100], ['muemmel', 200], ['klotz', 350], ['schwade', 500], ['zacke', 800]]);
+test('heroes: thirteen with fixed order and price, Shade is free and first, Orochi costs most', () => {
+  assert.deepStrictEqual(C.HEROES.map(h => [h.id, h.cost]), [['shade', 0], ['kunoichi', 100], ['raijin', 200], ['anubis', 350], ['plague', 500], ['mecha', 800],
+    ['astronaut', 50], ['valkyrie', 1000], ['shinigami', 1200], ['vampire', 1500], ['cthulhu', 2000], ['orochi', 3000], ['tengu', 150]]);
+  assert.strictEqual(C.SHELF[0], 0);
+  assert.strictEqual(Math.max(...C.HEROES.map(h => h.cost)), C.HEROES[who('orochi')].cost);
   assert.strictEqual(C.newGame(1).hero, 0);
+});
+test('heroes: every one of the six perks belongs to two, plus Shade as the all-rounder', () => {
+  const perk = h => h.gift || (h.guard ? 'guard' : 'none'), n = {};
+  for (const h of C.HEROES) (n[perk(h)] = n[perk(h)] || []).push(h.perk);
+  assert.deepStrictEqual(Object.keys(n).sort(), ['glut', 'guard', 'lang', 'none', 'ruhe', 'wucht']);
+  for (const [k, texts] of Object.entries(n)) assert.ok(texts.length === (k === 'none' ? 3 : 2) && new Set(texts).size === 1, k);
+});
+test('heroes: slots bought with the first six keep their perk, and none of the new ones is given away', () => {
+  assert.deepStrictEqual(C.HEROES.slice(0, 6).map(h => h.gift || h.guard || 0), [0, 'lang', 'glut', 1, 'ruhe', 'wucht']);
+  assert.deepStrictEqual(C.cleanHeroes([0, 1, 2, 3, 4, 5], 5), { owned: [0, 1, 2, 3, 4, 5], hero: 5 });
+  const s = { coins: 3000, ...C.cleanHeroes([0, 5], 5) };
+  assert.strictEqual(C.pickHero(s, who('orochi')), false);
+  assert.strictEqual(C.buyHero(s, who('orochi')), true);
+  assert.deepStrictEqual(s, { coins: 0, owned: [0, 5, 11], hero: 11 });
+});
+test('heroes: the shelf shows each one once, cheapest first', () => {
+  assert.deepStrictEqual([...C.SHELF].sort((a, b) => a - b), C.HEROES.map((h, i) => i));
+  assert.ok(C.SHELF.every((h, i) => !i || C.HEROES[C.SHELF[i - 1]].cost < C.HEROES[h].cost));
 });
 test('heroes: each perk works, in endless mode and in levels', () => {
   const after = hero => { const g = C.newGame(3, hero); g.started = true; C.tick(g, 1); return g.flood; };
-  assert.deepStrictEqual([0, who('funk')].map(h => C.lightMoves(C.newGame(1, h))), [8, 11]);
-  assert.deepStrictEqual([0, who('muemmel')].map(h => C.newGame(1, h).energy), [100, 140]);
-  assert.deepStrictEqual([0, who('klotz')].map(h => C.newGame(1, h).guard), [0, 1]);
-  assert.ok(after(who('schwade')) < after(0));
+  assert.deepStrictEqual([0, who('kunoichi')].map(h => C.lightMoves(C.newGame(1, h))), [8, 11]);
+  assert.deepStrictEqual([0, who('raijin')].map(h => C.newGame(1, h).energy), [100, 140]);
+  assert.deepStrictEqual([0, who('anubis')].map(h => C.newGame(1, h).guard), [0, 1]);
+  assert.ok(after(who('plague')) < after(0));
   const wide = hero => { const g = on(ring(), 1, 1, { hero }); g.grid[0][3] = T.SPIKE; fly(g, lap); return g.grid[0][3]; };
-  assert.deepStrictEqual([wide(0), wide(who('zacke'))], [T.SPIKE, T.WALL]);
-  assert.deepStrictEqual([C.loadLevel(LEVELS[0], 0, who('muemmel')).energy, C.loadLevel(LEVELS[0], 0, who('klotz')).guard], [140, 1]);
+  assert.deepStrictEqual([wide(0), wide(who('mecha'))], [T.SPIKE, T.WALL]);
+  assert.deepStrictEqual([who('valkyrie'), who('shinigami'), who('orochi')].map(h => { const g = C.newGame(1, h); return [g.guard, C.lightMoves(g), g.energy]; }), [[1, 8, 100], [0, 11, 100], [0, 8, 140]]);
+  assert.ok(after(who('vampire')) < after(0)); assert.strictEqual(wide(who('cthulhu')), T.WALL);
+  assert.deepStrictEqual([C.loadLevel(LEVELS[0], 0, who('raijin')).energy, C.loadLevel(LEVELS[0], 0, who('anubis')).guard], [140, 1]);
 });
 test('heroes: perks stack with boons and do not use up their limit', () => {
-  const g = C.newGame(1, who('funk')); g.offer = ['lang']; C.choose(g, 0);
+  const g = C.newGame(1, who('kunoichi')); g.offer = ['lang']; C.choose(g, 0);
   assert.strictEqual(C.lightMoves(g), 14);
   assert.deepStrictEqual(g.boons, { lang: 1 });
 });
@@ -488,6 +511,6 @@ test('heroes: buying costs coins once, choosing an owned one is free', () => {
 });
 test('heroes: old and damaged saves fall back to what is owned', () => {
   assert.deepStrictEqual(C.cleanHeroes(undefined, undefined), { owned: [0], hero: 0 });
-  assert.deepStrictEqual(C.cleanHeroes([1, 'x', 99, 3, 3, -1, 1.5], 3), { owned: [0, 1, 3], hero: 3 });
+  assert.deepStrictEqual(C.cleanHeroes([1, 'x', 13, 99, 3, 3, -1, 1.5], 3), { owned: [0, 1, 3], hero: 3 });
   assert.deepStrictEqual(C.cleanHeroes([1], 5), { owned: [0, 1], hero: 0 });
 });

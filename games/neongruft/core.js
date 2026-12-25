@@ -365,15 +365,24 @@
     { id: 'hall', name: 'NACHHALL', text: 'KREIS SENKT FLUT', max: 3 },
     { id: 'atem', name: 'LANGER ATEM', text: 'SERIE HÄLT LÄNGER', max: 3 },
   ];
-  // Figuren: Reihenfolge ist der gespeicherte Index, nur hinten anhaengen. gift = Segen, den die Figur von Haus aus hat
+  // Figuren: Reihenfolge ist der gespeicherte Index, nur hinten anhaengen. Die ersten sechs Plaetze behalten die Kraft, die dort frueher gekauft wurde.
+  // gift = Segen von Haus aus, risk = eigene Gefahrenfarbe, wenn die Figur selbst cyan oder hellblau ist
   const HEROES = [
-    { id: 'glimm', name: 'GLIMM', color: '#ffe600', cost: 0, perk: 'KANN ALLES EIN WENIG' },
-    { id: 'funk', name: 'FUNK', color: '#c4ff3d', cost: 100, perk: 'SPUR HÄLT LÄNGER', gift: 'lang' },
-    { id: 'muemmel', name: 'MÜMMEL', color: '#ffc9e2', cost: 200, perk: 'MEHR LICHTENERGIE', gift: 'glut' },
-    { id: 'klotz', name: 'KLOTZ', color: '#ffb84d', cost: 350, perk: 'STARTET MIT SCHILD', guard: 1 },
-    { id: 'schwade', name: 'SCHWADE', color: '#d4c2ff', cost: 500, perk: 'LANGSAMERE FLUT', gift: 'ruhe' },
-    { id: 'zacke', name: 'ZACKE', color: '#ff9270', cost: 800, perk: 'GRÖSSERE SPRENGUNG', gift: 'wucht' },
+    { id: 'shade', name: 'SHADE', color: '#bf51e6', cost: 0, perk: 'KANN ALLES EIN WENIG' },
+    { id: 'kunoichi', name: 'KUNOICHI', color: '#fa5d5b', cost: 100, perk: 'SPUR HÄLT LÄNGER', gift: 'lang' },
+    { id: 'raijin', name: 'RAIJIN', color: '#07ebca', cost: 200, perk: 'MEHR LICHTENERGIE', gift: 'glut', risk: '#ff4df0' },
+    { id: 'anubis', name: 'ANUBIS', color: '#fcab01', cost: 350, perk: 'STARTET MIT SCHILD', guard: 1 },
+    { id: 'plague', name: 'PLAGUE', color: '#4df714', cost: 500, perk: 'LANGSAMERE FLUT', gift: 'ruhe' },
+    { id: 'mecha', name: 'MECHA-X', color: '#86cfe8', cost: 800, perk: 'GRÖSSERE SPRENGUNG', gift: 'wucht', risk: '#ff4df0' },
+    { id: 'astronaut', name: 'ASTRONAUT', color: '#dfe6f0', cost: 50, perk: 'KANN ALLES EIN WENIG' },
+    { id: 'valkyrie', name: 'VALKYRIE', color: '#01e0fa', cost: 1000, perk: 'STARTET MIT SCHILD', guard: 1, risk: '#ff4df0' },
+    { id: 'shinigami', name: 'SHINIGAMI', color: '#c053e7', cost: 1200, perk: 'SPUR HÄLT LÄNGER', gift: 'lang' },
+    { id: 'vampire', name: 'VAMPIRE', color: '#f40230', cost: 1500, perk: 'LANGSAMERE FLUT', gift: 'ruhe' },
+    { id: 'cthulhu', name: 'CTHULHU', color: '#df22be', cost: 2000, perk: 'GRÖSSERE SPRENGUNG', gift: 'wucht' },
+    { id: 'orochi', name: 'OROCHI', color: '#fbbd09', cost: 3000, perk: 'MEHR LICHTENERGIE', gift: 'glut' },
+    { id: 'tengu', name: 'TENGU', color: '#fdd405', cost: 150, perk: 'KANN ALLES EIN WENIG' },
   ];
+  const SHELF = HEROES.map((h, i) => i).sort((a, b) => HEROES[a].cost - HEROES[b].cost); // Reihenfolge in der Auswahl
   const boon = (g, name) => (g.boons[name] || 0) + (HEROES[g.hero].gift === name ? 1 : 0);
   function equip(g, hero) {
     g.hero = hero; g.guard = HEROES[hero].guard || 0; g.energy = maxEnergy(g);
@@ -660,7 +669,7 @@
   }
 
   const api = { T, W, H, SPEED, MAX_SHIELD, RHYTHM_PERIOD, RHYTHM_SAFE, solid, slide, solve, timedOn, labyrinth, arm, makeChunk, newGame, loadLevel, analyze, tour, move, tick, route, flyerPos, rhythmOn, multiplier, score, rand, int,
-    HEROES, pickHero, buyHero, cleanHeroes, LIGHT_MOVES, BOONS, MAX_LOG, loopIn, preview, unstuck, offerFor, choose, lightMoves, maxEnergy, dailySeed, ghostAt, cleanLog, shareText };
+    HEROES, SHELF, pickHero, buyHero, cleanHeroes, LIGHT_MOVES, BOONS, MAX_LOG, loopIn, preview, unstuck, offerFor, choose, lightMoves, maxEnergy, dailySeed, ghostAt, cleanLog, shareText };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Core = api;
 })(this);

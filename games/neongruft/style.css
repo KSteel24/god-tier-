@@ -13,6 +13,8 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 #pause { position: absolute; width: 48px; height: 48px; display: grid; place-items: center; }
 #menu { position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 14px; padding: calc(var(--safe-top) + 16px) 20px calc(var(--safe-bottom) + 20px); background: rgba(0, 0, 0, .8); }
 #menu h1, #menu h2 { display: grid; gap: 10px; justify-items: center; }
+#menu .logo { display: flex; align-items: center; gap: 14px; }
+.logo > span:not(.sr) { display: grid; gap: 10px; }
 #menu .btn { width: min(270px, 100%); min-height: 50px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 3px solid var(--gelb); background: #000; }
 #menu .btn.main { background: var(--gelb); min-height: 58px; }
 #menu .btn:active { transform: translateY(2px); }
@@ -27,7 +29,11 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .pick { display: flex; align-items: center; gap: 14px; }
 .pick .turn { width: 48px; height: 48px; display: grid; place-items: center; }
 .pick .face { display: grid; place-items: center; min-width: 88px; }
-.pick .face.locked > canvas:first-child { filter: brightness(.45); }
+.pick .face.locked > canvas:first-child { filter: brightness(.85); }
+.shelf { display: grid; grid-template-columns: repeat(5, minmax(0, 62px)); gap: 6px; }
+.shelf button { min-height: 80px; display: grid; justify-items: center; align-content: center; gap: 6px; border: 3px solid #4a4300; background: #000; }
+.shelf button[aria-pressed=true] { border-color: var(--gelb); }
+.shelf .row { gap: 4px; min-height: 12px; }
 .chosen { min-height: 50px; display: grid; place-items: center; } /* gleich hoch wie der Kaufknopf, damit nichts springt */
 .pick .face > canvas { grid-area: 1 / 1; }
 .pick .face > canvas + canvas { align-self: end; justify-self: end; position: relative; z-index: 1; background: #000; }
