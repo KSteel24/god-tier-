@@ -1,6 +1,6 @@
 # Loopcrypt
 
-Eigenes Wisch-Labyrinth für das iPhone im Hochformat. Shade, ein gehörnter Krypta-Schatten, rast bis zur nächsten Wand, sammelt Punkte und flieht im Endlosmodus vor der Flut. Vanilla JS, keine Abhängigkeiten, offline spielbar, Spielstand nur auf dem Gerät (localStorage).
+Eigenes Wisch-Labyrinth für das iPhone im Hochformat. Goldmask, der Held mit der goldenen Zackenmaske, rast bis zur nächsten Wand, sammelt Punkte und flieht im Endlosmodus vor der Flut. Vanilla JS, keine Abhängigkeiten, offline spielbar, Spielstand nur auf dem Gerät (localStorage).
 
 - Start: `npm start`, dann im Browser 127.0.0.1:8080 · Tests: `npm test`
 - Steuerung: wischen (ab 12 px, zwei Züge Puffer), Pfeiltasten oder WASD, `P`/`Esc` für Pause
@@ -11,14 +11,14 @@ Eigenes Wisch-Labyrinth für das iPhone im Hochformat. Shade, ein gehörnter Kry
 - **Segen:** Nach jedem Endlos-Abschnitt 1 aus 3 (elf Arten, stapelbar, vom Seed bestimmt). Wischen links, hoch, rechts oder tippen.
 - **Tagesgruft:** Alle spielen am selben Datum dieselbe Gruft, ohne mitgebrachte Schilde. Der eigene beste Lauf des Tages fliegt grau mit. Teilen gibt nur Text an das Gerät weiter.
 
-- **Figuren:** dreizehn, einmal mit Münzen kaufen. Shade frei, Astronaut 50 und Tengu 150 (Allrounder), Kunoichi 100 und Shinigami 1200 (Spur hält länger), Raijin 200 und Orochi 3000 (mehr Lichtenergie), Anubis 350 und Valkyrie 1000 (startet mit Schild), Plague 500 und Vampire 1500 (langsamere Flut), Mecha-X 800 und Cthulhu 2000 (größere Sprengung). In der Tagesgruft zählt nur das Aussehen. Im Level laufen eigene einfarbige 12x12-Figuren (`sprites.js`), eine Kachel groß wie früher Glimm. Wer früher eine der ersten sechs Figuren gekauft hat, besitzt jetzt die mit derselben Kraft; Glimm wurde zu Shade.
+- **Figuren:** vierzehn, einmal mit Münzen kaufen. Goldmask und Shade frei, Astronaut 50 und Tengu 150 (Allrounder), Kunoichi 100 und Shinigami 1200 (Spur hält länger), Raijin 200 und Orochi 3000 (mehr Lichtenergie), Jackal 350 und Valkyrie 1000 (startet mit Schild), Plague 500 und Vampire 1500 (langsamere Flut), Mecha-X 800 und Cthulhu 2000 (größere Sprengung). In der Tagesgruft zählt nur das Aussehen. Im Level laufen eigene einfarbige 12x12-Figuren (`sprites.js`), eine Kachel groß wie früher Glimm. Wer früher eine der ersten sechs Figuren gekauft hat, besitzt jetzt die mit derselben Kraft; Platz 0 ist jetzt Goldmask, Shade hat jeder gratis.
 
 | Datei | Inhalt |
 |---|---|
 | `core.js` | Regeln, Löser, Generator (ohne DOM) |
 | `levels.js` | fünf Level, erzeugt mit `scripts/build-levels.js` |
 | `sprites.js` | Gegner, Funde, Symbole und Pixelschrift |
-| `heroes.js` | die dreizehn Figurenbilder für Titel, Auswahl und Icons (36x36), aus Bildvorlagen des Nutzers gerastert |
+| `heroes.js` | die vierzehn Figurenbilder für Titel, Auswahl und Icons (30 bis 52 Bildpunkte im Quadrat), aus Bildvorlagen des Nutzers gerastert |
 | `game.js`, `style.css` | Darstellung, Eingabe, Klang |
 | `scripts/make-icons.js` | App-Icons |
 

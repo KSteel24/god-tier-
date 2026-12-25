@@ -20,7 +20,7 @@
 
   // ---------- Spielstand ----------
   const KEY = 'neongruft.v1'; // frueherer Name, damit alte Spielstaende erhalten bleiben
-  const save = { coins: 0, best: 0, shield: 0, mute: false, unlocked: 0, stars: [0, 0, 0, 0, 0], scores: [0, 0, 0, 0, 0], daily: { date: '', score: 0, ghost: [] }, seen: {}, owned: [0], hero: 0 };
+  const save = { coins: 0, best: 0, shield: 0, mute: false, unlocked: 0, stars: [0, 0, 0, 0, 0], scores: [0, 0, 0, 0, 0], daily: { date: '', score: 0, ghost: [] }, seen: {}, ...C.cleanHeroes() };
   try {
     const old = JSON.parse(localStorage.getItem(KEY)) || {}, n = (v, max = 1e9) => Number.isFinite(v) ? Math.min(max, Math.max(0, Math.floor(v))) : 0;
     save.coins = n(old.coins); save.best = n(old.best); save.shield = n(old.shield, C.MAX_SHIELD); save.mute = old.mute === true;
@@ -309,7 +309,13 @@
   const soundButton = (small) => { const b = button(save.mute ? 'AUS' : 'AN', () => { save.mute = !save.mute; persist(); audio(); const n = soundButton(small); b.replaceWith(n); n.focus({ preventScroll: true }); }, false); b.prepend(icon(save.mute ? 'mute' : 'sound', 2)); b.setAttribute('aria-label', save.mute ? 'Ton ist aus' : 'Ton ist an'); return b; };
 
   // Figuren: im Titel blaettern oder alle im Regal ansehen. Freie sind sofort gewaehlt, gesperrte zeigen Kraft und Preis
-  const portrait = (h, size, frame = 'stand') => { const px = Math.round(size * dpr), c = document.createElement('canvas'); c.width = c.height = px; c.style.width = c.style.height = px / dpr + 'px'; c.setAttribute('aria-hidden', 'true'); c.getContext('2d').drawImage(A.sprite(h.id, frame, px), 0, 0); return c; };
+  const portrait = (h, size, frame = 'stand') => { const px = Math.round(size * dpr), c = document.createElement('canvas'); c.width = c.height = px; c.style.width = c.style.height = px / dpr + 'px'; c.setAttribute('aria-hidden', 'true');
+    const shut = { stand: 'blink', face: 'wink' }[frame], x = c.getContext('2d');
+    c.lids = closed => { x.clearRect(0, 0, px, px); x.drawImage(A.sprite(h.id, closed ? shut : frame, px), 0, 0); }; c.lids(false);
+    if (shut in A.ART[h.id].frames) c.className = 'blinks'; return c;
+  };
+  let lids = false; // Figuren mit eigenem Blinzelbild blinzeln auch in Titel und Auswahl
+  function blinkMenu() { const now = !calm() && clock % 3.1 < 0.13; if (now !== lids) { lids = now; for (const c of menu.querySelectorAll('.blinks')) c.lids(now); } }
   const look = i => { view = i; if (C.pickHero(save, i)) { persist(); pages.clear(); } }; // Mauern neu malen: Gefahrenfarbe haengt an der Figur
   function buyButton(done) {
     const h = C.HEROES[view], b = button('KAUFEN', () => { if (!C.buyHero(save, view)) return; look(view); done(); tellHero(); chime([0, 4, 7, 12, 16], 440); }, false, [icon('coin', 2), ...label(String(h.cost), 2)]);
@@ -618,6 +624,7 @@
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
     if (screen !== 'pause') update(dt);
+    if (screen === 'title') blinkMenu();
     draw(); music(); requestAnimationFrame(frame);
   }
 

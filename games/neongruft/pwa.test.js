@@ -48,28 +48,34 @@ test('sprites: rectangular, tiles are 12x12, font covers the letters used in the
   assert.ok([...'ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ0123456789 x+-.:!/%'].every(has));
   for (const b of require('./core.js').BOONS) assert.ok([...b.name + b.text].every(has), b.text);
 });
-test('heroes in the menus: clean 36x36 pictures, readable, not mistaken for danger', () => {
-  const { has } = require('./sprites.js'), { HEROES } = require('./core.js'), { ART, SIZE } = require('./heroes.js'), seen = new Set();
+test('heroes in the menus: clean square pictures, readable, not mistaken for danger', () => {
+  const { has } = require('./sprites.js'), { HEROES } = require('./core.js'), { ART } = require('./heroes.js'), seen = new Set();
   const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255), lum = c => rgb(c).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
   const apart = (a, b) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]));
-  assert.strictEqual(SIZE, 36);
   assert.deepStrictEqual(Object.keys(ART).sort(), HEROES.map(h => h.id).sort());
   for (const h of HEROES) {
     const { pal, frames } = ART[h.id];
-    assert.ok(pal.length <= 8 && pal.every(c => /^#[0-9a-f]{6}$/.test(c)), h.id);
-    assert.deepStrictEqual(Object.keys(frames), h.id === 'shade' ? ['stand', 'face'] : ['stand']);
+    assert.ok(pal.length <= 16 && pal.every(c => /^#[0-9a-f]{6}$/.test(c)), h.id);
+    assert.deepStrictEqual(Object.keys(frames), { goldmask: ['stand', 'blink', 'face', 'wink'], jackal: ['stand', 'blink'] }[h.id] || ['stand']);
     for (const f in frames) {
-      const s = frames[f], row = y => s.slice(y * SIZE, y * SIZE + SIZE), lit = [...s].filter(c => c > '0').length;
-      assert.ok(s.length === SIZE * SIZE && /^[.0-7]+$/.test(s), `${h.id} ${f} size`);
-      assert.ok(/[1-7]/.test(row(SIZE - 1) + row(SIZE - 2)), `${h.id} ${f} floats`);
+      const s = frames[f], SIZE = Math.sqrt(s.length), row = y => s.slice(y * SIZE, y * SIZE + SIZE), lit = [...s].filter(c => c > '0').length / SIZE ** 2, drawn = c => c !== '.' && c !== '0';
+      assert.ok(SIZE % 1 === 0 && SIZE >= 30 && SIZE <= 52 && [...s].every(c => c === '.' || parseInt(c, 16) < pal.length), `${h.id} ${f} size`);
+      assert.ok([...row(SIZE - 1) + row(SIZE - 2) + row(SIZE - 3)].some(drawn), `${h.id} ${f} floats`);
       assert.ok(![SIZE - 1, SIZE - 2].some(y => /[1-7]{30}/.test(row(y))), `${h.id} ${f} still has the ground line of the picture`);
-      assert.ok(lit > 150 && lit < 900, `${h.id} ${f} covers ${lit}`); seen.add(s);
+      assert.ok(lit > 0.115 && lit < 0.7, `${h.id} ${f} covers ${lit}`); seen.add(s);
     }
     assert.ok((lum(h.color) + 0.05) / 0.05 >= 4.5, h.id + ' contrast');
     assert.ok(apart(h.color, h.risk || '#1ff0d0') > 0.6, h.id + ' looks like danger');
     assert.ok([...h.name + h.perk].every(has), h.name);
   }
-  assert.strictEqual(seen.size, HEROES.length + 1);
+  assert.strictEqual(seen.size, HEROES.length + 4);
+  for (const [id, a, b] of [['goldmask', 'stand', 'blink'], ['goldmask', 'face', 'wink'], ['jackal', 'stand', 'blink']]) { // nur die Augen aendern sich
+    const f = ART[id].frames, n = Math.sqrt(f[a].length), rows = new Set([...f[a]].flatMap((c, i) => c === f[b][i] ? [] : [Math.floor(i / n)]));
+    assert.ok(rows.size >= 2 && rows.size <= 7, `${id} ${b} changes ${rows.size} rows`);
+  }
+  const light = ART.jackal.pal.length - 1, s = ART.jackal.frames.stand, n = Math.sqrt(s.length); // heller Rand ringsum: kein dunkler Punkt grenzt an Schwarz
+  assert.ok((lum(ART.jackal.pal[light]) + 0.05) / 0.05 >= 4.5);
+  [...s].forEach((c, i) => { if (c !== '.' && parseInt(c, 16) !== light) for (const d of [1, -1, n, -n]) assert.ok(s[i + d] && s[i + d] !== '.', 'jackal has a gap in the light rim'); });
 });
 
 test('heroes in the level: own one colour 12x12 figures, built and posed like Glimm was', () => {
@@ -100,7 +106,7 @@ test('heroes in the level: exactly one tile, like Glimm', () => {
 test('heroes in the level: the detailed pictures stay in the menus', () => {
   const game = require('node:fs').readFileSync(require('node:path').join(__dirname, 'game.js'), 'utf8');
   assert.strictEqual(game.split('A.sprite(').length, 2); // einzige Stelle: portrait()
-  assert.match(game, /const portrait = [^\n]*A\.sprite\(/);
+  assert.match(game, /const portrait = [\s\S]{0,700}?A\.sprite\(/);
 });
 test('rename: new name is shown, saves and daily seeds survive, old caches are cleared', () => {
   const fs = require('node:fs'), read = f => fs.readFileSync(require('node:path').join(__dirname, f), 'utf8');
@@ -110,7 +116,7 @@ test('rename: new name is shown, saves and daily seeds survive, old caches are c
   assert.doesNotMatch(read('index.html') + read('manifest.webmanifest'), /neongruft/i);
   const on = {}, gone = [];
   new Function('self', 'caches', 'location', read('sw.js'))({ addEventListener: (n, f) => { on[n] = f; }, clients: { claim() {} } },
-    { keys: () => Promise.resolve(['neongruft-v3', 'loopcrypt-v5', 'other-v1', 'loopcrypt-v4']), delete: k => { gone.push(k); return Promise.resolve(true); } }, { origin: '' });
+    { keys: () => Promise.resolve(['neongruft-v3', 'loopcrypt-v6', 'other-v1', 'loopcrypt-v5']), delete: k => { gone.push(k); return Promise.resolve(true); } }, { origin: '' });
   let done; on.activate({ waitUntil: p => { done = p; } });
-  return done.then(() => assert.deepStrictEqual(gone, ['neongruft-v3', 'loopcrypt-v4']));
+  return done.then(() => assert.deepStrictEqual(gone, ['neongruft-v3', 'loopcrypt-v5']));
 });

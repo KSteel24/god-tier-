@@ -368,10 +368,10 @@
   // Figuren: Reihenfolge ist der gespeicherte Index, nur hinten anhaengen. Die ersten sechs Plaetze behalten die Kraft, die dort frueher gekauft wurde.
   // gift = Segen von Haus aus, risk = eigene Gefahrenfarbe, wenn die Figur selbst cyan oder hellblau ist
   const HEROES = [
-    { id: 'shade', name: 'SHADE', color: '#bf51e6', cost: 0, perk: 'KANN ALLES EIN WENIG' },
+    { id: 'goldmask', name: 'GOLDMASK', color: '#ffb02e', cost: 0, perk: 'KANN ALLES EIN WENIG' },
     { id: 'kunoichi', name: 'KUNOICHI', color: '#fa5d5b', cost: 100, perk: 'SPUR HÄLT LÄNGER', gift: 'lang' },
     { id: 'raijin', name: 'RAIJIN', color: '#07ebca', cost: 200, perk: 'MEHR LICHTENERGIE', gift: 'glut', risk: '#ff4df0' },
-    { id: 'anubis', name: 'ANUBIS', color: '#fcab01', cost: 350, perk: 'STARTET MIT SCHILD', guard: 1 },
+    { id: 'jackal', name: 'JACKAL', color: '#aab2ff', cost: 350, perk: 'STARTET MIT SCHILD', guard: 1 },
     { id: 'plague', name: 'PLAGUE', color: '#4df714', cost: 500, perk: 'LANGSAMERE FLUT', gift: 'ruhe' },
     { id: 'mecha', name: 'MECHA-X', color: '#86cfe8', cost: 800, perk: 'GRÖSSERE SPRENGUNG', gift: 'wucht', risk: '#ff4df0' },
     { id: 'astronaut', name: 'ASTRONAUT', color: '#dfe6f0', cost: 50, perk: 'KANN ALLES EIN WENIG' },
@@ -381,6 +381,7 @@
     { id: 'cthulhu', name: 'CTHULHU', color: '#df22be', cost: 2000, perk: 'GRÖSSERE SPRENGUNG', gift: 'wucht' },
     { id: 'orochi', name: 'OROCHI', color: '#fbbd09', cost: 3000, perk: 'MEHR LICHTENERGIE', gift: 'glut' },
     { id: 'tengu', name: 'TENGU', color: '#fdd405', cost: 150, perk: 'KANN ALLES EIN WENIG' },
+    { id: 'shade', name: 'SHADE', color: '#bf51e6', cost: 0, perk: 'KANN ALLES EIN WENIG' },
   ];
   const SHELF = HEROES.map((h, i) => i).sort((a, b) => HEROES[a].cost - HEROES[b].cost); // Reihenfolge in der Auswahl
   const boon = (g, name) => (g.boons[name] || 0) + (HEROES[g.hero].gift === name ? 1 : 0);
@@ -402,7 +403,8 @@
   const cameraX = (x, view, cols, follow) => follow ? x - view / 2 : (cols - view) / 2;
 
   function cleanHeroes(owned, hero) {
-    const list = [...new Set([0, ...(Array.isArray(owned) ? owned : [])])].filter(i => Number.isInteger(i) && i in HEROES);
+    const free = HEROES.flatMap((h, i) => h.cost ? [] : [i]); // Gratisfiguren gehoeren auch alten Spielstaenden
+    const list = [...new Set([...free, ...(Array.isArray(owned) ? owned : [])])].filter(i => Number.isInteger(i) && i in HEROES);
     return { owned: list, hero: list.includes(hero) ? hero : 0 };
   }
   // Eigener Zufallsstrom aus Seed und Abschnitt: unabhaengig davon, wie gespielt wurde
