@@ -21,7 +21,7 @@
 
   // ---------- Spielstand ----------
   const KEY = 'neongruft.v1'; // frueherer Name, damit alte Spielstaende erhalten bleiben
-  const save = { coins: 0, best: 0, shield: 0, mute: false, unlocked: 0, stars: [0, 0, 0, 0, 0], scores: [0, 0, 0, 0, 0], daily: { date: '', score: 0, ghost: [] }, seen: {}, ...C.cleanHeroes() };
+  const save = { cast: 2, coins: 0, best: 0, shield: 0, mute: false, unlocked: 0, stars: [0, 0, 0, 0, 0], scores: [0, 0, 0, 0, 0], daily: { date: '', score: 0, ghost: [] }, seen: {}, ...C.cleanHeroes() };
   try {
     const old = JSON.parse(localStorage.getItem(KEY)) || {}, n = (v, max = 1e9) => Number.isFinite(v) ? Math.min(max, Math.max(0, Math.floor(v))) : 0;
     save.coins = n(n(old.coins) + C.refund(old.owned)); save.best = n(old.best); save.shield = n(old.shield, C.MAX_SHIELD); save.mute = old.mute === true;
@@ -29,7 +29,7 @@
     for (let i = 0; i < LEVELS.length; i++) { save.stars[i] = n(old.stars && old.stars[i], 3); save.scores[i] = n(old.scores && old.scores[i]); }
     const day = old.daily || {};
     if (/^\d{4}-\d\d-\d\d$/.test(day.date)) save.daily = { date: day.date, score: n(day.score), ghost: C.cleanLog(day.ghost) };
-    Object.assign(save, C.cleanHeroes(old.owned, old.hero));
+    Object.assign(save, C.cleanHeroes(old.owned, C.chosen(old)));
     for (const k of ['loop', 'aim', 'boon', 'daily']) if (old.seen && old.seen[k] === true) save.seen[k] = true;
   } catch (e) { /* kein oder kaputter Speicher: neu anfangen */ }
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* privat: nur diese Sitzung */ } };
@@ -475,7 +475,14 @@
       }
     }
   }
-  const TRAIL = { none() {}, comet: drawComet, wind: drawWind, sand: drawSand, wake: drawWake };
+  function drawBeam(t) { // Shade: violetter Neonstrahl, Kern fast weiss
+    const [dx, dy] = t.d;
+    for (const { wide, from, to, color } of F.beam(t.t, t.len)) {
+      const a = X(t.x + 0.5 + dx * from), b = Y(t.y + 0.5 + dy * from), c = X(t.x + 0.5 + dx * to), d = Y(t.y + 0.5 + dy * to), w = wide * u; ctx.fillStyle = color;
+      if (dx) ctx.fillRect(Math.min(a, c), b - w / 2, Math.abs(c - a), w); else ctx.fillRect(a - w / 2, Math.min(b, d), w, Math.abs(d - b));
+    }
+  }
+  const TRAIL = { none() {}, beam: drawBeam, comet: drawComet, wind: drawWind, sand: drawSand, wake: drawWake };
   function drawTrail(t) {
     if (kind()) return TRAIL[F.trail(skin().id, calm())](t);
     const head = Math.min(t.t, t.len), [dx, dy] = t.d, cx = t.x + 0.5, cy = t.y + 0.5;

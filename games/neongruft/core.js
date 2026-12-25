@@ -369,7 +369,7 @@
   // gift = Segen von Haus aus, risk = eigene Gefahrenfarbe, wenn die Figur selbst cyan oder hellblau ist
   // null = aufgegebener Platz (7 und 15): bleibt leer, damit sich in alten Spielstaenden nichts verschiebt
   const HEROES = [
-    { id: 'frostwing', name: 'FROSTWING', color: '#8fdcff', cost: 0, perk: 'KANN ALLES EIN WENIG', risk: '#ff4df0' },
+    { id: 'shade', name: 'SHADE', color: '#c65cff', cost: 0, perk: 'KANN ALLES EIN WENIG' },
     { id: 'kunoichi', name: 'KUNOICHI', color: '#fa5d5b', cost: 100, perk: 'SPUR HÄLT LÄNGER', gift: 'lang' },
     { id: 'raijin', name: 'RAIJIN', color: '#07ebca', cost: 200, perk: 'MEHR LICHTENERGIE', gift: 'glut', risk: '#ff4df0' },
     { id: 'jackal', name: 'JACKAL', color: '#aab2ff', cost: 350, perk: 'STARTET MIT SCHILD', guard: 1 },
@@ -382,7 +382,7 @@
     { id: 'cthulhu', name: 'CTHULHU', color: '#df22be', cost: 2000, perk: 'GRÖSSERE SPRENGUNG', gift: 'wucht' },
     { id: 'orochi', name: 'OROCHI', color: '#fbbd09', cost: 3000, perk: 'MEHR LICHTENERGIE', gift: 'glut' },
     { id: 'tengu', name: 'TENGU', color: '#fdd405', cost: 150, perk: 'KANN ALLES EIN WENIG' },
-    { id: 'shade', name: 'SHADE', color: '#bf51e6', cost: 0, perk: 'KANN ALLES EIN WENIG' },
+    { id: 'frostwing', name: 'FROSTWING', color: '#8fdcff', cost: 0, perk: 'KANN ALLES EIN WENIG', risk: '#ff4df0' },
     { id: 'anubis', name: 'ANUBIS', color: '#ffab1a', cost: 650, perk: 'STARTET MIT SCHILD', guard: 1 },
     null,
   ];
@@ -410,6 +410,8 @@
     const list = [...new Set([...free, ...(Array.isArray(owned) ? owned : [])])].filter(i => Number.isInteger(i) && HEROES[i]);
     return { owned: list, hero: list.includes(hero) ? hero : 0 };
   }
+  // Shade und Frostwing haben die Plaetze 0 und 13 getauscht, beide gratis. Spielstaende ohne cast: 2 stammen von vorher, dort war 13 Shade
+  const chosen = old => old.cast !== 2 && old.hero === 13 ? 0 : old.hero;
   // Platz 7 kostete 1000 Muenzen und kommt zurueck, solange er noch im Spielstand steht (cleanHeroes wirft ihn danach hinaus).
   // Auf der Testseite waren 4, 7, 10, 12 und 14 gratis und stehen deshalb genau so vorn: dort wurde nichts bezahlt
   function refund(owned) {
@@ -683,7 +685,7 @@
   }
 
   const api = { T, W, H, SPEED, MAX_SHIELD, RHYTHM_PERIOD, RHYTHM_SAFE, solid, slide, solve, timedOn, labyrinth, arm, makeChunk, newGame, loadLevel, analyze, tour, move, tick, route, flyerPos, rhythmOn, multiplier, score, rand, int,
-    HEROES, SHELF, pickHero, buyHero, cameraX, cleanHeroes, refund, LIGHT_MOVES, BOONS, MAX_LOG, loopIn, preview, unstuck, offerFor, choose, lightMoves, maxEnergy, dailySeed, ghostAt, cleanLog, shareText };
+    HEROES, SHELF, pickHero, buyHero, cameraX, cleanHeroes, chosen, refund, LIGHT_MOVES, BOONS, MAX_LOG, loopIn, preview, unstuck, offerFor, choose, lightMoves, maxEnergy, dailySeed, ghostAt, cleanLog, shareText };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Core = api;
 })(this);

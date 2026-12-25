@@ -2,8 +2,10 @@
 // Eigener Flug der feinen Figuren: Pose, Spur und lose Teilchen. Reine Darstellung ohne DOM, Regeln stehen in core.js.
 (function (root) {
   // bit = Teilchen, step = Kacheln je Teilchen (0: nur beim Aufprall), burst = Anzahl beim Aufprall
+  // bit null: keine Teilchen, nur die Spur
   // cuts = Windschnitte [quer in Bildpunkten, Abstand zur Figur, Laenge in Kacheln, Breite]
   const KIND = {
+    shade: { bit: null, step: 0, burst: 0, cuts: [], trail: 'beam' },
     tengu: { bit: 'feather', step: 2.5, burst: 3, cuts: [[-4, 0.5, 2.6], [0, 0, 4.6, 2], [4, 0.9, 3]] },
     frostwing: { bit: 'shard', step: 0.45, burst: 9, cuts: [], trail: 'comet' },
     plague: { bit: 'cloud', step: 0.36, burst: 4, cuts: [], trail: 'none' },
@@ -44,7 +46,14 @@
     if (nose && landed < 0.045) return { name: id + '.dash0', dir: nose };
     return landed < 0.2 ? { name: id + '.land' } : null;
   }
-  const trail = (id, calm) => !calm && KIND[id].trail || 'wind';
+  const trail = (id, calm) => (!calm || KIND[id].trail === 'beam') && KIND[id].trail || 'wind'; // der Strahl flackert nicht und bleibt auch bei ruhiger Bewegung
+  // Shades Neonstrahl: [Breite in Bildpunkten, Laenge in Kacheln, Farbe] von aussen nach innen, deckend und ohne Verlauf
+  const GLOW = [[10, 3.4, '#1f0c40'], [8, 4, '#46208a'], [6, 4.6, '#8a3fe0'], [4, 5, '#c65cff'], [2, 5.4, '#f7e8ff']];
+  // t = Kacheln seit Abflug, len = Flugstrecke. Nach der Landung laeuft das Ende in die Figur ein, nach 5 Kacheln ist er weg
+  function beam(t, len) {
+    const to = Math.min(t, len) - 0.4;
+    return GLOW.map(([wide, long, color]) => ({ wide, color, from: Math.max(0, t - long), to })).filter(b => b.to > b.from);
+  }
   // Teilchen, die seit dem letzten Aufruf abgefallen sind, genau dort, wo es geschah. start = Kachel des Abflugs, d = Richtung
   function shed(id, fly, [x, y], [dx, dy], calm) {
     const { bit, step } = KIND[id], b = BITS[bit], out = [], t = Math.min(fly.t, fly.flight);
@@ -73,7 +82,7 @@
     }
     return list.filter(b => b.life > 0);
   }
-  const api = { KIND, BITS, look, pose, trail, shed, burst, drift };
+  const api = { KIND, BITS, look, pose, trail, shed, burst, drift, beam };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Flight = api;
 })(this);
