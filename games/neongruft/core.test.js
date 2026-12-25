@@ -127,6 +127,7 @@ test('endless: solver route survives real enemies and spikes for 10 sections', (
     for (let n = 0; n < 10; n++) {
       const c = g.chunks[g.current], before = g.current;
       g.shield = 0;
+      if (g.rise) assert.strictEqual(C.choose(g, 0), false, 'no blessing during the climb'); while (g.rise) C.glide(g, 0.05);
       if (g.offer) C.choose(g, (seed + n) % g.offer.length);
       assert.ok(play(g, C.route(g)), `died, seed ${seed} section ${before} ${g.cause}`);
       assert.ok(g.current > before);
@@ -383,6 +384,7 @@ test('loop: random flights never lead into a softlock, even after blasts', () =>
   for (let seed = 1; seed <= 30; seed++) {
     const g = C.newGame(seed), s = { rng: seed * 31 };
     for (let n = 0; n < 160; n++) {
+      while (g.rise) C.glide(g, 0.05);
       if (g.offer) C.choose(g, C.int(s, 0, g.offer.length - 1));
       g.invuln = 1e9; g.shield = 0;
       const route = C.route(g), dir = n % 6 === 5 && route.length ? route[0] : DIRS[C.int(s, 0, 3)], p = C.preview(g, dir);
@@ -835,4 +837,38 @@ test('levels: the hunter has its own lesson, turns up in four levels of world 3;
     assert.ok(!run(LEVELS[i], way, 2.6), `level ${i + 1}: 2.6 s per move is too slow`);
   }
   const g = C.loadLevel(LEVELS[23], 23), s = C.guide('hunt', g); assert.ok(!s.done && DIRS.includes(s.dir)); for (const d of C.route(g).slice(0, 4)) C.move(g, d); assert.ok(C.guide('hunt', g).done);
+});
+
+// ---------- Aufstieg ----------
+// Endlos bis zum n-ten Tor spielen, g steht danach im Aufstieg oder im neuen Abschnitt
+function climb(seed, n, stop = () => false) {
+  const g = C.newGame(seed);
+  while (g.current < n) { g.shield = 0; while (g.rise) C.glide(g, 0.05); if (g.offer) C.choose(g, 0); assert.ok(play(g, C.route(g))); if (stop(g)) break; }
+  return g;
+}
+test('climb: every third gate leads through the shaft, levels and other gates do not', () => {
+  const g = C.newGame(5), seen = [];
+  for (let n = 1; n <= 9; n++) { g.shield = 0; if (g.offer) C.choose(g, 0); assert.ok(play(g, C.route(g))); seen.push(!!g.rise); while (g.rise) C.glide(g, 0.05); }
+  assert.deepStrictEqual(seen, [false, false, true, false, false, true, false, false, true]);
+  assert.strictEqual(C.loadLevel(LEVELS[0], 0).rise, null);
+});
+test('climb: the world holds its breath, no move, no blessing, no flood; afterwards all goes on where it stopped', () => {
+  const g = climb(7, 3); assert.ok(g.rise && g.offer);
+  const at = [g.x, g.y, g.flood, g.et, g.t, g.combo, JSON.stringify(g.offer)]; wait(g, 5);
+  assert.deepStrictEqual([g.x, g.y, g.flood, g.et, g.t, g.combo, JSON.stringify(g.offer)], at); assert.strictEqual(C.move(g, 'up'), null); assert.strictEqual(C.preview(g, 'up'), null); assert.strictEqual(C.choose(g, 0), false);
+  let t = 0; while (g.rise) { C.glide(g, 0.02); t += 0.02; } assert.ok(t > 2 && t < 4, `${t} s`); assert.strictEqual(C.glide(g, 0.02), null); assert.ok(!g.dead);
+  assert.ok(C.choose(g, 0)); const [d] = C.route(g); assert.ok(d); const from = g.flood; C.move(g, d); wait(g, 1); assert.ok(g.flood > from, 'the flood rises again');
+});
+test('climb: same shaft for the same seed, whatever was played before; steering collects more, nothing can kill', () => {
+  const a = climb(11, 3), b = climb(11, 3); b.points += 77; assert.deepStrictEqual(a.rise, b.rise); assert.notDeepStrictEqual(climb(12, 3).rise.items, a.rise.items);
+  assert.ok(a.rise.items.every(q => q.lane >= 0 && q.lane < C.LANES && q.s > 8 && q.s < a.rise.len - 6));
+  const idle = clone(a), good = clone(a), before = a.coins; while (idle.rise) C.glide(idle, 1 / 60);
+  while (good.rise) { const q = good.rise.items.find(i => !i.got && i.s > good.rise.s + 0.5); if (q && q.lane !== good.rise.lane) C.steerRise(good, q.lane > good.rise.lane ? 'right' : 'left'); C.glide(good, 1 / 60); }
+  assert.ok(good.coins - before >= 3 && good.coins - before <= 6, `${good.coins - before}`); assert.ok(good.coins > idle.coins); assert.ok(good.clean && !idle.clean, 'everything caught is remembered'); assert.ok(!good.dead && good.points > idle.points);
+  const w = clone(a); for (let i = 0; i < 9; i++) C.steerRise(w, 'left'); assert.strictEqual(w.rise.lane, 0); for (let i = 0; i < 9; i++) C.steerRise(w, 'right'); assert.strictEqual(w.rise.lane, C.LANES - 1); assert.strictEqual(C.steerRise(w, 'up'), false);
+});
+test('climb: a shorter one for reduced motion pays the same, coarse frames miss nothing, dying before the gate starts none', () => {
+  const g = climb(11, 3), q = clone(g), all = clone(g); C.hushRise(q); assert.strictEqual(q.rise.items.length, 0); assert.strictEqual(q.coins, g.coins + C.RISE_GIFT); let t = 0; while (q.rise) { C.glide(q, 0.05); t += 0.05; } assert.ok(t < 1.6);
+  const fine = clone(all), rough = clone(all); while (fine.rise) C.glide(fine, 1 / 120); while (rough.rise) C.glide(rough, 0.05); assert.strictEqual(fine.points, rough.points);
+  const dead = climb(5, 2); while (dead.rise) C.glide(dead, 0.05); if (dead.offer) C.choose(dead, 0); dead.flood = dead.y + 1; dead.started = true; dead.fly = 0; C.tick(dead, 0.05); assert.ok(dead.dead); assert.strictEqual(dead.rise, null); assert.strictEqual(C.move(dead, 'up'), null);
 });

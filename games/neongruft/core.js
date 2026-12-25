@@ -539,7 +539,7 @@
     return pool.filter(b => (g.boons[b] || 0) < BOONS.find(q => q.id === b).max && (b !== 'schild' || g.shield < MAX_SHIELD)).slice(0, 3);
   }
   function choose(g, i) {
-    if (!g.offer || g.dead || !(i in g.offer)) return false;
+    if (!g.offer || g.dead || g.rise || !(i in g.offer)) return false;
     const name = g.offer[i];
     g.offer = null; g.boons[name] = (g.boons[name] || 0) + 1;
     if (name === 'schild') g.shield = Math.min(MAX_SHIELD, g.shield + 1);
@@ -552,6 +552,39 @@
   const maxEnergy = g => 100 + 40 * boon(g, 'glut');
   const light = (g, n) => { g.energy = Math.min(maxEnergy(g), g.energy + n); };
 
+  // ---------- Aufstieg ----------
+  // Jedes dritte Tor fuehrt durch einen langen Schacht: die Welt haelt an, die Figur fliegt von allein, gewischt wird nur die Bahn.
+  // s = geflogene Strecke, lane = gewaehlte Bahn, x = wo die Figur gerade ist, items = Fundreihen, vom Seed bestimmt
+  const LANES = 5, RISE_EVERY = 3, RISE_SPEED = 26, RISE_LEN = 80, RISE_GIFT = 3;
+  function riseFor(g, section) {
+    const s = { rng: Math.imul(g.seed ^ 0x2f6e2b1, 29) + Math.imul(section, 0x7f4a7c15) | 0 }, items = []; let lane = 2;
+    for (let at = 14; at < RISE_LEN - 18; at += 14) {
+      lane = pick(s, [0, 1, 2, 3, 4].filter(k => k !== lane && Math.abs(k - lane) < 3));
+      for (let k = 0; k < 5; k++) items.push({ s: at + k * 2, lane, t: k === 4 ? T.COIN : T.DOT });
+    }
+    return { s: 0, lane: 2, x: 2, len: RISE_LEN, speed: RISE_SPEED, section, items };
+  }
+  function steerRise(g, dir) {
+    const q = g.rise; if (!q || (dir !== 'left' && dir !== 'right')) return false;
+    q.lane = Math.min(LANES - 1, Math.max(0, q.lane + (dir === 'left' ? -1 : 1))); return true;
+  }
+  // Fuer ruhige Bewegung: kurzer Flug ohne Bahnen, dafuer ein fester Fund
+  function hushRise(g) { if (g.rise && g.rise.items.length) { Object.assign(g.rise, { items: [], len: 34 }); g.coins += RISE_GIFT; } }
+  // Ein Stueck weiter; liefert, was dabei eingesammelt wurde, null ohne Aufstieg
+  function glide(g, dt) {
+    const q = g.rise, got = []; if (!q) return null;
+    for (let left = dt; left > 1e-9 && g.rise; left -= 1 / 120) { // feste kleine Schritte: gleiches Ergebnis bei jeder Bildrate
+      const d = Math.min(left, 1 / 120); q.s += q.speed * d;
+      const to = q.lane - q.x; q.x += Math.sign(to) * Math.min(Math.abs(to), 13 * d);
+      for (const i of q.items) if (!i.got && Math.abs(i.s - q.s) < 0.6 && Math.abs(i.lane - q.x) < 0.6) {
+        i.got = true; got.push(i);
+        if (i.t === T.COIN) { g.coins += 1 + boon(g, 'gier'); g.points += 50; } else g.points += 10 * multiplier(g);
+      }
+      if (q.s >= q.len) { g.rise = null; g.clean = q.items.length > 0 && q.items.every(i => i.got); if (g.clean) g.points += 300; } // clean = im letzten Aufstieg alles erwischt
+    }
+    return got;
+  }
+
   // t = Spielzeit, et = Zeit der Gegner (steht bei Frost), fly = Restflug der Figur
   const blank = seed => ({
     rng: seed | 0, seed: seed | 0, grid: [], chunks: [], drones: [], current: 0, x: ENTRY, y: 0, t: 0, et: 0, fly: 0,
@@ -559,7 +592,7 @@
     shield: 0, freeze: 0, magnet: 0, invuln: 0, dots: 0, coins: 0, stars: 0, combo: 0, comboT: 0, points: 0, best: 0,
     trail: [], turn: 0, claimed: [], loops: 0, marks: [0], aim: false, energy: 100, boons: {}, offer: null,
     used: { bend: 0, jump: 0, dodge: 0 }, // schon benutzte Mechanik, fuer die Lektionen
-    hunter: null, hero: 0, guard: 0, // guard = Schild der Figur, wird zuerst verbraucht und nie gespeichert
+    hunter: null, rise: null, clean: false, hero: 0, guard: 0, // guard = Schild der Figur, wird zuerst verbraucht und nie gespeichert
   });
 
   function loadLevel(level, index, hero = 0) {
@@ -708,7 +741,7 @@
 
   // Vorschau fuer das Zielen: aendert nichts. cause = woran der Flug jetzt scheitern wuerde
   function preview(g, dir) {
-    if (g.dead || g.won || g.offer) return null;
+    if (g.dead || g.won || g.offer || g.rise) return null;
     const r = slide(g.grid, g.x, g.y, dir);
     if (!r.path.length) return null;
     let { path, x, y, dir: to } = r, cause = r.dead ? 'spike' : '';
@@ -724,7 +757,7 @@
   }
 
   function move(g, dir) {
-    if (g.dead || g.won || g.offer) return null;
+    if (g.dead || g.won || g.offer || g.rise) return null;
     const r = slide(g.grid, g.x, g.y, dir);
     if (!r.path.length) return null;
     g.started = true;
@@ -778,6 +811,7 @@
         const { base } = g.chunks[g.current];
         g.trail = g.trail.filter(c => c[1] >= base); g.claimed = []; g.marks.push(0); g.aim = false;
         const offer = offerFor(g, g.current); g.offer = offer.length ? offer : null;
+        if (Math.floor(g.current / RISE_EVERY) > Math.floor(from / RISE_EVERY)) g.rise = riseFor(g, g.current);
       }
       g.best = Math.max(g.best, g.y);
       if (!g.offer) grow(g); // sonst erst bei der Segenswahl: kein Ruckler mitten im Flug
@@ -788,7 +822,7 @@
   const floodSpeed = g => Math.min(3, 0.8 + g.current * 0.11) * 0.9 ** boon(g, 'ruhe');
   // aim = Finger liegt auf: die Welt laeuft mit einem Zehntel, solange Lichtenergie da ist
   function tick(g, real) {
-    if (g.dead || g.won || (!g.started && g.level === null) || g.offer) return; // im Level laufen Gegner schon vor dem ersten Zug: so laesst sich die erste Luecke abwarten
+    if (g.dead || g.won || (!g.started && g.level === null) || g.offer || g.rise) return; // im Level laufen Gegner schon vor dem ersten Zug: so laesst sich die erste Luecke abwarten
     let dt = real;
     if (g.aim && g.energy > 0) { g.energy = Math.max(0, g.energy - 30 * real); dt = real * 0.1; }
     g.t += dt;
@@ -886,7 +920,7 @@
     return `Loopcrypt, Tagesgruft ${date.split('-').reverse().join('.')}\n${score(g)} Punkte, Abschnitt ${g.current + 1}, ${g.loops} ${g.loops === 1 ? 'Lichtschlinge' : 'Lichtschlingen'}\n${more > 0 ? '+' + more + ' ' : ''}${marks.slice(-15).join('')}`;
   }
 
-  const api = { T, W, H, SPEED, MAX_SHIELD, RHYTHM_PERIOD, RHYTHM_SAFE, solid, slide, solve, timedOn, labyrinth, arm, makeChunk, newGame, loadLevel, analyze, tour, move, tick, route, hunterPos, flyerPos, mouth, seat, charge, SPIT_PERIOD, SPIT_AIM, SPIT_SPEED, rhythmOn, multiplier, score, rand, int,
+  const api = { LANES, RISE_GIFT, RISE_EVERY, steerRise, hushRise, glide, T, W, H, SPEED, MAX_SHIELD, RHYTHM_PERIOD, RHYTHM_SAFE, solid, slide, solve, timedOn, labyrinth, arm, makeChunk, newGame, loadLevel, analyze, tour, move, tick, route, hunterPos, flyerPos, mouth, seat, charge, SPIT_PERIOD, SPIT_AIM, SPIT_SPEED, rhythmOn, multiplier, score, rand, int,
     HEROES, SHELF, pickHero, buyHero, cameraX, cleanHeroes, chosen, refund, LIGHT_MOVES, BOONS, MAX_LOG, MOVED, WORLD, LESSONS, progress, loopIn, loopRoute, guide, preview, unstuck, offerFor, choose, lightMoves, maxEnergy, dailySeed, TASKS, tasksFor, cleanTasks, advance, claim, tally, ghostAt, flightLog, legs, plate, portal, isPortal, pairOf, partner, cleanLog, shareText };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Core = api;

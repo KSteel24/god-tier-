@@ -40,7 +40,7 @@
     const day = old.daily || {};
     if (/^\d{4}-\d\d-\d\d$/.test(day.date)) save.daily = { date: day.date, score: n(day.score), ghost: C.cleanLog(day.ghost) };
     Object.assign(save, C.cleanHeroes(old.owned, C.chosen(old)));
-    for (const k of [...C.LESSONS, 'boon', 'daily']) if (old.seen && old.seen[k] === true) save.seen[k] = true;
+    for (const k of [...C.LESSONS, 'boon', 'daily', 'rise']) if (old.seen && old.seen[k] === true) save.seen[k] = true;
     save.tasks = old.tasks;
   } catch (e) { /* kein oder kaputter Speicher: neu anfangen */ }
   // Tagesaufgaben: beim Laden und bei jedem Menue auf den heutigen Tag bringen
@@ -54,7 +54,7 @@
   let W = 0, H = 0, dpr = 1, cell = 24, u = 2, ox = 0, camx = 0, safeTop = 0, safeBottom = 0, cam = 0;
   let anim = null, queued = [], stand = 'down', landed = 9, nose = '', trails = [], bits = [], parts = [], dust = [], notes = [], banner = null, shake = 0, death = null, demoWait = 0;
   let touch = null, aimDir = '', keyAim = false, blasts = [], orbs = [], hint = null, log = [], ghost = [], day = '', banked = 0, boonAt = 0, view = save.hero, lesson = null;
-  let freeze = 0, rings = [], hits = null, bumped = 9, bumpDir = [0, 0], opened = 9, flying = [], fresh = { star: 9, coin: 9, mult: 9 }, goal = null, tally = null, springs = [], embers = [], loud = false, toast = null;
+  let freeze = 0, rings = [], hits = null, bumped = 9, bumpDir = [0, 0], opened = 9, flying = [], fresh = { star: 9, coin: 9, mult: 9 }, goal = null, tally = null, springs = [], embers = [], climb = null, loud = false, toast = null;
   const skin = () => C.HEROES[save.hero]; // nur Aussehen; Kraefte stecken in g.hero
   const danger = () => skin().risk || CYAN;
   // Mauern heben sich von der Figur und ihrer Gefahrenfarbe ab
@@ -138,7 +138,7 @@
     mode = m; level = i;
     g = m === 'level' ? C.loadLevel(LEVELS[i], i, save.hero) : m === 'endless' ? C.newGame((Math.random() * 2 ** 31) | 0, save.hero) : C.newGame(m === 'daily' ? C.dailySeed(day = today()) : (Math.random() * 2 ** 31) | 0);
     if (m === 'level' || m === 'endless') g.shield = save.shield; // Tagesgruft: gleiche Bedingungen fuer jeden Lauf
-    blasts = []; orbs = []; springs = []; embers = []; hint = null; log = []; banked = 0; ghost = m === 'daily' && save.daily.date === day ? save.daily.ghost : [];
+    blasts = []; orbs = []; springs = []; embers = []; climb = null; hint = null; log = []; banked = 0; ghost = m === 'daily' && save.daily.date === day ? save.daily.ghost : [];
     anim = null; queued = []; trails = []; bits = []; parts = []; dust = []; notes = []; banner = null; death = null; shake = 0; landed = 9; nose = ''; pages = new Map();
     freeze = 0; rings = []; hits = null; bumped = 9; opened = 9; flying = []; fresh = { star: 9, coin: 9, mult: 9 }; goal = null; tally = null;
     stand = solidAt(g.x, g.y - 1) ? 'down' : solidAt(g.x, g.y + 1) ? 'up' : solidAt(g.x - 1, g.y) ? 'left' : 'right';
@@ -160,6 +160,7 @@
 
   function steer(dir) {
     if (screen !== 'play' || g.dead || g.won) return;
+    if (climb) { if (C.steerRise(g, dir)) { climb.steered = save.seen.rise = true; tone(520, 0.05, 'square', 0.06, 700); } return; }
     if (anim) { // bis zu zwei Zuege vormerken, sie starten im Augenblick der Ankunft
       if (dir === (queued.length ? queued[queued.length - 1] : anim.r.dir)) return; // nach einer Prallplatte zaehlt die neue Richtung
       if (queued.length > 1) queued.pop();
@@ -172,6 +173,7 @@
     if (!r) { stand = dir; return false; } // direkt an der Wand: Figur setzt sich um
     const flight = r.bounced ? (r.path.length) / 2 : r.path.length, bends = r.path.flatMap(([x, y], i) => { const t = i < flight && g.grid[y] ? g.grid[y][x] : 0; return C.plate(t) || (C.isPortal(t) && i + 1 < flight && String(r.path[i + 1]) === String(C.partner(x, y, t))) ? [{ x, y, i, t, from: r.dirs[i] }] : []; });
     anim = { pts: [from, ...r.path], t: ahead, dir, r, flight, old, bends, done: 0, gate: g.current > gate ? g.current : 0 };
+    anim.gateAt = anim.gate ? r.path.findIndex(c => c[1] >= g.chunks[anim.gate].base) + 1 : 0;
     for (const l of C.legs(from, r, flight)) { // je geradem Stueck eine Spur; vor einem Knick reicht sie bis in die Ecke
       const len = l.len + (l.t + l.len < flight ? 0.4 : 0); trails.push({ x: l.from[0], y: l.from[1], d: WAY[l.dir], dir: l.dir, len, flight: len, t: ahead - l.t });
     }
@@ -808,6 +810,8 @@
     const [left, full, name] = g.freeze > 0 ? [g.freeze, FREEZE_TIME, 'flake'] : [g.magnet, MAGNET_TIME, 'magnet'];
     if (left > 0) { const w = snap(120 * left / full); ctx.fillStyle = '#000'; ctx.fillRect(bx - 3, by + 53, w + 38, 30); ctx.drawImage(S.sprite(name, YELLOW), bx, by + 56, 24, 24); ctx.fillStyle = YELLOW; ctx.fillRect(bx + 30, by + 58, w, 20); }
     const plate = (str, yy, scale) => { const w = S.textWidth(str) * scale; ctx.fillStyle = '#000'; ctx.fillRect(snap(W / 2 - w / 2 - 10), yy - 9, w + 20, 7 * scale + 18); S.text(ctx, str, W / 2, yy, scale, YELLOW, 0.5); };
+    if (climb && (climb.t < 1 || climb.hush)) plate(climb.hush ? 'AUFSTIEG +' + C.RISE_GIFT : 'AUFSTIEG', snap(H * 0.3), 3);
+    if (climb && !climb.hush && !climb.steered && !save.seen.rise) plate('LINKS UND RECHTS WISCHEN', snap(H * 0.3) + 44, 1.6);
     if (hint && screen === 'play') plate(HINTS[hint.key], snap(safeTop + 92), Math.min(1.4, (W - 44) / S.textWidth(HINTS[hint.key])));
     if (banner) plate(banner.s, snap(H * (banner.small ? 0.2 : 0.3)), Math.min(2, (W - 44) / S.textWidth(banner.s)));
     if (toast && screen === 'play') plate(toast.s, snap(safeTop + 74), 1.6);
@@ -848,8 +852,70 @@
     const key = mode === 'daily' && ghost.length && g.started && !save.seen.daily ? 'daily' : g.turn >= 2 && !save.seen.loop ? 'loop' : g.turn >= 10 && !save.seen.aim ? 'aim' : '';
     if (key) { hint = { key, life: 6 }; live.textContent = HINTS[key]; }
   }
+  // ---------- Aufstieg ----------
+  // Am Tor haelt der Flug an, der Schacht laeuft durch, danach fliegt die Figur genau dort weiter. true = der Rest der Welt steht
+  function rising(dt) {
+    if (!climb) {
+      if (!g.rise || !anim || anim.t < anim.gateAt) return false;
+      stopAim(); if (touch) touch.dir = ''; queued = []; if (calm()) { C.hushRise(g); keep(); }
+      climb = { t: 0, past: [], from: theme(g.rise.section - 1), to: theme(g.rise.section), len: g.rise.len, x: 2, s: 0, hush: calm(), steered: false };
+      parts = []; notes = []; banner = null; live.textContent = 'Aufstieg'; openWipe();
+      noise(1.2, 0.22, 220, 5200); tone(110, climb.len / 26, 'sawtooth', 0.07, 440); tone(55, climb.len / 26, 'triangle', 0.2, 220);
+    }
+    climb.t += dt; clock += dt; if (toast && (toast.t -= dt) <= 0) toast = null;
+    opened += dt; shake = Math.max(0, shake - dt); for (const k in fresh) fresh[k] += dt;
+    for (const o of flying) o.t += dt; flying = flying.filter(o => o.t < 0.4);
+    const q = g.rise; // glide setzt g.rise am Ende auf null
+    for (const i of C.glide(g, dt) || []) {
+      const x = climbX(i.lane), y = climbY() - (i.s - q.s) * cell;
+      for (let k = 0; k < (calm() ? 0 : i.t === T.COIN ? 8 : 2); k++) climb.past.sparks = [...(climb.past.sparks || []), { x, y, vx: (Math.random() - 0.5) * 9 * cell, vy: (Math.random() - 0.2) * 14 * cell, life: 0.3 }].slice(-60);
+      if (i.t === T.COIN) { fresh.coin = 0; chime([12, 19], 520, 0.05); keep(); if (!calm()) flying.push({ x, y, t: 0, name: 'coin', slot: 0 }); } else tone(J.note(3 + (i.s % 14 / 2 | 0) * 2), 0.06, 'square', 0.05);
+    }
+    if (climb.past.sparks) for (const p of climb.past.sparks) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
+    climb.s = q.s; const end = Math.min(1, Math.max(0, (q.s - q.len + 12) / 8)); climb.x = q.x + (2 - q.x) * end; // zum Tor hin zur Mitte
+    while (climb.past.length < q.s * 4) climb.past.push(climb.x);
+    if (g.rise) return true;
+    climb = null; if (g.clean) { notes.push({ x: g.x + 0.5, y: g.y, s: '+300', life: 1.6, big: true }); chime([0, 4, 7, 12, 16], 520, 0.05); }
+    keep(); openWipe(); shake = 0.2; noise(0.25, 0.25, 2600, 200); tone(120, 0.3, 'triangle', 0.3, 45); cam = camTarget(heroAt()[1]);
+    return false;
+  }
+  const climbX = lane => W / 2 + (lane - 2) * 1.7 * cell;
+  const climbY = () => { if (climb.hush) return snap(H * 0.6); const ease = v => v * v * (3 - 2 * v), a = Math.min(1, climb.s / 12), b = Math.min(1, Math.max(0, (climb.len - climb.s) / 10)); return snap(H * (0.56 + 0.18 * ease(Math.min(a, b)))); };
+  let gateArt = null;
+  function drawClimb() {
+    const y0 = climbY(), quiet = climb.hush, s = quiet ? 0 : climb.s, half = 2.5 * 1.7 * cell + 0.3 * cell, mid = climb.len / 2;
+    if (!gateArt) { gateArt = document.createElement('canvas'); gateArt.width = 46; gateArt.height = B.ART.gate.length; B.draw(gateArt.getContext('2d'), 'gate', 0, 0, 1); }
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.imageSmoothingEnabled = false;
+    // Mauern: ziehen vorbei, ab der Mitte in der Farbe des neuen Abschnitts
+    const first = Math.floor(s - (H - y0) / cell) - 1, last = Math.ceil(s + y0 / cell) + 1;
+    for (let r = first; r <= last; r++) {
+      const y = snap(y0 - (r + 1 - s) * cell), [color] = quiet || r > mid ? climb.to : climb.from; ctx.fillStyle = color;
+      for (const side of [-1, 1]) {
+        const x = snap(W / 2 + side * half - (side < 0 ? BAND * u : 0)); ctx.fillRect(x, y, BAND * u, 11 * u); ctx.fillRect(x + u, y + 11 * u, 3 * u, u);
+        if (((r * 7 + side) % 9 + 9) % 9 === 0) { ctx.globalAlpha = 0.75; ctx.drawImage(S.sprite(WORLDS[((r % 3) + 3) % 3].deco[(((r >> 2) % 3) + 3) % 3], color), snap(W / 2 + side * (half + 1.6 * cell) - cell / 2), y, cell, cell); ctx.globalAlpha = 1; }
+      }
+    }
+    if (!quiet) { ctx.fillStyle = '#34343f'; for (let k = 0; k < 16; k++) { const n = (2 + k % 3) * cell, y = (grain(k) * (H + n) + s * cell * (1.2 + k % 4 * 0.25)) % (H + n) - n; ctx.fillRect(snap(W / 2 + (grain(k + 0.5) - 0.5) * 2 * (half - cell / 2)), snap(y), u, n); } }
+    // Tore: aus dem alten hinaus, in das neue hinein
+    const gate = at => { const m = 3 * u, y = y0 + (s - at) * cell; if (y > 0 && y - gateArt.height * m < H) ctx.drawImage(gateArt, snap(W / 2 - 23.5 * m), snap(y - gateArt.height * m), 46 * m, gateArt.height * m); };
+    for (const i of g.rise ? g.rise.items : []) if (!i.got) {
+      const x = climbX(i.lane), y = y0 - (i.s - s) * cell; if (y < -cell || y > H) continue;
+      if (i.t === T.COIN) ctx.drawImage(S.sprite((clock * 2 + i.s) % 1 < 0.2 ? 'coin2' : 'coin', YELLOW), snap(x - cell / 2), snap(y - cell / 2), cell, cell); else { ctx.fillStyle = YELLOW; ctx.fillRect(snap(x) - 2 * u, snap(y) - 2 * u, 4 * u, 4 * u); }
+    }
+    // Der lange Strahl folgt jeder gewechselten Bahn
+    const hx = climbX(climb.x);
+    if (!quiet) for (const [wide, slim, reach, color] of [[10, 4, 99, tint()], [6, 2, 15, skin().color], [2, 1, 9, '#fff']]) {
+      ctx.fillStyle = color;
+      for (let k = climb.past.length - 1; k >= 0; k--) { const old = s - k / 4; if (old > reach || y0 + old * cell > H) break; if (old < 0.3) continue; const w = Math.round(wide - (wide - slim) * Math.min(1, old / 14)) * u; ctx.fillRect(snap(climbX(climb.past[k]) - w / 2), snap(y0 + old * cell - cell / 4), w, Math.ceil(cell / 4) + 1); }
+    }
+    for (const p of climb.past.sparks || []) if (p.life > 0) { ctx.fillStyle = YELLOW; ctx.fillRect(snap(p.x), snap(p.y), u, u); }
+    const pose = quiet ? null : F.pose(skin().id, { t: s, dir: 'up', flight: Infinity }, 9, '', false);
+    ctx.save(); ctx.translate(snap(hx), y0 - (quiet ? 1.5 * cell : 0)); if (pose) ctx.rotate(-Math.PI / 2); ctx.drawImage(S.sprite(pose ? pose.name : skin().id + '.stand', skin().color), -6 * u, -6 * u, cell, cell); ctx.restore();
+    if (quiet) gate(-1); else { gate(1.5); gate(climb.len - 7); } // zuletzt: die Figur fliegt unter dem Bogen hindurch
+  }
   let shown = 1; // zuletzt gezeigter Faktor
   function update(dt) {
+    if (rising(dt)) return;
     if (touch && !touch.aim && !touch.dir && screen === 'play' && (touch.held += dt) >= HOLD) touch.aim = true;
     g.aim = !!aiming(); if (g.aim && aimDir && !lesson) save.seen.aim = true;
     if (mode !== 'demo') teach(dt);
@@ -877,7 +943,8 @@
     trails = trails.filter(t => t.t < t.len + 5.4);
     if (anim) for (const t of trails) bits.push(...F.shed(skin().id, t, [t.x, t.y], t.d, calm()));
     bits = F.drift(bits, dt, solidAt);
-    if (anim) { anim.t += dt * C.SPEED; if (anim.t >= anim.pts.length - 1) land(); else passed(anim); }
+    if (anim) { anim.t += dt * C.SPEED; const over = g.rise ? anim.t - anim.gateAt : -1; if (over >= 0) { anim.t -= over; for (const t of trails) t.t -= over; } // am Tor beginnt der Aufstieg
+      if (over < 0 && anim.t >= anim.pts.length - 1) land(); else passed(anim); }
     else if (g.dead && !death) die();
     const age = list => list.filter(p => (p.life -= dt) > 0);
     for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; if (p.fall) p.vy -= p.fall * dt; }
@@ -892,10 +959,10 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
     const nudge = J.kick(bumped) * u; if (nudge) ctx.translate(snap(bumpDir[0] * nudge), snap(-bumpDir[1] * nudge));
     if (shake > 0 && !calm()) ctx.translate(snap((Math.random() - 0.5) * shake * 24), snap((Math.random() - 0.5) * shake * 24));
-    drawWorld(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (climb) drawClimb(); else drawWorld(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (mode !== 'demo') drawHud();
     if (opened < J.WIPE + 0.02) { // Aufblenden: schwarze Bloecke schrumpfen von der Figur nach aussen weg
-      const n = 2 * cell, hx = X(g.x + 0.5) / n, hy = Y(g.y + 0.5) / n; ctx.fillStyle = '#000';
+      const n = 2 * cell, [ax, ay] = heroAt(), hx = (climb ? climbX(climb.x) : X(ax + 0.5)) / n, hy = (climb ? climbY() : Y(ay + 0.5)) / n; ctx.fillStyle = '#000';
       for (let y = 0; y * n < H; y++) for (let x = 0; x * n < W; x++) { const s = J.wipe(opened, 2 * Math.hypot(x + 0.5 - hx, y + 0.5 - hy)) * n; if (s > 0) ctx.fillRect(snap((x + 0.5) * n - s / 2), snap((y + 0.5) * n - s / 2), Math.ceil(s), Math.ceil(s)); }
     }
   }
@@ -917,6 +984,7 @@
   const PICK = { left: 0, up: 1, right: 2 };
   addEventListener('pointermove', e => {
     if (!touch || e.pointerId !== touch.id) return;
+    if (climb) { const d = e.clientX - touch.x; if (Math.abs(d) >= 24) { touch.x = e.clientX; touch.y = e.clientY; if (screen === 'play') steer(d < 0 ? 'left' : 'right'); } return; } // Bahn fuer Bahn, auch ohne Absetzen
     if (touch.aim) { const a = e.clientX - touch.x0, b = e.clientY - touch.y0; aimDir = Math.max(Math.abs(a), Math.abs(b)) < 16 ? '' : swiped(a, b); return; } // zurueck zur Mitte = abbrechen
     const dx = e.clientX - touch.x, dy = e.clientY - touch.y;
     if (Math.max(Math.abs(dx), Math.abs(dy)) < 12) return;
