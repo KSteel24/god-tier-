@@ -11,7 +11,7 @@ Eigenes Wisch-Labyrinth für das iPhone im Hochformat. Shade, ein gehörnter Kry
 - **Segen:** Nach jedem Endlos-Abschnitt 1 aus 3 (elf Arten, stapelbar, vom Seed bestimmt). Wischen links, hoch, rechts oder tippen.
 - **Tagesgruft:** Alle spielen am selben Datum dieselbe Gruft, ohne mitgebrachte Schilde. Der eigene beste Lauf des Tages fliegt grau mit. Teilen gibt nur Text an das Gerät weiter.
 
-- **Figuren:** dreizehn, einmal mit Münzen kaufen. Shade frei, Astronaut 50 und Tengu 150 (Allrounder), Kunoichi 100 und Shinigami 1200 (Spur hält länger), Raijin 200 und Orochi 3000 (mehr Lichtenergie), Anubis 350 und Valkyrie 1000 (startet mit Schild), Plague 500 und Vampire 1500 (langsamere Flut), Mecha-X 800 und Cthulhu 2000 (größere Sprengung). In der Tagesgruft zählt nur das Aussehen. Im Level laufen eigene einfarbige 12x12-Figuren (`sprites.js`), anderthalb Kacheln hoch gezeichnet; die Regeln rechnen mit einer. Wer früher eine der ersten sechs Figuren gekauft hat, besitzt jetzt die mit derselben Kraft; Glimm wurde zu Shade.
+- **Figuren:** dreizehn, einmal mit Münzen kaufen. Shade frei, Astronaut 50 und Tengu 150 (Allrounder), Kunoichi 100 und Shinigami 1200 (Spur hält länger), Raijin 200 und Orochi 3000 (mehr Lichtenergie), Anubis 350 und Valkyrie 1000 (startet mit Schild), Plague 500 und Vampire 1500 (langsamere Flut), Mecha-X 800 und Cthulhu 2000 (größere Sprengung). In der Tagesgruft zählt nur das Aussehen. Im Level laufen eigene einfarbige 12x12-Figuren (`sprites.js`), eine Kachel groß wie früher Glimm. Wer früher eine der ersten sechs Figuren gekauft hat, besitzt jetzt die mit derselben Kraft; Glimm wurde zu Shade.
 
 | Datei | Inhalt |
 |---|---|

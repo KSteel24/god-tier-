@@ -414,14 +414,6 @@
     ctx.save(); ctx.translate(X(x), Y(y)); if (turn) ctx.rotate(turn); ctx.scale(flip, 1);
     ctx.drawImage(S.sprite(name, color), -6 * u, -6 * u, cell, cell); ctx.restore();
   }
-  // Figur mit den Fuessen an der Wand, zu der sie gedreht ist; der schwarze Rand trennt sie von der Mauer gegenueber
-  function figure(frame, x, y, color, turn = 0, flip = 1, low = false) {
-    const q = S.heroPx(Math.round(u * dpr), low) / dpr, name = skin().id + '.' + frame;
-    ctx.save(); ctx.translate(X(x), Y(y)); if (turn) ctx.rotate(turn); ctx.scale(flip, 1); ctx.translate(-6 * q, 6 * u - 12 * q);
-    ctx.drawImage(S.sprite(name, '#000000', true), -q, -q, 14 * q, 13 * q);
-    ctx.drawImage(S.sprite(name, color), 0, 0, 12 * q, 12 * q); ctx.restore();
-  }
-  function ball(x, y, color) { const q = S.ballPx(Math.round(u * dpr)) / dpr; ctx.drawImage(S.sprite('ball', color), X(x) - 6 * q, Y(y) - 6 * q, 12 * q, 12 * q); }
   const blip = (x, y, w = 1, h = w) => ctx.fillRect(X(x), Y(y), w * u, h * u);
 
   function drawTrail(t) {
@@ -471,7 +463,7 @@
     const color = p.cause ? danger() : '#fff', [dx, dy] = { up: [0, 1], down: [0, -1], left: [-1, 0], right: [1, 0] }[aimDir];
     ctx.fillStyle = color;
     for (let i = 1.5; i <= p.path.length - 0.5; i += 0.5) ctx.fillRect(X(g.x + 0.5 + dx * i) - u, Y(g.y + 0.5 + dy * i) - u, 2 * u, 2 * u);
-    if (p.cause) stamp('cross', p.x + 0.5, p.y + 0.5, danger()); else { ctx.globalAlpha = 0.7; figure('stand', p.x + 0.5, p.y + 0.5, '#ffffff', TURN[aimDir]); ctx.globalAlpha = 1; }
+    if (p.cause) stamp('cross', p.x + 0.5, p.y + 0.5, danger()); else { ctx.globalAlpha = 0.7; stamp(skin().id + '.stand', p.x + 0.5, p.y + 0.5, '#ffffff', TURN[aimDir]); ctx.globalAlpha = 1; }
   }
 
   function heroAt() {
@@ -541,9 +533,9 @@
     if (g.dead && !anim) return;
     const [x, y] = heroAt();
     if (g.invuln > 0 && Math.floor(clock * 14) & 1) return;
-    if (anim) return ball(x + 0.5, y + 0.5, skin().color);
+    if (anim) return stamp('ball', x + 0.5, y + 0.5, skin().color);
     const beat = clock % 3.1, name = landed < 0.09 ? 'land' : beat < 0.13 ? 'blink' : !calm() && Math.floor(clock * 2.6) & 1 ? 'idle' : 'stand';
-    figure(name, x + 0.5, y + 0.5, skin().color, TURN[stand], clock % 7 > 4.6 ? -1 : 1, !S.headroom(stand, g.x, g.y, (a, b) => g.grid[b]?.[a] === T.SPIKE));
+    stamp(skin().id + '.' + name, x + 0.5, y + 0.5, skin().color, TURN[stand], clock % 7 > 4.6 ? -1 : 1);
   }
 
   function drawHud() {

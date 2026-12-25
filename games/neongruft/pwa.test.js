@@ -92,24 +92,10 @@ test('heroes in the level: own one colour 12x12 figures, built and posed like Gl
   }
   assert.strictEqual(seen.size, HEROES.length * 4);
 });
-test('heroes in the level: whole device pixels, 1.5 tiles tall, one tile under spikes', () => {
-  const { heroPx, ballPx, headroom } = require('./sprites.js');
-  for (let px = 1; px <= 12; px++) {
-    assert.ok(Number.isInteger(heroPx(px)) && heroPx(px) >= px && heroPx(px) <= px * 1.5, px);
-    assert.ok(Number.isInteger(ballPx(px)) && ballPx(px) >= px && ballPx(px) <= heroPx(px) && ballPx(px) * 10 <= px * 13, 'ball ' + px); // Kugel ist 10 breit, der Gang 12
-  }
-  assert.deepStrictEqual([heroPx(4), heroPx(6), heroPx(6, true)], [6, 9, 6]);
-  for (const [stand, x, y] of [['down', 5, 6], ['up', 5, 4], ['left', 6, 5], ['right', 4, 5]]) {
-    assert.strictEqual(headroom(stand, 5, 5, (a, b) => a === x && b === y), false, stand);
-    assert.strictEqual(headroom(stand, 5, 5, (a, b) => !(a === x && b === y)), true, stand);
-  }
-});
-test('heroes in the level: black backing fills the eyes and one pixel around, never under the feet', () => {
-  const { ART, backing } = require('./sprites.js'), b = backing(ART['shade.stand']);
-  assert.ok(b.length === 13 && b.every(r => r.length === 14)); // Rand oben, links, rechts; unten keiner
-  ART['shade.stand'].forEach((r, y) => [...r].forEach((c, x) => { if (c === '#') assert.strictEqual(b[y + 1][x + 1], '#'); }));
-  assert.strictEqual(b[6].slice(3, 5), '##'); // Auge
-  assert.strictEqual(b[1].slice(5, 9), '....'); // zwischen den Hoernern bleibt frei
+test('heroes in the level: exactly one tile, like Glimm', () => {
+  const game = require('node:fs').readFileSync(__dirname + '/game.js', 'utf8');
+  assert.ok(game.includes("stamp(skin().id + '.' + name"), 'hero goes through the one tile stamp');
+  assert.ok(!/heroPx|ballPx|function figure/.test(game), 'no enlarged drawing path');
 });
 test('heroes in the level: the detailed pictures stay in the menus', () => {
   const game = require('node:fs').readFileSync(require('node:path').join(__dirname, 'game.js'), 'utf8');
@@ -124,7 +110,7 @@ test('rename: new name is shown, saves and daily seeds survive, old caches are c
   assert.doesNotMatch(read('index.html') + read('manifest.webmanifest'), /neongruft/i);
   const on = {}, gone = [];
   new Function('self', 'caches', 'location', read('sw.js'))({ addEventListener: (n, f) => { on[n] = f; }, clients: { claim() {} } },
-    { keys: () => Promise.resolve(['neongruft-v3', 'loopcrypt-v2', 'other-v1', 'loopcrypt-v1']), delete: k => { gone.push(k); return Promise.resolve(true); } }, { origin: '' });
+    { keys: () => Promise.resolve(['neongruft-v3', 'loopcrypt-v3', 'other-v1', 'loopcrypt-v2']), delete: k => { gone.push(k); return Promise.resolve(true); } }, { origin: '' });
   let done; on.activate({ waitUntil: p => { done = p; } });
-  return done.then(() => assert.deepStrictEqual(gone, ['neongruft-v3', 'loopcrypt-v1']));
+  return done.then(() => assert.deepStrictEqual(gone, ['neongruft-v3', 'loopcrypt-v2']));
 });

@@ -118,34 +118,17 @@
   }
   const cache = new Map();
   // Figur als kleines Canvas in einer Farbe
-  function sprite(name, color, back = false) {
-    const k = name + color + back;
+  function sprite(name, color) {
+    const k = name + color;
     if (!cache.has(k)) {
-      const a = back ? backing(ART[name]) : ART[name], c = document.createElement('canvas'); c.width = a[0].length; c.height = a.length;
+      const a = ART[name], c = document.createElement('canvas'); c.width = a[0].length; c.height = a.length;
       const x = c.getContext('2d'); x.fillStyle = color;
       a.forEach((r, j) => [...r].forEach((h, i) => { if (h === '#') x.fillRect(i, j, 1, 1); }));
       cache.set(k, c);
     }
     return cache.get(k);
   }
-  // Geraetepixel je Bildpunkt, immer ganzzahlig: Figur anderthalb Kacheln, Kugel knapp gangbreit
-  const heroPx = (px, low = false) => low ? px : Math.floor(px * 1.5), ballPx = px => Math.max(px, Math.floor(px * 1.3));
-  // Kopf frei? Stacheln direkt darueber muessen sichtbar bleiben (y waechst nach oben)
-  const headroom = (stand, x, y, spike) => { const [a, b] = { down: [0, 1], up: [0, -1], left: [1, 0], right: [-1, 0] }[stand]; return !spike(x + a, y + b); };
-  // Schwarze Unterlage: Loecher (Augen) gefuellt, dazu ein Bildpunkt Rand oben und seitlich, damit Spur und Mauer nicht durchscheinen
-  function backing(rows) {
-    const w = rows[0].length + 2, h = rows.length + 1, on = (x, y) => y > 0 && rows[y - 1]?.[x - 1] === '#', out = new Set(), todo = [[0, 0]];
-    for (let y = 0; y < h; y++) todo.push([0, y], [w - 1, y]);
-    for (let x = 0; x < w; x++) todo.push([x, h - 1]);
-    while (todo.length) {
-      const [x, y] = todo.pop(), k = y * w + x;
-      if (x < 0 || y < 0 || x >= w || y >= h || on(x, y) || out.has(k)) continue;
-      out.add(k); todo.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
-    }
-    const near = (x, y) => on(x - 1, y) || on(x + 1, y) || on(x, y + 1) || on(x, y - 1);
-    return Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => !out.has(y * w + x) || near(x, y) ? '#' : '.').join(''));
-  }
-  const api = { backing, ART, text, textWidth, sprite, heroPx, ballPx, headroom, has: ch => ch in G || ch in BASE };
+  const api = { ART, text, textWidth, sprite, has: ch => ch in G || ch in BASE };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Sprites = api;
 })(this);
