@@ -10,6 +10,13 @@
   const YELLOW = '#ffe600', CYAN = '#1ff0d0', ICE = '#c3cfe0', P = 12, BAND = 5;
   // Farbe und Fugenmuster je Abschnitt; Gelb gehoert den Funden, Cyan der Gefahr (danger())
   const THEMES = [['#b9b5b6', 0], ['#bd4128', 1], ['#8b55ff', 0], ['#2fa14f', 2], ['#d32a55', 1], ['#4a66ff', 0], ['#c43fd0', 2], ['#c77a2c', 1]];
+  // Welten: Name, eigene Mauerfarben (erste und zweite Haelfte, dann Ersatz fuer aehnlich gefaerbte Figuren) und Zeichen im Mauerwerk
+  const WORLDS = [
+    { name: 'DIE GRUFT', walls: null, deco: ['urn', 'candle', 'arch'], sides: ['column', 'statue'] },
+    { name: 'DAS FEDERWERK', walls: [['#4a66ff', 0], ['#2fa14f', 2], ['#8b55ff', 0]], deco: ['coil', 'crank', 'valve'], sides: ['column', 'column'] },
+    { name: 'DIE HETZJAGD', walls: [['#d32a55', 1], ['#8b55ff', 0], ['#2fa14f', 2]], deco: ['eye', 'claw', 'skull'], sides: ['ruin', 'statue'] },
+  ];
+  const worldOf = i => Math.floor(i / C.WORLD);
   const WAY = { up: [0, 1], down: [0, -1], left: [-1, 0], right: [1, 0] };
   const TURN = { down: 0, left: Math.PI / 2, up: Math.PI, right: -Math.PI / 2 };
   const ITEM = { [T.COIN]: 'coin', [T.STAR]: 'star', [T.SHIELD]: 'shield', [T.FREEZE]: 'flake', [T.MAGNET]: 'magnet' };
@@ -33,7 +40,7 @@
     const day = old.daily || {};
     if (/^\d{4}-\d\d-\d\d$/.test(day.date)) save.daily = { date: day.date, score: n(day.score), ghost: C.cleanLog(day.ghost) };
     Object.assign(save, C.cleanHeroes(old.owned, C.chosen(old)));
-    for (const k of ['swipe', 'loop', 'aim', 'boon', 'daily']) if (old.seen && old.seen[k] === true) save.seen[k] = true;
+    for (const k of [...C.LESSONS, 'boon', 'daily']) if (old.seen && old.seen[k] === true) save.seen[k] = true;
     save.tasks = old.tasks;
   } catch (e) { /* kein oder kaputter Speicher: neu anfangen */ }
   // Tagesaufgaben: beim Laden und bei jedem Menue auf den heutigen Tag bringen
@@ -53,7 +60,9 @@
   // Mauern heben sich von der Figur und ihrer Gefahrenfarbe ab
   const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), alike = (a, b) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i])) < 120;
   function theme(n) {
-    for (let k = 0; k < THEMES.length; k++) { const t = THEMES[(n + k * 3) % THEMES.length]; if (!alike(t[0], skin().color) && !(skin().risk && alike(t[0], skin().risk))) return t; }
+    const fits = t => !alike(t[0], skin().color) && !(skin().risk && alike(t[0], skin().risk)), own = g.level !== null && WORLDS[worldOf(n)].walls;
+    if (own) return [own[n % C.WORLD < 5 ? 0 : 1], ...own, ...THEMES].find(fits);
+    for (let k = 0; k < THEMES.length; k++) { const t = THEMES[(n + k * 3) % THEMES.length]; if (fits(t) && !(g.level === null && alike(t[0], PLATE[0]))) return t; } // Prallplatten bleiben im Endlos unverwechselbar
     return THEMES[0];
   }
   let pages = new Map();
@@ -293,10 +302,10 @@
     goal = { t: 0, show: () => showWin(s, record) };
   }
   function showWin(s, record) {
-    const last = level === LEVELS.length - 1;
-    panel(last ? 'WELT 1 GESCHAFFT' : 'LEVEL ' + (level + 1) + ' FREI', 2, [earned(g.stars), counted(s), g.loops ? line(g.loops + (g.loops === 1 ? ' SCHLINGE' : ' SCHLINGEN')) : line('FLIEG KREISE: MEHR PUNKTE'), record ? line('NEUER REKORD') : line('REKORD ' + save.scores[level])], [
-      last ? ['ENDLOS SPIELEN', () => start('endless'), true] : ['WEITER', () => start('level', level + 1), true],
-      ['NOCHMAL', () => start('level', level)], ['KARTE', worldMap],
+    const last = level === LEVELS.length - 1, edge = level % C.WORLD === C.WORLD - 1;
+    panel(edge ? `WELT ${worldOf(level) + 1} GESCHAFFT` : 'LEVEL ' + (level + 1) + ' FREI', 2, [earned(g.stars), counted(s), g.loops ? line(g.loops + (g.loops === 1 ? ' SCHLINGE' : ' SCHLINGEN')) : line('FLIEG KREISE: MEHR PUNKTE'), record ? line('NEUER REKORD') : line('REKORD ' + save.scores[level])], [
+      last ? ['ENDLOS SPIELEN', () => start('endless'), true] : edge ? [`WELT ${worldOf(level) + 2}`, () => worldMap(worldOf(level) + 1), true] : ['WEITER', () => start('level', level + 1), true],
+      ['NOCHMAL', () => start('level', level)], ['KARTE', () => worldMap(worldOf(level))],
     ]);
   }
   function showOver() {
@@ -424,7 +433,7 @@
     buy.setAttribute('aria-label', `Schild kaufen für ${SHIELD_PRICE} Münzen, ${save.shield} von ${C.MAX_SHIELD} vorhanden`);
     const low = H < 720, head = el('h1', 'logo', portrait(C.HEROES[0], low ? 66 : 94, 'face'), el('span', '', ...['LOOP', 'CRYPT'].map(s => label(s, low ? 4 : 5)[0])), el('span', 'sr', 'Loopcrypt'));
     const now = save.daily.date === today() ? save.daily.score : 0, got = save.stars.reduce((n, k) => n + k, 0), fresh = !save.scores.some(Boolean);
-    const play = button(fresh ? 'SPIELEN' : 'WELT 1', () => fresh ? start('level', 0) : worldMap(), true, fresh ? [] : [el('span', 'row', icon('star', 1.5, '#000000'), ...label(got + '/' + LEVELS.length * 3, 2, '#000000'))]);
+    const play = button(fresh ? 'SPIELEN' : 'WELT ' + (worldOf(save.unlocked) + 1), () => fresh ? start('level', 0) : worldMap(), true, fresh ? [] : [el('span', 'row', icon('star', 1.5, '#000000'), ...label(got + '/' + LEVELS.length * 3, 2, '#000000'))]);
     const small = (word, note, fn) => { const b = button(word, fn, false, [], 1.6); b.classList.add('two'); b.append(el('span', 'row', ...label(note, 1, '#d8d2a8'))); return b; };
     if (freshTasks()) persist();
     const ready = waiting(), tasks = button('AUFGABEN', tasksMenu, false, [...label(save.tasks.have.filter((n, i) => n >= C.tasksFor(save.tasks.date)[i].goal).length + '/3', 2)]); tasks.prepend(chest(ready > 0, 1.4)); if (ready) { tasks.classList.add('ready'); tasks.setAttribute('aria-label', 'Aufgaben, Belohnung wartet'); }
@@ -451,38 +460,44 @@
   }
   // Weltkarte: der Weg schlaengelt sich von unten zum Tor hinauf, das erste offene Level ohne Sieg leuchtet
   const PLACES = [[0, 0], [1, 0], [2, 0], [2, 1], [1, 1], [0, 1], [0, 2], [1, 2], [2, 2], [1, 3]];
-  function worldMap() {
+  function worldMap(w = worldOf(save.unlocked)) {
     if (screen !== 'title' || mode !== 'demo') { view = save.hero; begin('demo'); }
     screen = 'title'; pauseBtn.hidden = true;
-    const wide = Math.min(W - 40, 350), step = Math.min(108, Math.floor((H - safeTop - safeBottom - 300) / 3)), high = step * 3 + 128, last = save.scores.findLastIndex(Boolean), open = LEVELS.flatMap((l, i) => i <= save.unlocked && !save.scores[i] ? [i] : []), next = open.find(i => i > last) ?? open[0] ?? -1;
-    const at = i => { const [a, b] = PLACES[i]; return [Math.round(wide * (0.17 + a * 0.33)), high - 34 - b * step]; };
+    const first = w * C.WORLD, list = LEVELS.slice(first, first + C.WORLD), N = list.length, count = Math.ceil(LEVELS.length / C.WORLD);
+    const wide = Math.min(W - 40, 350), step = Math.min(108, Math.floor((H - safeTop - safeBottom - 378) / 3)), high = step * 3 + 128;
+    const last = save.scores.findLastIndex((n, i) => n && worldOf(i) === w), open = list.flatMap((l, k) => first + k <= save.unlocked && !save.scores[first + k] ? [first + k] : []), next = open.find(i => i > last) ?? open[0] ?? -1;
+    const at = k => { const [a, b] = PLACES[k]; return [Math.round(wide * (0.17 + a * 0.33)), high - 34 - b * step]; };
     const back = pixels(wide, high, 1, (c, k) => {
-      for (let i = 1; i < LEVELS.length; i++) {
-        const [x0, y0] = at(i - 1), [x1, y1] = at(i), n = Math.floor(Math.hypot(x1 - x0, y1 - y0) / 11), lit = save.scores[i - 1] > 0; c.fillStyle = lit ? YELLOW : '#5c4a00';
+      for (let i = 1; i < N; i++) {
+        const [x0, y0] = at(i - 1), [x1, y1] = at(i), n = Math.floor(Math.hypot(x1 - x0, y1 - y0) / 11), lit = save.scores[first + i - 1] > 0; c.fillStyle = lit ? YELLOW : '#5c4a00';
         for (let j = 1; j < n; j++) c.fillRect(Math.round(x0 + (x1 - x0) * j / n - 2) * k, Math.round(y0 + (y1 - y0) * j / n - 2) * k, 4 * k, 4 * k);
       }
-      const shut = save.unlocked < LEVELS.length - 1, x = at(9)[0];
-      B.draw(c, 'gate', (x - 46) * k, 0, 2 * k, shut); B.draw(c, 'column', (x - 126) * k, 0, 2 * k, shut); B.draw(c, 'statue', (x + 68) * k, 24 * k, 2 * k, shut);
+      const shut = save.unlocked < first + N - 1, x = at(9)[0], [l, r] = WORLDS[w].sides;
+      B.draw(c, 'gate', (x - 46) * k, 0, 2 * k, shut); B.draw(c, l, (x - (l === 'ruin' ? 112 : 126)) * k, (l === 'ruin' ? 26 : 0) * k, 2 * k, shut); B.draw(c, r, (x + 68) * k, (r === 'statue' ? 24 : 0) * k, 2 * k, shut);
     });
     const map = el('div', 'map', back); map.style.width = wide + 'px'; map.style.height = high + 'px';
-    LEVELS.forEach((l, i) => {
-      const open = i <= save.unlocked, b = el('button', i === next ? 'node next' : 'node', ...(open ? label(String(i + 1), 3, i === next ? '#000000' : YELLOW) : [icon('lock', 2)])), [x, y] = at(i);
-      const row = el('span', 'stars'); if (open) for (let k = 0; k < 3; k++) row.append(icon(k < save.stars[i] ? 'star' : 'starOff', 1, i === next ? '#000000' : YELLOW)); if (open) b.append(row);
+    list.forEach((l, k) => {
+      const i = first + k, open = i <= save.unlocked, b = el('button', i === next ? 'node next' : 'node', ...(open ? label(String(i + 1), 3, i === next ? '#000000' : YELLOW) : [icon('lock', 2)])), [x, y] = at(k);
+      const row = el('span', 'stars'); if (open) for (let j = 0; j < 3; j++) row.append(icon(j < save.stars[i] ? 'star' : 'starOff', 1, i === next ? '#000000' : YELLOW)); if (open) b.append(row);
       b.type = 'button'; b.disabled = !open; b.style.left = x - 29 + 'px'; b.style.top = y - 29 + 'px';
       b.setAttribute('aria-label', `Level ${i + 1}, ${l.name}, ${open ? save.stars[i] + ' von 3 Sternen' : 'gesperrt'}`);
       b.onclick = () => { audio(); click(); start('level', i); }; map.append(b);
     });
-    const go = next < 0 ? null : button(LEVELS[next].name.toUpperCase(), () => start('level', next), true, [], 2);
-    menu.className = 'world'; menu.replaceChildren(el('h2', '', ...label('WELT 1', 3)), map, ...(go ? [go] : []), button('ZURÜCK', title));
-    menu.hidden = false; menu.scrollTop = 0; live.textContent = 'Welt 1, Levelauswahl';
-    const first = menu.querySelector('.next') || menu.querySelector('.node'); first.focus({ preventScroll: true });
+    const turn = (by, word, angle) => {
+      const b = el('button', 'turn', icon('arrow', 2, YELLOW, angle)); b.type = 'button'; b.disabled = !(w + by in WORLDS) || w + by >= count; b.setAttribute('aria-label', word + ' Welt');
+      b.onclick = () => { audio(); click(); worldMap(w + by); const again = menu.querySelector(by < 0 ? '.turn' : '.turn:last-child'); if (!again.disabled) again.focus({ preventScroll: true }); }; return b;
+    };
+    const go = first > save.unlocked ? line('SCHAFFE ERST WELT ' + w) : next < 0 ? null : button(LEVELS[next].name.toUpperCase(), () => start('level', next), true, [], 2);
+    menu.className = 'world'; menu.replaceChildren(el('div', 'pick', turn(-1, 'Vorige', 0), el('h2', '', ...label('WELT ' + (w + 1), 3)), turn(1, 'Nächste', Math.PI)), el('p', '', ...label(WORLDS[w].name, 1.34, '#d8d2a8')), map, ...(go ? [go] : []), button('ZURÜCK', title));
+    menu.hidden = false; menu.scrollTop = 0; live.textContent = `Welt ${w + 1}, Levelauswahl`;
+    const focus = menu.querySelector('.next') || menu.querySelector('.node:not(:disabled)') || menu.querySelector('.turn'); focus.focus({ preventScroll: true });
   }
   function pause() {
     if (screen !== 'play') return;
     stopAim(); touch = null; persist(); screen = 'pause'; pauseBtn.hidden = skipBtn.hidden = true;
     const have = el('p', 'boons');
     for (const b of C.BOONS) if (g.boons[b.id]) have.append(el('span', 'row', icon(BOON_ICON[b.id], 2), ...label(String(g.boons[b.id]), 2), el('span', 'sr', b.name)));
-    panel('PAUSE', 4, have.childElementCount ? [have] : [], [['WEITER', resume, true], ['NEUSTART', () => { bank(); start(mode, level); }], soundButton(), mode === 'level' ? ['KARTE', worldMap] : ['MENÜ', title]]);
+    panel('PAUSE', 4, have.childElementCount ? [have] : [], [['WEITER', resume, true], ['NEUSTART', () => { bank(); start(mode, level); }], soundButton(), mode === 'level' ? ['KARTE', () => worldMap(worldOf(level))] : ['MENÜ', title]]);
   }
   function resume() { if (screen !== 'pause') return; screen = 'play'; menu.hidden = true; pauseBtn.hidden = false; skipBtn.hidden = !lesson; }
 
@@ -504,7 +519,7 @@
       const L = open(a - 1, b), R = open(a + 1, b), U = open(a, b + 1), D = open(a, b - 1);
       const corner = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([dx, dy]) => open(a + dx, b + dy));
       if (!(L || R || U || D || corner.some(Boolean))) {
-        if (a > 0 && a < C.W - 1 && (a * 7 + b * 13) % 17 === 0) { x.globalAlpha = 0.75; x.drawImage(S.sprite(['urn', 'candle', 'arch'][(a + b) % 3], color), X0, Y0); x.globalAlpha = 1; }
+        if (a > 0 && a < C.W - 1 && (a * 7 + b * 13) % 17 === 0) { x.globalAlpha = 0.75; x.drawImage(S.sprite(WORLDS[g.level === null ? Math.max(0, p) % 3 : worldOf(g.level)].deco[(a + b) % 3], color), X0, Y0); x.globalAlpha = 1; }
         continue;
       }
       for (let j = 0; j < P; j++) for (let i = 0; i < P; i++) {
@@ -806,16 +821,18 @@
   function learn() {
     if (anim || g.dead || g.won) return;
     const on = aiming();
-    if (lesson.turn === g.turn && lesson.on === on && !lesson.aimed) return;
+    if (lesson.turn === g.turn && lesson.on === on && !lesson.aimed && !(lesson.key === 'spit' && clock > lesson.next)) return;
+    lesson.next = clock + 0.08; // beim Pfeilspeier haengt der Rat am Takt
     const s = C.guide(lesson.key, g, on, lesson.aimed);
-    Object.assign(lesson, { turn: g.turn, on, text: s.text, dir: s.dir || '' }); live.textContent = s.text;
+    if (lesson.text !== s.text) live.textContent = s.text;
+    Object.assign(lesson, { turn: g.turn, on, text: s.text, dir: s.dir || '' });
     if (s.done) { skipLesson(); banner = { s: s.text, t: 2.4, small: true }; chime([0, 7, 12], 440, 0.06); }
   }
   function skipLesson() { if (!lesson) return; save.seen[lesson.key] = true; lesson = null; skipBtn.hidden = true; persist(); }
   function teach(dt) {
     if (screen !== 'play') return;
     if (lesson) return learn();
-    if (mode === 'level' && level < 3) return; // hier erklaeren die Lektionen
+    if (mode === 'level' && (level < 3 || LEVELS[level].lesson)) return; // hier erklaeren die Lektionen
     if (hint) { hint.life -= dt; if (hint.life <= 0) save.seen[hint.key] = true; if (save.seen[hint.key]) { hint = null; persist(); } return; }
     const key = mode === 'daily' && ghost.length && g.started && !save.seen.daily ? 'daily' : g.turn >= 2 && !save.seen.loop ? 'loop' : g.turn >= 10 && !save.seen.aim ? 'aim' : '';
     if (key) { hint = { key, life: 6 }; live.textContent = HINTS[key]; }

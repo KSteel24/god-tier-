@@ -1,6 +1,7 @@
 'use strict';
 // Erzeugt levels.js: je Level viele Entwuerfe, der beste beweisbar schaffbare gewinnt. node scripts/build-levels.js
 const fs = require('node:fs'), path = require('node:path');
+const { execFile } = require('node:child_process');
 const C = require('../core.js'), { T, W } = C;
 // Welt 1 in Spielreihenfolge. Ein Level, das es schon gibt, bleibt Zeichen fuer Zeichen stehen (Rekorde haengen daran);
 // hard = Zuege mit allen Sternen plus Gefahren, muss zwischen den Nachbarn liegen. Neu erzeugen: seinen Block in levels.js loeschen. lesson = was dieses Level beibringt
@@ -15,9 +16,31 @@ const PLAN = [
   { name: 'Zahnradhof', h: 32, moves: 14, tour: 29, spikes: 4, drones: 3, rhythm: 2, hard: [39, 45] },
   { name: 'Quallenschacht' },
   { name: 'Tiefste Gruft' },
+  // Welt 2, Federwerk: Prallplatten, dann Portale, dann beides
+  { name: 'Federsprung', lesson: 'plate', h: 15, moves: 4, tour: 9, plates: 5, hard: [8, 14] },
+  { name: 'Eckenlauf', h: 19, moves: 7, tour: 13, plates: 6, spikes: 3, hard: [15, 19] },
+  { name: 'Kreiselgang', h: 22, moves: 7, tour: 15, plates: 7, spikes: 3, drones: 1, hard: [19, 24] },
+  { name: 'Zwillingsring', lesson: 'portal', h: 15, moves: 4, tour: 10, portals: 1, spikes: 2, hard: [9, 18] },
+  { name: 'Sprungschacht', h: 22, moves: 7, tour: 17, portals: 1, spikes: 4, rhythm: 1, hard: [23, 28] },
+  { name: 'Ringfeder', h: 24, moves: 8, tour: 19, portals: 1, plates: 5, spikes: 4, drones: 1, hard: [27, 32] },
+  { name: 'Doppelring', h: 26, moves: 8, tour: 21, portals: 2, plates: 4, spikes: 4, rhythm: 2, drones: 1, hard: [31, 36] },
+  { name: 'Uhrwerkhof', h: 28, moves: 9, tour: 23, portals: 1, plates: 6, spikes: 5, rhythm: 2, drones: 2, hard: [35, 40] },
+  { name: 'Schleudergang', h: 32, moves: 9, tour: 25, portals: 2, plates: 8, spikes: 5, rhythm: 2, drones: 2, hard: [39, 45] },
+  { name: 'Herz der Federn', h: 36, moves: 10, tour: 28, portals: 2, plates: 9, spikes: 6, rhythm: 3, drones: 3, hard: [44, 58] },
+  // Welt 3, Hetzjagd: Pfeilspeier, dann alles zusammen
+  { name: 'Erster Pfeil', lesson: 'spit', h: 15, moves: 5, tour: 10, spitters: 1, plates: 1, hard: [9, 15] },
+  { name: 'Pfeilgasse', h: 19, moves: 7, tour: 14, spitters: 2, plates: 2, spikes: 2, hard: [16, 21] },
+  { name: 'Speierhof', h: 22, moves: 7, tour: 17, spitters: 2, plates: 4, spikes: 3, hard: [20, 25] },
+  { name: 'Irrlicht', h: 22, moves: 7, tour: 18, plates: 4, spikes: 4, hard: [24, 28] },
+  { name: 'Ringschuss', h: 24, moves: 8, tour: 20, portals: 1, spitters: 2, plates: 2, spikes: 4, hard: [27, 32] },
+  { name: 'Flammenlauf', h: 26, moves: 8, tour: 22, portals: 1, plates: 5, spikes: 6, hard: [31, 36] },
+  { name: 'Kreuzfeuer', h: 28, moves: 9, tour: 24, spitters: 3, plates: 5, spikes: 4, rhythm: 2, drones: 1, hard: [35, 40] },
+  { name: 'Hetzjagd', h: 30, moves: 9, tour: 27, portals: 2, plates: 6, spikes: 7, spitters: 1, hard: [39, 44] },
+  { name: 'Pfeilmeer', h: 32, moves: 9, tour: 27, portals: 1, plates: 4, spitters: 3, spikes: 6, rhythm: 3, drones: 2, hard: [43, 49] },
+  { name: 'Herz der Jagd', h: 36, moves: 10, tour: 30, portals: 2, plates: 7, spitters: 3, spikes: 7, rhythm: 2, drones: 2, hard: [48, 64] },
 ];
-const CH = { [T.EMPTY]: '.', [T.WALL]: '#', [T.SPIKE]: 'x', [T.RHYTHM]: 'R' };
-const hazards = map => [...map.join('')].filter(c => 'xRHV'.includes(c)).length;
+const CH = { [T.EMPTY]: '.', [T.WALL]: '#', [T.SPIKE]: 'x', [T.RHYTHM]: 'R', [T.RISE]: '/', [T.FALL]: '~' }, char = t => C.isPortal(t) ? String(C.pairOf(t) + 1) : CH[t];
+const hazards = map => [...map.join('')].filter(c => 'xRHV<>^v'.includes(c)).length;
 // Wie viele Kreise ein zielloser Spieler hoechstens findet: jedes Level soll die Lichtschlinge anbieten
 function circles(level) {
   let found = 0;
@@ -37,6 +60,8 @@ function teaches(level, lesson) {
     let r; for (const d of way) r = C.move(g, d);
     return !g.dead && !!r.blast && r.blast.spikes.length > 0;
   }
+  if (lesson === 'plate' || lesson === 'portal') { const [d] = C.route(g), p = d && C.preview(g, d); return !!p && !p.exit && p.path.length > 5 && !!C.move(g, d) && g.used[lesson === 'plate' ? 'bend' : 'jump'] > 0; }
+  if (lesson === 'spit') { for (const d of C.route(g).slice(0, 3)) { g.invuln = 9; C.move(g, d); if (g.used.dodge) return !g.won; } return false; }
   const rows = g.grid; let timed = 0;
   for (const d of C.route(g)) { const r = C.slide(rows, g.x, g.y, d); timed += C.timedOn(rows, g.drones, r.path); g.x = r.x; g.y = r.y; }
   return timed > 1;
@@ -46,15 +71,17 @@ function draft(seed, plan) {
   const s = { rng: seed }, entry = C.int(s, 1, 6) * 2 - 1, maze = C.labyrinth(s, plan.h, entry, plan.moves);
   if (!maze) return null;
   const c = { ...maze, drones: [] };
-  C.arm(s, c, entry, plan);
-  if (c.drones.length < plan.drones) return null;
-  const { land } = C.solve(c.rows, entry, c.drones), map = c.rows.map(r => r.map(t => CH[t]));
+  C.arm(s, c, entry, { spikes: 0, drones: 0, rhythm: 0, ...plan });
+  const full = c.rows.flat(), shots = c.drones.filter(d => d.shot);
+  if (c.drones.length - shots.length < (plan.drones || 0) || shots.length < (plan.spitters || 0) || full.filter(C.isPortal).length < 2 * (plan.portals || 0) || full.filter(C.plate).length < (plan.plates || 0) * 0.75) return null;
+  const { land } = C.solve(c.rows, entry, c.drones), map = c.rows.map(r => r.map(char));
   const put = (x, y, ch) => { if (map[y][x] !== '.') return false; map[y][x] = ch; return true; };
   map.unshift(Array(W).fill('#')); // Boden
   if (map[land.y][land.x] !== '#') return null; // die Figur beginnt aufrecht auf festem Boden
   put(land.x, land.y + 1, 'S');
   map[map.length - 1][maze.exitX] = 'E';
-  for (const d of c.drones) { // Patrouille wird aus dem freien Gang um das Zeichen neu berechnet
+  for (const d of shots) { const [x, y] = C.seat(d); if (map[y + 1][x] !== '#') return null; map[y + 1][x] = d.axis ? (d.shot > 0 ? '^' : 'v') : d.shot > 0 ? '>' : '<'; }
+  for (const d of c.drones.filter(q => !q.shot)) { // Patrouille wird aus dem freien Gang um das Zeichen neu berechnet
     const mid = d.axis ? [d.x, Math.round((d.y0 + d.y1) / 2) + 1] : [Math.round((d.x0 + d.x1) / 2), d.y + 1];
     if (!put(...mid, d.axis ? 'V' : 'H')) return null;
   }
@@ -62,7 +89,7 @@ function draft(seed, plan) {
   const { cells } = C.analyze({ map: lines() });
   const far = cells.filter(([x, y]) => map[y][x] === '.');
   const inBand = i => far.filter(([, y]) => y >= 2 + i * plan.h / 3 && y < 2 + (i + 1) * plan.h / 3);
-  const ends = ([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => map[y + b] && !'#x'.includes(map[y + b][x + a])).length;
+  const ends = ([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => map[y + b] && !'#x<>^v'.includes(map[y + b][x + a])).length;
   for (let i = 0; i < 3; i++) { // Sterne bevorzugt in Sackgassen und Ecken
     const spots = inBand(i).sort((a, b) => ends(a) - ends(b)); if (!spots.length) return null;
     put(...spots[C.int(s, 0, Math.min(3, spots.length - 1))], '*');
@@ -77,26 +104,38 @@ function draft(seed, plan) {
   return { level, value: cells.length / 12 - Math.abs(tour - plan.tour), tour, moves: a.moves };
 }
 
-const have = require('../levels.js'), out = [];
-PLAN.forEach((plan, i) => {
-  const old = have.find(l => l.name === plan.name);
-  if (old) return void out.push(old);
-  let best = null;
-  for (let seed = 1, n = 0; seed <= 60000 && n < 12; seed++) {
+const have = require('../levels.js');
+function build(i) {
+  const plan = PLAN[i]; let best = null;
+  for (let seed = 1, n = 0; seed <= 60000 && n < 8; seed++) {
     const d = draft(seed * 7919 + i, plan);
     if (d) n++;
     if (d && (!best || d.value > best.value)) best = d;
   }
-  console.log(plan.name, 'Zuege', best.moves, 'mit Sternen', best.tour, 'Gefahren', hazards(best.level.map));
-  out.push(best.level);
-});
+  return best;
+}
+// Jedes fehlende Level rechnet in einem eigenen Prozess, vier zugleich
+async function main() {
+  const out = PLAN.map(plan => have.find(l => l.name === plan.name)), jobs = PLAN.flatMap((_, i) => out[i] ? [] : [i]);
+  await Promise.all([0, 1, 2, 3].map(async () => {
+    while (jobs.length) {
+      const i = jobs.shift(), best = JSON.parse(await new Promise((ok, no) => execFile(process.execPath, [__filename, String(i)], { maxBuffer: 1e7 }, (e, text) => e ? no(e) : ok(text))));
+      console.log(PLAN[i].name, best ? `Zuege ${best.moves}, mit Sternen ${best.tour}, Gefahren ${hazards(best.level.map)}` : 'KEIN ENTWURF');
+      out[i] = best && best.level; write(out.filter(Boolean)); // jedes fertige Level sofort sichern
+    }
+  }));
+}
+function write(out) {
 const text = out.map(l => `    { name: '${l.name}',${l.lesson ? ` lesson: '${l.lesson}',` : ''} map: [\n${l.map.map(r => `      '${r}'`).join(',\n')}] },`).join('\n');
 fs.writeFileSync(path.join(__dirname, '..', 'levels.js'), `'use strict';
 // Erzeugt mit scripts/build-levels.js, von core.test.js bewiesen. Oberste Zeile zuerst.
 // # Wand  x Stachelwand  R Takt-Stachel  H Rad waagrecht  V Qualle senkrecht  S Start  E Ausgang
+// / und ~ Prallplatten  1 2 3 Portalpaare  < > ^ v Pfeilspeier in der Mauer
 // o Muenze  * Stern  s Schild  f Frost  m Magnet
 (function (root) {
   const LEVELS = [\n${text}\n  ];
   if (typeof module !== 'undefined') module.exports = LEVELS;
   else root.LEVELS = LEVELS;
 })(this);\n`);
+}
+if (process.argv[2]) console.log(JSON.stringify(build(+process.argv[2]))); else main();

@@ -434,16 +434,24 @@
     return findRoute(explore(grid, start.x, start.y, drones).nodes[0], starsOf(grid));
   }
 
+  const LESSONS = ['swipe', 'loop', 'aim', 'plate', 'portal', 'spit'];
   // Was ein Lehrlevel gerade sagt; dir = Pfeil an der Figur, done = verstanden. Texte in Grossschrift fuer die Pixelschrift
   function guide(lesson, g, aiming = false, aimed = false) {
     if (lesson === 'swipe') return g.turn > 2 ? { text: 'STERNE HOLEN UND INS TOR', done: true } : { text: g.turn ? 'BIS ZUR WAND GEHT ES IMMER' : 'WISCHE IN PFEILRICHTUNG', dir: route(g)[0] };
     if (lesson === 'loop') return g.loops ? { text: 'KREIS ZU: ALLES GEHÖRT DIR!', done: true } : { text: 'KREUZE DEINE EIGENE SPUR', dir: (loopRoute(g) || [])[0] };
+    if (lesson === 'plate') return g.used.bend ? { text: 'EIN WISCH: VIELE ECKEN', done: true } : { text: 'ORANGE FEDERN LENKEN DICH UM', dir: route(g)[0] };
+    if (lesson === 'portal') return g.used.jump ? { text: 'GLEICHES ZEICHEN: GLEICHES PAAR', done: true } : { text: 'FLIEG DURCH DEN RING', dir: route(g)[0] };
+    if (lesson === 'spit') {
+      if (g.used.dodge) return { text: 'NACH DEM PFEIL IST DER WEG FREI', done: true };
+      const dir = route(g)[0], free = s => { const p = dir && preview({ ...g, et: g.et + s }, dir); return p && !p.cause; }; // Pfeil nur, solange der Weg frei ist
+      return free(0) && free(0.12) ? { text: 'JETZT', dir } : { text: 'LINIE BLINKT: WARTE DEN PFEIL AB' };
+    }
     return aimed ? { text: 'SO KREUZT DU JEDE GEFAHR', done: true } : { text: aiming ? 'ZIEHEN ZIELT: LOSLASSEN FLIEGT' : 'FINGER HALTEN: ZEITLUPE' };
   }
 
   // ---------- Fortschritt ----------
   // Aus fuenf Leveln wurden zehn: neuer Platz jedes frueheren Levels. Spielstaende ohne world: 1 stammen von vorher
-  const MOVED = [3, 4, 6, 8, 9];
+  const MOVED = [3, 4, 6, 8, 9], WORLD = 10; // Level je Welt
   function progress(old, count) {
     const whole = (v, max) => Number.isFinite(v) ? Math.min(max, Math.max(0, Math.floor(v))) : 0, list = v => Array.isArray(v) ? v : [];
     const now = { unlocked: 0, stars: Array(count).fill(0), scores: Array(count).fill(0) };
@@ -451,6 +459,7 @@
     const at = i => old.world === 1 ? i : MOVED[i], n = old.world === 1 ? count : MOVED.length;
     now.unlocked = at(whole(old.unlocked, n - 1));
     for (let i = 0; i < n; i++) { now.stars[at(i)] = whole(list(old.stars)[i], 3); now.scores[at(i)] = whole(list(old.scores)[i], 1e9); }
+    while (now.unlocked < count - 1 && now.scores[now.unlocked]) now.unlocked++; // wer das letzte Level einer Fassung geschafft hat, findet die neuen offen
     return now;
   }
 
@@ -548,6 +557,7 @@
     flood: -7, level: null, won: false, started: false, dead: false, cause: '',
     shield: 0, freeze: 0, magnet: 0, invuln: 0, dots: 0, coins: 0, stars: 0, combo: 0, comboT: 0, points: 0, best: 0,
     trail: [], turn: 0, claimed: [], loops: 0, marks: [0], aim: false, energy: 100, boons: {}, offer: null,
+    used: { bend: 0, jump: 0, dodge: 0 }, // schon benutzte Mechanik, fuer die Lektionen
     hero: 0, guard: 0, // guard = Schild der Figur, wird zuerst verbraucht und nie gespeichert
   });
 
@@ -725,6 +735,9 @@
       return done([...r.path, ...back], { bounced: true, dirs, dir: dirs[dirs.length - 1] });
     }
     g.x = r.x; g.y = r.y;
+    if (r.path.some(([x, y]) => g.grid[y] && plate(g.grid[y][x]))) g.used.bend++;
+    if (r.path.some(([x, y], i) => i && Math.abs(x - r.path[i - 1][0]) + Math.abs(y - r.path[i - 1][1]) > 1)) g.used.jump++;
+    if (g.drones.some(d => d.shot && timedOn(g.grid, [{ ...d }], r.path.filter(([x, y]) => !g.grid[y] || g.grid[y][x] !== T.RHYTHM)) === 1)) g.used.dodge++;
     // Neue Spur; nach einer Schlinge bleibt nur der Rest ab dem Kreuzungspunkt
     const fresh = r.path.map(([x, y]) => [x, y, g.turn]);
     g.trail = (blast ? fresh.slice(blast.i) : g.trail.concat(fresh)).filter(c => c[2] > g.turn - lightMoves(g));
@@ -843,7 +856,7 @@
   }
 
   const api = { T, W, H, SPEED, MAX_SHIELD, RHYTHM_PERIOD, RHYTHM_SAFE, solid, slide, solve, timedOn, labyrinth, arm, makeChunk, newGame, loadLevel, analyze, tour, move, tick, route, flyerPos, mouth, seat, charge, SPIT_PERIOD, SPIT_AIM, SPIT_SPEED, rhythmOn, multiplier, score, rand, int,
-    HEROES, SHELF, pickHero, buyHero, cameraX, cleanHeroes, chosen, refund, LIGHT_MOVES, BOONS, MAX_LOG, MOVED, progress, loopIn, loopRoute, guide, preview, unstuck, offerFor, choose, lightMoves, maxEnergy, dailySeed, TASKS, tasksFor, cleanTasks, advance, claim, tally, ghostAt, flightLog, legs, plate, portal, isPortal, pairOf, partner, cleanLog, shareText };
+    HEROES, SHELF, pickHero, buyHero, cameraX, cleanHeroes, chosen, refund, LIGHT_MOVES, BOONS, MAX_LOG, MOVED, WORLD, LESSONS, progress, loopIn, loopRoute, guide, preview, unstuck, offerFor, choose, lightMoves, maxEnergy, dailySeed, TASKS, tasksFor, cleanTasks, advance, claim, tally, ghostAt, flightLog, legs, plate, portal, isPortal, pairOf, partner, cleanLog, shareText };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Core = api;
 })(this);

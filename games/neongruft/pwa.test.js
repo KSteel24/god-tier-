@@ -214,6 +214,8 @@ test('world map: pictures from the tiles of the user, one yellow in three depths
   for (const l of require('./levels.js')) assert.ok([...l.name.toUpperCase()].every(has), l.name);
   const L = require('./levels.js').slice(0, 3).map((l, i) => C.loadLevel(l, i));
   for (const [k, g] of [['swipe', L[0]], ['loop', L[1]], ['aim', L[2]]]) for (const s of [C.guide(k, g), C.guide(k, g, true), C.guide(k, { ...g, turn: 9, loops: 1 }, false, true)]) assert.ok([...s.text].every(has), s.text);
+  const G = C.loadLevel(require('./levels.js')[10], 10), done = { bend: 1, jump: 1, dodge: 1 };
+  for (const k of C.LESSONS) for (const g of [G, { ...G, used: done, turn: 9, loops: 1 }]) assert.ok([...C.guide(k, g).text].every(has), C.guide(k, g).text);
   assert.match(game, /function worldMap/); assert.match(read('index.html'), /id="skip"/);
 });
 
