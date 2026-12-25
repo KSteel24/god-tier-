@@ -228,16 +228,17 @@ test('levels: analyze flags a trap and an unreachable star', () => {
 });
 
 const LEVELS = require('./levels.js');
-test('levels: five levels, each provably solvable, no softlock, all stars and dots reachable', () => {
-  assert.strictEqual(LEVELS.length, 5);
+test('levels: world 1 has ten levels, each provably solvable, no softlock, all stars and dots reachable', () => {
+  assert.strictEqual(LEVELS.length, 10);
   LEVELS.forEach((level, i) => {
     assert.ok(level.map.every(r => r.length === W), `width level ${i + 1}`);
     const a = C.analyze(level);
     assert.deepStrictEqual([a.solvable, a.softlockFree, a.starsSafe], [true, true, true], `level ${i + 1}`);
     const g = C.loadLevel(level, i);
     assert.strictEqual(g.grid.flat().filter(t => t === T.STAR).length, 3);
-    assert.ok(g.grid.flat().filter(t => t === T.DOT).length > 60);
-    assert.ok(a.moves >= 8, `level ${i + 1}: ${a.moves} moves`);
+    assert.ok(g.grid.flat().filter(t => t === T.DOT).length > (i < 3 ? 35 : 60));
+    if (![3, 4, 6, 8, 9].includes(i)) assert.strictEqual(g.grid[g.y - 1][g.x], T.WALL, `level ${i + 1} starts on the floor`);
+    assert.ok(a.moves >= [5, 6, 6][i] || a.moves >= 8, `level ${i + 1}: ${a.moves} moves`);
   });
 });
 test('levels: tour through all three stars to the exit survives with real enemies', () => {
@@ -248,10 +249,47 @@ test('levels: tour through all three stars to the exit survives with real enemie
     assert.deepStrictEqual([g.won, g.stars], [true, 3], `level ${i + 1}`);
   });
 });
-test('levels: hazards increase', () => {
-  const n = LEVELS.map(l => [...l.map.join('')].filter(c => 'xRHV'.includes(c)).length);
-  assert.strictEqual(n.length, 5);
-  for (let i = 1; i < n.length; i++) assert.ok(n[i] > n[i - 1], n.join());
+test('levels: difficulty rises from level to level', () => {
+  const hard = LEVELS.map(l => C.tour(l).length + [...l.map.join('')].filter(c => 'xRHV'.includes(c)).length);
+  for (let i = 1; i < hard.length; i++) assert.ok(hard[i] > hard[i - 1], hard.join());
+});
+test('levels: the five first ones are unchanged, records stay true', () => {
+  const hash = l => require('node:crypto').createHash('sha256').update(l.map.join()).digest('hex').slice(0, 12);
+  assert.deepStrictEqual(C.MOVED.map(i => hash(LEVELS[i])), ['f50091a6d6db', 'ef4e9d60b527', '6c03547080fe', '43067d3b0fe1', '26eb4b881aac']);
+});
+test('lessons: levels 1 to 3 teach swiping, the circle and slow motion, no other level interrupts', () => {
+  assert.deepStrictEqual(LEVELS.map(l => l.lesson || ''), ['swipe', 'loop', 'aim', '', '', '', '', '', '', '']);
+  const g = C.loadLevel(LEVELS[1], 1), way = C.loopRoute(g);
+  assert.ok(way.length <= 6, way.join());
+  let r; for (const d of way) r = C.move(g, d);
+  assert.ok(!g.dead && r.blast.spikes.length, 'first circle blasts spikes');
+  assert.ok([...LEVELS[0].map.join('')].every(c => !'xRHV'.includes(c)), 'nothing can kill in level 1');
+});
+test('guide: leads by arrow, reacts to what the player does, ends by itself', () => {
+  const a = C.loadLevel(LEVELS[0], 0);
+  for (let n = 0; n < 3; n++) { const s = C.guide('swipe', a); assert.ok(!s.done && DIRS.includes(s.dir)); assert.ok(C.move(a, s.dir)); }
+  assert.ok(C.guide('swipe', a).done);
+  const b = C.loadLevel(LEVELS[1], 1); let n = 0;
+  while (!C.guide('loop', b).done && n++ < 9) C.move(b, C.guide('loop', b).dir);
+  assert.deepStrictEqual([b.loops, b.dead, n < 9], [1, false, true]);
+  const c = C.loadLevel(LEVELS[2], 2), say = [C.guide('aim', c), C.guide('aim', c, true), C.guide('aim', c, false, true)];
+  assert.deepStrictEqual(say.map(s => !!s.done), [false, false, true]); assert.strictEqual(new Set(say.map(s => s.text)).size, 3);
+});
+test('loopRoute: is the shortest safe way to a circle from anywhere, null without one, changes nothing', () => {
+  const free = on(ring(), 1, 1), before = JSON.stringify(free);
+  assert.strictEqual(C.loopRoute(free).length, 4); assert.strictEqual(JSON.stringify(free), before);
+  C.move(free, 'up'); assert.strictEqual(C.loopRoute(free).length, 3);
+  assert.strictEqual(C.loopRoute(on(grid('######', '#....#', '######'), 1, 1)), null);
+});
+test('progress: a save from the five level game keeps stars, scores and every open door', () => {
+  const now = C.progress({ unlocked: 2, stars: [3, 1, 0, 0, 0], scores: [900, 500, 0, 0, 0] }, 10);
+  assert.deepStrictEqual(now, { unlocked: 6, stars: [0, 0, 0, 3, 1, 0, 0, 0, 0, 0], scores: [0, 0, 0, 900, 500, 0, 0, 0, 0, 0] });
+  assert.deepStrictEqual(C.progress({ world: 1, ...now }, 10), now, 'new saves are left alone');
+  assert.strictEqual(C.progress({ unlocked: 4, stars: [], scores: [] }, 10).unlocked, 9);
+  assert.strictEqual(C.progress({ unlocked: 0, stars: [0, 0, 0, 0, 0], scores: [0, 0, 0, 0, 0] }, 10).unlocked, 3, 'the first old level stays open');
+  const zero = { unlocked: 0, stars: Array(10).fill(0), scores: Array(10).fill(0) };
+  assert.deepStrictEqual(C.progress(null, 10), zero); assert.deepStrictEqual(C.progress({}, 10), zero);
+  assert.deepStrictEqual(C.progress({ world: 1, unlocked: 99, stars: [9, -1, 'x'], scores: 'no' }, 10), { unlocked: 9, stars: [3, 0, 0, 0, 0, 0, 0, 0, 0, 0], scores: zero.scores });
 });
 
 // ---------- Lichtschlinge ----------

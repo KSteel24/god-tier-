@@ -15,16 +15,23 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 #menu h1, #menu h2 { display: grid; gap: 10px; justify-items: center; }
 #menu .logo { display: flex; align-items: center; gap: 14px; }
 .logo > span:not(.sr) { display: grid; gap: 10px; }
-#menu .btn { width: min(270px, 100%); min-height: 50px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 3px solid var(--gelb); background: #000; }
+#menu .btn { width: min(300px, 100%); min-height: 50px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 3px solid var(--gelb); background: #000; }
 #menu .btn.main { background: var(--gelb); min-height: 58px; }
 #menu .btn:active { transform: translateY(2px); }
 #menu button:disabled { opacity: .5; cursor: default; }
-.levels { display: flex; gap: 8px; }
-.levels button { width: 50px; height: 58px; border: 3px solid var(--gelb); background: #000; display: grid; place-content: center; justify-items: center; gap: 5px; }
-.levels .stars { display: flex; gap: 1px; }
+#menu.world { background: rgba(0, 0, 0, .92); }
+.map { position: relative; flex: none; }
+.map .node { position: absolute; width: 58px; height: 58px; border: 3px solid var(--gelb); background: #000; display: grid; place-content: center; justify-items: center; gap: 5px; }
+#menu .node:disabled { opacity: 1; border-color: #5c4a00; }
+.node:disabled > canvas { opacity: .45; }
+.map .next { background: var(--gelb); }
+.stars { display: flex; gap: 1px; }
+#skip { position: absolute; left: 50%; bottom: calc(var(--safe-bottom) + 24px); transform: translateX(-50%); min-width: 120px; height: 48px; display: grid; place-items: center; border: 3px solid #5c4a00; background: #000; }
+#menu .btn.two { flex: 1 1 0; min-width: 0; display: grid; justify-items: center; align-content: center; gap: 7px; min-height: 58px; }
+@media (prefers-reduced-motion: no-preference) { .map .next { animation: puls 1s steps(2) infinite; } @keyframes puls { 50% { outline: 4px solid #fff; } } }
 .row { display: flex; align-items: center; gap: 8px; }
 .gap { height: 4px; }
-#menu .duo { display: flex; gap: 10px; width: min(270px, 100%); }
+#menu .duo { display: flex; gap: 10px; width: min(300px, 100%); }
 #menu .duo .btn { width: auto; flex: 1 1 auto; padding: 0 8px; gap: 7px; }
 .pick { display: flex; align-items: center; gap: 14px; }
 .pick .turn { width: 48px; height: 48px; display: grid; place-items: center; }

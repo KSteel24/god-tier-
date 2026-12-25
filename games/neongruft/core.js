@@ -167,6 +167,24 @@
     return false;
   }
 
+  // Kuerzeste sichere Zugfolge, die ab hier einen neuen Kreis schliesst (Lehrpfeile); aendert nichts
+  function loopRoute(g) {
+    const { rows, base, drones } = section(g), claimed = new Set(g.claimed), start = explore(rows, g.x, g.y - base, drones).nodes[0];
+    const from = lit(g, g.x, g.y).map(([x, y]) => [x, y - base]);
+    let budget = 20000;
+    const walk = (n, trail, depth) => {
+      for (const e of n.out) {
+        if (!e.safe || e.leaves || budget-- < 0) continue;
+        if (depth === 1) { for (const l of loops(trail, e.path)) if (l.inside.some(([x, y]) => !claimed.has(id(x, y + base)))) return [e.dir]; continue; }
+        const rest = walk(e.to, trail.concat(e.path), depth - 1);
+        if (rest) return [e.dir, ...rest];
+      }
+      return null;
+    };
+    for (let depth = 1; depth <= LIGHT_MOVES; depth++) { const way = walk(start, from, depth); if (way) return way; }
+    return null;
+  }
+
   // ---------- Generator ----------
   // Gaenge liegen auf ungeraden Spalten und geraden Zeilen. Gegraben wird in Zuegen: jeder Zug endet an einer
   // Mauer, die danach stehen bleiben muss (locked). So entstehen lange Gaenge, die sich wirklich fliegen lassen.
@@ -348,6 +366,26 @@
   function tour(level) {
     const { grid, drones, start } = parse(level);
     return findRoute(explore(grid, start.x, start.y, drones).nodes[0], starsOf(grid));
+  }
+
+  // Was ein Lehrlevel gerade sagt; dir = Pfeil an der Figur, done = verstanden. Texte in Grossschrift fuer die Pixelschrift
+  function guide(lesson, g, aiming = false, aimed = false) {
+    if (lesson === 'swipe') return g.turn > 2 ? { text: 'STERNE HOLEN UND INS TOR', done: true } : { text: g.turn ? 'BIS ZUR WAND GEHT ES IMMER' : 'WISCHE IN PFEILRICHTUNG', dir: route(g)[0] };
+    if (lesson === 'loop') return g.loops ? { text: 'KREIS ZU: ALLES GEHÖRT DIR!', done: true } : { text: 'KREUZE DEINE EIGENE SPUR', dir: (loopRoute(g) || [])[0] };
+    return aimed ? { text: 'SO KREUZT DU JEDE GEFAHR', done: true } : { text: aiming ? 'ZIEHEN ZIELT: LOSLASSEN FLIEGT' : 'FINGER HALTEN: ZEITLUPE' };
+  }
+
+  // ---------- Fortschritt ----------
+  // Aus fuenf Leveln wurden zehn: neuer Platz jedes frueheren Levels. Spielstaende ohne world: 1 stammen von vorher
+  const MOVED = [3, 4, 6, 8, 9];
+  function progress(old, count) {
+    const whole = (v, max) => Number.isFinite(v) ? Math.min(max, Math.max(0, Math.floor(v))) : 0, list = v => Array.isArray(v) ? v : [];
+    const now = { unlocked: 0, stars: Array(count).fill(0), scores: Array(count).fill(0) };
+    if (!old || !Number.isFinite(old.unlocked)) return now;
+    const at = i => old.world === 1 ? i : MOVED[i], n = old.world === 1 ? count : MOVED.length;
+    now.unlocked = at(whole(old.unlocked, n - 1));
+    for (let i = 0; i < n; i++) { now.stars[at(i)] = whole(list(old.stars)[i], 3); now.scores[at(i)] = whole(list(old.scores)[i], 1e9); }
+    return now;
   }
 
   // ---------- Segen ----------
@@ -685,7 +723,7 @@
   }
 
   const api = { T, W, H, SPEED, MAX_SHIELD, RHYTHM_PERIOD, RHYTHM_SAFE, solid, slide, solve, timedOn, labyrinth, arm, makeChunk, newGame, loadLevel, analyze, tour, move, tick, route, flyerPos, rhythmOn, multiplier, score, rand, int,
-    HEROES, SHELF, pickHero, buyHero, cameraX, cleanHeroes, chosen, refund, LIGHT_MOVES, BOONS, MAX_LOG, loopIn, preview, unstuck, offerFor, choose, lightMoves, maxEnergy, dailySeed, ghostAt, cleanLog, shareText };
+    HEROES, SHELF, pickHero, buyHero, cameraX, cleanHeroes, chosen, refund, LIGHT_MOVES, BOONS, MAX_LOG, MOVED, progress, loopIn, loopRoute, guide, preview, unstuck, offerFor, choose, lightMoves, maxEnergy, dailySeed, ghostAt, cleanLog, shareText };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Core = api;
 })(this);

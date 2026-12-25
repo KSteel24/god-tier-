@@ -37,7 +37,7 @@ test('page: one main, no foreign origins, no inline script or style', () => {
   const html = read('index.html');
   assert.strictEqual((html.match(/<main/g) || []).length, 1);
   assert.doesNotMatch(html, /<script>|<style|style="| on[a-z]+="/);
-  for (const f of ['index.html', 'style.css', 'core.js', 'levels.js', 'sprites.js', 'heroes.js', 'flight.js', 'game.js', 'sw.js', 'manifest.webmanifest']) assert.doesNotMatch(read(f), /https?:\/\/|\/\/[a-z0-9-]+\.[a-z]{2,}/i, f);
+  for (const f of ['index.html', 'style.css', 'core.js', 'levels.js', 'sprites.js', 'heroes.js', 'scene.js', 'flight.js', 'game.js', 'sw.js', 'manifest.webmanifest']) assert.doesNotMatch(read(f), /https?:\/\/|\/\/[a-z0-9-]+\.[a-z]{2,}/i, f);
 });
 const RAYS = ['astronaut', 'kunoichi', 'raijin', 'jackal', 'mecha', 'shinigami', 'vampire', 'orochi'], FINE = ['shade', 'frostwing', 'tengu', 'plague', 'cthulhu', 'anubis', ...RAYS]; // alle: feines Raster und eigener Flug
 test('sprites: rectangular, tiles are 12x12, fine heroes 24x24, font covers the letters used in the game', () => {
@@ -145,7 +145,7 @@ test('heroes in the level: the detailed pictures stay in the menus', () => {
 test('flight: every trail is drawn by the game, nothing of the four removed heroes is left, icons show Shade', () => {
   const { KIND, trail } = F(), game = read('game.js'), names = game.match(/const TRAIL = \{([^\n]*)\};/)[1];
   for (const id of Object.keys(KIND)) assert.match(names, new RegExp('\\b' + trail(id, false) + '\\b'), id);
-  for (const f of ['core.js', 'sprites.js', 'heroes.js', 'flight.js', 'game.js', 'README.md', 'scripts/make-icons.js']) assert.doesNotMatch(read(f), /goldmas|valkyrie|\baxo|\bfins?\b|swell|keel|spray|\bhai/i, f);
+  for (const f of ['core.js', 'sprites.js', 'heroes.js', 'scene.js', 'flight.js', 'game.js', 'README.md', 'scripts/make-icons.js']) assert.doesNotMatch(read(f), /goldmas|valkyrie|\baxo|\bfins?\b|swell|keel|spray|\bhai/i, f);
   assert.match(read('scripts/make-icons.js'), /ART\.shade/);
 });
 test('rename: new name is shown, saves and daily seeds survive, old caches are cleared', () => {
@@ -156,9 +156,9 @@ test('rename: new name is shown, saves and daily seeds survive, old caches are c
   assert.doesNotMatch(read('index.html') + read('manifest.webmanifest'), /neongruft/i);
   const on = {}, gone = [];
   new Function('self', 'caches', 'location', read('sw.js'))({ addEventListener: (n, f) => { on[n] = f; }, clients: { claim() {} } },
-    { keys: () => Promise.resolve(['neongruft-v3', 'loopcrypt-v13', 'other-v1', 'loopcrypt-v12']), delete: k => { gone.push(k); return Promise.resolve(true); } }, { origin: '' });
+    { keys: () => Promise.resolve(['neongruft-v3', 'loopcrypt-v14', 'other-v1', 'loopcrypt-v13']), delete: k => { gone.push(k); return Promise.resolve(true); } }, { origin: '' });
   let done; on.activate({ waitUntil: p => { done = p; } });
-  return done.then(() => assert.deepStrictEqual(gone, ['neongruft-v3', 'loopcrypt-v12']));
+  return done.then(() => assert.deepStrictEqual(gone, ['neongruft-v3', 'loopcrypt-v13']));
 });
 test('frostwing: the visor glows white as a third colour in the level and in the flying splinters', () => {
   const { ART } = require('./sprites.js'), white = f => ART['frostwing.' + f].join('').split('*').length - 1;
@@ -206,4 +206,13 @@ test('shade: the menu pictures come from the template of the user, not from the 
 });
 test('refund: the game adds it to the coins when it loads a save', () => {
   assert.match(read('game.js'), /save\.coins = n\(n\(old\.coins\) \+ C\.refund\(old\.owned\)\)/);
+});
+
+test('world map: pictures from the tiles of the user, one yellow in three depths, font covers names and lessons', () => {
+  const S = require('./scene.js'), { has } = require('./sprites.js'), C = require('./core.js'), game = read('game.js');
+  for (const k of ['gate', 'column', 'ruin', 'statue', 'chest', 'chestOpen']) assert.ok(S.ART[k].every(r => r.length === S.ART[k][0].length && /^[.#+*-]+$/.test(r)), k);
+  for (const l of require('./levels.js')) assert.ok([...l.name.toUpperCase()].every(has), l.name);
+  const L = require('./levels.js').slice(0, 3).map((l, i) => C.loadLevel(l, i));
+  for (const [k, g] of [['swipe', L[0]], ['loop', L[1]], ['aim', L[2]]]) for (const s of [C.guide(k, g), C.guide(k, g, true), C.guide(k, { ...g, turn: 9, loops: 1 }, false, true)]) assert.ok([...s.text].every(has), s.text);
+  assert.match(game, /function worldMap/); assert.match(read('index.html'), /id="skip"/);
 });
