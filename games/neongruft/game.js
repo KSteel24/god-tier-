@@ -24,7 +24,7 @@
   const save = { coins: 0, best: 0, shield: 0, mute: false, unlocked: 0, stars: [0, 0, 0, 0, 0], scores: [0, 0, 0, 0, 0], daily: { date: '', score: 0, ghost: [] }, seen: {}, ...C.cleanHeroes() };
   try {
     const old = JSON.parse(localStorage.getItem(KEY)) || {}, n = (v, max = 1e9) => Number.isFinite(v) ? Math.min(max, Math.max(0, Math.floor(v))) : 0;
-    save.coins = n(old.coins); save.best = n(old.best); save.shield = n(old.shield, C.MAX_SHIELD); save.mute = old.mute === true;
+    save.coins = n(n(old.coins) + C.refund(old.owned)); save.best = n(old.best); save.shield = n(old.shield, C.MAX_SHIELD); save.mute = old.mute === true;
     save.unlocked = n(old.unlocked, LEVELS.length - 1);
     for (let i = 0; i < LEVELS.length; i++) { save.stars[i] = n(old.stars && old.stars[i], 3); save.scores[i] = n(old.scores && old.scores[i]); }
     const day = old.daily || {};
@@ -464,21 +464,6 @@
       cut(tail, Math.min(end, mid), off, wide / 2, tint()); cut(Math.max(tail, mid), end, off, wide, skin().color);
     }
   }
-  function drawSwell(t) { // Axo: die Wasserspur schlaengelt sich im Takt des Schwanzes und laeuft hinten duenn aus
-    const [dx, dy] = t.d, head = Math.min(t.t, t.len) - 0.45;
-    for (let k = Math.ceil(Math.max(0, t.t - 4) * 24); k / 24 < head; k++) {
-      const old = (t.t - k / 24) / 4, off = Math.round(Math.sin(k / 24 * 3.4) * Math.min(1, old * 3) * 5) / 2 * u, w = (old < 0.3 ? 2 : old < 0.65 ? 1.5 : 1) * u, x = X(t.x + 0.5 + dx * k / 24), y = Y(t.y + 0.5 + dy * k / 24);
-      ctx.fillStyle = old > 0.5 ? tint() : skin().color; ctx.fillRect(x + (dy ? off - w / 2 : 0), y + (dx ? off - w / 2 : 0), dx ? u / 2 : w, dx ? w : u / 2);
-    }
-  }
-  function drawKeel(t) { // Fin: Kielwasser, laeuft hinter der Flosse als V auseinander
-    const [dx, dy] = t.d, head = Math.min(t.t, t.len) - 0.5;
-    for (let k = Math.ceil(Math.max(0, t.t - 4) * 12); k / 12 < head; k++) for (const s of [-1, 1]) {
-      const old = (t.t - k / 12) / 4; if (old > 0.7 && k % 6 > 2) continue;
-      const off = s * (1 + Math.round(old * 7) / 2) * u, w = (old < 0.55 ? 1 : 0.5) * u, x = X(t.x + 0.5 + dx * k / 12), y = Y(t.y + 0.5 + dy * k / 12);
-      ctx.fillStyle = old > 0.4 ? tint() : skin().color; ctx.fillRect(x + (dy ? off : 0) - u / 2, y + (dx ? off : 0) - u / 2, dx ? u : w, dx ? w : u);
-    }
-  }
   function drawComet(t) { // Frostwing: gezackter Eisschweif, innen hell, laeuft spitz aus
     const [dx, dy] = t.d, head = Math.min(t.t, t.len) - 0.4;
     for (const [cut, color] of [[0, tint()], [2, skin().color], [5, '#fff']]) for (let k = Math.ceil(Math.max(0, t.t - 3.6) * 12); k / 12 < head; k++) {
@@ -490,7 +475,7 @@
       }
     }
   }
-  const TRAIL = { none() {}, comet: drawComet, swell: drawSwell, keel: drawKeel, wind: drawWind, sand: drawSand, wake: drawWake };
+  const TRAIL = { none() {}, comet: drawComet, wind: drawWind, sand: drawSand, wake: drawWake };
   function drawTrail(t) {
     if (kind()) return TRAIL[F.trail(skin().id, calm())](t);
     const head = Math.min(t.t, t.len), [dx, dy] = t.d, cx = t.x + 0.5, cy = t.y + 0.5;

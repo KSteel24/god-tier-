@@ -6,8 +6,6 @@
   const KIND = {
     tengu: { bit: 'feather', step: 2.5, burst: 3, cuts: [[-4, 0.5, 2.6], [0, 0, 4.6, 2], [4, 0.9, 3]] },
     frostwing: { bit: 'shard', step: 0.45, burst: 9, cuts: [], trail: 'comet' },
-    axo: { bit: 'bubble', step: 0.6, burst: 6, cuts: [], trail: 'swell' },
-    fin: { bit: 'spray', step: 0.9, burst: 7, cuts: [], trail: 'keel' },
     plague: { bit: 'cloud', step: 0.36, burst: 4, cuts: [], trail: 'none' },
     cthulhu: { bit: 'bubble', step: 1.3, burst: 5, cuts: [], trail: 'wake' },
     anubis: { bit: 'sand', step: 0, burst: 10, cuts: [], trail: 'sand' },
@@ -17,7 +15,6 @@
     feather: { drag: 3, lift: -0.7, life: 0.65, room: [0.17, 0.13], side: 0.3, lag: 0.4, push: 2.2, at: 0.1, wide: 0.35, scale: 0.5, alpha: 1 },
     cloud: { drag: 4, lift: 0.3, life: 0.4, room: [0.36, 0.25], side: 0.08, lag: 0.2, push: 0.8, at: 0.2, wide: 0.12, scale: 0.75, alpha: 0.55 },
     bubble: { drag: 3, lift: 1.5, life: 0.6, room: [0.17, 0.13], side: 0.3, lag: 0.4, push: 2.2, at: 0.3, wide: 0.35, scale: 0.5, alpha: 1 },
-    spray: { drag: 2.5, lift: -3, life: 0.35, room: [0.17, 0.13], side: 0.3, lag: 0.3, push: 1.5, at: 0.3, wide: 0.35, scale: 0.5, alpha: 1 },
     shard: { drag: 2.5, lift: -3, life: 0.4, room: [0.17, 0.17], side: 0.24, lag: 0.7, push: 2.5, at: 0.3, wide: 0.35, scale: 0.5, alpha: 1 },
     sand: { drag: 2, lift: -4, life: 0.35, room: [0.17, 0.13], side: 0.3, lag: 0.4, push: 2.2, at: 0.3, wide: 0.35, scale: 0.5, alpha: 1 },
   };
@@ -29,7 +26,6 @@
     wisp: ['..##....', '.++++.+.', '++.+++++', '.++++.+.', '...+....'],
     bubble: [['..##..', '.#..#.', '#.#..#', '#....+', '.#..+.', '..++..'], ['.##.', '#..#', '#..+', '.++.']],
     pop: ['#...#', '.....', '..#..', '.....', '#...#'],
-    spray: [['.#..', '###.', '####', '.+++'], ['##', '#+']],
     shard: [['...*', '.*#.', '*##.', '##+.', '#+..'], ['.*.', '*#+', '.+.']],
     sand: [['.#+', '###', '++.'], ['##', '#+']],
   };

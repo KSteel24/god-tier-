@@ -4,22 +4,22 @@ Eigenes Wisch-Labyrinth für das iPhone im Hochformat. Frostwing, der geflügelt
 
 - Start: `npm start`, dann im Browser 127.0.0.1:8080 · Tests: `npm test`
 - Steuerung: wischen (ab 12 px, zwei Züge Puffer), Pfeiltasten oder WASD, `P`/`Esc` für Pause
-- Cyan ist Gefahr (Pink bei den blauen Figuren Frostwing, Raijin, Fin und Mecha-X): Stachelwände (nur beim Landen), Takt-Stacheln, Räder, Quallen, Flut. Frost hält alles an, eingefrorene Gegner zerspringen.
+- Cyan ist Gefahr (Pink bei den blauen Figuren Frostwing, Raijin und Mecha-X): Stachelwände (nur beim Landen), Takt-Stacheln, Räder, Quallen, Flut. Frost hält alles an, eingefrorene Gegner zerspringen.
 
 - **Lichtschlinge:** Die Flugspur leuchtet acht Züge lang. Wer sie kreuzt und damit eine Fläche umschließt, sprengt Gegner und Stacheln darin und bekommt alle Funde. Jede Fläche zahlt nur einmal.
 - **Zeitlupe:** Finger ruhig halten (oder `Umschalt`/Leertaste), ziehen zeigt Bahn, Landeplatz, Gefahr und Schlinge, loslassen fliegt, zurück zur Mitte bricht ab. Kostet Lichtenergie.
 - **Segen:** Nach jedem Endlos-Abschnitt 1 aus 3 (elf Arten, stapelbar, vom Seed bestimmt). Wischen links, hoch, rechts oder tippen.
 - **Tagesgruft:** Alle spielen am selben Datum dieselbe Gruft, ohne mitgebrachte Schilde. Der eigene beste Lauf des Tages fliegt grau mit. Teilen gibt nur Text an das Gerät weiter.
 
-- **Figuren:** sechzehn, einmal mit Münzen kaufen. Frostwing, Axo und Shade frei, Astronaut 50 und Tengu 150 (Allrounder), Kunoichi 100 und Shinigami 1200 (Spur hält länger), Raijin 200 und Orochi 3000 (mehr Lichtenergie), Jackal 350, Anubis 650 und Fin 1000 (startet mit Schild), Plague 500 und Vampire 1500 (langsamere Flut), Mecha-X 800 und Cthulhu 2000 (größere Sprengung). In der Tagesgruft zählt nur das Aussehen. Im Level laufen eigene einfarbige 12x12-Figuren (`sprites.js`), eine Kachel groß wie früher Glimm. Frostwing, Axo, Fin, Tengu, Plague, Cthulhu und Anubis sind feiner gezeichnet (24x24 auf derselben Kachel, eine Farbe plus Schatten, bei Frostwing dazu ein weißes Visier) und fliegen nicht als Kugel, sondern mit eigenem Dash: Eiskomet mit Splittern, Schlängelschwimmen mit Luftblasen, Haistoß mit V-förmigem Kielwasser, Sturzflug mit Federn, Giftwolke, Schwimmstoß mit Blasen, Schakalsprung mit Sand. Bei reduzierter Bewegung ohne Teilchen. Wer früher eine der ersten sechs Figuren gekauft hat, besitzt jetzt die mit derselben Kraft; Platz 0 ist jetzt Frostwing, Platz 7 Fin; Shade und Axo hat jeder gratis.
+- **Figuren:** vierzehn, einmal mit Münzen kaufen. Frostwing und Shade frei, Astronaut 50 und Tengu 150 (Allrounder), Kunoichi 100 und Shinigami 1200 (Spur hält länger), Raijin 200 und Orochi 3000 (mehr Lichtenergie), Jackal 350 und Anubis 650 (startet mit Schild), Plague 500 und Vampire 1500 (langsamere Flut), Mecha-X 800 und Cthulhu 2000 (größere Sprengung). In der Tagesgruft zählt nur das Aussehen. Im Level laufen eigene einfarbige 12x12-Figuren (`sprites.js`), eine Kachel groß wie früher Glimm. Frostwing, Tengu, Plague, Cthulhu und Anubis sind feiner gezeichnet (24x24 auf derselben Kachel, eine Farbe plus Schatten, bei Frostwing dazu ein weißes Visier) und fliegen nicht als Kugel, sondern mit eigenem Dash: Eiskomet mit Splittern, Sturzflug mit Federn, Giftwolke, Schwimmstoß mit Blasen, Schakalsprung mit Sand. Bei reduzierter Bewegung ohne Teilchen. Wer früher eine der ersten sechs Figuren gekauft hat, besitzt jetzt die mit derselben Kraft; Platz 0 ist jetzt Frostwing, Shade hat jeder gratis. Platz 7 und 15 sind aufgegeben und bleiben leer (`null`), damit sich kein Spielstand verschiebt; die 1000 Münzen für Platz 7 kommen beim Laden zurück.
 
 | Datei | Inhalt |
 |---|---|
 | `core.js` | Regeln, Löser, Generator (ohne DOM) |
 | `levels.js` | fünf Level, erzeugt mit `scripts/build-levels.js` |
 | `sprites.js` | Gegner, Funde, Symbole und Pixelschrift |
-| `heroes.js` | die sechzehn Figurenbilder für Titel, Auswahl und Icons (30 bis 52 Bildpunkte im Quadrat), aus Bildvorlagen des Nutzers gerastert, Axo und Fin aus der eigenen Level-Zeichnung |
-| `flight.js` | Pose, Spur und Teilchen der sieben feinen Figuren im Flug (ohne DOM) |
+| `heroes.js` | die vierzehn Figurenbilder für Titel, Auswahl und Icons (30 bis 52 Bildpunkte im Quadrat), aus Bildvorlagen des Nutzers gerastert |
+| `flight.js` | Pose, Spur und Teilchen der fünf feinen Figuren im Flug (ohne DOM) |
 | `game.js`, `style.css` | Darstellung, Eingabe, Klang |
 | `scripts/make-icons.js` | App-Icons |
 

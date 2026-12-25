@@ -367,6 +367,7 @@
   ];
   // Figuren: Reihenfolge ist der gespeicherte Index, nur hinten anhaengen. Die ersten sechs Plaetze behalten die Kraft, die dort frueher gekauft wurde.
   // gift = Segen von Haus aus, risk = eigene Gefahrenfarbe, wenn die Figur selbst cyan oder hellblau ist
+  // null = aufgegebener Platz (7 und 15): bleibt leer, damit sich in alten Spielstaenden nichts verschiebt
   const HEROES = [
     { id: 'frostwing', name: 'FROSTWING', color: '#8fdcff', cost: 0, perk: 'KANN ALLES EIN WENIG', risk: '#ff4df0' },
     { id: 'kunoichi', name: 'KUNOICHI', color: '#fa5d5b', cost: 100, perk: 'SPUR HÄLT LÄNGER', gift: 'lang' },
@@ -375,7 +376,7 @@
     { id: 'plague', name: 'PLAGUE', color: '#4df714', cost: 500, perk: 'LANGSAMERE FLUT', gift: 'ruhe' },
     { id: 'mecha', name: 'MECHA-X', color: '#86cfe8', cost: 800, perk: 'GRÖSSERE SPRENGUNG', gift: 'wucht', risk: '#ff4df0' },
     { id: 'astronaut', name: 'ASTRONAUT', color: '#dfe6f0', cost: 50, perk: 'KANN ALLES EIN WENIG' },
-    { id: 'fin', name: 'FIN', color: '#6fa8f0', cost: 1000, perk: 'STARTET MIT SCHILD', guard: 1, risk: '#ff4df0' },
+    null,
     { id: 'shinigami', name: 'SHINIGAMI', color: '#c053e7', cost: 1200, perk: 'SPUR HÄLT LÄNGER', gift: 'lang' },
     { id: 'vampire', name: 'VAMPIRE', color: '#f40230', cost: 1500, perk: 'LANGSAMERE FLUT', gift: 'ruhe' },
     { id: 'cthulhu', name: 'CTHULHU', color: '#df22be', cost: 2000, perk: 'GRÖSSERE SPRENGUNG', gift: 'wucht' },
@@ -383,9 +384,9 @@
     { id: 'tengu', name: 'TENGU', color: '#fdd405', cost: 150, perk: 'KANN ALLES EIN WENIG' },
     { id: 'shade', name: 'SHADE', color: '#bf51e6', cost: 0, perk: 'KANN ALLES EIN WENIG' },
     { id: 'anubis', name: 'ANUBIS', color: '#ffab1a', cost: 650, perk: 'STARTET MIT SCHILD', guard: 1 },
-    { id: 'axo', name: 'AXO', color: '#ff9ec4', cost: 0, perk: 'KANN ALLES EIN WENIG' },
+    null,
   ];
-  const SHELF = HEROES.map((h, i) => i).sort((a, b) => HEROES[a].cost - HEROES[b].cost); // Reihenfolge in der Auswahl
+  const SHELF = HEROES.flatMap((h, i) => h ? [i] : []).sort((a, b) => HEROES[a].cost - HEROES[b].cost); // Reihenfolge in der Auswahl
   const boon = (g, name) => (g.boons[name] || 0) + (HEROES[g.hero].gift === name ? 1 : 0);
   function equip(g, hero) {
     g.hero = hero; g.guard = HEROES[hero].guard || 0; g.energy = maxEnergy(g);
@@ -405,9 +406,15 @@
   const cameraX = (x, view, cols, follow) => follow ? x - view / 2 : (cols - view) / 2;
 
   function cleanHeroes(owned, hero) {
-    const free = HEROES.flatMap((h, i) => h.cost ? [] : [i]); // Gratisfiguren gehoeren auch alten Spielstaenden
-    const list = [...new Set([...free, ...(Array.isArray(owned) ? owned : [])])].filter(i => Number.isInteger(i) && i in HEROES);
+    const free = HEROES.flatMap((h, i) => !h || h.cost ? [] : [i]); // Gratisfiguren gehoeren auch alten Spielstaenden
+    const list = [...new Set([...free, ...(Array.isArray(owned) ? owned : [])])].filter(i => Number.isInteger(i) && HEROES[i]);
     return { owned: list, hero: list.includes(hero) ? hero : 0 };
+  }
+  // Platz 7 kostete 1000 Muenzen und kommt zurueck, solange er noch im Spielstand steht (cleanHeroes wirft ihn danach hinaus).
+  // Auf der Testseite waren 4, 7, 10, 12 und 14 gratis und stehen deshalb genau so vorn: dort wurde nichts bezahlt
+  function refund(owned) {
+    if (!Array.isArray(owned) || !owned.includes(7)) return 0;
+    return owned.filter(i => ![0, 13, 15].includes(i)).slice(0, 5).join() === '4,7,10,12,14' ? 0 : 1000;
   }
   // Eigener Zufallsstrom aus Seed und Abschnitt: unabhaengig davon, wie gespielt wurde
   function offerFor(g, section) {
@@ -676,7 +683,7 @@
   }
 
   const api = { T, W, H, SPEED, MAX_SHIELD, RHYTHM_PERIOD, RHYTHM_SAFE, solid, slide, solve, timedOn, labyrinth, arm, makeChunk, newGame, loadLevel, analyze, tour, move, tick, route, flyerPos, rhythmOn, multiplier, score, rand, int,
-    HEROES, SHELF, pickHero, buyHero, cameraX, cleanHeroes, LIGHT_MOVES, BOONS, MAX_LOG, loopIn, preview, unstuck, offerFor, choose, lightMoves, maxEnergy, dailySeed, ghostAt, cleanLog, shareText };
+    HEROES, SHELF, pickHero, buyHero, cameraX, cleanHeroes, refund, LIGHT_MOVES, BOONS, MAX_LOG, loopIn, preview, unstuck, offerFor, choose, lightMoves, maxEnergy, dailySeed, ghostAt, cleanLog, shareText };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Core = api;
 })(this);

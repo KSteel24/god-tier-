@@ -448,40 +448,42 @@ test('levels: every level has several circles to fly', () => {
 });
 
 // ---------- Figuren ----------
-const who = name => C.HEROES.findIndex(h => h.id === name);
-test('heroes: sixteen with fixed order and price, Frostwing is first, Shade and Axo are free too, Orochi costs most', () => {
-  assert.deepStrictEqual(C.HEROES.map(h => [h.id, h.cost]), [['frostwing', 0], ['kunoichi', 100], ['raijin', 200], ['jackal', 350], ['plague', 500], ['mecha', 800],
-    ['astronaut', 50], ['fin', 1000], ['shinigami', 1200], ['vampire', 1500], ['cthulhu', 2000], ['orochi', 3000], ['tengu', 150], ['shade', 0], ['anubis', 650], ['axo', 0]]);
-  assert.deepStrictEqual(C.SHELF.slice(0, 3), [0, 13, 15]);
-  assert.strictEqual(Math.max(...C.HEROES.map(h => h.cost)), C.HEROES[who('orochi')].cost);
+const who = name => C.HEROES.findIndex(h => h && h.id === name);
+const CAST = C.HEROES.filter(Boolean); // ohne die aufgegebenen Plaetze
+test('heroes: fourteen with fixed slot and price, Frostwing is first, Shade is free too, Orochi costs most', () => {
+  assert.deepStrictEqual(C.HEROES.map(h => h && [h.id, h.cost]), [['frostwing', 0], ['kunoichi', 100], ['raijin', 200], ['jackal', 350], ['plague', 500], ['mecha', 800],
+    ['astronaut', 50], null, ['shinigami', 1200], ['vampire', 1500], ['cthulhu', 2000], ['orochi', 3000], ['tengu', 150], ['shade', 0], ['anubis', 650], null]);
+  assert.strictEqual(CAST.length, 14);
+  assert.deepStrictEqual(C.SHELF.slice(0, 2), [0, 13]);
+  assert.strictEqual(Math.max(...CAST.map(h => h.cost)), C.HEROES[who('orochi')].cost);
   assert.strictEqual(C.newGame(1).hero, 0);
 });
-test('heroes: every one of the six perks belongs to two, the shield to three, plus five all-rounders', () => {
+test('heroes: every one of the six perks belongs to two, plus four all-rounders', () => {
   const perk = h => h.gift || (h.guard ? 'guard' : 'none'), n = {};
-  for (const h of C.HEROES) (n[perk(h)] = n[perk(h)] || []).push(h.perk);
+  for (const h of CAST) (n[perk(h)] = n[perk(h)] || []).push(h.perk);
   assert.deepStrictEqual(Object.keys(n).sort(), ['glut', 'guard', 'lang', 'none', 'ruhe', 'wucht']);
-  for (const [k, texts] of Object.entries(n)) assert.ok(texts.length === ({ none: 5, guard: 3 }[k] || 2) && new Set(texts).size === 1, k);
+  for (const [k, texts] of Object.entries(n)) assert.ok(texts.length === ({ none: 4 }[k] || 2) && new Set(texts).size === 1, k);
 });
 test('heroes: slots bought with the first six keep their perk, and none of the new ones is given away', () => {
   assert.deepStrictEqual(C.HEROES.slice(0, 6).map(h => h.gift || h.guard || 0), [0, 'lang', 'glut', 1, 'ruhe', 'wucht']);
-  assert.deepStrictEqual(C.cleanHeroes([0, 1, 2, 3, 4, 5], 5), { owned: [0, 13, 15, 1, 2, 3, 4, 5], hero: 5 });
+  assert.deepStrictEqual(C.cleanHeroes([0, 1, 2, 3, 4, 5], 5), { owned: [0, 13, 1, 2, 3, 4, 5], hero: 5 });
   const s = { coins: 3000, ...C.cleanHeroes([0, 5], 5) };
   assert.strictEqual(C.pickHero(s, who('orochi')), false);
   assert.strictEqual(C.buyHero(s, who('orochi')), true);
-  assert.deepStrictEqual(s, { coins: 0, owned: [0, 13, 15, 5, 11], hero: 11 });
+  assert.deepStrictEqual(s, { coins: 0, owned: [0, 13, 5, 11], hero: 11 });
 });
 test('heroes: Anubis has his own slot, costs 650 and starts with a shield, Jackal keeps his', () => {
-  assert.deepStrictEqual([who('anubis'), who('jackal'), C.HEROES.length], [14, 3, 16]);
+  assert.deepStrictEqual([who('anubis'), who('jackal')], [14, 3]);
   const s = { coins: 700, ...C.cleanHeroes([0, 3, 12, 13], 3) }; // Spielstand von vorher: Jackal bleibt, Anubis ist nicht geschenkt
-  assert.deepStrictEqual([s.owned, s.hero, C.pickHero(s, 14)], [[0, 13, 15, 3, 12], 3, false]);
+  assert.deepStrictEqual([s.owned, s.hero, C.pickHero(s, 14)], [[0, 13, 3, 12], 3, false]);
   assert.strictEqual(C.buyHero(s, 14), true);
-  assert.deepStrictEqual(s, { coins: 50, owned: [0, 13, 15, 3, 12, 14], hero: 14 });
-  assert.deepStrictEqual(C.cleanHeroes(s.owned, s.hero), { owned: [0, 13, 15, 3, 12, 14], hero: 14 });
+  assert.deepStrictEqual(s, { coins: 50, owned: [0, 13, 3, 12, 14], hero: 14 });
+  assert.deepStrictEqual(C.cleanHeroes(s.owned, s.hero), { owned: [0, 13, 3, 12, 14], hero: 14 });
   assert.strictEqual(C.buyHero({ coins: 649, owned: [0], hero: 0 }, 14), false);
   assert.deepStrictEqual([C.newGame(1, 14).guard, C.loadLevel(LEVELS[0], 0, 14).guard], [1, 1]);
 });
 test('heroes: the shelf shows each one once, cheapest first', () => {
-  assert.deepStrictEqual([...C.SHELF].sort((a, b) => a - b), C.HEROES.map((h, i) => i));
+  assert.deepStrictEqual([...C.SHELF].sort((a, b) => a - b), C.HEROES.flatMap((h, i) => h ? [i] : []));
   assert.ok(C.SHELF.every((h, i) => !i || C.HEROES[C.SHELF[i - 1]].cost < C.HEROES[h].cost || !C.HEROES[h].cost));
 });
 test('heroes: each perk works, in endless mode and in levels', () => {
@@ -492,7 +494,7 @@ test('heroes: each perk works, in endless mode and in levels', () => {
   assert.ok(after(who('plague')) < after(0));
   const wide = hero => { const g = on(ring(), 1, 1, { hero }); g.grid[0][3] = T.SPIKE; fly(g, lap); return g.grid[0][3]; };
   assert.deepStrictEqual([wide(0), wide(who('mecha'))], [T.SPIKE, T.WALL]);
-  assert.deepStrictEqual([who('fin'), who('shinigami'), who('orochi')].map(h => { const g = C.newGame(1, h); return [g.guard, C.lightMoves(g), g.energy]; }), [[1, 8, 100], [0, 11, 100], [0, 8, 140]]);
+  assert.deepStrictEqual([who('anubis'), who('shinigami'), who('orochi')].map(h => { const g = C.newGame(1, h); return [g.guard, C.lightMoves(g), g.energy]; }), [[1, 8, 100], [0, 11, 100], [0, 8, 140]]);
   assert.ok(after(who('vampire')) < after(0)); assert.strictEqual(wide(who('cthulhu')), T.WALL);
   assert.deepStrictEqual([C.loadLevel(LEVELS[0], 0, who('raijin')).energy, C.loadLevel(LEVELS[0], 0, who('jackal')).guard], [140, 1]);
 });
@@ -520,16 +522,29 @@ test('heroes: buying costs coins once, choosing an owned one is free', () => {
   assert.strictEqual(C.buyHero({ coins: 100, owned: [0], hero: 0 }, 1), true, 'exact amount is enough');
 });
 test('heroes: old and damaged saves fall back to what is owned', () => {
-  assert.deepStrictEqual(C.cleanHeroes(undefined, undefined), { owned: [0, 13, 15], hero: 0 });
-  assert.deepStrictEqual(C.cleanHeroes([1, 'x', 16, 99, 3, 3, -1, 1.5], 3), { owned: [0, 13, 15, 1, 3], hero: 3 });
-  assert.deepStrictEqual(C.cleanHeroes([1], 5), { owned: [0, 13, 15, 1], hero: 0 });
-  // Platz 0 zeigt jetzt Frostwing, Platz 7 Fin; Shade und Axo sind fuer alle da, Gekauftes und Muenzen bleiben
-  assert.deepStrictEqual([C.cleanHeroes([0, 7], 7), C.HEROES[7].id, C.HEROES[7].guard, C.HEROES[7].risk], [{ owned: [0, 13, 15, 7], hero: 7 }, 'fin', 1, '#ff4df0']);
+  assert.deepStrictEqual(C.cleanHeroes(undefined, undefined), { owned: [0, 13], hero: 0 });
+  assert.deepStrictEqual(C.cleanHeroes([1, 'x', 16, 99, 3, 3, -1, 1.5], 3), { owned: [0, 13, 1, 3], hero: 3 });
+  assert.deepStrictEqual(C.cleanHeroes([1], 5), { owned: [0, 13, 1], hero: 0 });
   const s = { coins: 7, ...C.cleanHeroes([0, 3, 12], 0) };
-  assert.deepStrictEqual([s.owned.map(i => C.HEROES[i].id), C.HEROES[s.hero].id], [['frostwing', 'shade', 'axo', 'jackal', 'tengu'], 'frostwing']);
-  assert.strictEqual(s.coins, 7); assert.ok(C.pickHero({ ...s }, who('axo')) && !C.HEROES[who('axo')].cost && C.HEROES[0].risk === '#ff4df0');
+  assert.deepStrictEqual([s.owned.map(i => C.HEROES[i].id), C.HEROES[s.hero].id], [['frostwing', 'shade', 'jackal', 'tengu'], 'frostwing']);
   assert.ok(C.pickHero(s, who('shade')) && !C.pickHero(s, who('orochi')));
-  assert.deepStrictEqual(C.cleanHeroes(s.owned, s.hero), { owned: [0, 13, 15, 3, 12], hero: 13 });
+  assert.deepStrictEqual(C.cleanHeroes(s.owned, s.hero), { owned: [0, 13, 3, 12], hero: 13 });
+});
+
+test('heroes: Fin and Axo are gone, every other slot stays, whoever had them falls back to Frostwing', () => {
+  for (const gone of [7, 15]) {
+    assert.deepStrictEqual(C.cleanHeroes([0, 13, 3, gone, 12], gone), { owned: [0, 13, 3, 12], hero: 0 });
+    assert.deepStrictEqual(C.cleanHeroes([0, 13, 3, gone, 12], 12), { owned: [0, 13, 3, 12], hero: 12 });
+    const s = { coins: 9999, owned: [0], hero: 0 };
+    assert.deepStrictEqual([C.pickHero(s, gone), C.buyHero(s, gone), C.SHELF.includes(gone), s.coins], [false, false, false, 9999]);
+  }
+  assert.deepStrictEqual([1, 8, 14].map(i => C.HEROES[i].id), ['kunoichi', 'shinigami', 'anubis']);
+});
+test('heroes: the 1000 coins paid for slot 7 come back once, the free test page earns nothing', () => {
+  assert.deepStrictEqual([[0, 13, 7], [0, 13, 15, 3, 12, 7], [0, 7, 4, 10, 12, 14], [0, 7, 7]].map(o => C.refund(o)), [1000, 1000, 1000, 1000]);
+  assert.deepStrictEqual([undefined, null, 'x', {}, [], [0, 13, 15, 3], ['7'], C.cleanHeroes([0, 13, 7], 7).owned].map(o => C.refund(o)), [0, 0, 0, 0, 0, 0, 0, 0]);
+  // Testseite: fuenf Figuren gratis, stehen immer vorn und in dieser Reihenfolge; so auch nach dem Laden in der echten Fassung
+  assert.deepStrictEqual([[0, 4, 7, 10, 12, 13, 14], [0, 4, 7, 10, 12, 13, 14, 15, 3], [0, 13, 15, 4, 7, 10, 12, 14, 3]].map(o => C.refund(o)), [0, 0, 0]);
 });
 
 test('camera like the videos: levels keep the hero centred, endless stays put sideways', () => {

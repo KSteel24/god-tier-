@@ -30,8 +30,8 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .pick .turn { width: 48px; height: 48px; display: grid; place-items: center; }
 .pick .face { display: grid; place-items: center; min-width: 88px; }
 .pick .face.locked > canvas:first-child { filter: brightness(.85); }
-.shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 72px)); gap: 6px; }
-.shelf button { min-height: 80px; display: grid; justify-items: center; align-content: center; gap: 6px; border: 3px solid #4a4300; background: #000; }
+.shelf { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: 100%; max-width: 334px; } /* fuenf je Reihe, letzte mittig */
+.shelf button { width: calc((100% - 24px) / 5); min-height: 80px; display: grid; justify-items: center; align-content: center; gap: 6px; border: 3px solid #4a4300; background: #000; }
 .shelf button[aria-pressed=true] { border-color: var(--gelb); }
 .shelf .row { gap: 4px; min-height: 12px; }
 .chosen { min-height: 50px; display: grid; place-items: center; } /* gleich hoch wie der Kaufknopf, damit nichts springt */
