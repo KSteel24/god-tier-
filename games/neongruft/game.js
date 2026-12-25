@@ -1,7 +1,7 @@
 'use strict';
 // Darstellung, Eingabe, Klang. Spielregeln stehen in core.js.
 (() => {
-  const C = window.Core, T = C.T, S = window.Sprites, A = window.HeroArt, LEVELS = window.LEVELS;
+  const C = window.Core, T = C.T, S = window.Sprites, A = window.HeroArt, F = window.Flight, LEVELS = window.LEVELS;
   const $ = id => document.getElementById(id);
   const cv = $('c'), ctx = cv.getContext('2d'), menu = $('menu'), pauseBtn = $('pause'), live = $('live');
   const calmQuery = matchMedia('(prefers-reduced-motion: reduce)');
@@ -10,6 +10,7 @@
   const YELLOW = '#ffe600', CYAN = '#1ff0d0', ICE = '#c3cfe0', P = 12, BAND = 5;
   // Farbe und Fugenmuster je Abschnitt; Gelb gehoert den Funden, Cyan der Gefahr (danger())
   const THEMES = [['#b9b5b6', 0], ['#bd4128', 1], ['#8b55ff', 0], ['#2fa14f', 2], ['#d32a55', 1], ['#4a66ff', 0], ['#c43fd0', 2], ['#c77a2c', 1]];
+  const WAY = { up: [0, 1], down: [0, -1], left: [-1, 0], right: [1, 0] };
   const TURN = { down: 0, left: Math.PI / 2, up: Math.PI, right: -Math.PI / 2 };
   const ITEM = { [T.COIN]: 'coin', [T.STAR]: 'star', [T.SHIELD]: 'shield', [T.FREEZE]: 'flake', [T.MAGNET]: 'magnet' };
   const BOON_ICON = { lang: 'ring', glut: 'lamp', ruhe: 'wave', sog: 'magnet', schild: 'shield', gier: 'coin', funke: 'spark', frost: 'flake', wucht: 'boom', hall: 'push', atem: 'glass' };
@@ -36,7 +37,7 @@
   // ---------- Zustand ----------
   let g = C.newGame(1), mode = 'demo', level = 0, screen = 'title', clock = 0;
   let W = 0, H = 0, dpr = 1, cell = 24, u = 2, ox = 0, camx = 0, safeTop = 0, safeBottom = 0, cam = 0;
-  let anim = null, queued = [], stand = 'down', landed = 9, trails = [], parts = [], dust = [], notes = [], banner = null, shake = 0, death = null, demoWait = 0;
+  let anim = null, queued = [], stand = 'down', landed = 9, nose = '', trails = [], bits = [], parts = [], dust = [], notes = [], banner = null, shake = 0, death = null, demoWait = 0;
   let touch = null, aimDir = '', keyAim = false, blasts = [], orbs = [], hint = null, log = [], ghost = [], day = '', banked = 0, boonAt = 0, view = save.hero;
   const skin = () => C.HEROES[save.hero]; // nur Aussehen; Kraefte stecken in g.hero
   const danger = () => skin().risk || CYAN;
@@ -112,7 +113,7 @@
     g = m === 'level' ? C.loadLevel(LEVELS[i], i, save.hero) : m === 'endless' ? C.newGame((Math.random() * 2 ** 31) | 0, save.hero) : C.newGame(m === 'daily' ? C.dailySeed(day = today()) : (Math.random() * 2 ** 31) | 0);
     if (m === 'level' || m === 'endless') g.shield = save.shield; // Tagesgruft: gleiche Bedingungen fuer jeden Lauf
     blasts = []; orbs = []; hint = null; log = []; banked = 0; ghost = m === 'daily' && save.daily.date === day ? save.daily.ghost : [];
-    anim = null; queued = []; trails = []; parts = []; dust = []; notes = []; banner = null; death = null; shake = 0; landed = 9; pages = new Map();
+    anim = null; queued = []; trails = []; bits = []; parts = []; dust = []; notes = []; banner = null; death = null; shake = 0; landed = 9; nose = ''; pages = new Map();
     stand = solidAt(g.x, g.y - 1) ? 'down' : solidAt(g.x, g.y + 1) ? 'up' : solidAt(g.x - 1, g.y) ? 'left' : 'right';
     zoom(); cam = camTarget(g.y);
   }
@@ -142,7 +143,7 @@
     if (!r) { stand = dir; return false; } // direkt an der Wand: Figur setzt sich um
     const flight = r.bounced ? (r.path.length) / 2 : r.path.length;
     anim = { pts: [from, ...r.path], t: ahead, dir, r, flight, old, done: 0, gate: g.current > gate ? g.current : 0 };
-    trails.push({ x: from[0], y: from[1], d: { up: [0, 1], down: [0, -1], left: [-1, 0], right: [1, 0] }[dir], len: flight, t: ahead, ticks: r.events.filter(e => e.t === T.DOT && e.i < flight).map(e => e.i + 1) });
+    trails.push({ x: from[0], y: from[1], d: WAY[dir], len: flight, t: ahead, ticks: r.events.filter(e => e.t === T.DOT && e.i < flight).map(e => e.i + 1) });
     if (mode === 'daily' && !r.bounced && log.length < C.MAX_LOG) log.push([Math.round(at * 1000) / 1000, ...from, g.x, g.y]);
     noise(0.1, 0.16, 900, 4200);
     keep();
@@ -192,12 +193,13 @@
   function land() {
     const a = anim, over = a.t - (a.pts.length - 1); a.t = Infinity; passed(a); anim = null;
     if (g.dead) { queued = []; return die(); }
-    landed = 0;
+    landed = 0; nose = a.r.bounced ? '' : a.dir;
     if (a.r.bounced) guarded(g.x, g.y);
     else {
       stand = a.dir; tone(130, 0.06, 'square', 0.12, 55);
-      const [dx, dy] = { up: [0, 1], down: [0, -1], left: [-1, 0], right: [1, 0] }[a.dir];
-      for (let i = 0; i < (calm() ? 0 : 6); i++) { const way = i % 2 ? 1 : -1, v = 2 + Math.random() * 5; parts.push({ x: g.x + 0.5 + dx * 0.45, y: g.y + 0.5 + dy * 0.45, vx: dx ? -dx * 1.5 : way * v, vy: dy ? -dy * 1.5 : way * v, life: 0.1 + Math.random() * 0.15, color: hue() }); }
+      const [dx, dy] = WAY[a.dir];
+      if (kind()) bits.push(...F.burst(skin().id, [g.x + 0.5, g.y + 0.5], [dx, dy], calm()));
+      for (let i = 0; i < (calm() || kind() ? 0 : 6); i++) { const way = i % 2 ? 1 : -1, v = 2 + Math.random() * 5; parts.push({ x: g.x + 0.5 + dx * 0.45, y: g.y + 0.5 + dy * 0.45, vx: dx ? -dx * 1.5 : way * v, vy: dy ? -dy * 1.5 : way * v, life: 0.1 + Math.random() * 0.15, color: hue() }); }
     }
     if (a.gate) { banner = { s: 'ABSCHNITT ' + (a.gate + 1), t: 1.3 }; const c = g.chunks[a.gate - 1], p = a.gate - 1; pages.delete(p); pages.delete(p + 1); spark(c.exitX + 0.5, c.base + C.H - 0.5, YELLOW, 12, 4); chime([0, 7, 12], 330); }
     if (g.won) { queued = []; return win(); }
@@ -424,7 +426,47 @@
   }
   const blip = (x, y, w = 1, h = w) => ctx.fillRect(X(x), Y(y), w * u, h * u);
 
+  // Eigener Flug der feinen Figuren (flight.js); wind, sand und wake ersetzen die drei Fahrtlinien
+  const kind = () => F.KIND[skin().id], tint = () => S.SHADE[skin().color];
+  function drawBit(b) {
+    if (!kind()) return;
+    const q = F.BITS[b.bit], h = q.scale * u, rows = F.look(b), m = b.bit === 'feather' && b.n & 1 ? -1 : 1, x = snap(X(b.x)), y = snap(Y(b.y)), a = rows[0].length >> 1, k = rows.length >> 1;
+    ctx.globalAlpha = (b.life > 0.3 ? 1 : b.life > 0.15 ? 0.6 : 0.3) * q.alpha;
+    rows.forEach((r, j) => [...r].forEach((c, i) => { if (c !== '.') { ctx.fillStyle = c === '+' ? tint() : skin().color; ctx.fillRect(x + m * (i - a) * h, y + (j - k) * h, h, h); } }));
+    ctx.globalAlpha = 1;
+  }
+  const grain = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+  function drawSand(t) { // Anubis: Sand wirbelt hinter den Pfoten auf, wird breiter und duenner
+    const [dx, dy] = t.d, head = Math.min(t.t, t.len) - 0.45;
+    for (let k = Math.max(0, Math.ceil((t.t - 6) * 11)); k / 11 < head; k++) {
+      const old = (t.t - k / 11) / 6, r = grain(k + t.x * 9 + t.y * 31); if (old > 0.35 + r * 0.65) continue;
+      const off = (grain(k + 0.5) - 0.5) * 2 * (1.5 + old * 6) * u, size = (r > 0.6 ? 1.5 : 1) * (old > 0.6 ? 0.5 : 1) * u, x = X(t.x + 0.5 + dx * k / 11), y = Y(t.y + 0.5 + dy * k / 11);
+      ctx.fillStyle = k % 3 ? skin().color : tint(); ctx.fillRect(snap(x + (dy ? off : 0) - size / 2), snap(y + (dx ? off : 0) - size / 2), size, size);
+    }
+  }
+  function drawWake(t) { // Cthulhu: zwei Wellenlinien wie Wasser hinter den Fangarmen
+    const [dx, dy] = t.d, head = Math.min(t.t, t.len) - 0.5, from = Math.max(0, t.t - 4.5);
+    for (let k = Math.ceil(from * 12); k / 12 < head; k++) for (const s of [-1, 1]) {
+      const old = (t.t - k / 12) / 4.5; if (old > 0.75 && k % 4 > 1) continue;
+      const off = s * (3 + Math.round(Math.sin(k / 12 * 4.2) * 2.6) / 2) * u, x = X(t.x + 0.5 + dx * k / 12), y = Y(t.y + 0.5 + dy * k / 12);
+      ctx.fillStyle = old > 0.45 ? tint() : skin().color; ctx.fillRect(x + (dy ? off : 0) - u / 2, y + (dx ? off : 0) - u / 2, u, u);
+    }
+  }
+  function drawWind(t) { // Windschnitte: vorn kraeftig, hinten duenn und dunkel, enden hinter der Figur
+    const [dx, dy] = t.d, cx = t.x + 0.5, cy = t.y + 0.5, head = Math.min(t.t, t.len) - 0.55;
+    const cut = (a, b, off, w, color) => {
+      a = Math.max(0, a); if (b <= a) return;
+      const p = X(cx + dx * a), q = Y(cy + dy * a), r = X(cx + dx * b), s = Y(cy + dy * b), o = (off - w / 2) * u; ctx.fillStyle = color;
+      if (dx) ctx.fillRect(Math.min(p, r), q + o, Math.abs(r - p), w * u); else ctx.fillRect(p + o, Math.min(q, s), w * u, Math.abs(s - q));
+    };
+    for (const [off, gap, len, wide = 1] of kind().cuts.length ? kind().cuts : F.KIND.tengu.cuts) {
+      const end = head - (t.t < t.len ? gap : 0), tail = t.t - 0.55 - gap - len, mid = tail + len * 0.45;
+      cut(tail, Math.min(end, mid), off, wide / 2, tint()); cut(Math.max(tail, mid), end, off, wide, skin().color);
+    }
+  }
+  const TRAIL = { none() {}, wind: drawWind, sand: drawSand, wake: drawWake };
   function drawTrail(t) {
+    if (kind()) return TRAIL[F.trail(skin().id, calm())](t);
     const head = Math.min(t.t, t.len), [dx, dy] = t.d, cx = t.x + 0.5, cy = t.y + 0.5;
     const bar = (from, off, width = 1) => { // vom Schweif bis zur Kugel, quer um off Bildpunkte versetzt
       if (head <= from) return;
@@ -468,7 +510,7 @@
     const p = aimDir && C.preview(g, aimDir);
     if (!p) return;
     if (p.loop) { ctx.fillStyle = YELLOW; for (const [x, y] of p.loop.inside) for (const [i, j] of [[1, 1], [7, 1], [4, 4], [10, 4], [1, 7], [7, 7], [4, 10], [10, 10]]) ctx.fillRect(X(x) + i * u, Y(y + 1) + j * u, u, u); }
-    const color = p.cause ? danger() : '#fff', [dx, dy] = { up: [0, 1], down: [0, -1], left: [-1, 0], right: [1, 0] }[aimDir];
+    const color = p.cause ? danger() : '#fff', [dx, dy] = WAY[aimDir];
     ctx.fillStyle = color;
     for (let i = 1.5; i <= p.path.length - 0.5; i += 0.5) ctx.fillRect(X(g.x + 0.5 + dx * i) - u, Y(g.y + 0.5 + dy * i) - u, 2 * u, 2 * u);
     if (p.cause) stamp('cross', p.x + 0.5, p.y + 0.5, danger()); else { ctx.globalAlpha = 0.7; stamp(skin().id + '.stand', p.x + 0.5, p.y + 0.5, '#ffffff', TURN[aimDir]); ctx.globalAlpha = 1; }
@@ -517,6 +559,7 @@
     if (ghost.length) { const q = C.ghostAt(ghost, g.t); if (q && q.y < top && q.y > bottom) { stamp(q.flying ? 'ball' : skin().id + '.stand', q.x + 0.5, q.y + 0.5, GHOST); } }
     if (aiming()) drawAim();
     ctx.fillStyle = skin().color; for (const t of trails) drawTrail(t);
+    for (const b of bits) drawBit(b);
     drawHero();
     const [hx, hy] = heroAt();
     for (const o of orbs) if (o.t > 0) { const f = (o.t / 0.38) ** 2, x = o.x + (hx + 0.5 - o.x) * f, y = o.y + (hy + 0.5 - o.y) * f; if (o.name) stamp(o.name, x, y, YELLOW); else { ctx.fillStyle = YELLOW; ctx.fillRect(X(x) - u, Y(y) - u, 2 * u, 2 * u); } }
@@ -541,6 +584,8 @@
     if (g.dead && !anim) return;
     const [x, y] = heroAt();
     if (g.invuln > 0 && Math.floor(clock * 14) & 1) return;
+    const own = F.pose(skin().id, anim, landed, nose, calm()); // zeigt in Flugrichtung oder steht an der Wand
+    if (own) return own.dir ? stamp(own.name, x + 0.5, y + 0.5, skin().color, { up: -Math.PI / 2, down: Math.PI / 2 }[own.dir] || 0, own.dir === 'left' ? -1 : 1) : stamp(own.name, x + 0.5, y + 0.5, skin().color, TURN[stand]);
     if (anim) return stamp('ball', x + 0.5, y + 0.5, skin().color);
     const beat = clock % 3.1, name = landed < 0.09 ? 'land' : beat < 0.13 ? 'blink' : !calm() && Math.floor(clock * 2.6) & 1 ? 'idle' : 'stand';
     stamp(skin().id + '.' + name, x + 0.5, y + 0.5, skin().color, TURN[stand], clock % 7 > 4.6 ? -1 : 1);
@@ -604,6 +649,8 @@
     if (g.shield + g.guard < had) { guarded(g.x, g.y); keep(); }
     for (const t of trails) t.t += dt * C.SPEED;
     trails = trails.filter(t => t.t < t.len + 5.4);
+    if (anim && kind()) bits.push(...F.shed(skin().id, anim, anim.pts[0], WAY[anim.dir], calm()));
+    bits = F.drift(bits, dt, solidAt);
     if (anim) { anim.t += dt * C.SPEED; if (anim.t >= anim.pts.length - 1) land(); else passed(anim); }
     else if (g.dead && !death) die();
     const age = list => list.filter(p => (p.life -= dt) > 0);

@@ -449,18 +449,18 @@ test('levels: every level has several circles to fly', () => {
 
 // ---------- Figuren ----------
 const who = name => C.HEROES.findIndex(h => h.id === name);
-test('heroes: fourteen with fixed order and price, Goldmask is first, Shade is free too, Orochi costs most', () => {
+test('heroes: fifteen with fixed order and price, Goldmask is first, Shade is free too, Orochi costs most', () => {
   assert.deepStrictEqual(C.HEROES.map(h => [h.id, h.cost]), [['goldmask', 0], ['kunoichi', 100], ['raijin', 200], ['jackal', 350], ['plague', 500], ['mecha', 800],
-    ['astronaut', 50], ['valkyrie', 1000], ['shinigami', 1200], ['vampire', 1500], ['cthulhu', 2000], ['orochi', 3000], ['tengu', 150], ['shade', 0]]);
+    ['astronaut', 50], ['valkyrie', 1000], ['shinigami', 1200], ['vampire', 1500], ['cthulhu', 2000], ['orochi', 3000], ['tengu', 150], ['shade', 0], ['anubis', 650]]);
   assert.deepStrictEqual(C.SHELF.slice(0, 2), [0, 13]);
   assert.strictEqual(Math.max(...C.HEROES.map(h => h.cost)), C.HEROES[who('orochi')].cost);
   assert.strictEqual(C.newGame(1).hero, 0);
 });
-test('heroes: every one of the six perks belongs to two, plus Goldmask and Shade as all-rounders', () => {
+test('heroes: every one of the six perks belongs to two, the shield to three, plus four all-rounders', () => {
   const perk = h => h.gift || (h.guard ? 'guard' : 'none'), n = {};
   for (const h of C.HEROES) (n[perk(h)] = n[perk(h)] || []).push(h.perk);
   assert.deepStrictEqual(Object.keys(n).sort(), ['glut', 'guard', 'lang', 'none', 'ruhe', 'wucht']);
-  for (const [k, texts] of Object.entries(n)) assert.ok(texts.length === (k === 'none' ? 4 : 2) && new Set(texts).size === 1, k);
+  for (const [k, texts] of Object.entries(n)) assert.ok(texts.length === ({ none: 4, guard: 3 }[k] || 2) && new Set(texts).size === 1, k);
 });
 test('heroes: slots bought with the first six keep their perk, and none of the new ones is given away', () => {
   assert.deepStrictEqual(C.HEROES.slice(0, 6).map(h => h.gift || h.guard || 0), [0, 'lang', 'glut', 1, 'ruhe', 'wucht']);
@@ -469,6 +469,16 @@ test('heroes: slots bought with the first six keep their perk, and none of the n
   assert.strictEqual(C.pickHero(s, who('orochi')), false);
   assert.strictEqual(C.buyHero(s, who('orochi')), true);
   assert.deepStrictEqual(s, { coins: 0, owned: [0, 13, 5, 11], hero: 11 });
+});
+test('heroes: Anubis is a new slot at the end, costs 650 and starts with a shield, Jackal keeps his', () => {
+  assert.deepStrictEqual([who('anubis'), who('jackal'), C.HEROES.length], [14, 3, 15]);
+  const s = { coins: 700, ...C.cleanHeroes([0, 3, 12, 13], 3) }; // Spielstand von vorher: Jackal bleibt, Anubis ist nicht geschenkt
+  assert.deepStrictEqual([s.owned, s.hero, C.pickHero(s, 14)], [[0, 13, 3, 12], 3, false]);
+  assert.strictEqual(C.buyHero(s, 14), true);
+  assert.deepStrictEqual(s, { coins: 50, owned: [0, 13, 3, 12, 14], hero: 14 });
+  assert.deepStrictEqual(C.cleanHeroes(s.owned, s.hero), { owned: [0, 13, 3, 12, 14], hero: 14 });
+  assert.strictEqual(C.buyHero({ coins: 649, owned: [0], hero: 0 }, 14), false);
+  assert.deepStrictEqual([C.newGame(1, 14).guard, C.loadLevel(LEVELS[0], 0, 14).guard], [1, 1]);
 });
 test('heroes: the shelf shows each one once, cheapest first', () => {
   assert.deepStrictEqual([...C.SHELF].sort((a, b) => a - b), C.HEROES.map((h, i) => i));
@@ -511,7 +521,7 @@ test('heroes: buying costs coins once, choosing an owned one is free', () => {
 });
 test('heroes: old and damaged saves fall back to what is owned', () => {
   assert.deepStrictEqual(C.cleanHeroes(undefined, undefined), { owned: [0, 13], hero: 0 });
-  assert.deepStrictEqual(C.cleanHeroes([1, 'x', 14, 99, 3, 3, -1, 1.5], 3), { owned: [0, 13, 1, 3], hero: 3 });
+  assert.deepStrictEqual(C.cleanHeroes([1, 'x', 15, 99, 3, 3, -1, 1.5], 3), { owned: [0, 13, 1, 3], hero: 3 });
   assert.deepStrictEqual(C.cleanHeroes([1], 5), { owned: [0, 13, 1], hero: 0 });
   // Spielstand vor Goldmask: Platz 0 zeigt jetzt Goldmask, Shade ist fuer alle da, Gekauftes und Muenzen bleiben
   const s = { coins: 7, ...C.cleanHeroes([0, 3, 12], 0) };

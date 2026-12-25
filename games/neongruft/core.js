@@ -382,6 +382,7 @@
     { id: 'orochi', name: 'OROCHI', color: '#fbbd09', cost: 3000, perk: 'MEHR LICHTENERGIE', gift: 'glut' },
     { id: 'tengu', name: 'TENGU', color: '#fdd405', cost: 150, perk: 'KANN ALLES EIN WENIG' },
     { id: 'shade', name: 'SHADE', color: '#bf51e6', cost: 0, perk: 'KANN ALLES EIN WENIG' },
+    { id: 'anubis', name: 'ANUBIS', color: '#ffab1a', cost: 650, perk: 'STARTET MIT SCHILD', guard: 1 },
   ];
   const SHELF = HEROES.map((h, i) => i).sort((a, b) => HEROES[a].cost - HEROES[b].cost); // Reihenfolge in der Auswahl
   const boon = (g, name) => (g.boons[name] || 0) + (HEROES[g.hero].gift === name ? 1 : 0);

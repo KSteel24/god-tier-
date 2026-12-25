@@ -78,3 +78,4 @@
 2026-12-24 [projekt] Neongruft online: neongruft.pages.dev (Stand 5e84cad), auf Sirs Ja; nur zur eigenen Nutzung wegen Naehe zum Original.
 2026-12-24 [entscheidung] Neongruft wird zu Loopcrypt umbenannt; neue, kreativere Figuren erst als Entwurf zeigen. Neue Adresse erst nach Sirs Ja.
 2026-12-25 [präferenz] Loopcrypt: Level-Figuren müssen sich wie Glimm bewegen (12x12, einfarbig, kompakt); Sirs Bilder nur in Menü/Titel/Icons; Held ist Shade; neue Adresse erst nach Sirs Ja.
+2026-12-25 [entscheidung] Loopcrypt: Tengu, Valkyrie, Plague, Cthulhu und Anubis (Platz 14, 650 Münzen, Schild) haben 24x24-Level-Figuren mit eigenem Dash (flight.js); übrige bleiben 12x12 mit Kugelflug. Öffentlich erst nach Sirs Ja.

@@ -11,14 +11,15 @@ Eigenes Wisch-Labyrinth für das iPhone im Hochformat. Goldmask, der Held mit de
 - **Segen:** Nach jedem Endlos-Abschnitt 1 aus 3 (elf Arten, stapelbar, vom Seed bestimmt). Wischen links, hoch, rechts oder tippen.
 - **Tagesgruft:** Alle spielen am selben Datum dieselbe Gruft, ohne mitgebrachte Schilde. Der eigene beste Lauf des Tages fliegt grau mit. Teilen gibt nur Text an das Gerät weiter.
 
-- **Figuren:** vierzehn, einmal mit Münzen kaufen. Goldmask und Shade frei, Astronaut 50 und Tengu 150 (Allrounder), Kunoichi 100 und Shinigami 1200 (Spur hält länger), Raijin 200 und Orochi 3000 (mehr Lichtenergie), Jackal 350 und Valkyrie 1000 (startet mit Schild), Plague 500 und Vampire 1500 (langsamere Flut), Mecha-X 800 und Cthulhu 2000 (größere Sprengung). In der Tagesgruft zählt nur das Aussehen. Im Level laufen eigene einfarbige 12x12-Figuren (`sprites.js`), eine Kachel groß wie früher Glimm. Wer früher eine der ersten sechs Figuren gekauft hat, besitzt jetzt die mit derselben Kraft; Platz 0 ist jetzt Goldmask, Shade hat jeder gratis.
+- **Figuren:** fünfzehn, einmal mit Münzen kaufen. Goldmask und Shade frei, Astronaut 50 und Tengu 150 (Allrounder), Kunoichi 100 und Shinigami 1200 (Spur hält länger), Raijin 200 und Orochi 3000 (mehr Lichtenergie), Jackal 350, Anubis 650 und Valkyrie 1000 (startet mit Schild), Plague 500 und Vampire 1500 (langsamere Flut), Mecha-X 800 und Cthulhu 2000 (größere Sprengung). In der Tagesgruft zählt nur das Aussehen. Im Level laufen eigene einfarbige 12x12-Figuren (`sprites.js`), eine Kachel groß wie früher Glimm. Tengu, Valkyrie, Plague, Cthulhu und Anubis sind feiner gezeichnet (24x24 auf derselben Kachel, eine Farbe plus Schatten) und fliegen nicht als Kugel, sondern mit eigenem Dash: Sturzflug mit Federn, Speerstoß, Giftwolke, Schwimmstoß mit Blasen, Schakalsprung mit Sand. Bei reduzierter Bewegung ohne Teilchen. Wer früher eine der ersten sechs Figuren gekauft hat, besitzt jetzt die mit derselben Kraft; Platz 0 ist jetzt Goldmask, Shade hat jeder gratis.
 
 | Datei | Inhalt |
 |---|---|
 | `core.js` | Regeln, Löser, Generator (ohne DOM) |
 | `levels.js` | fünf Level, erzeugt mit `scripts/build-levels.js` |
 | `sprites.js` | Gegner, Funde, Symbole und Pixelschrift |
-| `heroes.js` | die vierzehn Figurenbilder für Titel, Auswahl und Icons (30 bis 52 Bildpunkte im Quadrat), aus Bildvorlagen des Nutzers gerastert |
+| `heroes.js` | die fünfzehn Figurenbilder für Titel, Auswahl und Icons (30 bis 52 Bildpunkte im Quadrat), aus Bildvorlagen des Nutzers gerastert |
+| `flight.js` | Pose, Spur und Teilchen der fünf feinen Figuren im Flug (ohne DOM) |
 | `game.js`, `style.css` | Darstellung, Eingabe, Klang |
 | `scripts/make-icons.js` | App-Icons |
 
