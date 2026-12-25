@@ -198,8 +198,7 @@
     else {
       stand = a.dir; tone(130, 0.06, 'square', 0.12, 55);
       const [dx, dy] = WAY[a.dir];
-      if (kind()) bits.push(...F.burst(skin().id, [g.x + 0.5, g.y + 0.5], [dx, dy], calm()));
-      for (let i = 0; i < (calm() || kind() ? 0 : 6); i++) { const way = i % 2 ? 1 : -1, v = 2 + Math.random() * 5; parts.push({ x: g.x + 0.5 + dx * 0.45, y: g.y + 0.5 + dy * 0.45, vx: dx ? -dx * 1.5 : way * v, vy: dy ? -dy * 1.5 : way * v, life: 0.1 + Math.random() * 0.15, color: hue() }); }
+      bits.push(...F.burst(skin().id, [g.x + 0.5, g.y + 0.5], [dx, dy], calm()));
     }
     if (a.gate) { banner = { s: 'ABSCHNITT ' + (a.gate + 1), t: 1.3 }; const c = g.chunks[a.gate - 1], p = a.gate - 1; pages.delete(p); pages.delete(p + 1); spark(c.exitX + 0.5, c.base + C.H - 0.5, YELLOW, 12, 4); chime([0, 7, 12], 330); }
     if (g.won) { queued = []; return win(); }
@@ -426,10 +425,9 @@
   }
   const blip = (x, y, w = 1, h = w) => ctx.fillRect(X(x), Y(y), w * u, h * u);
 
-  // Eigener Flug der feinen Figuren (flight.js); wind, sand und wake ersetzen die drei Fahrtlinien
+  // Eigener Flug der Figuren (flight.js)
   const kind = () => F.KIND[skin().id], tint = () => S.SHADE[skin().color];
   function drawBit(b) {
-    if (!kind()) return;
     const q = F.BITS[b.bit], h = q.scale * u, rows = F.look(b), m = b.bit === 'feather' && b.n & 1 ? -1 : 1, x = snap(X(b.x)), y = snap(Y(b.y)), a = rows[0].length >> 1, k = rows.length >> 1;
     ctx.globalAlpha = (b.life > 0.3 ? 1 : b.life > 0.15 ? 0.6 : 0.3) * q.alpha;
     rows.forEach((r, j) => [...r].forEach((c, i) => { if (c !== '.') { ctx.fillStyle = c === '*' ? '#fff' : c === '+' ? tint() : skin().color; ctx.fillRect(x + m * (i - a) * h, y + (j - k) * h, h, h); } }));
@@ -482,19 +480,19 @@
       if (dx) ctx.fillRect(Math.min(a, c), b - w / 2, Math.abs(c - a), w); else ctx.fillRect(a - w / 2, Math.min(b, d), w, Math.abs(d - b));
     }
   }
-  const TRAIL = { none() {}, beam: drawBeam, comet: drawComet, wind: drawWind, sand: drawSand, wake: drawWake };
-  function drawTrail(t) {
-    if (kind()) return TRAIL[F.trail(skin().id, calm())](t);
-    const head = Math.min(t.t, t.len), [dx, dy] = t.d, cx = t.x + 0.5, cy = t.y + 0.5;
-    const bar = (from, off, width = 1) => { // vom Schweif bis zur Kugel, quer um off Bildpunkte versetzt
-      if (head <= from) return;
-      const a = X(cx + dx * from), b = Y(cy + dy * from), c = X(cx + dx * head), d = Y(cy + dy * head), o = off * u, w = width * u;
-      if (dx) ctx.fillRect(Math.min(a, c), a === c ? b : b + o, Math.abs(c - a), w); else ctx.fillRect(a + o, Math.min(b, d), w, Math.abs(d - b));
-    };
-    const long = Math.max(0, t.t - 5.4), short = Math.max(0, t.t - 3.6);
-    bar(long, -1, 2); bar(short, -4); bar(short, 3);
-    for (const i of t.ticks) if (i < head && i > short) { const m = X(cx + dx * i), n = Y(cy + dy * i); if (dx) ctx.fillRect(m, n - 5 * u, u, 10 * u); else ctx.fillRect(m - 5 * u, n, 10 * u, u); }
+  function drawRay(t) { // Schweif der Figur aus flight.js, quer zur Flugbahn gestreift
+    const [dx, dy] = t.d, ink = [tint(), skin().color, '#fff'], turn = dx < 0 || dy > 0 ? -1 : 1; // Oberseite bleibt an der Oberseite der Figur
+    for (const [k, strips] of F.ray(skin().id, t.t, t.len)) {
+      const x = X(t.x + 0.5 + dx * k / 12), y = Y(t.y + 0.5 + dy * k / 12);
+      ctx.fillStyle = '#000'; ctx.fillRect(x - (dx ? u / 2 : u), y - (dx ? u : u / 2), (dx ? 1 : 2) * u, (dx ? 2 : 1) * u); // die Lichtspur darunter stoert das Muster nicht
+      for (const [edge, wide, tone] of strips) {
+        const at = (turn > 0 || dx ? edge : -edge - wide) * u; ctx.fillStyle = ink[tone];
+        if (dx) ctx.fillRect(x - u / 2, y + at, u, wide * u); else ctx.fillRect(x + at, y - u / 2, wide * u, u);
+      }
+    }
   }
+  const TRAIL = { none() {}, beam: drawBeam, ray: drawRay, comet: drawComet, wind: drawWind, sand: drawSand, wake: drawWake };
+  const drawTrail = t => TRAIL[F.trail(skin().id, calm())](t);
 
   // Die liegen gebliebene Spur: aelteres Licht ist dunkler
   function drawLight() {
@@ -576,7 +574,7 @@
     for (const b of blasts) drawBlast(b);
     if (ghost.length) { const q = C.ghostAt(ghost, g.t); if (q && q.y < top && q.y > bottom) { stamp(q.flying ? 'ball' : skin().id + '.stand', q.x + 0.5, q.y + 0.5, GHOST); } }
     if (aiming()) drawAim();
-    ctx.fillStyle = skin().color; for (const t of trails) drawTrail(t);
+    for (const t of trails) drawTrail(t);
     for (const b of bits) drawBit(b);
     drawHero();
     const [hx, hy] = heroAt();
@@ -604,7 +602,6 @@
     if (g.invuln > 0 && Math.floor(clock * 14) & 1) return;
     const own = F.pose(skin().id, anim, landed, nose, calm()); // zeigt in Flugrichtung oder steht an der Wand
     if (own) return own.dir ? stamp(own.name, x + 0.5, y + 0.5, skin().color, { up: -Math.PI / 2, down: Math.PI / 2 }[own.dir] || 0, own.dir === 'left' ? -1 : 1) : stamp(own.name, x + 0.5, y + 0.5, skin().color, TURN[stand]);
-    if (anim) return stamp('ball', x + 0.5, y + 0.5, skin().color);
     const beat = clock % 3.1, name = landed < 0.09 ? 'land' : beat < 0.13 ? 'blink' : !calm() && Math.floor(clock * 2.6) & 1 ? 'idle' : 'stand';
     stamp(skin().id + '.' + name, x + 0.5, y + 0.5, skin().color, TURN[stand], clock % 7 > 4.6 ? -1 : 1);
   }
@@ -667,7 +664,7 @@
     if (g.shield + g.guard < had) { guarded(g.x, g.y); keep(); }
     for (const t of trails) t.t += dt * C.SPEED;
     trails = trails.filter(t => t.t < t.len + 5.4);
-    if (anim && kind()) bits.push(...F.shed(skin().id, anim, anim.pts[0], WAY[anim.dir], calm()));
+    if (anim) bits.push(...F.shed(skin().id, anim, anim.pts[0], WAY[anim.dir], calm()));
     bits = F.drift(bits, dt, solidAt);
     if (anim) { anim.t += dt * C.SPEED; if (anim.t >= anim.pts.length - 1) land(); else passed(anim); }
     else if (g.dead && !death) die();

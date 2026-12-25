@@ -1,11 +1,19 @@
 'use strict';
-// Eigener Flug der feinen Figuren: Pose, Spur und lose Teilchen. Reine Darstellung ohne DOM, Regeln stehen in core.js.
+// Eigener Flug jeder Figur: Pose, Spur und lose Teilchen. Reine Darstellung ohne DOM, Regeln stehen in core.js.
 (function (root) {
   // bit = Teilchen, step = Kacheln je Teilchen (0: nur beim Aufprall), burst = Anzahl beim Aufprall
   // bit null: keine Teilchen, nur die Spur
   // cuts = Windschnitte [quer in Bildpunkten, Abstand zur Figur, Laenge in Kacheln, Breite]
   const KIND = {
     shade: { bit: null, step: 0, burst: 0, cuts: [], trail: 'beam' },
+    astronaut: { bit: null, step: 0, burst: 0, cuts: [], trail: 'ray' },
+    kunoichi: { bit: null, step: 0, burst: 0, cuts: [], trail: 'ray' },
+    raijin: { bit: null, step: 0, burst: 0, cuts: [], trail: 'ray' },
+    jackal: { bit: null, step: 0, burst: 0, cuts: [], trail: 'ray' },
+    mecha: { bit: null, step: 0, burst: 0, cuts: [], trail: 'ray' },
+    shinigami: { bit: null, step: 0, burst: 0, cuts: [], trail: 'ray' },
+    vampire: { bit: null, step: 0, burst: 0, cuts: [], trail: 'ray' },
+    orochi: { bit: null, step: 0, burst: 0, cuts: [], trail: 'ray' },
     tengu: { bit: 'feather', step: 2.5, burst: 3, cuts: [[-4, 0.5, 2.6], [0, 0, 4.6, 2], [4, 0.9, 3]] },
     frostwing: { bit: 'shard', step: 0.45, burst: 9, cuts: [], trail: 'comet' },
     plague: { bit: 'cloud', step: 0.36, burst: 4, cuts: [], trail: 'none' },
@@ -38,21 +46,64 @@
     : b.bit === 'bubble' && b.life < 0.07 ? LOOK.pop : LOOK[b.bit][b.n % 3 ? 1 : 0];
   const make = (bit, n, x, y, vx, vy) => ({ bit, n, x, y, vx, vy, age: 0, life: BITS[bit].life + n % 3 * 0.1 });
 
-  // Welche Pose gerade gilt; null = wie alle anderen (Kugel im Flug, sonst Stand). Mit dir zeigt sie in Flugrichtung, sonst steht sie an der Wand
+  // Welche Pose gerade gilt; null = Stand. Mit dir zeigt sie in Flugrichtung, sonst steht sie an der Wand
   // fly = { t: Kacheln seit Abflug, dir, flight: Kacheln bis zum Umkehren oder Ziel }, nose = Richtung der Wand, in der die Spitze noch steckt
   function pose(id, fly, landed, nose, calm) {
-    if (!KIND[id]) return null;
     if (fly) return { name: id + (calm || Math.floor(fly.t / 3) & 1 ? '.dash0' : '.dash1'), dir: fly.t > fly.flight ? BACK[fly.dir] : fly.dir };
     if (nose && landed < 0.045) return { name: id + '.dash0', dir: nose };
     return landed < 0.2 ? { name: id + '.land' } : null;
   }
-  const trail = (id, calm) => (!calm || KIND[id].trail === 'beam') && KIND[id].trail || 'wind'; // der Strahl flackert nicht und bleibt auch bei ruhiger Bewegung
+  const trail = (id, calm) => calm && KIND[id].bit ? 'wind' : KIND[id].trail || 'wind'; // Strahlen und Schweife flackern nicht und bleiben auch bei ruhiger Bewegung
   // Shades Neonstrahl: [Breite in Bildpunkten, Laenge in Kacheln, Farbe] von aussen nach innen, deckend und ohne Verlauf
   const GLOW = [[10, 3.4, '#1f0c40'], [8, 4, '#46208a'], [6, 4.6, '#8a3fe0'], [4, 5, '#c65cff'], [2, 5.4, '#f7e8ff']];
   // t = Kacheln seit Abflug, len = Flugstrecke. Nach der Landung laeuft das Ende in die Figur ein, nach 5 Kacheln ist er weg
   function beam(t, len) {
     const to = Math.min(t, len) - 0.4;
     return GLOW.map(([wide, long, color]) => ({ wide, color, from: Math.max(0, t - long), to })).filter(b => b.to > b.from);
+  }
+  // Schweife am Ort: fuer jeden zwoelftel Kachelschritt k die Streifen quer zur Flugbahn als [Kante, Breite, Ton] in Bildpunkten,
+  // Ton 0 = Schatten, 1 = Figurenfarbe, 2 = weiss. old = 0 an der Figur bis 1 am Ende
+  const REACH = 5.2, bar = (at, wide, tone) => [at - wide / 2, wide, tone];
+  const RAY = {
+    astronaut(k, old) { // zwei Duesenstrahlen
+      const w = old < 0.4 ? 3 : old < 0.75 ? 2 : 1;
+      return [-3, 3].flatMap(c => [bar(c, w + 1, 0), bar(c, w, old < 0.75 ? 1 : 0), ...(old < 0.55 ? [bar(c, 1, 2)] : [])]);
+    },
+    kunoichi(k, old) { // wehendes Schalband mit Klingenglanz
+      const c = Math.round(Math.sin(k * 0.24) * 3), w = old < 0.6 ? 4 : 2;
+      return [[c - w / 2, w + 1, 0], bar(c, w, 1), ...(old < 0.6 ? [bar(c, 1, 2)] : [])];
+    },
+    raijin(k, old) { // gezackter Blitz
+      const p = k % 12, c = Math.round(p < 8 ? p * 0.75 - 3 : 3 - (p - 8) * 1.5), w = old < 0.5 ? 3 : 2;
+      return [bar(c, w + 3, 0), bar(c, w, 1), ...(old < 0.75 ? [bar(c, 1, 2)] : [])];
+    },
+    jackal(k, old) { // Pfeilspitzen in Flugrichtung
+      const h = Math.round(4 * (1 - old * 0.6)), out = [];
+      for (let y = -h; y <= h; y++) { const p = (k + Math.abs(y)) % 9; if (p < 5) out.push([y - 0.5, 1, p < 2 || old > 0.75 ? 0 : p === 4 && old < 0.6 ? 2 : 1]); }
+      return out;
+    },
+    mecha(k, old) { // Laser in Bloecken zwischen zwei Schienen
+      const rail = k % 4 < 2 ? [bar(-4.5, 1, 0), bar(4.5, 1, 0)] : [], w = old < 0.5 ? 6 : old < 0.8 ? 4 : 2;
+      return k % 10 < 2 ? rail : [...rail, bar(0, w, 1), ...(old < 0.8 ? [bar(0, w / 2 - 1, 2)] : [])];
+    },
+    shinigami(k, old) { // Sensenhieb: breite Klinge, laeuft geschwungen spitz aus
+      const top = Math.round(-5 + 9 * old * old), w = Math.max(1, Math.round(8 * (1 - old)));
+      return [[top, w, 1], ...(w > 3 ? [[top + w - 2, 2, 0]] : []), ...(old < 0.85 ? [[top, 1, 2]] : [])];
+    },
+    vampire(k, old) { // Fledermausschwingen: nach hinten gezogene Spitzen
+      const p = k % 13 / 12, h = Math.max(1, Math.round((1.5 + 4.5 * (1 - p) ** 2) * (1 - old * 0.5)));
+      return [bar(0, 2 * h, 1), ...(h > 2 ? [bar(0, 2 * h - 2, 0)] : []), bar(0, old < 0.7 ? 3 : 1, 1), ...(old < 0.6 ? [bar(0, 1, 2)] : [])];
+    },
+    orochi(k, old) { // zwei verschlungene Schlangenhaelse
+      const c = Math.round(Math.sin(k * 0.27) * 3), w = old < 0.55 ? 3 : 2, front = Math.cos(k * 0.135) > 0 ? 1 : -1;
+      return [bar(-front * c, w, 0), bar(front * c, w + 1, 0), bar(front * c, w, 1), ...(k % 5 === 0 && old < 0.55 ? [bar(front * c, 1, 2)] : [])];
+    },
+  };
+  // Alle sichtbaren Schritte eines Flugs: [k, Streifen]
+  function ray(id, t, len) {
+    const out = [], head = Math.min(t, len) - 0.4;
+    for (let k = Math.ceil(Math.max(0, t - REACH) * 12); k / 12 < head; k++) out.push([k, RAY[id](k, (t - k / 12) / REACH)]);
+    return out;
   }
   // Teilchen, die seit dem letzten Aufruf abgefallen sind, genau dort, wo es geschah. start = Kachel des Abflugs, d = Richtung
   function shed(id, fly, [x, y], [dx, dy], calm) {
@@ -82,7 +133,7 @@
     }
     return list.filter(b => b.life > 0);
   }
-  const api = { KIND, BITS, look, pose, trail, shed, burst, drift, beam };
+  const api = { KIND, BITS, look, pose, trail, shed, burst, drift, beam, ray };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Flight = api;
 })(this);

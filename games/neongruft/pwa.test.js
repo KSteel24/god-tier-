@@ -39,7 +39,7 @@ test('page: one main, no foreign origins, no inline script or style', () => {
   assert.doesNotMatch(html, /<script>|<style|style="| on[a-z]+="/);
   for (const f of ['index.html', 'style.css', 'core.js', 'levels.js', 'sprites.js', 'heroes.js', 'flight.js', 'game.js', 'sw.js', 'manifest.webmanifest']) assert.doesNotMatch(read(f), /https?:\/\/|\/\/[a-z0-9-]+\.[a-z]{2,}/i, f);
 });
-const FINE = ['shade', 'frostwing', 'tengu', 'plague', 'cthulhu', 'anubis']; // feines Raster und eigener Flug
+const RAYS = ['astronaut', 'kunoichi', 'raijin', 'jackal', 'mecha', 'shinigami', 'vampire', 'orochi'], FINE = ['shade', 'frostwing', 'tengu', 'plague', 'cthulhu', 'anubis', ...RAYS]; // alle: feines Raster und eigener Flug
 test('sprites: rectangular, tiles are 12x12, fine heroes 24x24, font covers the letters used in the game', () => {
   const { ART, has } = require('./sprites.js');
   for (const [name, a] of Object.entries(ART)) {
@@ -79,31 +79,11 @@ test('heroes in the menus: clean square pictures, readable, not mistaken for dan
   [...s].forEach((c, i) => { if (c !== '.' && parseInt(c, 16) !== light) for (const d of [1, -1, n, -n]) assert.ok(s[i + d] && s[i + d] !== '.', 'jackal has a gap in the light rim'); });
 });
 
-test('heroes in the level: own one colour 12x12 figures, built and posed like Glimm was', () => {
-  const { ART } = require('./sprites.js'), HEROES = require('./core.js').HEROES.filter(Boolean), E = '.'.repeat(12), seen = new Set();
-  for (const { id } of HEROES.filter(h => !FINE.includes(h.id))) {
-    const [stand, idle, blink, land] = ['stand', 'idle', 'blink', 'land'].map(f => ART[`${id}.${f}`] || []);
-    for (const a of [stand, idle, blink, land]) {
-      assert.ok(a.length === 12 && a.every(r => /^[.#]{12}$/.test(r)), id);
-      assert.match(a[11], /#/, id + ' has a gap under the feet'); // Fuesse in jeder Pose auf derselben Linie
-      seen.add(a.join());
-    }
-    const lit = stand.join('').split('#').length - 1;
-    assert.ok(lit >= 70 && lit <= 112, `${id} covers ${lit}`);
-    assert.ok(stand[0] !== E && idle[0] === E && idle[1] !== E, id + ' breathes one row deep');
-    assert.ok(land.slice(0, 3).every(r => r === E) && land[3] !== E, id + ' squashes three rows');
-    const lids = stand.filter((r, i) => r !== blink[i]).length;
-    assert.ok(lids >= 1 && lids <= 3, `${id} blink changes ${lids} rows`);
-    const odd = stand.reduce((n, r) => n + [...r].filter((c, i) => c !== r[11 - i]).length, 0);
-    assert.ok(odd <= (id === 'astronaut' ? 8 : 0), `${id} is lopsided: ${odd}`); // nur der Lichtreflex im Helm
-  }
-  assert.strictEqual(seen.size, (HEROES.length - FINE.length) * 4);
-});
 test('fine heroes: 24x24, one colour plus one shade, breathing, blinking, landing and two flight poses', () => {
   const { ART, SHADE } = require('./sprites.js'), HEROES = require('./core.js').HEROES.filter(Boolean), E = '.'.repeat(24), seen = new Set();
   for (const id of FINE) {
     const [stand, idle, blink, land, ...dash] = ['stand', 'idle', 'blink', 'land', 'dash0', 'dash1'].map(f => ART[`${id}.${f}`] || []);
-    for (const a of [stand, idle, blink, land, ...dash]) { assert.ok(a.length === 24 && a.every(r => (['shade', 'frostwing'].includes(id) ? /^[.o#+*]{24}$/ : /^[.o#+]{24}$/).test(r)), id); seen.add(a.join()); }
+    for (const a of [stand, idle, blink, land, ...dash]) { assert.ok(a.length === 24 && a.every(r => (['tengu', 'plague', 'cthulhu', 'anubis'].includes(id) ? /^[.o#+]{24}$/ : /^[.o#+*]{24}$/).test(r)), id); seen.add(a.join()); }
     for (const a of [stand, idle, blink, land]) assert.match(a[23], /#/, id + ' has a gap under the feet');
     const sunk = idle.findIndex(r => r !== E);
     assert.ok(stand[0] !== E && sunk >= 1 && sunk <= 2, `${id} breathes ${sunk} rows deep`); // hoechstens ein grober Bildpunkt
@@ -115,9 +95,10 @@ test('fine heroes: 24x24, one colour plus one shade, breathing, blinking, landin
   assert.strictEqual(seen.size, FINE.length * 6);
 });
 const F = () => require('./flight.js');
-test('flight: only the fine heroes have their own pose, the others stay a ball', () => {
+test('flight: every hero has its own pose, nobody is a ball any more', () => {
+  assert.deepStrictEqual([...FINE].sort(), require('./core.js').HEROES.filter(Boolean).map(h => h.id).sort());
   assert.deepStrictEqual(Object.keys(F().KIND).sort(), [...FINE].sort());
-  assert.strictEqual(F().pose('kunoichi', { t: 1, dir: 'up', flight: 5 }, 9, '', false), null);
+  assert.doesNotMatch(read('game.js'), /stamp\('ball'/);
 });
 test('flight: two poses alternate, a bounced hero turns round, then nose in the wall, then landing', () => {
   const { pose } = F(), fly = (t, dir = 'left', flight = 8) => pose('tengu', { t, dir, flight }, 9, '', false);
@@ -132,7 +113,7 @@ test('flight: reduced motion has one still pose and no loose bits at all', () =>
   const { KIND, pose, shed, burst, trail } = F();
   for (const id of Object.keys(KIND)) {
     for (const t of [0, 2, 4, 7]) assert.strictEqual(pose(id, { t, dir: 'up', flight: 9 }, 9, '', true).name, id + '.dash0');
-    assert.deepStrictEqual([shed(id, { t: 9, flight: 9 }, [5, 5], [1, 0], true), burst(id, [5, 5], [1, 0], true), trail(id, true)], [[], [], id === 'shade' ? 'beam' : 'wind'], id);
+    assert.deepStrictEqual([shed(id, { t: 9, flight: 9 }, [5, 5], [1, 0], true), burst(id, [5, 5], [1, 0], true), trail(id, true)], [[], [], KIND[id].bit ? 'wind' : trail(id, false)], id);
   }
   assert.deepStrictEqual(['tengu', 'anubis', 'cthulhu', 'plague', 'frostwing', 'shade'].map(id => trail(id, false)), ['wind', 'sand', 'wake', 'none', 'comet', 'beam']); // Plague: die Wolke ist die Spur
 });
@@ -175,9 +156,9 @@ test('rename: new name is shown, saves and daily seeds survive, old caches are c
   assert.doesNotMatch(read('index.html') + read('manifest.webmanifest'), /neongruft/i);
   const on = {}, gone = [];
   new Function('self', 'caches', 'location', read('sw.js'))({ addEventListener: (n, f) => { on[n] = f; }, clients: { claim() {} } },
-    { keys: () => Promise.resolve(['neongruft-v3', 'loopcrypt-v12', 'other-v1', 'loopcrypt-v11']), delete: k => { gone.push(k); return Promise.resolve(true); } }, { origin: '' });
+    { keys: () => Promise.resolve(['neongruft-v3', 'loopcrypt-v13', 'other-v1', 'loopcrypt-v12']), delete: k => { gone.push(k); return Promise.resolve(true); } }, { origin: '' });
   let done; on.activate({ waitUntil: p => { done = p; } });
-  return done.then(() => assert.deepStrictEqual(gone, ['neongruft-v3', 'loopcrypt-v11']));
+  return done.then(() => assert.deepStrictEqual(gone, ['neongruft-v3', 'loopcrypt-v12']));
 });
 test('frostwing: the visor glows white as a third colour in the level and in the flying splinters', () => {
   const { ART } = require('./sprites.js'), white = f => ART['frostwing.' + f].join('').split('*').length - 1;
@@ -197,6 +178,19 @@ test('shade: flies as a neon beam only, nothing comes loose in flight or at the 
   assert.ok(Math.max(...mid.map(b => b.to)) <= 4, 'ends at the hero');
   const reach = t => { const b = beam(t, 12); return b.length ? 12 - Math.min(...b.map(q => q.from)) : 0; };
   assert.ok(reach(12) > reach(14) && reach(14) > reach(16)); assert.strictEqual(reach(12 + 5.4), 0); // laeuft nach der Landung in die Figur ein und ist weg, bevor das Spiel die Spur loescht
+});
+test('rays: each of the eight has its own clean trail in its colours, seen on short hops, gone after landing, without loose bits', () => {
+  const { KIND, ray, trail, shed, burst } = F(), looks = new Set();
+  for (const id of RAYS) {
+    assert.deepStrictEqual([KIND[id].bit, trail(id, false), trail(id, true), shed(id, { t: 9, flight: 9 }, [5, 5], [1, 0], false), burst(id, [5, 5], [1, 0], false)], [null, 'ray', 'ray', [], []], id);
+    const long = ray(id, 9, 9); looks.add(JSON.stringify(long.map(q => q[1])));
+    assert.ok(long.length > 50 && Math.max(...long.map(q => q[0])) / 12 < 9, id);
+    for (const [k, strips] of long) for (const [edge, wide, tone] of strips) assert.ok(edge >= -6 && edge + wide <= 6 && wide > 0 && [0, 1, 2].includes(tone), `${id} leaves the corridor at ${k}`);
+    const tones = new Set(ray(id, 2, 2).flatMap(q => q[1].map(b => b[2]))); assert.ok(tones.has(0) && tones.has(1), id + ' on a hop of two tiles');
+    assert.ok(ray(id, 1, 1).length >= 6, id + ' on a hop of one tile');
+    assert.ok(ray(id, 11, 9).length < long.length && !ray(id, 9 + 5.4, 9).length, id + ' fades');
+  }
+  assert.strictEqual(looks.size, RAYS.length);
 });
 test('shade: eyes glow white in every pose but the blink, the save remembers the new order', () => {
   const { ART } = require('./sprites.js'), white = f => ART['shade.' + f].join('').split('*').length - 1;
