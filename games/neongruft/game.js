@@ -44,13 +44,16 @@
   let pages = new Map();
   const snap = v => Math.round(v * dpr) / dpr;
 
+  // Level: naeher dran und die Kamera folgt; Endlos und Tagesgruft: ganze Breite, nur nach oben
+  function zoom() {
+    const fit = Math.max(1, Math.floor(Math.min(W, H * 0.62) * dpr / C.W / P)), px = g.level === null ? fit : fit + Math.max(1, Math.round(fit / 4));
+    u = px / dpr; cell = P * u; lookX(g.x + 0.5);
+  }
   function resize() {
     dpr = Math.min(devicePixelRatio || 1, 4); W = innerWidth; H = innerHeight;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     // Kachel = Vielfaches von 12 Geraetepixeln: jeder Bildpunkt ist gleich gross
-    // etwa ein Drittel naeher dran als "alles passt": die Kamera faehrt in beide Richtungen mit
-    const fit = Math.max(1, Math.floor(Math.min(W, H * 0.62) * dpr / C.W / P)), px = fit + Math.max(1, Math.round(fit / 4));
-    u = px / dpr; cell = P * u; lookX(camx + W / cell / 2);
+    zoom();
     const css = getComputedStyle(menu);
     safeTop = parseFloat(css.paddingTop) - 16; safeBottom = parseFloat(css.paddingBottom) - 20;
     pauseBtn.style.top = safeTop + 4 + 'px'; pauseBtn.style.right = Math.max(4, (W - 520) / 2) + 'px';
@@ -111,7 +114,7 @@
     blasts = []; orbs = []; hint = null; log = []; banked = 0; ghost = m === 'daily' && save.daily.date === day ? save.daily.ghost : [];
     anim = null; queued = []; trails = []; parts = []; dust = []; notes = []; banner = null; death = null; shake = 0; landed = 9; pages = new Map();
     stand = solidAt(g.x, g.y - 1) ? 'down' : solidAt(g.x, g.y + 1) ? 'up' : solidAt(g.x - 1, g.y) ? 'left' : 'right';
-    cam = camTarget(g.y); lookX(g.x + 0.5);
+    zoom(); cam = camTarget(g.y);
   }
   function start(m, i = 0) {
     begin(m, i); screen = 'play'; menu.hidden = true; pauseBtn.hidden = false; step = 0;
@@ -369,12 +372,8 @@
   function resume() { if (screen !== 'pause') return; screen = 'play'; menu.hidden = true; pauseBtn.hidden = false; }
 
   // ---------- Zeichnen ----------
-  const camTarget = y => {
-    if (g.level === null) return Math.max(y, 0.44 * H / cell - 5);
-    const low = 0.44 * H / cell - 4, high = g.grid.length - (0.56 * H - safeTop - 84) / cell;
-    return low > high ? (low + high) / 2 : Math.min(high, Math.max(low, y));
-  };
-  const camXTarget = x => C.cameraX(x, W / cell, C.W);
+  const camTarget = y => g.level === null ? Math.max(y, 0.44 * H / cell - 5) : y + 0.5;
+  const camXTarget = x => C.cameraX(x, W / cell, C.W, g.level !== null);
   function lookX(x) { camx = camXTarget(x); ox = -camx * cell; }
   const X = x => snap(ox + x * cell), Y = y => snap(0.56 * H - (y - cam) * cell);
 

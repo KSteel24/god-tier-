@@ -515,9 +515,10 @@ test('heroes: old and damaged saves fall back to what is owned', () => {
   assert.deepStrictEqual(C.cleanHeroes([1], 5), { owned: [0, 1], hero: 0 });
 });
 
-test('camera follows sideways and stops at the level edges', () => {
-  assert.strictEqual(C.cameraX(7.5, 12, 15), 1.5); // Mitte: Figur zentriert
-  assert.strictEqual(C.cameraX(1.5, 12, 15), 0); // linker Rand
-  assert.strictEqual(C.cameraX(13.5, 12, 15), 3); // rechter Rand
-  assert.strictEqual(C.cameraX(1.5, 17, 15), -1); // breiter Schirm: Level bleibt mittig
+test('camera like the videos: levels keep the hero centred, endless stays put sideways', () => {
+  assert.strictEqual(C.cameraX(7.5, 12, 15, true), 1.5);
+  assert.strictEqual(C.cameraX(1.5, 12, 15, true), -4.5); // auch ueber den Rand hinaus
+  assert.strictEqual(C.cameraX(13.5, 12, 15, true), 7.5);
+  assert.strictEqual(C.cameraX(1.5, 15, 15, false), 0); // Endlos: ganze Breite, kein Seitwaertsschwenk
+  assert.strictEqual(C.cameraX(13.5, 17, 15, false), -1);
 });

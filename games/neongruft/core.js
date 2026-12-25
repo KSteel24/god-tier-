@@ -398,8 +398,8 @@
     save.coins -= h.cost; save.owned.push(i); save.hero = i;
     return true;
   }
-  // Kamera seitlich: linke Bildkante in Kacheln; passt alles auf den Schirm, bleibt das Level mittig
-  const cameraX = (x, view, cols) => view >= cols ? (cols - view) / 2 : Math.min(cols - view, Math.max(0, x - view / 2));
+  // Kamera seitlich, linke Bildkante in Kacheln: im Level bleibt die Figur mittig, sonst steht das Bild
+  const cameraX = (x, view, cols, follow) => follow ? x - view / 2 : (cols - view) / 2;
 
   function cleanHeroes(owned, hero) {
     const list = [...new Set([0, ...(Array.isArray(owned) ? owned : [])])].filter(i => Number.isInteger(i) && i in HEROES);
