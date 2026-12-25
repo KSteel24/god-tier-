@@ -231,3 +231,8 @@ test('juice: menus are heard although the demo behind them is silent, reduced mo
   assert.match(game, /const ui = /); assert.match(game, /createDynamicsCompressor/);
   for (const f of ['ringFx', 'openWipe', 'bump', 'toHud']) assert.match(game, new RegExp(`function ${f}\\([^)]*\\) \\{\\s*if \\(calm\\(\\)\\) return`), f);
 });
+
+test('tasks: own screen with chests, saved on the device only', () => {
+  const game = read('game.js');
+  assert.match(game, /function tasksMenu/); assert.match(game, /C\.cleanTasks\(/); assert.match(game, /'chestOpen'/);
+});

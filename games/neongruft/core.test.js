@@ -599,3 +599,35 @@ test('camera like the videos: levels keep the hero centred, endless stays put si
   assert.strictEqual(C.cameraX(1.5, 15, 15, false), 0); // Endlos: ganze Breite, kein Seitwaertsschwenk
   assert.strictEqual(C.cameraX(13.5, 17, 15, false), -1);
 });
+
+// ---------- Aufgaben ----------
+test('tasks: three different ones a day, same for the same date, every one turns up, texts fit the font', () => {
+  const { has } = require('./sprites.js'), seen = new Set();
+  for (let d = 1; d <= 60; d++) {
+    const date = `2027-01-${String(d).padStart(2, '0')}`, day = C.tasksFor(date);
+    assert.strictEqual(new Set(day.map(q => q.id)).size, 3); assert.deepStrictEqual(day, C.tasksFor(date)); day.forEach(q => seen.add(q.id));
+  }
+  assert.strictEqual(seen.size, C.TASKS.flat().length);
+  for (const q of C.TASKS.flat()) assert.ok([...q.text].every(has) && q.text.length <= 22 && q.goal > 0 && q.coins >= 15 && q.coins <= 40, q.id);
+});
+test('tasks: progress stops at the goal, reports completion once, pays once and only when done', () => {
+  const day = C.tasksFor('2027-01-01'), q = C.cleanTasks(null, '2027-01-01').tasks, all = n => Object.fromEntries(C.TASKS.flat().map(k => [k.id, n]));
+  assert.deepStrictEqual(q, { date: '2027-01-01', have: [0, 0, 0], paid: [false, false, false] });
+  assert.deepStrictEqual([C.claim(q, 0), C.claim(q, 7)], [0, 0]);
+  assert.deepStrictEqual(C.advance(q, { [day[1].id]: day[1].goal }), [1]);
+  assert.deepStrictEqual([C.advance(q, all(1e6)).sort(), C.advance(q, all(5))], [[0, 2], []]);
+  assert.deepStrictEqual(q.have, day.map(k => k.goal));
+  assert.deepStrictEqual([C.claim(q, 1), C.claim(q, 1)], [day[1].coins, 0]);
+});
+test('tasks: a new day brings new ones and hands out what was left, a clock set back earns nothing, broken data is dropped', () => {
+  const day = C.tasksFor('2027-01-01'), old = { date: '2027-01-01', have: [day[0].goal, day[1].goal, 1], paid: [true, false, false] };
+  assert.deepStrictEqual(C.cleanTasks(old, '2027-01-01'), { tasks: old, due: 0 });
+  const next = C.cleanTasks(old, '2027-01-02'); assert.deepStrictEqual([next.tasks.date, next.tasks.have, next.due], ['2027-01-02', [0, 0, 0], day[1].coins]);
+  assert.deepStrictEqual(C.cleanTasks(old, '2026-12-31'), { tasks: old, due: 0 });
+  for (const bad of [{}, 7, { date: 'x' }, { date: '9999-01-01', have: [1, 1, 1], paid: [] }, { ...old, have: [NaN, 1] }, { ...old, paid: 'ja' }]) assert.deepStrictEqual([C.cleanTasks(bad, '2027-01-02').tasks.have, C.cleanTasks(bad, '2027-01-02').due], [[0, 0, 0], 0]);
+});
+test('tasks: a flight counts what it collected and blasted', () => {
+  const g = C.loadLevel(LEVELS[1], 1); let sum = {};
+  for (const d of C.tour(LEVELS[1])) for (const [k, n] of Object.entries(C.tally(C.move(g, d)))) sum[k] = (sum[k] || 0) + n;
+  assert.deepStrictEqual([sum.dots, sum.stars, sum.loops], [g.dots, 3, g.loops]); assert.ok(sum.coins === g.coins && sum.spikes > 0);
+});

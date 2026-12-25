@@ -703,6 +703,41 @@
     for (const ch of 'neongruft:' + date) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
     return h | 0;
   }
+  // ---------- Aufgaben ----------
+  // Jeden Tag eine aus jeder Gruppe, vom Datum bestimmt. Reihenfolge nie aendern: gespeicherter Fortschritt haengt daran
+  const TASKS = [
+    [{ id: 'dots', text: 'SAMMLE 400 FUNKEN', goal: 400, coins: 20 }, { id: 'coins', text: 'FINDE 12 MÜNZEN', goal: 12, coins: 20 }, { id: 'stars', text: 'HOLE 5 STERNE', goal: 5, coins: 25 }],
+    [{ id: 'loops', text: 'FLIEGE 6 SCHLINGEN', goal: 6, coins: 30 }, { id: 'foes', text: 'SPRENGE 3 GEGNER', goal: 3, coins: 35 }, { id: 'spikes', text: 'SPRENGE 8 STACHELN', goal: 8, coins: 30 }],
+    [{ id: 'wins', text: 'SCHAFFE 2 LEVEL', goal: 2, coins: 30 }, { id: 'gates', text: 'ENDLOS: 3 ABSCHNITTE', goal: 3, coins: 35 }, { id: 'daily', text: 'SPIEL DIE TAGESGRUFT', goal: 1, coins: 25 }],
+  ];
+  function tasksFor(date) { const s = { rng: dailySeed(date) ^ 0x3c6ef372 }; return TASKS.map(list => pick(s, list)); }
+  // due = Belohnungen, die beim Tageswechsel noch nicht abgeholt waren. Eine zurueckgestellte Uhr bringt keine neuen Aufgaben
+  function cleanTasks(old, date) {
+    const tasks = { date, have: [0, 0, 0], paid: [false, false, false] };
+    const ok = old && /^2\d{3}-\d\d-\d\d$/.test(old.date) && [old.have, old.paid].every(l => Array.isArray(l) && l.length === 3) && old.have.every(n => Number.isInteger(n) && n >= 0) && old.paid.every(b => typeof b === 'boolean');
+    if (!ok) return { tasks, due: 0 };
+    const day = tasksFor(old.date), kept = { date: old.date, have: old.have.map((n, i) => Math.min(n, day[i].goal)), paid: [...old.paid] };
+    if (old.date >= date) return { tasks: kept, due: 0 };
+    return { tasks, due: day.reduce((n, q, i) => n + (kept.have[i] >= q.goal && !kept.paid[i] ? q.coins : 0), 0) };
+  }
+  // Fortschritt eintragen; liefert die Plaetze, die dadurch fertig wurden
+  function advance(tasks, gained) {
+    return tasksFor(tasks.date).flatMap((q, i) => {
+      const before = tasks.have[i]; tasks.have[i] = Math.min(q.goal, before + (gained[q.id] || 0));
+      return before < q.goal && tasks.have[i] >= q.goal ? [i] : [];
+    });
+  }
+  function claim(tasks, i) {
+    const q = tasksFor(tasks.date)[i];
+    if (!q || tasks.paid[i] || tasks.have[i] < q.goal) return 0;
+    tasks.paid[i] = true; return q.coins;
+  }
+  // Was ein Flug fuer die Aufgaben zaehlt
+  function tally(r) {
+    const n = t => r.events.filter(e => e.t === t).length;
+    return { dots: n(T.DOT), coins: n(T.COIN), stars: n(T.STAR), loops: r.blast ? 1 : 0, foes: r.smashed.length, spikes: r.blast ? r.blast.spikes.length : 0 };
+  }
+
   // Mitschrift eines Laufs: je Flug [Startzeit, x, y, Ziel-x, Ziel-y]
   function ghostAt(log, t) {
     let lo = 0, hi = log.length;
@@ -723,7 +758,7 @@
   }
 
   const api = { T, W, H, SPEED, MAX_SHIELD, RHYTHM_PERIOD, RHYTHM_SAFE, solid, slide, solve, timedOn, labyrinth, arm, makeChunk, newGame, loadLevel, analyze, tour, move, tick, route, flyerPos, rhythmOn, multiplier, score, rand, int,
-    HEROES, SHELF, pickHero, buyHero, cameraX, cleanHeroes, chosen, refund, LIGHT_MOVES, BOONS, MAX_LOG, MOVED, progress, loopIn, loopRoute, guide, preview, unstuck, offerFor, choose, lightMoves, maxEnergy, dailySeed, ghostAt, cleanLog, shareText };
+    HEROES, SHELF, pickHero, buyHero, cameraX, cleanHeroes, chosen, refund, LIGHT_MOVES, BOONS, MAX_LOG, MOVED, progress, loopIn, loopRoute, guide, preview, unstuck, offerFor, choose, lightMoves, maxEnergy, dailySeed, TASKS, tasksFor, cleanTasks, advance, claim, tally, ghostAt, cleanLog, shareText };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Core = api;
 })(this);
