@@ -869,7 +869,7 @@
     return done(r.path, { dir: r.dir });
   }
 
-  const floodSpeed = g => Math.min(3, 0.8 + g.current * 0.11) * 0.9 ** boon(g, 'ruhe');
+  const floodSpeed = g => Math.min(5, 0.8 + 0.11 * Math.min(20, g.current) + 0.05 * Math.max(0, g.current - 20)) * 0.9 ** boon(g, 'ruhe');
   // aim = Finger liegt auf: die Welt laeuft mit einem Zehntel, solange Lichtenergie da ist
   function tick(g, real) {
     if (g.dead || g.won || (!g.started && g.level === null) || g.offer || g.rise) return; // im Level laufen Gegner schon vor dem ersten Zug: so laesst sich die erste Luecke abwarten
@@ -975,7 +975,7 @@
     return `Loopcrypt, Tagesgruft ${date.split('-').reverse().join('.')}\n${score(g)} Punkte, Abschnitt ${g.current + 1}, ${g.loops} ${g.loops === 1 ? 'Lichtschlinge' : 'Lichtschlingen'}\n${more > 0 ? '+' + more + ' ' : ''}${marks.slice(-15).join('')}`;
   }
 
-  const api = { arena, bossRoute, resting, setStage, cleanGuards, around, loops, explore, LANES, RISE_GIFT, RISE_EVERY, steerRise, hushRise, glide, T, W, H, SPEED, MAX_SHIELD, RHYTHM_PERIOD, RHYTHM_SAFE, solid, slide, solve, timedOn, labyrinth, arm, makeChunk, newGame, loadLevel, analyze, tour, move, tick, run, route, hunterPos, flyerPos, mouth, seat, charge, SPIT_PERIOD, SPIT_AIM, SPIT_SPEED, rhythmOn, multiplier, score, rand, int,
+  const api = { floodSpeed, arena, bossRoute, resting, setStage, cleanGuards, around, loops, explore, LANES, RISE_GIFT, RISE_EVERY, steerRise, hushRise, glide, T, W, H, SPEED, MAX_SHIELD, RHYTHM_PERIOD, RHYTHM_SAFE, solid, slide, solve, timedOn, labyrinth, arm, makeChunk, newGame, loadLevel, analyze, tour, move, tick, run, route, hunterPos, flyerPos, mouth, seat, charge, SPIT_PERIOD, SPIT_AIM, SPIT_SPEED, rhythmOn, multiplier, score, rand, int,
     HEROES, SHELF, pickHero, buyHero, cameraX, cleanHeroes, chosen, refund, LIGHT_MOVES, BOONS, MAX_LOG, MOVED, REBUILT, WORLD, LESSONS, progress, loopIn, loopRoute, guide, preview, unstuck, offerFor, choose, lightMoves, maxEnergy, dailySeed, TASKS, tasksFor, cleanTasks, advance, claim, tally, ghostAt, flightLog, legs, plate, portal, isPortal, pairOf, partner, cleanLog, shareText };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Core = api;

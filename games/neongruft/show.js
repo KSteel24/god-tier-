@@ -5,7 +5,7 @@
   // Kasten um alle begehbaren Felder aller Phasen, y ab unten
   function box(boss) {
     const b = { x0: 99, x1: 0, y0: 99, y1: 0 };
-    for (const { map } of [boss, ...boss.stages]) map.forEach((row, j) => [...row].forEach((c, x) => { if (c === '#') return; const y = map.length - 1 - j; b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x); b.y0 = Math.min(b.y0, y); b.y1 = Math.max(b.y1, y); }));
+    for (const { map } of [boss, ...(boss.stages || [])]) map.forEach((row, j) => [...row].forEach((c, x) => { if (c === '#') return; const y = map.length - 1 - j; b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x); b.y0 = Math.min(b.y0, y); b.y1 = Math.max(b.y1, y); }));
     return b;
   }
   // px = Geraetepixel je Bildpunkt der Kacheln, grain = je Bildpunkt des Koerpers, giant = im Auftritt; hud = Unterkante der Herzen, cy = Mitte der Arena, tell = Zeile fuer Ansagen
@@ -38,6 +38,12 @@
     const p = up ? [x + (rand(k + 99) - 0.5) * w * 0.95 * s, y - (0.75 + 0.55 * rand(k + 199)) * 620 * s + 760 * s * s] : [w * rand(k + 299), -30 + 260 * s + 420 * s * s];
     return p[1] > h + 40 ? null : [p[0], p[1], (s * 2.2 + rand(k)) % 1];
   }
-  const api = { GAUGE, box, stage, coat, ROAR, OPENING, length, intro, COINS, END, coin };
+  // Kamerahoehe im Level: der Figur nach, aber unter der ersten und ueber der letzten Reihe bleibt kein leeres Schwarz. roof und floor = Kanten des Spielfelds im Bild
+  function follow(y, { h, cell, roof, floor }, b) {
+    const low = b.y0 - 0.5 + (floor - 0.56 * h) / cell, high = b.y1 + 1.5 + (roof - 0.56 * h) / cell;
+    return low > high ? (low + high) / 2 : Math.min(high, Math.max(low, y + 0.5));
+  }
+  const brick = (x, y) => rand(x * 7.3 + y * 31.7) < 0.32; // welche Steine im dunklen Mauerwerk zu sehen sind
+  const api = { GAUGE, box, stage, follow, brick, coat, ROAR, OPENING, length, intro, COINS, END, coin };
   if (typeof module !== 'undefined') module.exports = api; else root.Show = api;
 })(typeof window === 'undefined' ? globalThis : window);

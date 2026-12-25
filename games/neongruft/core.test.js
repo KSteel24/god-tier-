@@ -953,3 +953,6 @@ test('fight: the same at 30, 60 and 120 pictures a second: human bot wins, same 
     for (const m of mean) assert.ok(Math.abs(m / mean[1] - 1) < 0.08, `${b.name}: blows per second ${mean.map(n => n.toFixed(3))}`);
   }
 });
+test('endless: the flood keeps getting faster, gently at first, so nobody lives forever', () => {
+  const v = c => C.floodSpeed({ ...C.newGame(1), current: c }); assert.ok(Math.abs(v(0) - 0.8) < 1e-9 && Math.abs(v(10) - 1.9) < 1e-9); for (let c = 0; c < 80; c++) assert.ok(v(c + 1) >= v(c)); assert.ok(v(40) > 3.5 && v(80) <= 5);
+});

@@ -43,3 +43,11 @@ test('show: wired into the game, skippable, not repeated after a death, music wa
   assert.match(game, /function skipShow/); assert.ok(game.match(/skipShow\(\)/g).length >= 3); assert.match(game, /entry && entry\.t < V\.ROAR/);
   assert.match(sw, /'\.\/show\.js'/); assert.match(sw, /'v24'/); assert.ok(html.indexOf('show.js') > 0 && html.indexOf('show.js') < html.indexOf('game.js')); assert.doesNotMatch(read('show.js'), /https?:|document|fetch/);
 });
+test('levels: the camera follows the hero but never shows needless black below the first or above the last row', () => {
+  for (const [n, w, h, dpr, top, bottom] of PHONES) for (const l of require('./levels.js')) {
+    const b = V.box(l), cell = 12 * Math.max(1, Math.floor(Math.min(w, h * 0.62) * dpr / 15 / 12)) * 1.25 / dpr, v = { h, cell, roof: top + 62, floor: h - bottom - 118 }, Y = (y, c) => 0.56 * h - (y - c) * cell; let last = -1e9;
+    const small = (b.y1 - b.y0 + 2) * cell <= v.floor - v.roof;
+    for (let y = b.y0; y <= b.y1; y++) { const c = V.follow(y, v, b), hero = Y(y + 0.5, c); assert.ok(c >= last - 1e-9); last = c; assert.ok(hero > v.roof && hero < v.floor + 1, `${n} ${l.name} ${y}`); if (!small) { assert.ok(Y(b.y0 - 0.5, c) >= v.floor - 1e-6 && Y(b.y1 + 1.5, c) <= v.roof + 1e-6); } }
+  }
+});
+test('backdrop: some bricks, never a full wall, always the same', () => { let n = 0; for (let x = 0; x < 40; x++) for (let y = 0; y < 40; y++) { n += V.brick(x, y); assert.strictEqual(V.brick(x, y), V.brick(x, y)); } assert.ok(n > 250 && n < 900, n); });

@@ -599,7 +599,8 @@
 
   // ---------- Zeichnen ----------
   // Beim Waechter steht die Kamera: die ganze Arena ist zu sehen, kein Angriff kommt von ausserhalb des Bildes
-  const camTarget = y => g.boss ? set.mid + (set.cy - 0.56 * H) / cell : g.level === null ? Math.max(y, 0.44 * H / cell - 5) : y + 0.5;
+  const camTarget = y => g.boss ? set.mid + (set.cy - 0.56 * H) / cell : g.level === null ? Math.max(y, 0.44 * H / cell - 5) : V.follow(y, { h: H, cell, roof: safeTop + 62, floor: H - safeBottom - 118 }, boxOf());
+  let boxed = { level: -1, box: null }; const boxOf = () => (boxed.level === g.level ? boxed : boxed = { level: g.level, box: V.box(stageOf(g.level)) }).box;
   const camXTarget = x => g.boss ? set.cx - W / 2 / cell : C.cameraX(x, W / cell, C.W, g.level !== null && !g.boss);
   function lookX(x) { camx = camXTarget(x); ox = -camx * cell; }
   const X = x => snap(ox + x * cell), Y = y => snap(0.56 * H - (y - cam) * cell);
@@ -611,6 +612,7 @@
     const open = (a, b) => g.grid[b] !== undefined && g.grid[b][a] !== undefined && !C.solid(g.grid[b][a]);
     for (let r = 0; r < C.H; r++) for (let a = 0; a < C.W; a++) {
       const b = base + r;
+      if (g.level !== null && !only && open(a, b)) { x.fillStyle = '#000'; x.fillRect(a * P, (C.H - 1 - r) * P, P, P); } // Gaenge bleiben schwarz, dahinter liegt das Mauerwerk
       if ((!g.grid[b] && b !== -1) || open(a, b) || (only && g.grid[b][a] !== T.SPIKE)) continue; // Zeile -1 ist der Boden
       const X0 = a * P, Y0 = (C.H - 1 - r) * P, spike = !!g.grid[b] && g.grid[b][a] === T.SPIKE;
       const L = open(a - 1, b), R = open(a + 1, b), U = open(a, b + 1), D = open(a, b - 1);
@@ -705,6 +707,18 @@
     return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
   }
 
+  // Hinter dem Level: dunkles Mauerwerk, halb so schnell wie die Kamera, damit nie nur Schwarz zu sehen ist
+  let rock = { key: '', img: null };
+  function drawRock() {
+    const color = theme(g.level)[0], side = 192, key = color; if (rock.key !== key) {
+      const c = document.createElement('canvas'); c.width = c.height = side; const x = c.getContext('2d'); x.fillStyle = `rgb(${rgb(color).map(v => Math.round(v * 0.2))})`;
+      for (let r = 0; r < 16; r++) for (let k = 0; k < 8; k++) if (V.brick(k, r)) { const l = k * 24 + (r & 1) * 12, t = r * 12; for (const e of [0, -side]) { x.fillRect(l + e + 2, t + 1, 20, 1); x.fillRect(l + e + 1, t + 2, 1, 8); x.fillRect(l + e + 2, t + 10, 20, 1); x.fillRect(l + e + 22, t + 2, 1, 8); if (V.brick(k + 9, r)) x.fillRect(l + e + 5, t + 4, 5, 1); } }
+      rock = { key, img: c };
+    }
+    const z = side * u, far = calm() ? 0 : 0.5, dx = snap(((ox * far) % z + z) % z) - z, dy = snap(((cam * cell * far) % z + z) % z) - z;
+    for (let y = dy; y < H; y += z) for (let x = dx; x < W; x += z) ctx.drawImage(rock.img, x, y, z, z);
+  }
+
   function drawWorld() {
     const frozen = g.freeze > 0, risk = frozen ? ICE : danger(), top = Math.ceil(cam + 0.56 * H / cell) + 1, bottom = Math.floor(cam - 0.44 * H / cell) - 1;
     const surf = g.level === null ? g.flood + 0.2 : -1e9, fy = Y(surf);
@@ -714,7 +728,7 @@
       for (let i = 0; i * u < W; i++) { const h = [0, 1, 2, 2, 1, 0, 0, 0][(i + shift) & 7]; if (h) ctx.fillRect(snap(i * u), fy - h * u, u, h * u); }
       ctx.fillStyle = '#000'; for (let i = 0; i < 14; i++) ctx.fillRect(snap(((i * 331) % 195) / 195 * W), fy + snap((5 + (i * 17 + (calm() ? 0 : Math.floor(-clock * 6) % 40 + 40)) % 40) * u), u, u);
     }
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = false; if (g.level !== null) drawRock();
     const count = g.level === null ? g.chunks.length : Math.ceil(g.grid.length / C.H);
     for (let p = Math.max(g.level === null ? -1 : 0, Math.floor(bottom / C.H)); p <= Math.floor(top / C.H) && p < count; p++) {
       let img = pages.get(p);
@@ -975,7 +989,7 @@
     if (stare) plate('NICHT BEWEGEN', upper, 2.4); else if (banner) plate(banner.s, banner.small || set ? upper : snap(H * 0.3), Math.min(2, (W - 44) / S.textWidth(banner.s)));
     if (toast && screen === 'play') plate(toast.s, set ? snap(H - safeBottom - 84) : snap(safeTop + 74), 1.6);
     if (lesson && lesson.text && screen === 'play') plate(lesson.text, upper, Math.min(2, (W - 44) / S.textWidth(lesson.text)));
-    if (!g.started && screen === 'play') { if (set) { if (!lesson && !banner) plate(g.boss.hp < K.HP ? 'PHASE ' + (K.phase(g.boss) + 1) : 'WISCHEN', upper, 2); } else if (g.level !== null && !lesson && !banner) { plate('LEVEL ' + (level + 1), snap(H * 0.3), 3); plate(stageOf(level).name.toUpperCase(), snap(H * 0.3) + 38, 2); } if (g.level === null && (calm() || clock % 1 < 0.7)) plate('WISCHEN', snap(H * 0.3) + 38, 2); }
+    if (!g.started && screen === 'play') { if (set) { if (!lesson && !banner) plate(g.boss.hp < K.HP ? 'PHASE ' + (K.phase(g.boss) + 1) : 'WISCHEN', upper, 2); } else if (g.level !== null && !lesson && !banner) { const y0 = snap(safeTop + 78); plate('LEVEL ' + (level + 1), y0, 3); plate(stageOf(level).name.toUpperCase(), y0 + 34, 2); } if (g.level === null && (calm() || clock % 1 < 0.7)) plate('WISCHEN', snap(H * 0.3) + 38, 2); }
   }
 
   // ---------- Schleife ----------
