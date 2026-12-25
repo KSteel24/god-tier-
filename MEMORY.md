@@ -83,3 +83,4 @@
 2026-12-25 [entscheidung] Loopcrypt: Frostwing (geflügelter Eisritter, Eiskomet, weißes Visier, Gefahr pink) ist Gratis-Held auf Platz 0 samt Logo und App-Icons; Axo bleibt gratis auf Platz 15, Regal jetzt 4x4
 2026-12-25 [entscheidung] Loopcrypt: Fin und Axo wieder entfernt (14 Figuren); Plätze 7 und 15 bleiben als null leer, nie neu vergeben; 1000 Münzen für Platz 7 werden erstattet, außer bei Testseiten-Speicherständen (dort gratis)
 2026-12-25 [entscheidung] Loopcrypt: Shade neu nach Plagues Bauplan ist der Star auf Platz 0 (Titel, Logo, Icons), Flug nur violetter Neonstrahl ohne Teilchen; Frostwing bleibt gratis auf Platz 13; cast: 2 im Spielstand schützt gewählte Shades
+2026-12-25 [präferenz] Loopcrypt: Shades Menübild, Logo und Icons kommen aus den echten Pixeln von Sirs Vorlage, nie nachgezeichnet; im Level bleibt die eigene Figur

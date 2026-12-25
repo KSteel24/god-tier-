@@ -175,9 +175,9 @@ test('rename: new name is shown, saves and daily seeds survive, old caches are c
   assert.doesNotMatch(read('index.html') + read('manifest.webmanifest'), /neongruft/i);
   const on = {}, gone = [];
   new Function('self', 'caches', 'location', read('sw.js'))({ addEventListener: (n, f) => { on[n] = f; }, clients: { claim() {} } },
-    { keys: () => Promise.resolve(['neongruft-v3', 'loopcrypt-v11', 'other-v1', 'loopcrypt-v10']), delete: k => { gone.push(k); return Promise.resolve(true); } }, { origin: '' });
+    { keys: () => Promise.resolve(['neongruft-v3', 'loopcrypt-v12', 'other-v1', 'loopcrypt-v11']), delete: k => { gone.push(k); return Promise.resolve(true); } }, { origin: '' });
   let done; on.activate({ waitUntil: p => { done = p; } });
-  return done.then(() => assert.deepStrictEqual(gone, ['neongruft-v3', 'loopcrypt-v10']));
+  return done.then(() => assert.deepStrictEqual(gone, ['neongruft-v3', 'loopcrypt-v11']));
 });
 test('frostwing: the visor glows white as a third colour in the level and in the flying splinters', () => {
   const { ART } = require('./sprites.js'), white = f => ART['frostwing.' + f].join('').split('*').length - 1;
@@ -203,6 +203,12 @@ test('shade: eyes glow white in every pose but the blink, the save remembers the
   for (const f of ['stand', 'idle', 'land', 'dash0', 'dash1']) assert.ok(white(f) >= 10, f);
   assert.ok(white('blink') > 0 && white('blink') < white('stand') / 2);
   assert.match(read('game.js'), /const save = \{ cast: 2,/); assert.match(read('game.js'), /C\.cleanHeroes\(old\.owned, C\.chosen\(old\)\)/);
+});
+test('shade: the menu pictures come from the template of the user, not from the level figure', () => {
+  const { pal, frames } = require('./heroes.js').ART.shade, { ART } = require('./sprites.js'), n = Math.sqrt(frames.stand.length);
+  assert.ok(n > 48 && Math.sqrt(frames.face.length) > 48);
+  assert.ok(!pal.includes('#c65cff') && ART['shade.stand'].length === 24); // Farben der Vorlage, Level-Figur bleibt
+  assert.match(read('heroes.js'), /face = Shades Portraet aus derselben Vorlage/);
 });
 test('refund: the game adds it to the coins when it loads a save', () => {
   assert.match(read('game.js'), /save\.coins = n\(n\(old\.coins\) \+ C\.refund\(old\.owned\)\)/);

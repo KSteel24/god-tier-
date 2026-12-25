@@ -18,7 +18,7 @@ Eigenes Wisch-Labyrinth für das iPhone im Hochformat. Shade, der gehörnte Scha
 | `core.js` | Regeln, Löser, Generator (ohne DOM) |
 | `levels.js` | fünf Level, erzeugt mit `scripts/build-levels.js` |
 | `sprites.js` | Gegner, Funde, Symbole und Pixelschrift |
-| `heroes.js` | die vierzehn Figurenbilder für Titel, Auswahl und Icons (30 bis 52 Bildpunkte im Quadrat), aus Bildvorlagen des Nutzers gerastert, Shade aus der eigenen Level-Zeichnung |
+| `heroes.js` | die vierzehn Figurenbilder für Titel, Auswahl und Icons (30 bis 52 Bildpunkte im Quadrat), aus Bildvorlagen des Nutzers gerastert |
 | `flight.js` | Pose, Spur und Teilchen der sechs feinen Figuren im Flug (ohne DOM) |
 | `game.js`, `style.css` | Darstellung, Eingabe, Klang |
 | `scripts/make-icons.js` | App-Icons |
