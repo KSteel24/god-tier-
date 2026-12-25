@@ -397,8 +397,8 @@
     stopAim(); touch = null; screen = 'boon'; boonAt = performance.now(); pauseBtn.hidden = true;
     const turns = [0, Math.PI / 2, Math.PI], ways = ['links', 'hoch', 'rechts'];
     const cards = g.offer.map((id, i) => {
-      const b = C.BOONS.find(q => q.id === id), have = g.boons[id] || 0, w = Math.min(360, W - 40) - 114, fit = s => Math.min(1.4, w / S.textWidth(s));
-      const name = b.name + (have ? ' ' + (have + 1) : ''), words = el('span', 'words', label(name, Math.min(2, w / S.textWidth(name)))[0], label(b.text, fit(b.text), '#d8d2a8')[0]);
+      const b = C.BOONS.find(q => q.id === id), have = g.boons[id] || 0, w = Math.min(360, W - 40) - 114;
+      const name = b.name + (have ? ' ' + (have + 1) : ''), words = el('span', 'words', label(name, 2, YELLOW, w)[0], label(b.text, 1.4, '#d8d2a8', w)[0]);
       const c = el('button', 'card', icon(BOON_ICON[id], 3), words, icon('arrow', 2, YELLOW, turns[i]));
       c.type = 'button'; c.setAttribute('aria-label', `${name}: ${b.text}. Nach ${ways[i]} wischen oder tippen.`); c.onclick = () => pickBoon(i); return c;
     });
@@ -421,8 +421,8 @@
     paint(c.getContext('2d'), k); return c;
   }
   // Pixelschrift als Bild, darunter echter Text fuer Vorleseprogramme
-  function label(s, scale = 2, color = YELLOW) {
-    const w = S.textWidth(s), fit = Math.min(scale, Math.floor((W - 48) / w * dpr) / dpr); // abgerundet, damit nichts ueber den Rand ragt
+  function label(s, scale = 2, color = YELLOW, room = W - 48) {
+    const w = S.textWidth(s), fit = J.fit(scale, w, room, dpr); // abgerundet, damit nichts ueber den Rand ragt
     const dots = /[ÄÖÜ]/.test(s) ? 2 : 0; // Platz fuer Umlautpunkte
     return [pixels(w, 7 + dots, fit, (c, k) => S.text(c, s, 0, dots * k, k, color)), el('span', 'sr', s)];
   }
@@ -467,7 +467,7 @@
     const face = el('button', open ? 'face' : 'face locked', portrait(h, H < 720 ? 72 : 96), ...(open ? [] : [icon('lock', 2)]));
     face.type = 'button'; face.setAttribute('aria-label', 'Alle Figuren ansehen'); face.onclick = () => { audio(); click(); shelf(); };
     return [el('div', 'pick', browse(-1, 'Vorige', 0), face, browse(1, 'Nächste', Math.PI)), el('p', '', ...label(`${h.name} ${at + 1}/${n}`, 2)), el('p', '', ...label(h.perk, 1.34, '#d8d2a8')),
-      open ? el('span', '') : buyButton(() => { title(); menu.querySelector('.turn').focus({ preventScroll: true }); })];
+      open ? el('p', 'chosen', ...label('GEWÄHLT', 2)) : buyButton(() => { title(); menu.querySelector('.turn').focus({ preventScroll: true }); })];
   }
   function shelf() {
     const h = C.HEROES[view], open = save.owned.includes(view), grid = el('div', 'shelf');
@@ -528,8 +528,8 @@
     const at = k => { const [a, b] = PLACES[k]; return [Math.round(wide * (0.17 + a * 0.33)), high - 34 - b * step]; };
     const back = pixels(wide, high, 1, (c, k) => {
       for (let i = 1; i < N; i++) {
-        const [x0, y0] = at(i - 1), [x1, y1] = at(i), n = Math.floor(Math.hypot(x1 - x0, y1 - y0) / 11), lit = save.scores[first + i - 1] > 0; c.fillStyle = lit ? YELLOW : '#5c4a00';
-        for (let j = 1; j < n; j++) c.fillRect(Math.round(x0 + (x1 - x0) * j / n - 2) * k, Math.round(y0 + (y1 - y0) * j / n - 2) * k, 4 * k, 4 * k);
+        const lit = save.scores[first + i - 1] > 0; c.fillStyle = lit ? YELLOW : '#5c4a00';
+        for (const [x, y, s] of J.trail(at(i - 1), at(i), 29)) c.fillRect(Math.round((x - s / 2) * k), Math.round((y - s / 2) * k), s * k, s * k);
       }
       const shut = save.unlocked < first + N - 1, x = at(9)[0], l = WORLDS[w].side, B2 = BOSSES[w].boss, face = M.still(B2), ink = inkOf(danger()), awake = save.scores[first + N - 1] > 0;
       B.draw(c, 'gate', (x - 46) * k, 0, 2 * k, shut); B.draw(c, l, (x - (l === 'ruin' ? 112 : 126)) * k, (l === 'ruin' ? 26 : 0) * k, 2 * k, shut); c.globalAlpha = awake ? 1 : 0.35; M.runs(face, (i, j, n, v) => { c.fillStyle = v === 5 ? '#000' : ink[TONE[v]]; c.fillRect((x + 90 + i * 2) * k, (52 + j * 2) * k, 2 * n * k, 2 * k); }); c.globalAlpha = 1;
@@ -1045,7 +1045,7 @@
     clock += dt; landed += dt; if (guard) fight(dt); shake = Math.max(0, shake - dt);
     if (mode === 'demo') demo(dt);
     const had = g.shield + g.guard;
-    const was = g.et; if (!g.won) C.tick(g, dt);
+    const was = g.et; if (!g.won) C.run(g, dt);
     for (const d of g.drones) if (d.shot && C.charge(d, was) && !C.charge(d, g.et) && Math.hypot(C.mouth(d)[0] - g.x, C.mouth(d)[1] - g.y) < 9) { noise(0.12, 0.2, 5200, 900); tone(340, 0.08, 'square', 0.05, 120); }
     if (g.shield + g.guard < had) { guarded(g.x, g.y); keep(); }
     for (const t of trails) t.t += dt * C.SPEED;

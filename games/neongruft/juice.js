@@ -17,7 +17,15 @@
     if (d) return d[0] ? [x, y + 1] : [x + 0.7 + wide / 2, y];
     return Math.abs(x - hx) < wide / 2 + 0.5 && Math.abs(y - hy) < 1.3 ? [x, hy + (y < hy ? -1.4 : 1.4)] : [x, y];
   }
-  const api = { NOTE, aside, WIPE, HOLD, note, wipe, kick, pop, count };
+  // Groesse, die eine Schrift der Breite w in room bekommt: ganze Geraetepixel, nie darueber hinaus
+  const fit = (want, w, room, dpr) => Math.min(want, Math.floor(room / w * dpr) / dpr);
+  // Wegpunkte zwischen zwei quadratischen Feldern (half = halbe Kante): nur im sichtbaren Stueck, mindestens einer. Liefert [x, y, Kante]
+  function trail([a, b], [c, d], half) {
+    const far = Math.max(Math.abs(c - a), Math.abs(d - b)), gap = far - 2 * half; if (gap <= 0) return [];
+    const len = Math.hypot(c - a, d - b) * gap / far, n = Math.max(1, Math.floor(len / 11)), size = Math.max(1, Math.min(4, Math.floor(gap - 1)));
+    return Array.from({ length: n }, (_, i) => { const k = (half + gap * (i + 0.5) / n) / far; return [a + (c - a) * k, b + (d - b) * k, size]; });
+  }
+  const api = { fit, trail, NOTE, aside, WIPE, HOLD, note, wipe, kick, pop, count };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Juice = api;
 })(this);

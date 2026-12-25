@@ -931,7 +931,7 @@ test('fight: fair and demanding. A bot with human reactions beats every guardian
       const r = duel(b, { seed }); wins += r.won; r.kinds.forEach(k => kinds.add(k)); assert.ok(!r.won || (r.t > 25 && r.shots >= 8), `${b.boss} seed ${seed}: ${JSON.stringify(r)}`);
       assert.ok(duel(b, { seed, blind: true }).dead, `${b.boss} seed ${seed} blind`); const still = duel(b, { seed, idle: true }); assert.ok(still.dead && still.t < 9, `${b.boss} seed ${seed} idle`);
     }
-    assert.ok(wins >= 9, `${b.boss}: ${wins} of 10`); assert.ok(kinds.size >= 2, [...kinds].join());
+    for (let seed = 11; seed <= 40; seed++) wins += duel(b, { seed }).won; assert.ok(wins >= 36, `${b.boss}: ${wins} of 40`); assert.ok(kinds.size >= 2, [...kinds].join());
     let slow = 0; for (let seed = 1; seed <= 10; seed++) slow += duel(b, { seed, pause: 0.45, shield: 1 }).won; assert.ok(slow >= 5, `${b.boss}: slow hands with one shield win ${slow} of 10`);
   }
 });
@@ -945,4 +945,11 @@ test('guardians: every stage has at least four dangers and the last one more tha
 });
 test('guardians: stars and scores live in their own place of the save, damaged data falls back', () => {
   assert.deepStrictEqual(C.cleanGuards(undefined, 3), [[0, 0], [0, 0], [0, 0]]); assert.deepStrictEqual(C.cleanGuards([[3, 900], 'x', [9, -4], [1, 1]], 3), [[3, 900], [0, 0], [3, 0]]);
+});
+test('fight: the same at 30, 60 and 120 pictures a second: human bot wins, same tempo', () => {
+  const duel = require('./scripts/duel.js');
+  for (const b of require('./bosses.js')) {
+    const mean = [30, 60, 120].map(hz => { const all = Array.from({ length: 20 }, (_, i) => duel(b, { seed: i + 1, hz })); assert.ok(all.filter(r => r.won).length >= 17, `${b.name} ${hz} Hz`); return all.reduce((n, r) => n + r.shots / r.t, 0) / all.length; });
+    for (const m of mean) assert.ok(Math.abs(m / mean[1] - 1) < 0.08, `${b.name}: blows per second ${mean.map(n => n.toFixed(3))}`);
+  }
 });

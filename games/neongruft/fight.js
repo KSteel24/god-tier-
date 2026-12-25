@@ -122,9 +122,12 @@
     if (g.fly <= 0) for (const a of b.attacks) if (a.kind === 'orb' && t > strike(a) && (a.to[0] !== g.x || a.to[1] !== g.y)) { a.from = orbAt(a, t); a.since = t; a.to = [g.x, g.y]; }
     if (tired(b, t)) return;
     if (b.open) { b.open = 0; b.armor = ARMOR; b.beat = 0; b.cycle++; b.next = t + 0.5; }
-    if (t < b.next) return;
+    if (t < b.next - 1e-6) return;
     const s = style(b);
-    if (b.beat < s.list.length) { const sent = launch(g, env, s.list[b.beat]); if (!sent) return; b.beat++; b.next = t + (sent === 'skip' ? 0.6 : 1) * s.gap * Math.max(0.75, 0.93 ** b.cycle); }
+    if (b.beat < s.list.length) {
+      let sent = launch(g, env, s.list[b.beat]); // Versuche im festen Takt von 1/60 s, damit er bei 30, 60 und 120 Bildern gleich oft zuschlaegt
+      for (b.next = Math.max(b.next, t - 0.05) + 1 / 60; !sent && t >= b.next - 1e-6; b.next += 1 / 60) sent = launch(g, env, s.list[b.beat]);
+      if (!sent) return; b.beat++; b.next = t + (sent === 'skip' ? 0.6 : 1) * s.gap * Math.max(0.75, 0.93 ** b.cycle); }
     else if (!b.attacks.some(a => a.kind !== 'orb')) { b.attacks = []; b.open = t + s.open; }
   }
   // Schlinge um den Waechter: ist er erschoepft, trifft sie. Sonst sprengt sie eine Panzerplatte, waehrend seine Schlaege weiterlaufen; ohne Panzer ist er sofort erschoepft.

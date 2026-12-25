@@ -3,14 +3,15 @@
 // zwischen zwei Wischern liegen mindestens pause Sekunden, und jede Entscheidung kommt mit etwas Streuung.
 // blind = weicht nie aus, idle = steht nur da
 const C = require('../core.js'), F = require('../fight.js');
-function duel(level, { seed = 1, phase = 0, delay = 0.3, pause = 0.25, blind = false, idle = false, shield = 0, limit = 240 } = {}) {
+function duel(level, { seed = 1, phase = 0, delay = 0.3, pause = 0.25, blind = false, idle = false, shield = 0, limit = 240, hz = 60 } = {}) {
   const g = C.loadLevel(level, 30, 0, { seed, phase }), env = C.arena(g), s = { rng: seed * 77 }, DIRS = ['up', 'down', 'left', 'right']; g.shield = shield;
-  let peak = 0, ready = 0.4, moves = 0, route = null, key = ''; const kinds = new Set(), shots = new Set(), hits = [];
+  let peak = 0, ready = 0.4, moves = 0, route = null, key = '', knew = 0; const kinds = new Set(), shots = new Set(), hits = [];
   if (idle) C.move(g, C.bossRoute(g)[0]);
   for (let n = 0; g.et < limit && !g.won && !g.dead; n++) {
-    const w0 = process.hrtime.bigint(); C.tick(g, 1 / 60); peak = Math.max(peak, Number(process.hrtime.bigint() - w0) / 1e6); for (const a of g.boss.attacks) { kinds.add(a.kind); shots.add(a.t0 + a.kind); }
-    if (idle || g.fly > 0 || g.et < ready || n % 3 || g.et < g.boss.stone) continue;
-    const now = g.boss.attacks.filter(a => a.t0 + delay <= g.et), k = [g.x, g.y, g.turn, g.boss.hp].join(); if (k !== key) { key = k; route = C.bossRoute(g); }
+    const w0 = process.hrtime.bigint(); C.run(g, 1 / hz); peak = Math.max(peak, Number(process.hrtime.bigint() - w0) / 1e6); for (const a of g.boss.attacks) { kinds.add(a.kind); shots.add(a.t0 + a.kind); }
+    if (idle || g.fly > 0 || g.et < ready || g.et < g.boss.stone) continue;
+    const now = g.boss.attacks.filter(a => a.t0 + delay <= g.et + 1e-6), news = now.length !== knew; if (!news && n % Math.max(1, Math.floor(hz / 20))) continue; // auf Neues sofort nach delay, sonst alle 50 ms
+    knew = now.length; const k = [g.x, g.y, g.turn, g.boss.hp].join(); if (k !== key) { key = k; route = C.bossRoute(g); }
     let hard = {}; const ok = d => F.escape(blind ? [] : now, env, g.x, g.y, g.et, { first: d, wait: 0, rest: pause + 0.16, ...hard });
     if (!route) throw new Error('keine Schlinge moeglich: ' + k);
     let dir = ok(route[0]) ? route[0] : null;

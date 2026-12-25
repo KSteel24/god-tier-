@@ -164,7 +164,7 @@ test('rename: new name is shown, saves and daily seeds survive, old caches are c
   assert.doesNotMatch(read('index.html') + read('manifest.webmanifest'), /neongruft/i);
   const on = {}, gone = [];
   new Function('self', 'caches', 'location', read('sw.js'))({ addEventListener: (n, f) => { on[n] = f; }, clients: { claim() {} } },
-    { keys: () => Promise.resolve(['neongruft-v3', 'loopcrypt-v21', 'other-v1', 'loopcrypt-v15']), delete: k => { gone.push(k); return Promise.resolve(true); } }, { origin: '' });
+    { keys: () => Promise.resolve(['neongruft-v3', 'loopcrypt-v22', 'other-v1', 'loopcrypt-v15']), delete: k => { gone.push(k); return Promise.resolve(true); } }, { origin: '' });
   let done; on.activate({ waitUntil: p => { done = p; } });
   return done.then(() => assert.deepStrictEqual(gone, ['neongruft-v3', 'loopcrypt-v15']));
 });
@@ -253,4 +253,23 @@ test('fight: the page loads it before the rules, offline too, and every blow has
   for (const k of kinds) { assert.match(cry, new RegExp(`\\b${k}:`), k + ' is announced by sound'); assert.match(slam, new RegExp(`\\b${k}:`), k); assert.match(paint, new RegExp(`\\b${k}\\(`), k + ' is drawn'); if (k !== 'gaze') assert.match(cause, new RegExp(`\\b${k}: '`), k); }
   for (const [, w] of cause.matchAll(/: '([^']+)'/g)) assert.ok([...w].every(has), w);
   for (const w of ['NICHT BEWEGEN', 'ER IST ERSCHÖPFT: KREIS UM IHN', 'PANZER GEBROCHEN: KREISEN', 'ZU STEIN ERSTARRT', 'PHASE 2', 'PHASE 3', 'PANZERPLATTE WEG', 'BESIEGT']) assert.ok([...w].every(has), w);
+});
+
+test('small screens: a word never grows beyond its room, whatever the pixel density', () => {
+  const { fit } = require('./juice.js');
+  for (const dpr of [1, 2, 3]) for (let room = 100; room < 260; room += 7) for (const w of [40, 90, 97, 130]) for (const want of [1, 1.34, 1.6, 2, 3]) { const s = fit(want, w, room, dpr), k = Math.max(1, Math.round(s * dpr)); if (w <= room) assert.ok(w * k / dpr <= room, `${want} ${w} ${room} ${dpr}`); assert.ok(s <= want); }
+  assert.strictEqual(fit(2, 50, 400, 3), 2);
+  assert.match(read('game.js'), /J\.fit\(/);
+});
+test('world map: between any two levels there is a visible way, also when they almost touch', () => {
+  const { trail } = require('./juice.js');
+  for (const b of [[92, 0], [0, 63], [0, 72], [0, 108], [-110, 0], [92, 63], [-92, 100]]) {
+    const d = trail([200, 200], [200 + b[0], 200 + b[1]], 29); assert.ok(d.length >= 1, String(b));
+    for (const [x, y, s] of d) { assert.ok(Math.max(Math.abs(x - 200), Math.abs(y - 200)) - s / 2 >= 29 && Math.max(Math.abs(x - 200 - b[0]), Math.abs(y - 200 - b[1])) - s / 2 >= 29, `${b}: ${x},${y},${s} hidden`); }
+  }
+  assert.ok(trail([0, 0], [0, 108], 29).length >= 4); assert.match(read('game.js'), /J\.trail\(/);
+});
+test('title: after buying the place of the button stays taken, so a second tap hits nothing', () => {
+  const game = read('game.js'), from = game.indexOf('function heroPicker'), part = game.slice(from, game.indexOf('function shelf', from));
+  assert.match(part, /open \? el\('p', 'chosen', \.\.\.label\('GEWÄHLT', 2\)\) : buyButton/); assert.match(read('style.css'), /\.chosen \{ min-height: 50px/);
 });
