@@ -272,7 +272,7 @@ test('levels: the five first ones are unchanged, records stay true', () => {
 });
 test('lessons: every new idea has its own lesson at its first level, no other level interrupts', () => {
   assert.deepStrictEqual(LEVELS.map(l => l.lesson || ''), ['swipe', 'loop', 'aim', '', '', '', '', '', '', '', 'plate', '', '', 'portal', '', '', '', '', '', '', 'spit', '', '', 'hunt', '', '', '', '', '', '']);
-  assert.deepStrictEqual(C.LESSONS, ['swipe', 'loop', 'aim', 'plate', 'portal', 'spit', 'hunt']);
+  assert.deepStrictEqual(C.LESSONS, ['swipe', 'loop', 'aim', 'plate', 'portal', 'spit', 'hunt', 'boss']);
   const g = C.loadLevel(LEVELS[1], 1), way = C.loopRoute(g);
   assert.ok(way.length <= 6, way.join());
   let r; for (const d of way) r = C.move(g, d);
@@ -871,4 +871,39 @@ test('climb: a shorter one for reduced motion pays the same, coarse frames miss 
   const g = climb(11, 3), q = clone(g), all = clone(g); C.hushRise(q); assert.strictEqual(q.rise.items.length, 0); assert.strictEqual(q.coins, g.coins + C.RISE_GIFT); let t = 0; while (q.rise) { C.glide(q, 0.05); t += 0.05; } assert.ok(t < 1.6);
   const fine = clone(all), rough = clone(all); while (fine.rise) C.glide(fine, 1 / 120); while (rough.rise) C.glide(rough, 0.05); assert.strictEqual(fine.points, rough.points);
   const dead = climb(5, 2); while (dead.rise) C.glide(dead, 0.05); if (dead.offer) C.choose(dead, 0); dead.flood = dead.y + 1; dead.started = true; dead.fly = 0; C.tick(dead, 0.05); assert.ok(dead.dead); assert.strictEqual(dead.rise, null); assert.strictEqual(C.move(dead, 'up'), null);
+});
+// ---------- Waechter ----------
+const BOSSES = require('./bosses.js');
+test('guardians: one per world, three stages, only a circle around them hurts, the third one wins', () => {
+  assert.deepStrictEqual(BOSSES.map(b => b.boss), ['golem', 'zyklop', 'medusa']);
+  for (const [i, b] of BOSSES.entries()) {
+    const g = C.loadLevel(b, 30 + i); assert.deepStrictEqual([g.boss.hp, g.boss.at, g.grid.flat().includes(T.EXIT)], [3, b.stages[0].at, false]);
+    assert.strictEqual(g.grid.flat().filter(t => t === T.STAR).length, 3); assert.strictEqual(g.grid[g.y - 1][g.x], T.WALL);
+    for (const s of b.stages) for (let y = -1; y < 2; y++) for (let x = -1; x < 2; x++) assert.strictEqual(g.grid[s.at[1] + y][s.at[0] + x], T.WALL, 'room for the picture');
+    const hits = []; let n = 0;
+    while (!g.won && n++ < 40) { const way = C.bossRoute(g); assert.ok(way && way.length <= 11, `${b.boss} stage ${3 - g.boss.hp}`); assert.ok(play(g, [way[0]]), `${b.boss} ${g.cause}`); hits.push(g.boss.hp); }
+    assert.ok(g.won && n >= 9, `${b.boss} ${n} moves`); assert.deepStrictEqual([...new Set(hits)], [3, 2, 1, 0]); assert.strictEqual(C.move(g, 'up'), null);
+  }
+});
+test('guardians: from every resting place of every stage a safe circle can still be flown, no dead end anywhere', () => {
+  for (const b of BOSSES) b.stages.forEach((s, k) => {
+    const g = C.loadLevel(b, 30); C.setStage(g, k); const seen = C.resting(g); assert.ok(seen.length > 12);
+    for (const [x, y] of seen) { const way = C.bossRoute({ ...g, x, y, trail: [] }); assert.ok(way && way.length <= 11, `${b.boss} stage ${k} from ${x},${y}`); }
+  });
+});
+test('guardians: whatever was flown before, the fight can be finished', () => {
+  for (const b of BOSSES) for (let seed = 1; seed <= 6; seed++) {
+    const g = C.loadLevel(b, 30), s = { rng: seed }; let n = 0;
+    while (!g.won && n++ < 120) { g.invuln = 1; const way = n % 3 ? C.bossRoute(g) : null, d = way ? way[0] : DIRS[C.int(s, 0, 3)]; C.move(g, d); C.tick(g, 0.3); }
+    assert.ok(g.won, `${b.boss} seed ${seed}`);
+  }
+});
+test('guardians: a circle elsewhere costs them nothing, a hit clears the field for a moment, levels have none', () => {
+  const g = C.loadLevel(BOSSES[0], 30); let r; for (const d of C.bossRoute(g)) { r = C.move(g, d); if (r.blast) break; }
+  assert.deepStrictEqual([r.blast.boss, g.boss.hp, g.boss.at, g.invuln > 1], [true, 2, BOSSES[0].stages[1].at, true]);
+  const far = C.loadLevel(BOSSES[0], 30); far.boss.at = [-9, -9]; for (const d of C.bossRoute(C.loadLevel(BOSSES[0], 30))) r = C.move(far, d); assert.ok(r.blast && !r.blast.boss); assert.strictEqual(far.boss.hp, 3);
+  assert.strictEqual(C.loadLevel(LEVELS[0], 0).boss, null);
+});
+test('guardians: stars and scores live in their own place of the save, damaged data falls back', () => {
+  assert.deepStrictEqual(C.cleanGuards(undefined, 3), [[0, 0], [0, 0], [0, 0]]); assert.deepStrictEqual(C.cleanGuards([[3, 900], 'x', [9, -4], [1, 1]], 3), [[3, 900], [0, 0], [3, 0]]);
 });

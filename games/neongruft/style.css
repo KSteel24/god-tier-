@@ -24,7 +24,9 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .map .node { position: absolute; width: 58px; height: 58px; border: 3px solid var(--gelb); background: #000; display: grid; place-content: center; justify-items: center; gap: 5px; }
 #menu .node:disabled { opacity: 1; border-color: #5c4a00; }
 .node:disabled > canvas { opacity: .45; }
-.map .next { background: var(--gelb); }
+.map .guard { position: absolute; top: 18px; width: 76px; height: 92px; background: none; border: 0; padding: 0; display: grid; align-content: end; justify-items: center; }
+#menu .guard:disabled { opacity: 1; }
+.map .node.next { background: var(--gelb); }
 .stars { display: flex; gap: 1px; }
 #skip { position: absolute; left: 50%; bottom: calc(var(--safe-bottom) + 24px); transform: translateX(-50%); min-width: 120px; height: 48px; display: grid; place-items: center; border: 3px solid #5c4a00; background: #000; }
 #menu .btn.two { flex: 1 1 0; min-width: 0; display: grid; justify-items: center; align-content: center; gap: 7px; min-height: 58px; }

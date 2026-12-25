@@ -188,14 +188,14 @@
   }
 
   // Kuerzeste sichere Zugfolge, die ab hier einen neuen Kreis schliesst (Lehrpfeile); aendert nichts
-  function loopRoute(g) {
+  function loopRoute(g, wanted) {
     const { rows, base, drones } = section(g), claimed = new Set(g.claimed), start = explore(rows, g.x, g.y - base, drones).nodes[0];
     const from = lit(g, g.x, g.y).map(([x, y]) => [x, y - base]);
     let budget = 20000;
     const walk = (n, trail, depth) => {
       for (const e of n.out) {
         if (!e.safe || e.leaves || budget-- < 0) continue;
-        if (depth === 1) { for (const l of loops(trail, e.path)) if (l.inside.some(([x, y]) => !claimed.has(id(x, y + base)))) return [e.dir]; continue; }
+        if (depth === 1) { for (const l of loops(trail, e.path)) if (wanted ? wanted(l.inside) : l.inside.some(([x, y]) => !claimed.has(id(x, y + base)))) return [e.dir]; continue; }
         const rest = walk(e.to, trail.concat(e.path), depth - 1);
         if (rest) return [e.dir, ...rest];
       }
@@ -204,6 +204,30 @@
     for (let depth = 1; depth <= LIGHT_MOVES; depth++) { const way = walk(start, from, depth); if (way) return way; }
     return null;
   }
+
+  // ---------- Waechter ----------
+  // Sitzt in einem Mauerblock; nur eine Schlinge um seine Mitte trifft ihn. Nach jedem Treffer wechselt er Block und Gefahren
+  const around = at => cells => cells.some(([x, y]) => x === at[0] && y === at[1]);
+  // Weg zum Treffer: gleich umkreisen oder erst sicher zu einem Platz fliegen, von dem es geht
+  function bossRoute(g, at = g.boss.at) {
+    const first = explore(g.grid, g.x, g.y, g.drones).nodes[0], seen = new Set([first]); let edge = [[first, [], g]];
+    while (edge.length) {
+      const ways = edge.map(([, way, from]) => { const w = loopRoute(from, around(at)); return w && [...way, ...w]; }).filter(Boolean);
+      if (ways.length) return ways.sort((a, b) => a.length - b.length)[0];
+      const next = [];
+      for (const [n, way] of edge) for (const e of n.out) if (e.safe && !e.leaves && !seen.has(e.to)) { seen.add(e.to); next.push([e.to, [...way, e.dir], { ...g, x: e.to.x, y: e.to.y, trail: [] }]); }
+      edge = next;
+    }
+    return null;
+  }
+  const resting = g => explore(g.grid, g.x, g.y, g.drones).nodes.map(n => [n.x, n.y]);
+  function setStage(g, k) { const { at, drones } = g.boss.stages[k]; g.boss.at = at; g.drones = drones.map(d => ({ ...d })); }
+  function wound(g) {
+    g.boss.hp--; g.invuln = 1.6;
+    if (g.boss.hp) setStage(g, g.boss.stages.length - g.boss.hp); else g.drones = [];
+  }
+  // Je Waechter [Sterne, Punkte], getrennt von den Leveln gespeichert
+  const cleanGuards = (old, n) => Array.from({ length: n }, (_, i) => [3, 1e9].map((max, k) => { const v = Array.isArray(old) && Array.isArray(old[i]) ? old[i][k] : 0; return Number.isFinite(v) ? Math.min(max, Math.max(0, Math.floor(v))) : 0; }));
 
   // ---------- Generator ----------
   // Gaenge liegen auf ungeraden Spalten und geraden Zeilen. Gegraben wird in Zuegen: jeder Zug endet an einer
@@ -434,7 +458,7 @@
     return findRoute(explore(grid, start.x, start.y, drones).nodes[0], starsOf(grid));
   }
 
-  const LESSONS = ['swipe', 'loop', 'aim', 'plate', 'portal', 'spit', 'hunt'];
+  const LESSONS = ['swipe', 'loop', 'aim', 'plate', 'portal', 'spit', 'hunt', 'boss'];
   // Was ein Lehrlevel gerade sagt; dir = Pfeil an der Figur, done = verstanden. Texte in Grossschrift fuer die Pixelschrift
   function guide(lesson, g, aiming = false, aimed = false) {
     if (lesson === 'swipe') return g.turn > 2 ? { text: 'STERNE HOLEN UND INS TOR', done: true } : { text: g.turn ? 'BIS ZUR WAND GEHT ES IMMER' : 'WISCHE IN PFEILRICHTUNG', dir: route(g)[0] };
@@ -442,6 +466,7 @@
     if (lesson === 'plate') return g.used.bend ? { text: 'EIN WISCH: VIELE ECKEN', done: true } : { text: 'ORANGE FEDERN LENKEN DICH UM', dir: route(g)[0] };
     if (lesson === 'portal') return g.used.jump ? { text: 'GLEICHES ZEICHEN: GLEICHES PAAR', done: true } : { text: 'FLIEG DURCH DEN RING', dir: route(g)[0] };
     if (lesson === 'hunt') return g.turn > 3 ? { text: 'EIN KREIS UM ES HÄLT ES AUF', done: true } : { text: 'ES LÄUFT DEINER SPUR NACH: FLIEH', dir: route(g)[0] };
+    if (lesson === 'boss') return !g.boss || g.boss.hp < 3 ? { text: 'GENAU SO: NOCH ZWEI MAL', done: true } : { text: 'NUR EIN KREIS UM IHN VERLETZT IHN', dir: (bossRoute(g) || [])[0] };
     if (lesson === 'spit') {
       if (g.used.dodge) return { text: 'NACH DEM PFEIL IST DER WEG FREI', done: true };
       const dir = route(g)[0], free = s => { const p = dir && preview({ ...g, et: g.et + s }, dir); return p && !p.cause; }; // Pfeil nur, solange der Weg frei ist
@@ -592,12 +617,13 @@
     shield: 0, freeze: 0, magnet: 0, invuln: 0, dots: 0, coins: 0, stars: 0, combo: 0, comboT: 0, points: 0, best: 0,
     trail: [], turn: 0, claimed: [], loops: 0, marks: [0], aim: false, energy: 100, boons: {}, offer: null,
     used: { bend: 0, jump: 0, dodge: 0 }, // schon benutzte Mechanik, fuer die Lektionen
-    hunter: null, rise: null, clean: false, hero: 0, guard: 0, // guard = Schild der Figur, wird zuerst verbraucht und nie gespeichert
+    hunter: null, boss: null, rise: null, clean: false, hero: 0, guard: 0, // guard = Schild der Figur, wird zuerst verbraucht und nie gespeichert
   });
 
   function loadLevel(level, index, hero = 0) {
     const { grid, drones, start } = parse(level);
-    const g = equip({ ...blank(1), grid, drones, x: start.x, y: start.y, level: index, hunter: level.hunt ? { at: [start.x, start.y], way: [], p: 0, stun: HUNT_WAKE, speed: level.hunt } : null }, hero);
+    const g = equip({ ...blank(1), grid, drones, x: start.x, y: start.y, level: index, hunter: level.hunt ? { at: [start.x, start.y], way: [], p: 0, stun: HUNT_WAKE, speed: level.hunt } : null,
+      boss: level.stages ? { id: level.boss, hp: level.stages.length, at: level.stages[0].at, stages: level.stages.map(q => ({ at: q.at, drones: parse({ map: q.map }).drones })) } : null }, hero);
     for (const [x, y] of analyze(level).cells) if (grid[y][x] === T.EMPTY && !(x === start.x && y === start.y)) grid[y][x] = T.DOT;
     return g;
   }
@@ -717,7 +743,8 @@
     const spikes = cells.filter(([x, y]) => g.grid[y][x] === T.SPIKE), loot = cells.filter(([x, y]) => g.grid[y][x] >= T.DOT && g.grid[y][x] <= T.MAGNET);
     const beats = [...cells, ...loop.ring].filter(([x, y]) => g.grid[y] && g.grid[y][x] === T.RHYTHM);
     const bound = !!g.hunter && hits(...hunterPos(g.hunter).map(Math.round));
-    if (!bound && !fresh.length && !foes.length && !spikes.length && !loot.length && !beats.length) return null;
+    const boss = !!g.boss && g.boss.hp > 0 && around(g.boss.at)(loop.inside);
+    if (!boss && !bound && !fresh.length && !foes.length && !spikes.length && !loot.length && !beats.length) return null;
     const calmBefore = unstuck(g);
     for (const [d, [x, y]] of foes) { smashed.push({ x, y, i, axis: d.axis, blast: true, ...(d.shot && { shot: d.shot }) }); g.drones.splice(g.drones.indexOf(d), 1); }
     for (const [x, y] of beats) g.grid[y][x] = T.EMPTY;
@@ -730,13 +757,14 @@
       for (const c of spikes) { set([c], T.WALL); if (unstuck(g)) gone.push(c); else set([c], T.SPIKE); }
     }
     for (const [x, y] of loot) collect(g, x, y, events, i, true);
-    const gain = (fresh.length ? 100 + 20 * fresh.length : 0) * multiplier(g) + 200 * foes.length + (bound ? 300 : 0) + 50 * (gone.length + beats.length);
+    const gain = (fresh.length ? 100 + 20 * fresh.length : 0) * multiplier(g) + 200 * foes.length + (bound ? 300 : 0) + (boss ? 1000 : 0) + 50 * (gone.length + beats.length);
+    if (boss) wound(g);
     if (bound) g.hunter.stun = HUNT_BOUND;
     g.points += gain; g.loops++; g.marks[g.marks.length - 1]++;
     g.flood -= 2 * boon(g, 'hall');
     light(g, 35);
     g.claimed.push(...fresh.map(([x, y]) => id(x, y)));
-    return { ...loop, gain, spikes: gone, area: cells, bound };
+    return { ...loop, gain, spikes: gone, area: cells, bound, boss };
   }
 
   // Vorschau fuer das Zielen: aendert nichts. cause = woran der Flug jetzt scheitern wuerde
@@ -803,7 +831,7 @@
     const fresh = r.path.map(([x, y]) => [x, y, g.turn]);
     g.trail = (blast ? fresh.slice(blast.i) : g.trail.concat(fresh)).filter(c => c[2] > g.turn - lightMoves(g));
     if (g.hunter) follow(g.hunter, r.path);
-    if (r.exit) g.won = true;
+    if (r.exit || (g.boss && !g.boss.hp)) g.won = true;
     if (g.level === null) {
       const from = g.current;
       for (let c = g.chunks[g.current]; g.y >= c.base + H; c = g.chunks[++g.current]) g.grid[c.base + H - 1][c.exitX] = T.WALL; // Schleuse zu
@@ -920,7 +948,7 @@
     return `Loopcrypt, Tagesgruft ${date.split('-').reverse().join('.')}\n${score(g)} Punkte, Abschnitt ${g.current + 1}, ${g.loops} ${g.loops === 1 ? 'Lichtschlinge' : 'Lichtschlingen'}\n${more > 0 ? '+' + more + ' ' : ''}${marks.slice(-15).join('')}`;
   }
 
-  const api = { LANES, RISE_GIFT, RISE_EVERY, steerRise, hushRise, glide, T, W, H, SPEED, MAX_SHIELD, RHYTHM_PERIOD, RHYTHM_SAFE, solid, slide, solve, timedOn, labyrinth, arm, makeChunk, newGame, loadLevel, analyze, tour, move, tick, route, hunterPos, flyerPos, mouth, seat, charge, SPIT_PERIOD, SPIT_AIM, SPIT_SPEED, rhythmOn, multiplier, score, rand, int,
+  const api = { bossRoute, resting, setStage, cleanGuards, around, loops, explore, LANES, RISE_GIFT, RISE_EVERY, steerRise, hushRise, glide, T, W, H, SPEED, MAX_SHIELD, RHYTHM_PERIOD, RHYTHM_SAFE, solid, slide, solve, timedOn, labyrinth, arm, makeChunk, newGame, loadLevel, analyze, tour, move, tick, route, hunterPos, flyerPos, mouth, seat, charge, SPIT_PERIOD, SPIT_AIM, SPIT_SPEED, rhythmOn, multiplier, score, rand, int,
     HEROES, SHELF, pickHero, buyHero, cameraX, cleanHeroes, chosen, refund, LIGHT_MOVES, BOONS, MAX_LOG, MOVED, WORLD, LESSONS, progress, loopIn, loopRoute, guide, preview, unstuck, offerFor, choose, lightMoves, maxEnergy, dailySeed, TASKS, tasksFor, cleanTasks, advance, claim, tally, ghostAt, flightLog, legs, plate, portal, isPortal, pairOf, partner, cleanLog, shareText };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Core = api;
