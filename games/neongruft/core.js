@@ -368,7 +368,7 @@
   // Figuren: Reihenfolge ist der gespeicherte Index, nur hinten anhaengen. Die ersten sechs Plaetze behalten die Kraft, die dort frueher gekauft wurde.
   // gift = Segen von Haus aus, risk = eigene Gefahrenfarbe, wenn die Figur selbst cyan oder hellblau ist
   const HEROES = [
-    { id: 'axo', name: 'AXO', color: '#ff9ec4', cost: 0, perk: 'KANN ALLES EIN WENIG' },
+    { id: 'frostwing', name: 'FROSTWING', color: '#8fdcff', cost: 0, perk: 'KANN ALLES EIN WENIG', risk: '#ff4df0' },
     { id: 'kunoichi', name: 'KUNOICHI', color: '#fa5d5b', cost: 100, perk: 'SPUR HÄLT LÄNGER', gift: 'lang' },
     { id: 'raijin', name: 'RAIJIN', color: '#07ebca', cost: 200, perk: 'MEHR LICHTENERGIE', gift: 'glut', risk: '#ff4df0' },
     { id: 'jackal', name: 'JACKAL', color: '#aab2ff', cost: 350, perk: 'STARTET MIT SCHILD', guard: 1 },
@@ -383,6 +383,7 @@
     { id: 'tengu', name: 'TENGU', color: '#fdd405', cost: 150, perk: 'KANN ALLES EIN WENIG' },
     { id: 'shade', name: 'SHADE', color: '#bf51e6', cost: 0, perk: 'KANN ALLES EIN WENIG' },
     { id: 'anubis', name: 'ANUBIS', color: '#ffab1a', cost: 650, perk: 'STARTET MIT SCHILD', guard: 1 },
+    { id: 'axo', name: 'AXO', color: '#ff9ec4', cost: 0, perk: 'KANN ALLES EIN WENIG' },
   ];
   const SHELF = HEROES.map((h, i) => i).sort((a, b) => HEROES[a].cost - HEROES[b].cost); // Reihenfolge in der Auswahl
   const boon = (g, name) => (g.boons[name] || 0) + (HEROES[g.hero].gift === name ? 1 : 0);

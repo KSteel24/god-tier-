@@ -39,7 +39,7 @@ test('page: one main, no foreign origins, no inline script or style', () => {
   assert.doesNotMatch(html, /<script>|<style|style="| on[a-z]+="/);
   for (const f of ['index.html', 'style.css', 'core.js', 'levels.js', 'sprites.js', 'heroes.js', 'flight.js', 'game.js', 'sw.js', 'manifest.webmanifest']) assert.doesNotMatch(read(f), /https?:\/\/|\/\/[a-z0-9-]+\.[a-z]{2,}/i, f);
 });
-const FINE = ['axo', 'fin', 'tengu', 'plague', 'cthulhu', 'anubis']; // feines Raster und eigener Flug
+const FINE = ['frostwing', 'axo', 'fin', 'tengu', 'plague', 'cthulhu', 'anubis']; // feines Raster und eigener Flug
 test('sprites: rectangular, tiles are 12x12, fine heroes 24x24, font covers the letters used in the game', () => {
   const { ART, has } = require('./sprites.js');
   for (const [name, a] of Object.entries(ART)) {
@@ -57,7 +57,7 @@ test('heroes in the menus: clean square pictures, readable, not mistaken for dan
   for (const h of HEROES) {
     const { pal, frames } = ART[h.id];
     assert.ok(pal.length <= 16 && pal.every(c => /^#[0-9a-f]{6}$/.test(c)), h.id);
-    assert.deepStrictEqual(Object.keys(frames), { axo: ['stand', 'blink'], jackal: ['stand', 'blink'] }[h.id] || ['stand']);
+    assert.deepStrictEqual(Object.keys(frames), { frostwing: ['stand', 'face', 'wink'], axo: ['stand', 'blink'], jackal: ['stand', 'blink'] }[h.id] || ['stand']);
     for (const f in frames) {
       const s = frames[f], SIZE = Math.sqrt(s.length), row = y => s.slice(y * SIZE, y * SIZE + SIZE), lit = [...s].filter(c => c > '0').length / SIZE ** 2, drawn = c => c !== '.' && c !== '0';
       assert.ok(SIZE % 1 === 0 && SIZE >= 30 && SIZE <= 52 && [...s].every(c => c === '.' || parseInt(c, 16) < pal.length), `${h.id} ${f} size`);
@@ -69,8 +69,8 @@ test('heroes in the menus: clean square pictures, readable, not mistaken for dan
     assert.ok(apart(h.color, h.risk || '#1ff0d0') > 0.6, h.id + ' looks like danger');
     assert.ok([...h.name + h.perk].every(has), h.name);
   }
-  assert.strictEqual(seen.size, HEROES.length + 2);
-  for (const [id, a, b] of [['axo', 'stand', 'blink'], ['jackal', 'stand', 'blink']]) { // nur die Augen aendern sich
+  assert.strictEqual(seen.size, HEROES.length + 4);
+  for (const [id, a, b] of [['frostwing', 'face', 'wink'], ['axo', 'stand', 'blink'], ['jackal', 'stand', 'blink']]) { // nur die Augen aendern sich
     const f = ART[id].frames, n = Math.sqrt(f[a].length), rows = new Set([...f[a]].flatMap((c, i) => c === f[b][i] ? [] : [Math.floor(i / n)]));
     assert.ok(rows.size >= 2 && rows.size <= 7, `${id} ${b} changes ${rows.size} rows`);
   }
@@ -103,12 +103,12 @@ test('fine heroes: 24x24, one colour plus one shade, breathing, blinking, landin
   const { ART, SHADE } = require('./sprites.js'), { HEROES } = require('./core.js'), E = '.'.repeat(24), seen = new Set();
   for (const id of FINE) {
     const [stand, idle, blink, land, ...dash] = ['stand', 'idle', 'blink', 'land', 'dash0', 'dash1'].map(f => ART[`${id}.${f}`] || []);
-    for (const a of [stand, idle, blink, land, ...dash]) { assert.ok(a.length === 24 && a.every(r => /^[.o#+]{24}$/.test(r)), id); seen.add(a.join()); }
+    for (const a of [stand, idle, blink, land, ...dash]) { assert.ok(a.length === 24 && a.every(r => (id === 'frostwing' ? /^[.o#+*]{24}$/ : /^[.o#+]{24}$/).test(r)), id); seen.add(a.join()); }
     for (const a of [stand, idle, blink, land]) assert.match(a[23], /#/, id + ' has a gap under the feet');
     const sunk = idle.findIndex(r => r !== E);
     assert.ok(stand[0] !== E && sunk >= 1 && sunk <= 2, `${id} breathes ${sunk} rows deep`); // hoechstens ein grober Bildpunkt
     const lids = stand.filter((r, i) => r !== blink[i]).length;
-    assert.ok(lids >= 1 && lids <= 4, `${id} blink changes ${lids} rows`);
+    assert.ok(lids >= 1 && lids <= (id === 'frostwing' ? 7 : 4), `${id} blink changes ${lids} rows`); // Frostwing: das ganze T-Visier ist sieben Zeilen hoch
     for (const a of dash) assert.ok(a.some(r => /[#+]$/.test(r)), id + ' does not reach forward'); // Spitze am vorderen Kachelrand
     assert.match(SHADE[HEROES.find(h => h.id === id).color] || '', /^#[0-9a-f]{6}$/, id + ' shade');
   }
@@ -134,7 +134,7 @@ test('flight: reduced motion has one still pose and no loose bits at all', () =>
     for (const t of [0, 2, 4, 7]) assert.strictEqual(pose(id, { t, dir: 'up', flight: 9 }, 9, '', true).name, id + '.dash0');
     assert.deepStrictEqual([shed(id, { t: 9, flight: 9 }, [5, 5], [1, 0], true), burst(id, [5, 5], [1, 0], true), trail(id, true)], [[], [], 'wind'], id);
   }
-  assert.deepStrictEqual(['tengu', 'anubis', 'cthulhu', 'plague', 'axo', 'fin'].map(id => trail(id, false)), ['wind', 'sand', 'wake', 'none', 'swell', 'keel']); // Plague: die Wolke ist die Spur
+  assert.deepStrictEqual(['tengu', 'anubis', 'cthulhu', 'plague', 'axo', 'fin', 'frostwing'].map(id => trail(id, false)), ['wind', 'sand', 'wake', 'none', 'swell', 'keel', 'comet']); // Plague: die Wolke ist die Spur
 });
 test('flight: bits come loose once each, whatever the frame rate, and only on the way out', () => {
   const { shed } = F(), run = step => { const fly = { t: 0, flight: 10 }; let n = 0; for (; fly.t < 20; fly.t += step) n += shed('tengu', fly, [0, 0], [1, 0], false).length; return n; };
@@ -145,7 +145,7 @@ test('flight: bits stop at walls and fade away', () => {
   for (const id of Object.keys(KIND)) {
     let bits = burst(id, [1.5, 1.5], [1, 0], false); assert.ok(bits.length >= 3, id);
     for (let i = 0; i < 120; i++) {
-      for (const b of bits) { assert.ok(b.x >= 1 && b.x <= 2 && b.y >= 1 && b.y <= 2, id + ' leaves the corridor'); const r = look(b); assert.ok(r.length && r.every(q => q.length === r[0].length && /^[.#+]+$/.test(q)), id); }
+      for (const b of bits) { assert.ok(b.x >= 1 && b.x <= 2 && b.y >= 1 && b.y <= 2, id + ' leaves the corridor'); const r = look(b); assert.ok(r.length && r.every(q => q.length === r[0].length && /^[.#+*]+$/.test(q)), id); }
       bits = drift(bits, 1 / 60, solid);
     }
     assert.strictEqual(bits.length, 0, id);
@@ -161,11 +161,11 @@ test('heroes in the level: the detailed pictures stay in the menus', () => {
   assert.strictEqual(game.split('A.sprite(').length, 2); // einzige Stelle: portrait()
   assert.match(game, /const portrait = [\s\S]{0,700}?A\.sprite\(/);
 });
-test('axo and fin: every trail is drawn by the game, nothing of the two replaced heroes is left, icons show Axo', () => {
+test('axo and fin: every trail is drawn by the game, nothing of the two replaced heroes is left, icons show Frostwing', () => {
   const { KIND, trail } = F(), game = read('game.js'), names = game.match(/const TRAIL = \{([^\n]*)\};/)[1];
   for (const id of Object.keys(KIND)) assert.match(names, new RegExp('\\b' + trail(id, false) + '\\b'), id);
   for (const f of ['core.js', 'sprites.js', 'heroes.js', 'flight.js', 'game.js', 'README.md', 'scripts/make-icons.js']) assert.doesNotMatch(read(f), /goldmas|valkyrie/i, f);
-  assert.match(read('scripts/make-icons.js'), /ART\.axo/);
+  assert.match(read('scripts/make-icons.js'), /ART\.frostwing/);
 });
 test('rename: new name is shown, saves and daily seeds survive, old caches are cleared', () => {
   const fs = require('node:fs'), read = f => fs.readFileSync(require('node:path').join(__dirname, f), 'utf8');
@@ -175,7 +175,13 @@ test('rename: new name is shown, saves and daily seeds survive, old caches are c
   assert.doesNotMatch(read('index.html') + read('manifest.webmanifest'), /neongruft/i);
   const on = {}, gone = [];
   new Function('self', 'caches', 'location', read('sw.js'))({ addEventListener: (n, f) => { on[n] = f; }, clients: { claim() {} } },
-    { keys: () => Promise.resolve(['neongruft-v3', 'loopcrypt-v8', 'other-v1', 'loopcrypt-v7']), delete: k => { gone.push(k); return Promise.resolve(true); } }, { origin: '' });
+    { keys: () => Promise.resolve(['neongruft-v3', 'loopcrypt-v9', 'other-v1', 'loopcrypt-v8']), delete: k => { gone.push(k); return Promise.resolve(true); } }, { origin: '' });
   let done; on.activate({ waitUntil: p => { done = p; } });
-  return done.then(() => assert.deepStrictEqual(gone, ['neongruft-v3', 'loopcrypt-v7']));
+  return done.then(() => assert.deepStrictEqual(gone, ['neongruft-v3', 'loopcrypt-v8']));
+});
+test('frostwing: the visor glows white as a third colour in the level and in the flying splinters', () => {
+  const { ART } = require('./sprites.js'), white = f => ART['frostwing.' + f].join('').split('*').length - 1;
+  for (const f of ['stand', 'idle', 'land', 'dash0', 'dash1']) assert.ok(white(f) >= 20, f);
+  assert.strictEqual(white('blink'), 0);
+  assert.match(read('sprites.js'), /'\*': '#fff'/); assert.match(read('game.js'), /c === '\*' \? '#fff'/);
 });

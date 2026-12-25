@@ -311,11 +311,10 @@
   const soundButton = (small) => { const b = button(save.mute ? 'AUS' : 'AN', () => { save.mute = !save.mute; persist(); audio(); const n = soundButton(small); b.replaceWith(n); n.focus({ preventScroll: true }); }, false); b.prepend(icon(save.mute ? 'mute' : 'sound', 2)); b.setAttribute('aria-label', save.mute ? 'Ton ist aus' : 'Ton ist an'); return b; };
 
   // Figuren: im Titel blaettern oder alle im Regal ansehen. Freie sind sofort gewaehlt, gesperrte zeigen Kraft und Preis
-  // part: nur der obere Teil des Bildes, im Logo ist es Axos Kopf
-  const portrait = (h, size, part = 1) => { const px = Math.round(size * dpr), c = document.createElement('canvas'); c.width = px; c.height = px * part; c.style.width = px / dpr + 'px'; c.style.height = c.height / dpr + 'px'; c.setAttribute('aria-hidden', 'true');
-    const x = c.getContext('2d');
-    c.lids = closed => { x.clearRect(0, 0, px, px); x.drawImage(A.sprite(h.id, closed ? 'blink' : 'stand', px), 0, 0); }; c.lids(false);
-    if ('blink' in A.ART[h.id].frames) c.className = 'blinks'; return c;
+  const portrait = (h, size, frame = 'stand') => { const px = Math.round(size * dpr), c = document.createElement('canvas'); c.width = c.height = px; c.style.width = c.style.height = px / dpr + 'px'; c.setAttribute('aria-hidden', 'true');
+    const shut = { stand: 'blink', face: 'wink' }[frame], x = c.getContext('2d');
+    c.lids = closed => { x.clearRect(0, 0, px, px); x.drawImage(A.sprite(h.id, closed ? shut : frame, px), 0, 0); }; c.lids(false);
+    if (shut in A.ART[h.id].frames) c.className = 'blinks'; return c;
   };
   let lids = false; // Figuren mit eigenem Blinzelbild blinzeln auch in Titel und Auswahl
   function blinkMenu() { const now = !calm() && clock % 3.1 < 0.13; if (now !== lids) { lids = now; for (const c of menu.querySelectorAll('.blinks')) c.lids(now); } }
@@ -365,7 +364,7 @@
     const buy = button(save.shield + '/' + C.MAX_SHIELD, () => { if (save.coins < SHIELD_PRICE || save.shield >= C.MAX_SHIELD) return; save.coins -= SHIELD_PRICE; save.shield++; persist(); title(); chime([0, 5, 12], 330); }, false, [icon('coin', 2), ...label(String(SHIELD_PRICE), 2)]);
     buy.prepend(icon('shield', 2)); buy.disabled = save.coins < SHIELD_PRICE || save.shield >= C.MAX_SHIELD;
     buy.setAttribute('aria-label', `Schild kaufen für ${SHIELD_PRICE} Münzen, ${save.shield} von ${C.MAX_SHIELD} vorhanden`);
-    const low = H < 720, head = el('h1', 'logo', portrait(C.HEROES[0], low ? 66 : 94, 2 / 3), el('span', '', ...['LOOP', 'CRYPT'].map(s => label(s, low ? 4 : 5)[0])), el('span', 'sr', 'Loopcrypt'));
+    const low = H < 720, head = el('h1', 'logo', portrait(C.HEROES[0], low ? 66 : 94, 'face'), el('span', '', ...['LOOP', 'CRYPT'].map(s => label(s, low ? 4 : 5)[0])), el('span', 'sr', 'Loopcrypt'));
     const now = save.daily.date === today() ? save.daily.score : 0;
     menu.className = ''; menu.replaceChildren(head, ...heroPicker(), button('ENDLOS', () => start('endless'), true), line('REKORD ' + save.best),
       button('TAGESGRUFT', () => start('daily')), ...(now ? [line('HEUTE ' + now)] : []), levels, el('div', 'duo', buy, soundButton(true)), el('p', 'row', icon('coin', 2), ...label(String(save.coins), 2), el('span', 'sr', 'Münzen')));
@@ -433,7 +432,7 @@
     if (!kind()) return;
     const q = F.BITS[b.bit], h = q.scale * u, rows = F.look(b), m = b.bit === 'feather' && b.n & 1 ? -1 : 1, x = snap(X(b.x)), y = snap(Y(b.y)), a = rows[0].length >> 1, k = rows.length >> 1;
     ctx.globalAlpha = (b.life > 0.3 ? 1 : b.life > 0.15 ? 0.6 : 0.3) * q.alpha;
-    rows.forEach((r, j) => [...r].forEach((c, i) => { if (c !== '.') { ctx.fillStyle = c === '+' ? tint() : skin().color; ctx.fillRect(x + m * (i - a) * h, y + (j - k) * h, h, h); } }));
+    rows.forEach((r, j) => [...r].forEach((c, i) => { if (c !== '.') { ctx.fillStyle = c === '*' ? '#fff' : c === '+' ? tint() : skin().color; ctx.fillRect(x + m * (i - a) * h, y + (j - k) * h, h, h); } }));
     ctx.globalAlpha = 1;
   }
   const grain = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
@@ -480,7 +479,18 @@
       ctx.fillStyle = old > 0.4 ? tint() : skin().color; ctx.fillRect(x + (dy ? off : 0) - u / 2, y + (dx ? off : 0) - u / 2, dx ? u : w, dx ? w : u);
     }
   }
-  const TRAIL = { none() {}, swell: drawSwell, keel: drawKeel, wind: drawWind, sand: drawSand, wake: drawWake };
+  function drawComet(t) { // Frostwing: gezackter Eisschweif, innen hell, laeuft spitz aus
+    const [dx, dy] = t.d, head = Math.min(t.t, t.len) - 0.4;
+    for (const [cut, color] of [[0, tint()], [2, skin().color], [5, '#fff']]) for (let k = Math.ceil(Math.max(0, t.t - 3.6) * 12); k / 12 < head; k++) {
+      const old = (t.t - k / 12) / 3.6; ctx.fillStyle = color;
+      for (const s of [-1, 1]) {
+        const jag = ((k + (s > 0 ? 5 : 0)) % 10) / 10, w = Math.round((1 - old) * 9 * (0.5 + 0.5 * jag) - cut) / 2 * u; if (w <= 0) continue;
+        const x = X(t.x + 0.5 + dx * k / 12), y = Y(t.y + 0.5 + dy * k / 12);
+        if (dx) ctx.fillRect(x - u / 2, s > 0 ? y : y - w, u, w); else ctx.fillRect(s > 0 ? x : x - w, y - u / 2, w, u);
+      }
+    }
+  }
+  const TRAIL = { none() {}, comet: drawComet, swell: drawSwell, keel: drawKeel, wind: drawWind, sand: drawSand, wake: drawWake };
   function drawTrail(t) {
     if (kind()) return TRAIL[F.trail(skin().id, calm())](t);
     const head = Math.min(t.t, t.len), [dx, dy] = t.d, cx = t.x + 0.5, cy = t.y + 0.5;

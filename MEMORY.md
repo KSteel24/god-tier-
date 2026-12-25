@@ -80,3 +80,4 @@
 2026-12-25 [präferenz] Loopcrypt: Level-Figuren müssen sich wie Glimm bewegen (12x12, einfarbig, kompakt); Sirs Bilder nur in Menü/Titel/Icons; Held ist Shade; neue Adresse erst nach Sirs Ja.
 2026-12-25 [entscheidung] Loopcrypt: Tengu, Valkyrie, Plague, Cthulhu und Anubis (Platz 14, 650 Münzen, Schild) haben 24x24-Level-Figuren mit eigenem Dash (flight.js); übrige bleiben 12x12 mit Kugelflug. Öffentlich erst nach Sirs Ja.
 2026-12-25 [entscheidung] Loopcrypt: Axo (Axolotl, Schlängelspur mit Luftblasen) ersetzt Goldmask auf Platz 0 samt Logo und App-Icons, Fin (Hai, V-Kielwasser, Gefahr pink) ersetzt Valkyrie auf Platz 7 mit gleichem Preis und Schild; Nutzer will künftig eher kraftvolle Helden/Kreaturen als niedliche
+2026-12-25 [entscheidung] Loopcrypt: Frostwing (geflügelter Eisritter, Eiskomet, weißes Visier, Gefahr pink) ist Gratis-Held auf Platz 0 samt Logo und App-Icons; Axo bleibt gratis auf Platz 15, Regal jetzt 4x4
