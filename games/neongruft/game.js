@@ -546,7 +546,7 @@
       const L = open(a - 1, b), R = open(a + 1, b), U = open(a, b + 1), D = open(a, b - 1);
       const corner = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([dx, dy]) => open(a + dx, b + dy));
       if (!(L || R || U || D || corner.some(Boolean))) {
-        if (a > 0 && a < C.W - 1 && (a * 7 + b * 13) % 17 === 0) { x.globalAlpha = 0.75; x.drawImage(S.sprite(WORLDS[g.level === null ? Math.max(0, p) % 3 : worldOf(g.level)].deco[(a + b) % 3], color), X0, Y0); x.globalAlpha = 1; }
+        if (a > 0 && a < C.W - 1 && (a * 7 + b * 13) % 17 === 0 && !(g.boss && g.boss.stages.some(q => Math.abs(q.at[0] - a) < 3 && Math.abs(q.at[1] - b) < 3))) { x.globalAlpha = 0.75; x.drawImage(S.sprite(WORLDS[g.level === null ? Math.max(0, p) % 3 : worldOf(g.level)].deco[(a + b) % 3], color), X0, Y0); x.globalAlpha = 1; }
         continue;
       }
       for (let j = 0; j < P; j++) for (let i = 0; i < P; i++) {
