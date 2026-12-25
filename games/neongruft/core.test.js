@@ -244,6 +244,7 @@ test('levels: three worlds with ten levels each, every one provably solvable, no
 test('levels: tour through all three stars to the exit survives with real enemies', () => {
   assert.ok(LEVELS.length);
   LEVELS.forEach((level, i) => {
+    if (level.hunt) return; // eigener Beweis beim Verfolger
     const g = C.loadLevel(level, i), tour = C.tour(level);
     assert.ok(play(g, tour), `level ${i + 1} died: ${g.cause}`);
     assert.deepStrictEqual([g.won, g.stars], [true, 3], `level ${i + 1}`);
@@ -269,8 +270,8 @@ test('levels: the five first ones are unchanged, records stay true', () => {
   assert.strictEqual(require('node:crypto').createHash('sha1').update(JSON.stringify(LEVELS.slice(0, 10))).digest('hex').slice(0, 12), '27b74b6ab71f', 'world 1 as a whole');
 });
 test('lessons: every new idea has its own lesson at its first level, no other level interrupts', () => {
-  assert.deepStrictEqual(LEVELS.map(l => l.lesson || ''), ['swipe', 'loop', 'aim', '', '', '', '', '', '', '', 'plate', '', '', 'portal', '', '', '', '', '', '', 'spit', '', '', '', '', '', '', '', '', '']);
-  assert.deepStrictEqual(C.LESSONS, ['swipe', 'loop', 'aim', 'plate', 'portal', 'spit']);
+  assert.deepStrictEqual(LEVELS.map(l => l.lesson || ''), ['swipe', 'loop', 'aim', '', '', '', '', '', '', '', 'plate', '', '', 'portal', '', '', '', '', '', '', 'spit', '', '', 'hunt', '', '', '', '', '', '']);
+  assert.deepStrictEqual(C.LESSONS, ['swipe', 'loop', 'aim', 'plate', 'portal', 'spit', 'hunt']);
   const g = C.loadLevel(LEVELS[1], 1), way = C.loopRoute(g);
   assert.ok(way.length <= 6, way.join());
   let r; for (const d of way) r = C.move(g, d);
@@ -794,4 +795,44 @@ test('generator: spitters from the seventh section on, sit in a wall, shoot over
     }
   }
   assert.ok(n > 30, `spitters ${n}`);
+});
+
+// ---------- Verfolger ----------
+const hall = hunt => C.loadLevel({ hunt, map: ['######E########', '######.########', '#.............#', '#.###########.#', '#.###########.#', '#S............#', '###############'] }, 0);
+const settle = g => { g.fly = 0; };
+test('hunter: wakes after a moment, runs the exact way of the player, catches who dawdles, never appears elsewhere', () => {
+  const g = hall(5); assert.ok(g.hunter); wait(g, 5); assert.ok(!g.dead, 'sleeps until the first move');
+  C.move(g, 'right'); wait(g, 0.5); assert.deepStrictEqual(C.hunterPos(g.hunter), [1, 1], 'a moment to get away');
+  C.move(g, 'up'); wait(g, 0.2); C.move(g, 'left'); let far = 0;
+  for (let i = 0; i < 900 && !g.dead; i++) { C.tick(g, 0.01); const [x, y] = C.hunterPos(g.hunter); assert.ok(!C.solid(g.grid[Math.round(y)][Math.round(x)])); far++; }
+  assert.deepStrictEqual([g.dead, g.cause], [true, 'hunt']); assert.ok(far > 300, `${far}`);
+  assert.strictEqual(C.newGame(1).hunter, null); assert.strictEqual(hall(0).hunter, null);
+});
+test('hunter: cuts out detours instead of running them back and forth', () => {
+  const g = hall(4); for (const d of ['right', 'left', 'right', 'up', 'down']) C.move(g, d);
+  assert.strictEqual(g.hunter.way.length, 12); const cells = new Set(g.hunter.way.map(String)); assert.strictEqual(cells.size, 12);
+});
+test('hunter: flying into it hurts, a shield stuns it, preview warns, frost makes it harmless, slow motion slows it', () => {
+  const ready = x => { const g = hall(4); C.move(g, 'right'); settle(g); Object.assign(g.hunter, { stun: 0, at: [6, 1], way: Array.from({ length: 7 }, (_, i) => [7 + i, 1]), p: 0 }); return Object.assign(g, x); };
+  const a = ready(); assert.strictEqual(C.preview(a, 'left').cause, 'hunt'); C.move(a, 'left'); assert.strictEqual(a.cause, 'hunt');
+  const b = ready({ shield: 1 }); C.move(b, 'left'); assert.deepStrictEqual([b.dead, b.shield, b.hunter.stun > 1], [false, 0, true]); assert.ok(!C.preview(ready({ freeze: 3 }), 'left').cause);
+  const c = ready({ freeze: 3 }); C.move(c, 'left'); assert.ok(!c.dead);
+  const d = ready({ aim: true }), e = ready(); wait(d, 1); wait(e, 1); assert.ok(d.hunter.way.length > e.hunter.way.length + 2);
+});
+test('hunter: a circle around it holds it for a while and pays', () => {
+  const g = hall(4); C.move(g, 'right'); C.move(g, 'up'); C.move(g, 'left'); Object.assign(g.hunter, { stun: 0, at: [6, 1], way: g.hunter.way.slice(5) }); const r = C.move(g, 'down');
+  assert.ok(r.blast.bound); assert.ok(g.hunter.stun > 3); const at = String(C.hunterPos(g.hunter)); g.x = 13; g.y = 5; wait(g, 2); assert.strictEqual(String(C.hunterPos(g.hunter)), at); assert.ok(!g.dead);
+});
+test('levels: the hunter has its own lesson, turns up in four levels of world 3; quick players escape with all stars, dawdlers do not', () => {
+  const hunted = LEVELS.flatMap((l, i) => l.hunt ? [i] : []); assert.deepStrictEqual(hunted, [23, 25, 27, 29]); assert.strictEqual(LEVELS[23].lesson, 'hunt');
+  // Fluchtwege aus scripts/flee.js, hier mit den echten Regeln nachgeflogen
+  const { run } = require('./scripts/flee.js'), WAYS = { 23: 'LLDRLLUDRDUDLLUDRLRUU', 25: 'LURURULRDDLRDLULUDRDULLU', 27: 'LULRUULDRDULULUDRDLURUULULU', 29: 'RUULULURULDRUDLULRURULU' };
+  const word = { U: 'up', D: 'down', L: 'left', R: 'right' };
+  for (const i of hunted) {
+    const way = [...WAYS[i]].map(c => word[c]);
+    for (const think of [0.15, 0.3, 0.45, 0.6]) assert.strictEqual((run(LEVELS[i], way, think) || {}).stars, 3, `level ${i + 1} all stars, ${think} s per move`);
+    for (const think of [0.2, 0.5, 0.8, 1]) assert.ok(run(LEVELS[i], C.route(C.loadLevel(LEVELS[i], i)), think), `level ${i + 1} straight out, ${think} s per move`);
+    assert.ok(!run(LEVELS[i], way, 2.6), `level ${i + 1}: 2.6 s per move is too slow`);
+  }
+  const g = C.loadLevel(LEVELS[23], 23), s = C.guide('hunt', g); assert.ok(!s.done && DIRS.includes(s.dir)); for (const d of C.route(g).slice(0, 4)) C.move(g, d); assert.ok(C.guide('hunt', g).done);
 });

@@ -1,7 +1,7 @@
 'use strict';
 // Erzeugt mit scripts/build-levels.js, von core.test.js bewiesen. Oberste Zeile zuerst.
 // # Wand  x Stachelwand  R Takt-Stachel  H Rad waagrecht  V Qualle senkrecht  S Start  E Ausgang
-// / und ~ Prallplatten  1 2 3 Portalpaare  < > ^ v Pfeilspeier in der Mauer
+// / und ~ Prallplatten  1 2 3 Portalpaare  < > ^ v Pfeilspeier in der Mauer   hunt = Tempo des Irrlichts
 // o Muenze  * Stern  s Schild  f Frost  m Magnet
 (function (root) {
   const LEVELS = [
@@ -608,7 +608,7 @@
       '#.#####.#######',
       '#..S.../#######',
       '###############'] },
-    { name: 'Irrlicht', map: [
+    { name: 'Irrlicht', lesson: 'hunt', hunt: 3.5, map: [
       '#########E#####',
       '###....o....###',
       '###.#####o#xxx#',
@@ -658,7 +658,7 @@
       '#####o#######.#',
       '#####.1S.o....#',
       '###############'] },
-    { name: 'Flammenlauf', map: [
+    { name: 'Flammenlauf', hunt: 3.5, map: [
       '#E#############',
       '#.o.o.s...#####',
       'x.#.#####.#####',
@@ -716,7 +716,7 @@
       '###.#.#######.#',
       '###.#....SR.#.#',
       '###############'] },
-    { name: 'Hetzjagd', map: [
+    { name: 'Hetzjagd', hunt: 3.5, map: [
       '###E###########',
       '###...........#',
       '##.o..#########',
@@ -782,7 +782,7 @@
       '#.###.#.###xx.#',
       '#......ooS....#',
       '###############'] },
-    { name: 'Herz der Jagd', map: [
+    { name: 'Herz der Jagd', hunt: 4, map: [
       '#######E#######',
       '##...H...######',
       '##xx###.#######',

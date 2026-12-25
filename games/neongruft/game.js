@@ -27,7 +27,7 @@
   const GHOST = '#8a90a8', HOLD = 0.22;  // so lange muss der Finger ruhen, bis die Zeitlupe beginnt
   const HINTS = { loop: 'KREIS FLIEGEN SPRENGT ALLES DARIN', aim: 'FINGER HALTEN: ZEITLUPE UND ZIELEN', daily: 'GRAU: DEIN BESTER LAUF VON HEUTE' };
   const SHIELD_PRICE = 25, FREEZE_TIME = 5, MAGNET_TIME = 8;
-  const CAUSE = { flood: 'VON DER FLUT GEHOLT', spike: 'IN DIE STACHELN', enemy: 'ERWISCHT' };
+  const CAUSE = { flood: 'VON DER FLUT GEHOLT', spike: 'IN DIE STACHELN', enemy: 'ERWISCHT', hunt: 'VOM IRRLICHT GEHOLT' };
 
   // ---------- Spielstand ----------
   const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-'); };
@@ -54,7 +54,7 @@
   let W = 0, H = 0, dpr = 1, cell = 24, u = 2, ox = 0, camx = 0, safeTop = 0, safeBottom = 0, cam = 0;
   let anim = null, queued = [], stand = 'down', landed = 9, nose = '', trails = [], bits = [], parts = [], dust = [], notes = [], banner = null, shake = 0, death = null, demoWait = 0;
   let touch = null, aimDir = '', keyAim = false, blasts = [], orbs = [], hint = null, log = [], ghost = [], day = '', banked = 0, boonAt = 0, view = save.hero, lesson = null;
-  let freeze = 0, rings = [], hits = null, bumped = 9, bumpDir = [0, 0], opened = 9, flying = [], fresh = { star: 9, coin: 9, mult: 9 }, goal = null, tally = null, springs = [], loud = false, toast = null;
+  let freeze = 0, rings = [], hits = null, bumped = 9, bumpDir = [0, 0], opened = 9, flying = [], fresh = { star: 9, coin: 9, mult: 9 }, goal = null, tally = null, springs = [], embers = [], loud = false, toast = null;
   const skin = () => C.HEROES[save.hero]; // nur Aussehen; Kraefte stecken in g.hero
   const danger = () => skin().risk || CYAN;
   // Mauern heben sich von der Figur und ihrer Gefahrenfarbe ab
@@ -120,7 +120,7 @@
   const BASS = [0, 0, 12, 0, 1, 0, 8, 7, 0, 0, 12, 0, 5, 3, 1, 3], LEAD = [24, -1, 19, 20, -1, 24, 27, -1, 25, -1, 20, 19, -1, 15, 13, -1];
   function music() {
     if (silent() || (screen !== 'play' && screen !== 'boon') || ac.state !== 'running') return;
-    const danger = g.level === null ? Math.max(0, 1 - (g.y - g.flood) / 12) : 0, beat = 0.16 - danger * 0.045;
+    const danger = g.level === null ? Math.max(0, 1 - (g.y - g.flood) / 12) : g.hunter && g.started && g.hunter.stun <= 0 ? Math.max(0.2, 1 - g.hunter.way.length / 16) : 0, beat = 0.16 - danger * 0.045;
     if (nextNote < ac.currentTime) nextNote = ac.currentTime + 0.04;
     while (nextNote < ac.currentTime + 0.14) {
       const at = nextNote - ac.currentTime, i = step % 16, bar = (step >> 4) % 4;
@@ -138,7 +138,7 @@
     mode = m; level = i;
     g = m === 'level' ? C.loadLevel(LEVELS[i], i, save.hero) : m === 'endless' ? C.newGame((Math.random() * 2 ** 31) | 0, save.hero) : C.newGame(m === 'daily' ? C.dailySeed(day = today()) : (Math.random() * 2 ** 31) | 0);
     if (m === 'level' || m === 'endless') g.shield = save.shield; // Tagesgruft: gleiche Bedingungen fuer jeden Lauf
-    blasts = []; orbs = []; springs = []; hint = null; log = []; banked = 0; ghost = m === 'daily' && save.daily.date === day ? save.daily.ghost : [];
+    blasts = []; orbs = []; springs = []; embers = []; hint = null; log = []; banked = 0; ghost = m === 'daily' && save.daily.date === day ? save.daily.ghost : [];
     anim = null; queued = []; trails = []; bits = []; parts = []; dust = []; notes = []; banner = null; death = null; shake = 0; landed = 9; nose = ''; pages = new Map();
     freeze = 0; rings = []; hits = null; bumped = 9; opened = 9; flying = []; fresh = { star: 9, coin: 9, mult: 9 }; goal = null; tally = null;
     stand = solidAt(g.x, g.y - 1) ? 'down' : solidAt(g.x, g.y + 1) ? 'up' : solidAt(g.x - 1, g.y) ? 'left' : 'right';
@@ -251,6 +251,7 @@
   }
   function blastFx(b) {
     pages.clear(); shake = 0.4; freeze = J.HOLD.blast; save.seen.loop = true;
+    if (b.bound) { banner = { s: 'IRRLICHT GEBANNT', t: 1.1 }; tone(520, 0.4, 'triangle', 0.2, 130); }
     const n = b.inside.length, mx = b.inside.reduce((s, c) => s + c[0], 0) / n + 0.5, my = b.inside.reduce((s, c) => s + c[1], 0) / n + 0.5;
     blasts.push({ ...b, mx, my, t: 0 }); notes.push({ x: mx, y: my, s: '+' + b.gain, life: 1.6, big: true });
     for (const [x, y] of b.spikes) spark(x + 0.5, y + 0.5, danger(), 5, 9);
@@ -696,6 +697,7 @@
       else stamp(t === T.COIN && !calm() && (clock * 1.5 + x * 0.3) % 1 < 0.16 ? 'coin2' : ITEM[t], x + 0.5, y + 0.5, wet ? '#000000' : YELLOW);
     }
     const flap = !frozen && Math.floor(clock * (calm() ? 2 : 7)) & 1;
+    if (g.hunter && g.started) drawHunter(risk);
     for (const d of g.drones) if (d.shot) drawSpitter(d, risk, top, bottom);
     for (const d of g.drones) if (!d.shot) { const [x, y] = C.flyerPos(d, g.et); if (y < top && y > bottom) stamp((d.axis ? 'jelly' : 'cog') + (flap ? '2' : ''), x + 0.5, y + 0.5, risk); }
     if (anim) for (const s of anim.r.smashed) if (!s.seen) stamp(s.axis ? 'jelly' : 'cog', s.x + 0.5, s.y + 0.5, ICE);
@@ -729,6 +731,15 @@
     for (let i = 0; i < 8; i++) for (let j = 0; i + j < 8 - push; j++) if ([-4, 0, 4].includes(i - j + (((i + j) >> 1) & 1))) px(i, j, PLATE[0]); // drei Federn
     const glint = calm() ? -9 : Math.floor(clock * 14 + x * 5) % 40;
     for (let k = 8; k < 12; k++) for (let i = Math.max(0, k - 11 - push); i < 12; i++) { const j = k - i - push; if (j >= 0 && j < 12) px(i, j, hot || k === 11 || Math.abs(i - glint) < 2 ? '#fff' : k === 8 ? PLATE[1] : PLATE[0]); }
+  }
+  // Irrlicht: groesser als die Figur, zieht Funken nach. Erwacht flackernd, gebannt steht es grau hinter gelben Staeben
+  function drawHunter(risk) {
+    const h = g.hunter, [x, y] = C.hunterPos(h), bound = h.stun > 0 && h.woke, still = h.stun > 0 || g.freeze > 0, size = 16 * u;
+    ctx.fillStyle = risk; for (const e of embers) { const s = (e.life > 0.25 ? 2 : 1) * u; ctx.fillRect(X(e.x) - s / 2, Y(e.y) - s / 2, s, s); }
+    if (!h.woke && !calm() && Math.floor(clock * 12) & 1) return;
+    const bob = still || calm() ? 0 : Math.round(Math.sin(clock * 9)) * u, l = X(x + 0.5) - size / 2, t = Y(y + 0.5) - size / 2 - u + bob;
+    ctx.drawImage(S.sprite(!still && !calm() && Math.floor(clock * 8) & 1 ? 'wisp2' : 'wisp', bound ? GHOST : risk), l, t, size, size);
+    if (bound) { ctx.fillStyle = YELLOW; for (const k of [0, 5, 10, 15]) ctx.fillRect(l + k * u, t, u, size); ctx.fillRect(l, t - u, size, u); ctx.fillRect(l, t + size, size, u); if (h.stun < 1 && Math.floor(clock * 10) & 1) { ctx.fillStyle = '#fff'; ctx.fillRect(l, t - u, size, u); } }
   }
   // Pfeilspeier: Augen gluehen, Mund geht auf, die Linie blinkt vor, dann erst fliegt der Pfeil
   function drawSpitter(d, risk, top, bottom) {
@@ -842,6 +853,11 @@
     if (touch && !touch.aim && !touch.dir && screen === 'play' && (touch.held += dt) >= HOLD) touch.aim = true;
     g.aim = !!aiming(); if (g.aim && aimDir && !lesson) save.seen.aim = true;
     if (mode !== 'demo') teach(dt);
+    if (g.hunter && g.started) { // Irrlicht: erwacht hoerbar, laesst Funken zurueck
+      const h = g.hunter; if (h.stun <= 0 && !h.woke) { h.woke = true; const [x, y] = C.hunterPos(h); ringFx(x + 0.5, y + 0.5, danger(), 3); tone(90, 0.5, 'sawtooth', 0.2, 260); }
+      if (h.stun <= 0 && g.freeze <= 0 && !calm() && (embers.wait = (embers.wait || 0) - dt) <= 0) { embers.wait = 0.05; const [x, y] = C.hunterPos(h); embers.push({ x: x + 0.3 + Math.random() * 0.4, y: y + 0.3 + Math.random() * 0.4, life: 0.55 }); }
+      const keep = embers.wait; for (const e of embers) { e.life -= dt; e.y += dt * 0.8; } embers = embers.filter(e => e.life > 0); embers.wait = keep;
+    }
     for (const b of blasts) b.t += dt; blasts = blasts.filter(b => b.t < 0.9);
     for (const r of rings) r.t += dt; rings = rings.filter(r => r.t < 0.4);
     for (const o of flying) o.t += dt; flying = flying.filter(o => o.t < 0.4);

@@ -44,7 +44,8 @@ test('sprites: rectangular, tiles are 12x12, fine heroes 24x24, font covers the 
   const { ART, has } = require('./sprites.js');
   for (const [name, a] of Object.entries(ART)) {
     assert.ok(a.every(r => r.length === a[0].length), name);
-    if (name !== 'emblem') assert.deepStrictEqual([a.length, a[0].length], FINE.includes(name.split('.')[0]) ? [24, 24] : [12, 12], name);
+    if (name.startsWith('wisp')) assert.deepStrictEqual([a.length, a[0].length], [16, 16], name);
+    else if (name !== 'emblem') assert.deepStrictEqual([a.length, a[0].length], FINE.includes(name.split('.')[0]) ? [24, 24] : [12, 12], name);
   }
   assert.ok([...'ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ0123456789 x+-.:!/%'].every(has));
   for (const b of require('./core.js').BOONS) assert.ok([...b.name + b.text].every(has), b.text);

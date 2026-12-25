@@ -31,14 +31,15 @@ const PLAN = [
   { name: 'Erster Pfeil', lesson: 'spit', h: 15, moves: 5, tour: 10, spitters: 1, plates: 1, hard: [9, 15] },
   { name: 'Pfeilgasse', h: 19, moves: 7, tour: 14, spitters: 2, plates: 2, spikes: 2, hard: [16, 21] },
   { name: 'Speierhof', h: 22, moves: 7, tour: 17, spitters: 2, plates: 4, spikes: 3, hard: [20, 25] },
-  { name: 'Irrlicht', h: 22, moves: 7, tour: 18, plates: 4, spikes: 4, hard: [24, 28] },
+  { name: 'Irrlicht', lesson: 'hunt', hunt: 3.5, h: 22, moves: 7, tour: 18, plates: 4, spikes: 4, hard: [24, 28] },
   { name: 'Ringschuss', h: 24, moves: 8, tour: 20, portals: 1, spitters: 2, plates: 2, spikes: 4, hard: [27, 32] },
-  { name: 'Flammenlauf', h: 26, moves: 8, tour: 22, portals: 1, plates: 5, spikes: 6, hard: [31, 36] },
+  { name: 'Flammenlauf', hunt: 3.5, h: 26, moves: 8, tour: 22, portals: 1, plates: 5, spikes: 6, hard: [31, 36] },
   { name: 'Kreuzfeuer', h: 28, moves: 9, tour: 24, spitters: 3, plates: 5, spikes: 4, rhythm: 2, drones: 1, hard: [35, 40] },
-  { name: 'Hetzjagd', h: 30, moves: 9, tour: 27, portals: 2, plates: 6, spikes: 7, spitters: 1, hard: [39, 44] },
+  { name: 'Hetzjagd', hunt: 3.5, h: 30, moves: 9, tour: 27, portals: 2, plates: 6, spikes: 7, spitters: 1, hard: [39, 44] },
   { name: 'Pfeilmeer', h: 32, moves: 9, tour: 27, portals: 1, plates: 4, spitters: 3, spikes: 6, rhythm: 3, drones: 2, hard: [43, 49] },
-  { name: 'Herz der Jagd', h: 36, moves: 10, tour: 30, portals: 2, plates: 7, spitters: 3, spikes: 7, rhythm: 2, drones: 2, hard: [48, 64] },
+  { name: 'Herz der Jagd', hunt: 4, h: 36, moves: 10, tour: 30, portals: 2, plates: 7, spitters: 3, spikes: 7, rhythm: 2, drones: 2, hard: [48, 64] },
 ];
+const { flee } = require('./flee.js');
 const CH = { [T.EMPTY]: '.', [T.WALL]: '#', [T.SPIKE]: 'x', [T.RHYTHM]: 'R', [T.RISE]: '/', [T.FALL]: '~' }, char = t => C.isPortal(t) ? String(C.pairOf(t) + 1) : CH[t];
 const hazards = map => [...map.join('')].filter(c => 'xRHV<>^v'.includes(c)).length;
 // Wie viele Kreise ein zielloser Spieler hoechstens findet: jedes Level soll die Lichtschlinge anbieten
@@ -54,7 +55,7 @@ function circles(level) {
 // Was ein Lehrlevel zeigen muss: der erste Kreis liegt nah am Start und sprengt etwas, der kuerzeste Weg kreuzt eine Gefahr im Takt
 function teaches(level, lesson) {
   const g = C.loadLevel(level, 0);
-  if (!lesson || lesson === 'swipe') return true;
+  if (!lesson || lesson === 'swipe' || lesson === 'hunt') return true;
   if (lesson === 'loop') {
     const way = C.loopRoute(g); if (!way || way.length > 6) return false;
     let r; for (const d of way) r = C.move(g, d);
@@ -97,8 +98,9 @@ function draft(seed, plan) {
   const loose = ch => { for (let k = 0; k < 20; k++) if (put(...far[C.int(s, 0, far.length - 1)], ch)) return; };
   for (let i = 0; i < 4 + plan.h / 10; i++) loose('o');
   if (plan.spikes) loose('s'); if (plan.drones) { loose('f'); loose('m'); }
-  const level = { name: plan.name, ...(plan.lesson && { lesson: plan.lesson }), map: lines() }, a = C.analyze(level);
+  const level = { name: plan.name, ...(plan.lesson && { lesson: plan.lesson }), ...(plan.hunt && { hunt: plan.hunt }), map: lines() }, a = C.analyze(level);
   if (a.moves < plan.moves || !a.solvable || !a.softlockFree || !a.starsSafe || !teaches(level, plan.lesson)) return null;
+  if (plan.hunt && !flee(level)) return null;
   const tour = C.tour(level).length, hard = tour + hazards(level.map), [lo, hi] = plan.hard || [0, 1e9];
   if (hard <= lo || hard >= hi || a.moves > plan.moves * 1.6 || circles(level) < 3) return null;
   return { level, value: cells.length / 12 - Math.abs(tour - plan.tour), tour, moves: a.moves };
@@ -126,11 +128,11 @@ async function main() {
   }));
 }
 function write(out) {
-const text = out.map(l => `    { name: '${l.name}',${l.lesson ? ` lesson: '${l.lesson}',` : ''} map: [\n${l.map.map(r => `      '${r}'`).join(',\n')}] },`).join('\n');
+const text = out.map(l => `    { name: '${l.name}',${l.lesson ? ` lesson: '${l.lesson}',` : ''}${l.hunt ? ` hunt: ${l.hunt},` : ''} map: [\n${l.map.map(r => `      '${r}'`).join(',\n')}] },`).join('\n');
 fs.writeFileSync(path.join(__dirname, '..', 'levels.js'), `'use strict';
 // Erzeugt mit scripts/build-levels.js, von core.test.js bewiesen. Oberste Zeile zuerst.
 // # Wand  x Stachelwand  R Takt-Stachel  H Rad waagrecht  V Qualle senkrecht  S Start  E Ausgang
-// / und ~ Prallplatten  1 2 3 Portalpaare  < > ^ v Pfeilspeier in der Mauer
+// / und ~ Prallplatten  1 2 3 Portalpaare  < > ^ v Pfeilspeier in der Mauer   hunt = Tempo des Irrlichts
 // o Muenze  * Stern  s Schild  f Frost  m Magnet
 (function (root) {
   const LEVELS = [\n${text}\n  ];
