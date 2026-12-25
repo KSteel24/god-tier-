@@ -12,6 +12,8 @@
   // Stachelwand ist eine Mauer, an der man nicht landen darf
   const solid = t => t === T.WALL || t === T.SPIKE;
 
+  // Pfeilspeier: Kopf in der Mauer, holt SPIT_AIM Sekunden sichtbar Luft, dann fliegt ein Pfeil die Linie entlang
+  const SPIT_PERIOD = 2.8, SPIT_AIM = 0.8, SPIT_SPEED = 11;
   // Prallplatten lenken im Flug um 90 Grad
   const BEND = { [T.RISE]: { right: 'up', up: 'right', left: 'down', down: 'left' }, [T.FALL]: { right: 'down', down: 'right', left: 'up', up: 'left' } };
   const BACK = { up: 'down', down: 'up', left: 'right', right: 'left' };
@@ -55,6 +57,9 @@
   // ---------- Loeser ----------
   const onLine = (d, x, y) => d.axis ? x === d.x && y >= d.y0 && y <= d.y1 : y === d.y && x >= d.x0 && x <= d.x1;
   const exposed = (rows, drones, x, y) => (rows[y] && rows[y][x] === T.RHYTHM) || drones.some(d => onLine(d, x, y));
+  // Mundfeld des Speiers und die Mauer, in der er sitzt
+  const mouth = d => d.axis ? [d.x, d.shot > 0 ? d.y0 : d.y1] : [d.shot > 0 ? d.x0 : d.x1, d.y];
+  const seat = d => { const [x, y] = mouth(d); return d.axis ? [x, y - d.shot] : [x - d.shot, y]; };
   // Zeitabhaengige Gefahren auf einem Weg. Infinity = Weg entlang einer Patrouille: dort gibt es keine sichere Luecke
   function timedOn(rows, drones, path) {
     let n = 0;
@@ -308,22 +313,30 @@
     return false;
   }
 
-  // Gefahren und Mechanik: want = { spikes, drones, rhythm, plates, portals }
+  // Gefahren und Mechanik: want = { spikes, drones, rhythm, plates, portals, spitters }
   function arm(s, chunk, entryX, want) {
     const { rows, drones } = chunk, h = rows.length, open = (x, y) => rows[y] !== undefined && rows[y][x] !== undefined && !solid(rows[y][x]);
     // Gefahren duerfen hoechstens ein paar Felder unerreichbar machen: keine toten Gaenge
     const flown = r => reached(rows, r) * openCells(rows), base = flown(solve(rows, entryX, drones)), needs = [], ok = r => fine(r) && flown(r) >= base * 0.92 && needs.every(f => f(r)); // needs: Portale und Platten bleiben benutzt
-    for (let i = 0, n = 0; i < want.drones * 60 && n < want.drones; i++) {
-      // Patrouillenschacht: gerade Linie, die vorhandene Gaenge quert; wo Mauer steht, wird geoeffnet
+    // Schacht: gerade Linie, die vorhandene Gaenge quert; wo Mauer steht, wird geoeffnet. Darin geht eine Patrouille oder es schiesst ein Speier
+    const shaft = shoots => {
       const upright = rand(s) < 0.5, len = int(s, 4, 8), x = int(s, 1, upright ? W - 2 : W - 1 - len), y = int(s, 0, upright ? h - 1 - len : h - 2);
       const line = Array.from({ length: len }, (_, k) => upright ? [x, y + k] : [x + k, y]), dug = line.filter(([a, b]) => rows[b][a] === T.WALL);
-      if (dug.length === len || dug.length < 2 || line.some(([a, b]) => rows[b][a] === T.SPIKE)) continue;
+      if (dug.length === len || dug.length < 2 || line.some(([a, b]) => rows[b][a] === T.SPIKE || drones.some(d => d.shot && String(seat(d)) === a + ',' + b))) return false;
       for (const [a, b] of dug) rows[b][a] = T.EMPTY;
+      const undo = () => { for (const [a, b] of dug) rows[b][a] = T.WALL; return false; };
       const ends = [-1, 1].map(d => { let k = 0; while (upright ? y + d * (k + 1) >= 0 && y + d * (k + 1) < h - 1 && open(x, y + d * (k + 1)) : open(x + d * (k + 1), y)) k++; return k; });
-      const d = { speed: 2 + rand(s) * 2, phase: rand(s) * 10 };
+      const d = shoots ? { shot: rand(s) < 0.5 ? 1 : -1, phase: rand(s) * SPIT_PERIOD } : { speed: 2 + rand(s) * 2, phase: rand(s) * 10 };
       Object.assign(d, upright ? { axis: 'y', x, y0: y - ends[0], y1: y + ends[1] } : { y, x0: x - ends[0], x1: x + ends[1] });
-      if (ok(solve(rows, entryX, [...drones, d]))) { drones.push(d); n++; } else for (const [a, b] of dug) rows[b][a] = T.WALL;
-    }
+      if (shoots) {
+        const [a, b] = seat(d), used = r => r.nodes.some(q => q.out.some(e => e.safe && timedOn(rows, [d], e.path) === 1));
+        const r = rows[b] && b < h - 1 && rows[b][a] === T.WALL && solve(rows, entryX, [...drones, d]); if (!r || !ok(r) || !used(r)) return undo();
+        needs.push(used);
+      } else if (!ok(solve(rows, entryX, [...drones, d]))) return undo();
+      drones.push(d); return true;
+    };
+    for (let i = 0, n = 0; i < want.drones * 60 && n < want.drones; i++) if (shaft(false)) n++;
+    for (let i = 0, n = 0; i < (want.spitters || 0) * 80 && n < want.spitters; i++) if (shaft(true)) n++;
     for (let n = 0; n < (want.portals || 0); n++) link(s, rows, drones, entryX, n, ok, needs);
     for (let i = 0, n = 0, spots = want.plates ? corners(rows, drones, entryX) : []; i < 40 && n < (want.plates || 0) && spots.length; i++) {
       const [x, y, t] = spots.splice(int(s, 0, spots.length - 1), 1)[0], used = r => r.nodes.some(q => q.out.some(e => e.safe && e.path.some(([a, b]) => a === x && b === y)));
@@ -333,7 +346,7 @@
       const flat = rand(s) < 0.5, x = int(s, 0, W - 1), y = int(s, 0, h - 2), len = int(s, 1, 5), side = rand(s) < 0.5 ? 1 : -1, cells = [];
       for (let k = 0; k < len; k++) {
         const a = flat ? x + k : x, b = flat ? y : y + k;
-        if (b > h - 2 || a > W - 1 || rows[b][a] !== T.WALL || !open(flat ? a : a + side, flat ? b + side : b)) break;
+        if (b > h - 2 || a > W - 1 || rows[b][a] !== T.WALL || drones.some(d => d.shot && String(seat(d)) === a + ',' + b) || !open(flat ? a : a + side, flat ? b + side : b)) break;
         cells.push([a, b]);
       }
       if (cells.length && attempt(rows, entryX, drones, cells, T.SPIKE, ok)) n++;
@@ -357,7 +370,7 @@
   }
 
   const wanted = d => ({ spikes: d ? Math.min(8, 1 + d) : 0, drones: d < 2 ? 0 : Math.min(3, 1 + Math.floor((d - 2) / 4)), rhythm: d ? Math.min(3, 1 + Math.floor(d / 4)) : 0,
-    plates: d < 2 ? 0 : Math.min(5, d), portals: d < 4 ? 0 : d < 10 ? 1 : 2 });
+    plates: d < 2 ? 0 : Math.min(5, d), portals: d < 4 ? 0 : d < 10 ? 1 : 2, spitters: d < 6 ? 0 : d < 12 ? 1 : 2 });
 
   function makeChunk(s, entryX, difficulty) {
     for (let i = 0; i < 200; i++) {
@@ -377,7 +390,7 @@
   }
 
   // ---------- Level ----------
-  const MAP = { '#': T.WALL, x: T.SPIKE, R: T.RHYTHM, o: T.COIN, '*': T.STAR, s: T.SHIELD, f: T.FREEZE, m: T.MAGNET, E: T.EXIT, '/': T.RISE, '~': T.FALL };
+  const MAP = { '#': T.WALL, x: T.SPIKE, R: T.RHYTHM, o: T.COIN, '*': T.STAR, s: T.SHIELD, f: T.FREEZE, m: T.MAGNET, E: T.EXIT, '/': T.RISE, '~': T.FALL, '<': T.WALL, '>': T.WALL, '^': T.WALL, v: T.WALL };
   // Gleiche Ziffern 1 bis 3 sind ein Portalpaar
   function parse(level) {
     const lines = [...level.map].reverse(), grid = lines.map(line => [...line].map(c => MAP[c] || T.EMPTY));
@@ -389,6 +402,8 @@
       if (c === 'S') start = { x, y };
       if (c === 'H') drones.push({ y, x0: x - span(x, y, -1, 0), x1: x + span(x, y, 1, 0), speed: 2.4, phase: drones.length * 3 });
       if (c === 'V') drones.push({ axis: 'y', x, y0: y - span(x, y, 0, -1), y1: y + span(x, y, 0, 1), speed: 2.4, phase: drones.length * 3 });
+      const [dx, dy] = { '>': [1, 0], '<': [-1, 0], '^': [0, 1], v: [0, -1] }[c] || [0, 0], phase = drones.length * 0.9 % SPIT_PERIOD, n = dx || dy ? span(x, y, dx, dy) : 0;
+      if (n) drones.push(dx ? { y, x0: Math.min(x + dx, x + dx * n), x1: Math.max(x + dx, x + dx * n), shot: dx, phase } : { axis: 'y', x, y0: Math.min(y + dy, y + dy * n), y1: Math.max(y + dy, y + dy * n), shot: dy, phase });
     }));
     for (const n of '123') {
       const [a, b] = lines.flatMap((l, y) => [...l].flatMap((c, x) => c === n ? [[x, y]] : []));
@@ -593,7 +608,14 @@
     const p = (t * d.speed + d.phase) % (2 * span);
     return a + (p > span ? 2 * span - p : p);
   }
-  const flyerPos = (d, t) => d.axis ? [d.x, patrol(d.y0, d.y1, d, t)] : [patrol(d.x0, d.x1, d, t), d.y];
+  // charge = wie weit der Speier ausgeholt hat (0 bis 1), 0 = er ruht oder der Pfeil fliegt
+  const beat = (d, t) => (t + d.phase) % SPIT_PERIOD, charge = (d, t) => { const p = beat(d, t); return p < SPIT_AIM ? p / SPIT_AIM : 0; };
+  function arrowPos(d, t) {
+    const far = (beat(d, t) - SPIT_AIM) * SPIT_SPEED, [x, y] = mouth(d);
+    if (far < 0 || far > (d.axis ? d.y1 - d.y0 : d.x1 - d.x0)) return [-99, -99];
+    return d.axis ? [x, y + d.shot * far] : [x + d.shot * far, y];
+  }
+  const flyerPos = (d, t) => d.shot ? arrowPos(d, t) : d.axis ? [d.x, patrol(d.y0, d.y1, d, t)] : [patrol(d.x0, d.x1, d, t), d.y];
   const near = ([a, b], x, y) => Math.abs(a - x) < 0.6 && Math.abs(b - y) < 0.6;
 
   const danger = (g, x, y, t) => g.grid[y] && g.grid[y][x] === T.RHYTHM && rhythmOn(t) ? 'spike' : g.drones.some(d => near(flyerPos(d, t), x, y)) ? 'enemy' : '';
@@ -623,12 +645,12 @@
     const claimed = new Set(g.claimed), fresh = loop.inside.filter(([x, y]) => !claimed.has(id(x, y)));
     const area = blastArea(g, loop), cells = [...area.values()], { i } = loop, on = new Set(loop.ring.map(([x, y]) => id(x, y)));
     const hits = (x, y) => area.has(id(x, y)) || on.has(id(x, y));
-    const foes = g.drones.map(d => [d, flyerPos(d, t)]).filter(([, [x, y]]) => hits(Math.round(x), Math.round(y)));
+    const foes = g.drones.map(d => [d, d.shot ? mouth(d) : flyerPos(d, t)]).filter(([, [x, y]]) => hits(Math.round(x), Math.round(y)));
     const spikes = cells.filter(([x, y]) => g.grid[y][x] === T.SPIKE), loot = cells.filter(([x, y]) => g.grid[y][x] >= T.DOT && g.grid[y][x] <= T.MAGNET);
     const beats = [...cells, ...loop.ring].filter(([x, y]) => g.grid[y] && g.grid[y][x] === T.RHYTHM);
     if (!fresh.length && !foes.length && !spikes.length && !loot.length && !beats.length) return null;
     const calmBefore = unstuck(g);
-    for (const [d, [x, y]] of foes) { smashed.push({ x, y, i, axis: d.axis, blast: true }); g.drones.splice(g.drones.indexOf(d), 1); }
+    for (const [d, [x, y]] of foes) { smashed.push({ x, y, i, axis: d.axis, blast: true, ...(d.shot && { shot: d.shot }) }); g.drones.splice(g.drones.indexOf(d), 1); }
     for (const [x, y] of beats) g.grid[y][x] = T.EMPTY;
     // Aus Stachel wird Mauer. Dadurch entsteht ein neuer Halteplatz, also nachweisen, dass er keine Falle ist
     const set = (list, type) => { for (const [x, y] of list) g.grid[y][x] = type; };
@@ -677,7 +699,7 @@
     for (let i = 0; i < r.path.length; i++) {
       const [x, y] = r.path[i];
       if (g.freeze > 0) {
-        for (const d of g.drones.filter(d => near(flyerPos(d, g.et), x, y))) { const [a, b] = flyerPos(d, g.et); smashed.push({ x: a, y: b, i, axis: d.axis }); g.points += 100; g.drones.splice(g.drones.indexOf(d), 1); }
+        for (const d of g.drones.filter(d => !d.shot && near(flyerPos(d, g.et), x, y))) { const [a, b] = flyerPos(d, g.et); smashed.push({ x: a, y: b, i, axis: d.axis }); g.points += 100; g.drones.splice(g.drones.indexOf(d), 1); }
       } else if (g.invuln <= 0) {
         const t = g.et + (i + 1) / SPEED;
         const cause = danger(g, x, y, t);
@@ -820,7 +842,7 @@
     return `Loopcrypt, Tagesgruft ${date.split('-').reverse().join('.')}\n${score(g)} Punkte, Abschnitt ${g.current + 1}, ${g.loops} ${g.loops === 1 ? 'Lichtschlinge' : 'Lichtschlingen'}\n${more > 0 ? '+' + more + ' ' : ''}${marks.slice(-15).join('')}`;
   }
 
-  const api = { T, W, H, SPEED, MAX_SHIELD, RHYTHM_PERIOD, RHYTHM_SAFE, solid, slide, solve, timedOn, labyrinth, arm, makeChunk, newGame, loadLevel, analyze, tour, move, tick, route, flyerPos, rhythmOn, multiplier, score, rand, int,
+  const api = { T, W, H, SPEED, MAX_SHIELD, RHYTHM_PERIOD, RHYTHM_SAFE, solid, slide, solve, timedOn, labyrinth, arm, makeChunk, newGame, loadLevel, analyze, tour, move, tick, route, flyerPos, mouth, seat, charge, SPIT_PERIOD, SPIT_AIM, SPIT_SPEED, rhythmOn, multiplier, score, rand, int,
     HEROES, SHELF, pickHero, buyHero, cameraX, cleanHeroes, chosen, refund, LIGHT_MOVES, BOONS, MAX_LOG, MOVED, progress, loopIn, loopRoute, guide, preview, unstuck, offerFor, choose, lightMoves, maxEnergy, dailySeed, TASKS, tasksFor, cleanTasks, advance, claim, tally, ghostAt, flightLog, legs, plate, portal, isPortal, pairOf, partner, cleanLog, shareText };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Core = api;

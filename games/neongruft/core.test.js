@@ -737,3 +737,39 @@ test('generator: portals from the fifth section on, always a pair in one section
   }
   assert.ok(pairs > 50, `pairs ${pairs}`);
 });
+// ---------- Pfeilspeier ----------
+test('spitters: announce, shoot along the line on a beat, reach its end, then rest', () => {
+  for (const shot of [1, -1]) {
+    const d = { y: 3, x0: 2, x1: 9, shot, phase: 0 }, from = shot > 0 ? 2 : 9;
+    assert.strictEqual(C.charge(d, 0.01) > 0, true); assert.ok(C.flyerPos(d, C.SPIT_AIM * 0.9)[0] < 0, 'nothing flies while it aims');
+    assert.ok(C.SPIT_AIM >= 0.6, 'time enough to see it'); assert.deepStrictEqual(C.flyerPos(d, C.SPIT_AIM).map(Math.round), [from, 3]);
+    let far = 0; for (let t = C.SPIT_AIM; t < C.SPIT_PERIOD; t += 0.01) { const [x] = C.flyerPos(d, t); if (x >= 0) { assert.ok(x >= 2 && x <= 9); far = Math.max(far, Math.abs(x - from)); } }
+    assert.ok(far > 6.8); assert.ok(C.flyerPos(d, C.SPIT_PERIOD - 0.05)[0] < 0); assert.ok(Math.abs(C.flyerPos(d, C.SPIT_AIM + 0.2)[0] - C.flyerPos(d, C.SPIT_AIM + 0.2 + C.SPIT_PERIOD)[0]) < 1e-6);
+  }
+});
+test('spitters: an arrow kills in flight and at rest, a shield takes it, a circle around the mouth breaks it, frost holds it', () => {
+  const room = () => grid('#########', '#.......#', '#.......#', '#.......#', '#########'), d = { y: 2, x0: 1, x1: 7, shot: 1, phase: 0 };
+  const g = on(room(), 4, 2, { drones: [{ ...d }], started: true }); wait(g, C.SPIT_PERIOD); assert.deepStrictEqual([g.dead, g.cause], [true, 'enemy']);
+  const s = on(room(), 4, 2, { drones: [{ ...d }], started: true, shield: 1 }); wait(s, C.SPIT_PERIOD); assert.deepStrictEqual([s.dead, s.shield], [false, 0]);
+  const hit = on(room(), 4, 1, { drones: [{ ...d }], et: C.SPIT_AIM + 3 / C.SPIT_SPEED - 1 / C.SPEED }); assert.strictEqual(C.preview(hit, 'up').cause, 'enemy'); C.move(hit, 'up'); assert.ok(hit.dead);
+  const f = on(room(), 4, 1, { drones: [{ ...d }], et: C.SPIT_AIM + 3 / C.SPIT_SPEED, freeze: 5 }); C.move(f, 'up'); assert.deepStrictEqual([f.dead, f.drones.length], [false, 1]);
+  const c = on(grid('#####', '#...#', '#.#.#', '#...#', '#####'), 1, 1, { drones: [{ y: 1, x0: 1, x1: 3, shot: 1, phase: 1.9 }], invuln: 9 });
+  let r; for (const w of ['right', 'up', 'left', 'down']) r = C.move(c, w); assert.ok(r.blast); assert.strictEqual(c.drones.length, 0); assert.ok(r.smashed[0].shot);
+});
+test('spitters: level map puts them into the wall, line runs to the next wall', () => {
+  const g = C.loadLevel({ map: ['####E#v########', '>.....<########', '####.#.########', '#S.....########', '######^########'] }, 0);
+  const flat = g.drones.filter(d => !d.axis); assert.deepStrictEqual(flat.map(d => [d.y, d.x0, d.x1, d.shot]), [[3, 1, 5, 1], [3, 1, 5, -1]]);
+  for (const [x, y] of [[0, 3], [6, 3], [6, 0], [6, 4]]) assert.strictEqual(g.grid[y][x], T.WALL);
+});
+test('generator: spitters from the seventh section on, sit in a wall, shoot over free ground that has to be crossed', () => {
+  let n = 0;
+  for (let seed = 1; seed <= 30; seed++) for (const d of [5, 6, 12]) {
+    const { rows, drones } = C.makeChunk({ rng: seed }, 7, d), { nodes } = C.solve(rows, 7, drones);
+    for (const q of drones.filter(e => e.shot)) {
+      n++; assert.ok(d > 5); const [x, y] = C.mouth(q), [a, b] = q.axis ? [x, y - q.shot] : [x - q.shot, y]; assert.strictEqual(rows[b][a], T.WALL, `seed ${seed}`); assert.ok(!C.solid(rows[y][x]));
+      for (let k = q.axis ? q.y0 : q.x0; k <= (q.axis ? q.y1 : q.x1); k++) { const t = q.axis ? rows[k][q.x] : rows[q.y][k]; assert.ok(!C.solid(t) && !C.plate(t) && !C.isPortal(t)); }
+      assert.ok(nodes.some(m => m.out.some(e => e.safe && C.timedOn(rows, [q], e.path) === 1)), 'worth its place');
+    }
+  }
+  assert.ok(n > 30, `spitters ${n}`);
+});

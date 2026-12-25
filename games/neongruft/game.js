@@ -224,7 +224,7 @@
       if (e.t === T.FREEZE) tone(1800, 0.5, 'triangle', 0.14, 300);
     }
     for (const b of a.bends) if (!b.seen && b.i + 1 <= until) { b.seen = true; if (C.plate(b.t)) boing(b); else warp(b); }
-    for (const s of a.r.smashed) if (!s.seen && s.i + 1 <= until) { s.seen = true; shatter(s.axis ? 'jelly' : 'cog', s.x + 0.5, s.y + 0.5, 0, ICE); noise(0.15, 0.3, 3000, 400); notes.push({ x: s.x + 0.5, y: s.y + 0.5, s: s.blast ? '+200' : '+100', life: 0.8 }); }
+    for (const s of a.r.smashed) if (!s.seen && s.i + 1 <= until) { s.seen = true; shatter(s.shot ? 'spit' : s.axis ? 'jelly' : 'cog', s.x + 0.5, s.y + 0.5, 0, ICE); noise(0.15, 0.3, 3000, 400); notes.push({ x: s.x + 0.5, y: s.y + 0.5, s: s.blast ? '+200' : '+100', life: 0.8 }); }
     if (a.r.blast && !a.blasted && a.r.blast.i + 1 <= until) { a.blasted = true; blastFx(a.r.blast); }
     for (const i of a.r.shielded) if (a.done <= i && i + 1 <= until) { a.done = i + 1; const [x, y] = a.pts[i + 1]; guarded(x, y); }
   }
@@ -681,7 +681,8 @@
       else stamp(t === T.COIN && !calm() && (clock * 1.5 + x * 0.3) % 1 < 0.16 ? 'coin2' : ITEM[t], x + 0.5, y + 0.5, wet ? '#000000' : YELLOW);
     }
     const flap = !frozen && Math.floor(clock * (calm() ? 2 : 7)) & 1;
-    for (const d of g.drones) { const [x, y] = C.flyerPos(d, g.et); if (y < top && y > bottom) stamp((d.axis ? 'jelly' : 'cog') + (flap ? '2' : ''), x + 0.5, y + 0.5, risk); }
+    for (const d of g.drones) if (d.shot) drawSpitter(d, risk, top, bottom);
+    for (const d of g.drones) if (!d.shot) { const [x, y] = C.flyerPos(d, g.et); if (y < top && y > bottom) stamp((d.axis ? 'jelly' : 'cog') + (flap ? '2' : ''), x + 0.5, y + 0.5, risk); }
     if (anim) for (const s of anim.r.smashed) if (!s.seen) stamp(s.axis ? 'jelly' : 'cog', s.x + 0.5, s.y + 0.5, ICE);
 
     drawLight();
@@ -713,6 +714,17 @@
     for (let i = 0; i < 8; i++) for (let j = 0; i + j < 8 - push; j++) if ([-4, 0, 4].includes(i - j + (((i + j) >> 1) & 1))) px(i, j, PLATE[0]); // drei Federn
     const glint = calm() ? -9 : Math.floor(clock * 14 + x * 5) % 40;
     for (let k = 8; k < 12; k++) for (let i = Math.max(0, k - 11 - push); i < 12; i++) { const j = k - i - push; if (j >= 0 && j < 12) px(i, j, hot || k === 11 || Math.abs(i - glint) < 2 ? '#fff' : k === 8 ? PLATE[1] : PLATE[0]); }
+  }
+  // Pfeilspeier: Augen gluehen, Mund geht auf, die Linie blinkt vor, dann erst fliegt der Pfeil
+  function drawSpitter(d, risk, top, bottom) {
+    const [a, b] = C.seat(d), [mx, my] = C.mouth(d), c = C.charge(d, g.et), [x, y] = C.flyerPos(d, g.et), turn = d.axis ? (d.shot > 0 ? -Math.PI / 2 : Math.PI / 2) : 0, flip = d.axis ? 1 : d.shot;
+    const n = d.axis ? d.y1 - d.y0 : d.x1 - d.x0, dx = d.axis ? 0 : d.shot, dy = d.axis ? d.shot : 0;
+    if (c > 0.45) { ctx.fillStyle = risk; const run = calm() ? 0 : Math.floor(clock * 20) % 3; for (let k = 0; k <= n * 2; k++) if ((k + 3 - run) % 3 === 0) ctx.fillRect(X(mx + 0.5 + dx * k / 2) - (dx ? 1.5 : 0.5) * u, Y(my + 0.5 + dy * k / 2) - (dy ? 1.5 : 0.5) * u, (dx ? 3 : 1) * u, (dy ? 3 : 1) * u); }
+    if (x > -9 && y < top && y > bottom) stamp('dart', x + 0.5, y + 0.5, risk, turn, flip);
+    if (b > top || b < bottom) return;
+    const back = x > -9 && Math.abs(x - mx) + Math.abs(y - my) < 1.2 && !calm() ? 1 / 12 : 0; // Rueckstoss
+    ctx.fillStyle = '#000'; ctx.fillRect(X(a), Y(b + 1), cell, cell);
+    stamp(c > 0.35 || back ? 'spit2' : 'spit', a + 0.5 - dx * back, b + 0.5 - dy * back, c > 0.35 && !calm() && Math.floor(clock * 16) & 1 ? '#ffffff' : risk, turn, flip);
   }
   // Portal: vier wandernde Bogen um einen Kern, beide Seiten eines Paars gleich in Farbe und Kern
   function drawPortal(x, y, t) {
@@ -825,7 +837,8 @@
     clock += dt; landed += dt; shake = Math.max(0, shake - dt);
     if (mode === 'demo') demo(dt);
     const had = g.shield + g.guard;
-    if (!g.won) C.tick(g, dt);
+    const was = g.et; if (!g.won) C.tick(g, dt);
+    for (const d of g.drones) if (d.shot && C.charge(d, was) && !C.charge(d, g.et) && Math.hypot(C.mouth(d)[0] - g.x, C.mouth(d)[1] - g.y) < 9) { noise(0.12, 0.2, 5200, 900); tone(340, 0.08, 'square', 0.05, 120); }
     if (g.shield + g.guard < had) { guarded(g.x, g.y); keep(); }
     for (const t of trails) t.t += dt * C.SPEED;
     trails = trails.filter(t => t.t < t.len + 5.4);
