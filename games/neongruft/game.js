@@ -420,7 +420,7 @@
   function tasksMenu() {
     if (freshTasks()) persist();
     const w = Math.min(320, W - 40) - 92, cards = C.tasksFor(save.tasks.date).map((q, i) => {
-      const have = save.tasks.have[i], done = have >= q.goal, paid = save.tasks.paid[i], fit = Math.min(1.5, w / S.textWidth(q.text));
+      const have = save.tasks.have[i], done = have >= q.goal, paid = save.tasks.paid[i], fit = Math.floor(Math.min(1.5, w / S.textWidth(q.text)) * dpr) / dpr;
       const bar = pixels(w, 8, 1, (c, k) => { c.fillStyle = '#5c4a00'; c.fillRect(0, 0, w * k, 8 * k); c.fillStyle = YELLOW; c.fillRect(0, 0, Math.round(w * have / q.goal) * k, 8 * k); });
       const words = el('span', 'words', label(q.text, fit)[0], bar, el('span', 'row', ...(paid ? [label('ABGEHOLT', 1.6, '#d8d2a8')[0]] : done ? [label('ABHOLEN', 1.6)[0], icon('coin', 1.5), label('+' + q.coins, 1.6)[0]] : [label(have + '/' + q.goal, 1.6, '#d8d2a8')[0], icon('coin', 1.5), label('+' + q.coins, 1.6, '#d8d2a8')[0]])));
       const b = el('button', done && !paid ? 'card task ready' : 'card task', chest(done, 2, !done || paid), words);
@@ -436,7 +436,7 @@
   function worldMap() {
     if (screen !== 'title' || mode !== 'demo') { view = save.hero; begin('demo'); }
     screen = 'title'; pauseBtn.hidden = true;
-    const wide = Math.min(W - 24, 350), step = Math.min(108, Math.floor((H - safeTop - safeBottom - 300) / 3)), high = step * 3 + 128, last = save.scores.findLastIndex(Boolean), open = LEVELS.flatMap((l, i) => i <= save.unlocked && !save.scores[i] ? [i] : []), next = open.find(i => i > last) ?? open[0] ?? -1;
+    const wide = Math.min(W - 40, 350), step = Math.min(108, Math.floor((H - safeTop - safeBottom - 300) / 3)), high = step * 3 + 128, last = save.scores.findLastIndex(Boolean), open = LEVELS.flatMap((l, i) => i <= save.unlocked && !save.scores[i] ? [i] : []), next = open.find(i => i > last) ?? open[0] ?? -1;
     const at = i => { const [a, b] = PLACES[i]; return [Math.round(wide * (0.17 + a * 0.33)), high - 34 - b * step]; };
     const back = pixels(wide, high, 1, (c, k) => {
       for (let i = 1; i < LEVELS.length; i++) {
@@ -772,7 +772,7 @@
   let shown = 1; // zuletzt gezeigter Faktor
   function update(dt) {
     if (touch && !touch.aim && !touch.dir && screen === 'play' && (touch.held += dt) >= HOLD) touch.aim = true;
-    g.aim = !!aiming(); if (g.aim && aimDir) save.seen.aim = true;
+    g.aim = !!aiming(); if (g.aim && aimDir && !lesson) save.seen.aim = true;
     if (mode !== 'demo') teach(dt);
     for (const b of blasts) b.t += dt; blasts = blasts.filter(b => b.t < 0.9);
     for (const r of rings) r.t += dt; rings = rings.filter(r => r.t < 0.4);

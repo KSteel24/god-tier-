@@ -631,3 +631,13 @@ test('tasks: a flight counts what it collected and blasted', () => {
   for (const d of C.tour(LEVELS[1])) for (const [k, n] of Object.entries(C.tally(C.move(g, d)))) sum[k] = (sum[k] || 0) + n;
   assert.deepStrictEqual([sum.dots, sum.stars, sum.loops], [g.dots, 3, g.loops]); assert.ok(sum.coins === g.coins && sum.spikes > 0);
 });
+
+test('levels: enemies already move while the player looks around, and nobody dies waiting at the start', () => {
+  LEVELS.forEach((level, i) => {
+    const g = C.loadLevel(level, i), from = JSON.stringify(g.drones.map(d => C.flyerPos(d, g.et)));
+    wait(g, 20);
+    assert.ok(!g.dead && !g.started, `level ${i + 1}`);
+    if (g.drones.length) assert.notStrictEqual(JSON.stringify(g.drones.map(d => C.flyerPos(d, g.et))), from);
+  });
+  const e = C.newGame(3); wait(e, 20); assert.deepStrictEqual([e.flood, e.et, e.dead], [-7, 0, false], 'endless still waits');
+});

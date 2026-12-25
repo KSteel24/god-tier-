@@ -6,6 +6,8 @@ Eigenes Wisch-Labyrinth für das iPhone im Hochformat. Shade, der gehörnte Scha
 - Steuerung: wischen (ab 12 px, zwei Züge Puffer), Pfeiltasten oder WASD, `P`/`Esc` für Pause
 - Cyan ist Gefahr (Pink bei den blauen Figuren Frostwing, Raijin und Mecha-X): Stachelwände (nur beim Landen), Takt-Stacheln, Räder, Quallen, Flut. Frost hält alles an, eingefrorene Gegner zerspringen.
 
+- **Welt 1:** zehn Level auf einer Karte, je drei Sterne, die Schwierigkeit steigt von Level zu Level. Level 1 bis 3 bringen Wischen, Lichtschlinge und Zeitlupe beim Spielen bei (Pfeile und eine Zeile Text, mit `TIPP AUS` abschaltbar). Nach einem Tod geht es im Level sofort von vorn los. Die fünf Level der ersten Fassung stehen jetzt auf den Plätzen 4, 5, 7, 9 und 10; Sterne, Rekorde und offene Türen ziehen beim Laden mit um (`world: 1` im Spielstand).
+- **Aufgaben:** drei am Tag, vom Datum bestimmt, mit Münzbelohnung. Nicht Abgeholtes wird am nächsten Tag gutgeschrieben. Alles bleibt auf dem Gerät.
 - **Lichtschlinge:** Die Flugspur leuchtet acht Züge lang. Wer sie kreuzt und damit eine Fläche umschließt, sprengt Gegner und Stacheln darin und bekommt alle Funde. Jede Fläche zahlt nur einmal.
 - **Zeitlupe:** Finger ruhig halten (oder `Umschalt`/Leertaste), ziehen zeigt Bahn, Landeplatz, Gefahr und Schlinge, loslassen fliegt, zurück zur Mitte bricht ab. Kostet Lichtenergie.
 - **Segen:** Nach jedem Endlos-Abschnitt 1 aus 3 (elf Arten, stapelbar, vom Seed bestimmt). Wischen links, hoch, rechts oder tippen.
@@ -16,7 +18,9 @@ Eigenes Wisch-Labyrinth für das iPhone im Hochformat. Shade, der gehörnte Scha
 | Datei | Inhalt |
 |---|---|
 | `core.js` | Regeln, Löser, Generator (ohne DOM) |
-| `levels.js` | fünf Level, erzeugt mit `scripts/build-levels.js` |
+| `levels.js` | Welt 1 mit zehn Leveln, erzeugt mit `scripts/build-levels.js` |
+| `scene.js` | Tor, Säulen, Statue und Truhen für Karte und Aufgaben, aus einer Kachelvorlage des Nutzers gerastert |
+| `juice.js` | Kurven für Effekte und die Punktemelodie (ohne DOM) |
 | `sprites.js` | Gegner, Funde, Symbole und Pixelschrift |
 | `heroes.js` | die vierzehn Figurenbilder für Titel, Auswahl und Icons (30 bis 52 Bildpunkte im Quadrat), aus Bildvorlagen des Nutzers gerastert |
 | `flight.js` | Pose, Spur und Teilchen aller Figuren im Flug (ohne DOM) |

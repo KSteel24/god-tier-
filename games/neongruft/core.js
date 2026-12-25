@@ -672,7 +672,7 @@
   const floodSpeed = g => Math.min(3, 0.8 + g.current * 0.11) * 0.9 ** boon(g, 'ruhe');
   // aim = Finger liegt auf: die Welt laeuft mit einem Zehntel, solange Lichtenergie da ist
   function tick(g, real) {
-    if (g.dead || g.won || !g.started || g.offer) return;
+    if (g.dead || g.won || (!g.started && g.level === null) || g.offer) return; // im Level laufen Gegner schon vor dem ersten Zug: so laesst sich die erste Luecke abwarten
     let dt = real;
     if (g.aim && g.energy > 0) { g.energy = Math.max(0, g.energy - 30 * real); dt = real * 0.1; }
     g.t += dt;

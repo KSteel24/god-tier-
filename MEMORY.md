@@ -85,3 +85,4 @@
 2026-12-25 [entscheidung] Loopcrypt: Shade neu nach Plagues Bauplan ist der Star auf Platz 0 (Titel, Logo, Icons), Flug nur violetter Neonstrahl ohne Teilchen; Frostwing bleibt gratis auf Platz 13; cast: 2 im Spielstand schützt gewählte Shades
 2026-12-25 [präferenz] Loopcrypt: Shades Menübild, Logo und Icons kommen aus den echten Pixeln von Sirs Vorlage, nie nachgezeichnet; im Level bleibt die eigene Figur
 2026-12-25 [entscheidung] Loopcrypt: alle 14 Figuren sind im Level 24x24 nach Plagues Bauplan (ersetzt 12x12 mit Kugelflug); acht neue Dashes als Strahl/Schweif ohne Teilchen, Nutzer mag keine Blasen und Wolken
+2026-12-25 [entscheidung] Loopcrypt Vorzeige-Version: Welt 1 mit zehn Leveln (alte fünf auf 4, 5, 7, 9, 10; Umzug über world: 1), Lektionen in Level 1-3, Weltkarte mit Kulissen aus Sirs Kachelvorlage, Sofort-Neustart, Effekte in juice.js, drei Tagesaufgaben; nichts veröffentlicht
