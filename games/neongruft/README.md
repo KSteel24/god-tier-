@@ -22,11 +22,12 @@ Eigenes Wisch-Labyrinth für das iPhone im Hochformat. Shade, der gehörnte Scha
 |---|---|
 | `fight.js` | Kampf der Wächter: Angriffe als Funktion der Zeit und die Suche nach dem Ausweg (ohne DOM) |
 | `scripts/duel.js` | Fairness-Probe: `node scripts/duel.js 20` lässt Bots mit 0,3 Sekunden Reaktionszeit, ohne Ausweichen und im Stehen gegen jeden Wächter antreten |
+| `titans.js` | Körper der drei Wächter, eigene Entwürfe: Pose als reine Funktion von Spielzeit und Angriff, der Schlag sitzt genau im Moment der Regel (ohne DOM) |
 | `core.js` | Regeln, Löser, Generator (ohne DOM) |
 | `levels.js` | drei Welten mit je zehn Leveln, erzeugt mit `scripts/build-levels.js` (gut 10 Minuten) |
 | `bosses.js` | drei Wächter-Arenen, erzeugt mit `scripts/build-bosses.js` (bis zu 15 Minuten) |
 | `scripts/flee.js` | sucht Fluchtwege für die Level mit Irrlicht |
-| `scene.js` | Tor, Säulen, Statue, Truhen und die Köpfe der Wächter, aus Bildvorlagen des Nutzers gerastert |
+| `scene.js` | Tor, Säulen, Statue und Truhen, aus Bildvorlagen des Nutzers gerastert |
 | `juice.js` | Kurven für Effekte und die Punktemelodie (ohne DOM) |
 | `sprites.js` | Gegner, Funde, Symbole und Pixelschrift |
 | `heroes.js` | die vierzehn Figurenbilder für Titel, Auswahl und Icons (30 bis 52 Bildpunkte im Quadrat), aus Bildvorlagen des Nutzers gerastert |

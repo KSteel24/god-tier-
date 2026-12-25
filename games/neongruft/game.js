@@ -1,7 +1,7 @@
 'use strict';
 // Darstellung, Eingabe, Klang. Spielregeln stehen in core.js.
 (() => {
-  const C = window.Core, T = C.T, S = window.Sprites, A = window.HeroArt, B = window.Scene, J = window.Juice, F = window.Flight, K = window.Fight, LEVELS = window.LEVELS, BOSSES = window.BOSSES;
+  const C = window.Core, T = C.T, S = window.Sprites, A = window.HeroArt, B = window.Scene, J = window.Juice, F = window.Flight, K = window.Fight, M = window.Titans, LEVELS = window.LEVELS, BOSSES = window.BOSSES;
   const $ = id => document.getElementById(id);
   const cv = $('c'), ctx = cv.getContext('2d'), menu = $('menu'), pauseBtn = $('pause'), skipBtn = $('skip'), live = $('live');
   const calmQuery = matchMedia('(prefers-reduced-motion: reduce)');
@@ -141,7 +141,7 @@
     mode = m; level = i;
     g = m === 'level' ? C.loadLevel(stageOf(i), i, save.hero, { phase, seed: (Math.random() * 2 ** 31) | 0 }) : m === 'endless' ? C.newGame((Math.random() * 2 ** 31) | 0, save.hero) : C.newGame(m === 'daily' ? C.dailySeed(day = today()) : (Math.random() * 2 ** 31) | 0);
     if (m === 'level' || m === 'endless') g.shield = save.shield; // Tagesgruft: gleiche Bedingungen fuer jeden Lauf
-    blasts = []; orbs = []; springs = []; embers = []; climb = null; guard = null; if (g.boss) guard = { at: g.boss.at, hit: 9, chip: 9, from: null, tired: false, stone: 0, fall: 0 }; hint = null; log = []; banked = 0; ghost = m === 'daily' && save.daily.date === day ? save.daily.ghost : [];
+    blasts = []; orbs = []; springs = []; embers = []; climb = null; guard = null; if (g.boss) guard = { at: g.boss.at, hit: 9, chip: 9, from: null, tired: false, stone: 0, fall: 0, back: 9, roar: false }; hint = null; log = []; banked = 0; ghost = m === 'daily' && save.daily.date === day ? save.daily.ghost : [];
     anim = null; queued = []; trails = []; parts = []; dust = []; notes = []; banner = null; death = null; shake = 0; landed = 9; nose = ''; pages = new Map();
     freeze = 0; rings = []; hits = null; bumped = 9; opened = 9; flying = []; fresh = { star: 9, coin: 9, mult: 9 }; goal = null; tally = null;
     stand = solidAt(g.x, g.y - 1) ? 'down' : solidAt(g.x, g.y + 1) ? 'up' : solidAt(g.x - 1, g.y) ? 'left' : 'right';
@@ -274,7 +274,7 @@
       if (what === 'chip') return tell('PANZERPLATTE WEG', 1);
       guard.tired = true; freeze = 0.09; ringFx(x + 0.5, y + 0.5, YELLOW, 4); chime([0, 7, 12], 330, 0.05); return tell('PANZER GEBROCHEN: KREISEN', 1.3);
     }
-    Object.assign(guard, { from: [x, y], at: g.boss.at, hit: 0, tired: false }); shake = 0.6; freeze = 0.13;
+    Object.assign(guard, { from: [x, y], at: g.boss.at, hit: 0, tired: false, roar: what === 'phase' }); shake = 0.6; freeze = 0.13;
     burst(x, y, 60); ringFx(x + 0.5, y + 0.5, '#ffffff', 4);
     tone(95, 0.7, 'sawtooth', 0.26, 30); tone(190, 0.5, 'square', 0.1, 48, 0.05); noise(0.6, 0.3, 900, 60);
     if (what === 'dead') { guard.fall = 0.001; return tell('BESIEGT', 1.8); }
@@ -299,7 +299,7 @@
   const HEAVY = { rock: 0.35, wave: 0.45, charge: 0.4, ray: 0.2 };
   // Einmal je Bild: Ansagen und Einschlaege hoerbar machen, Erschoepfung zeigen, am Ende zerfaellt er
   function fight(dt) {
-    guard.hit += dt; guard.chip += dt; const b = g.boss;
+    guard.hit += dt; guard.chip += dt; guard.back = running() ? 0 : guard.back + dt; const b = g.boss;
     for (const a of b.attacks) {
       if (!guard.heard || !guard.heard.has(a.kind + a.t0)) { (guard.heard = guard.heard || new Set()).add(a.kind + a.t0); CRY[a.kind](); if (a.kind === 'gaze') live.textContent = 'Nicht bewegen'; }
       const id = a.kind + '!' + a.t0; if (g.et >= K.strike(a) && !guard.heard.has(id)) { guard.heard.add(id); SLAM[a.kind](); shake = Math.max(shake, HEAVY[a.kind] || 0); if (a.kind === 'rock') for (const [x, y] of a.spots) spark(x + 0.5, y + 0.5, danger(), 6, 8); }
@@ -531,8 +531,8 @@
         const [x0, y0] = at(i - 1), [x1, y1] = at(i), n = Math.floor(Math.hypot(x1 - x0, y1 - y0) / 11), lit = save.scores[first + i - 1] > 0; c.fillStyle = lit ? YELLOW : '#5c4a00';
         for (let j = 1; j < n; j++) c.fillRect(Math.round(x0 + (x1 - x0) * j / n - 2) * k, Math.round(y0 + (y1 - y0) * j / n - 2) * k, 4 * k, 4 * k);
       }
-      const shut = save.unlocked < first + N - 1, x = at(9)[0], l = WORLDS[w].side, B2 = BOSSES[w].boss, wide2 = B.ART[B2][0].length;
-      B.draw(c, 'gate', (x - 46) * k, 0, 2 * k, shut); B.draw(c, l, (x - (l === 'ruin' ? 112 : 126)) * k, (l === 'ruin' ? 26 : 0) * k, 2 * k, shut); B.draw(c, B2, (x + 90 - wide2) * k, 26 * k, 2 * k, !(save.scores[first + N - 1] > 0), inkOf(danger()));
+      const shut = save.unlocked < first + N - 1, x = at(9)[0], l = WORLDS[w].side, B2 = BOSSES[w].boss, face = M.still(B2), ink = inkOf(danger()), awake = save.scores[first + N - 1] > 0;
+      B.draw(c, 'gate', (x - 46) * k, 0, 2 * k, shut); B.draw(c, l, (x - (l === 'ruin' ? 112 : 126)) * k, (l === 'ruin' ? 26 : 0) * k, 2 * k, shut); c.globalAlpha = awake ? 1 : 0.35; M.runs(face, (i, j, n, v) => { c.fillStyle = v === 5 ? '#000' : ink[TONE[v]]; c.fillRect((x + 90 + i * 2) * k, (52 + j * 2) * k, 2 * n * k, 2 * k); }); c.globalAlpha = 1;
     });
     const map = el('div', 'map', back); map.style.width = wide + 'px'; map.style.height = high + 'px';
     list.forEach((l, k) => {
@@ -705,7 +705,7 @@
       else stamp(t === T.COIN && !calm() && (clock * 1.5 + x * 0.3) % 1 < 0.16 ? 'coin2' : ITEM[t], x + 0.5, y + 0.5, wet ? '#000000' : YELLOW);
     }
     const flap = !frozen && Math.floor(clock * (calm() ? 2 : 7)) & 1;
-    if (guard) { drawStrikes(risk); drawGuard(risk); }
+    if (guard) { drawStrikes(risk, false); drawGuard(risk); drawStrikes(risk, true); }
     if (g.hunter && g.started) drawHunter(risk);
     for (const d of g.drones) if (d.shot) drawSpitter(d, risk, top, bottom);
     for (const d of g.drones) if (!d.shot) { const [x, y] = C.flyerPos(d, g.et); if (y < top && y > bottom) stamp((d.axis ? 'jelly' : 'cog') + (flap ? '2' : ''), x + 0.5, y + 0.5, risk); }
@@ -747,19 +747,20 @@
   function inkOf(color) { if (!inks.has(color)) { const [r, a, b] = rgb(color), f = k => `rgb(${r * k | 0},${a * k | 0},${b * k | 0})`; inks.set(color, { '#': color, '+': f(0.62), '-': f(0.32), '*': '#ffffff' }); } return inks.get(color); }
   const WHITE = { '#': '#fff', '+': '#fff', '-': '#fff', '*': '#fff' };
   const running = () => g.boss.attacks.find(a => a.kind === 'charge' && g.et >= K.strike(a) && g.et <= K.over(a));
+  // Koerper des Waechters: titans.js setzt ihn aus Spielzeit und Angriffen zusammen, hier bekommt er nur Farbe und Ort
+  const TONE = ['', '#', '+', '-', '*'];
+  function titan(x, y, inks, flash) {
+    const b = g.boss, [hx, hy] = heroAt(), jump = guard.from && String(guard.from) !== String(guard.at), rise = calm() || !jump || guard.fall || guard.hit < 0.25 ? 1 : Math.min(1, (guard.hit - 0.25) / 0.6);
+    const f = M.frame(g.boss.id, { at: b.at, attacks: b.attacks, t: g.et, clock, look: [hx - x, hy - y], armor: b.armor, phase: K.phase(b), tired: guard.tired, hit: guard.hit, chip: guard.chip, fall: guard.fall, roar: guard.roar, back: guard.back, rise, calm: calm() });
+    const l = X(x + 0.5), t = Y(y + 0.5); M.runs(f, (i, j, n, v) => { ctx.fillStyle = v === 5 ? '#000' : flash ? '#fff' : v === 6 ? '#aab0c8' : v === 7 ? '#565c74' : inks[TONE[v]]; ctx.fillRect(l + i * u, t + j * u, n * u, u); });
+  }
   function drawGuard(risk) {
-    const art = B.ART[g.boss.id], w = art[0].length, h = art.length, still = calm(), flash = guard.hit < 0.25 || guard.chip < 0.12, moved = guard.from && String(guard.from) !== String(guard.at);
-    const fall = guard.fall; if (fall > 1.6 || running()) return; // im Sturmangriff ist er unterwegs
-    const [x, y] = (fall || guard.hit < 0.25) && guard.from ? guard.from : guard.at, rows = still || !moved || fall || flash ? h : Math.ceil(h * Math.min(1, Math.max(0, (guard.hit - 0.25) / 0.6)));
-    const warm = g.boss.attacks.some(a => g.et < K.strike(a)), tired = guard.tired;
-    const bob = still ? 0 : tired ? 2 * u : Math.round(Math.sin(clock * (warm ? 14 : 2.6))) * u, jit = !still && (flash || fall || warm) ? (Math.floor(clock * 30) & 1 ? u : -u) : 0;
-    const l = X(x + 0.5) - (w >> 1) * u + jit, t = Y(y + 0.5) - (h >> 1) * u + bob - u;
-    ctx.save(); ctx.beginPath(); ctx.rect(l, t + (h - rows) * u, w * u, rows * u); ctx.clip(); // waechst von unten herauf
-    B.draw(ctx, g.boss.id, l, t, u, false, flash || (fall && !still && Math.floor(clock * 14) & 1) ? WHITE : inkOf(tired ? GHOST : risk)); ctx.restore();
-    if (tired || (!still && clock % 3.7 < 0.12)) { ctx.fillStyle = '#000'; art.forEach((row, j) => [...row].forEach((c, i) => { if (c === '*' && j > h * 0.4 && j < h * 0.72) ctx.fillRect(l + i * u, t + j * u, u, u); })); } // blinzelt, erschoepft bleiben die Augen zu
+    const fall = guard.fall, tired = guard.tired; if (fall > 1.6 || running()) return; // im Sturmangriff ist er unterwegs
+    const [x, y] = (fall || guard.hit < 0.25) && guard.from ? guard.from : guard.at, still = calm();
+    titan(x, y, inkOf(tired ? GHOST : risk), guard.hit < 0.2 || guard.chip < 0.1 || (fall && !still && Math.floor(clock * 7) % 3 === 0));
     if (tired) { // drei Sterne kreisen ueber ihm, gelbe Ecken sagen: jetzt
-      for (let k = 0; k < 3; k++) { const a = (still ? 0 : clock * 4) + k * 2.1; ctx.drawImage(S.sprite('star', YELLOW), snap(X(x + 0.5) + Math.cos(a) * 14 * u - 5 * u), snap(t - 3 * u + Math.sin(a) * 4 * u - 5 * u), 10 * u, 10 * u); }
-      if (still || clock % 0.5 < 0.33) { ctx.fillStyle = YELLOW; for (const [p, q] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const cx = X(x + 0.5) + p * 19 * u, cy = Y(y + 0.5) + q * 19 * u; ctx.fillRect(p < 0 ? cx : cx - 7 * u, q < 0 ? cy : cy - 2 * u, 7 * u, 2 * u); ctx.fillRect(p < 0 ? cx : cx - 2 * u, q < 0 ? cy : cy - 7 * u, 2 * u, 7 * u); } }
+      for (let k = 0; k < 3; k++) { const a = (still ? 0 : clock * 4) + k * 2.1; ctx.drawImage(S.sprite('star', YELLOW), snap(X(x + 0.5) + Math.cos(a) * 16 * u - 5 * u), snap(Y(y + 0.5) - 20 * u + Math.sin(a) * 4 * u - 5 * u), 10 * u, 10 * u); }
+      if (still || clock % 0.5 < 0.33) { ctx.fillStyle = YELLOW; for (const [p, q] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const cx = X(x + 0.5) + p * 27 * u, cy = Y(y + 0.5) + q * 24 * u; ctx.fillRect(p < 0 ? cx : cx - 7 * u, q < 0 ? cy : cy - 2 * u, 7 * u, 2 * u); ctx.fillRect(p < 0 ? cx : cx - 2 * u, q < 0 ? cy : cy - 7 * u, 2 * u, 7 * u); } }
     }
   }
   // Bildchen aus Zeichen: # Gefahrenfarbe, + dunkler, * weiss; Mitte in Weltkoordinaten
@@ -770,7 +771,7 @@
   const corners = ([x, y], n = 4, w = 1) => { const l = X(x), t = Y(y + 1); for (const [p, q] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { ctx.fillRect(l + (p ? 12 - n : 0) * u, t + (q ? 12 - w : 0) * u, n * u, w * u); ctx.fillRect(l + (p ? 12 - w : 0) * u, t + (q ? 12 - n : 0) * u, w * u, n * u); } };
   const inMap = (x, y) => x > -0.6 && y > -0.6 && x < C.W - 0.4 && y < g.grid.length - 0.4;
   // Strahl aus kleinen Quadraten, so bleibt er auch schraeg in Bildpunkten. gap = Abstand der Quadrate in Kacheln
-  function beam([a, b], w, wide, color, gap) { ctx.fillStyle = color; const c = Math.cos(w), d = Math.sin(w); for (let k = 0.9; k < 26; k += gap) { const x = a + c * k, y = b + d * k; if (!inMap(x, y)) break; ctx.fillRect(snap(X(x + 0.5) - wide * u / 2), snap(Y(y + 0.5) - wide * u / 2), wide * u, wide * u); } }
+  function beam([a, b], w, wide, color, gap, from = 0.9) { ctx.fillStyle = color; const c = Math.cos(w), d = Math.sin(w); for (let k = from; k < 26; k += gap) { const x = a + c * k, y = b + d * k; if (!inMap(x, y)) break; ctx.fillRect(snap(X(x + 0.5) - wide * u / 2), snap(Y(y + 0.5) - wide * u / 2), wide * u, wide * u); } }
   // p = Fortschritt der Ansage (0 bis 1), hot = schlaegt gerade ein, lit = blinkt, inks = Farben
   const PAINT = {
     rock(a, p, hot, lit, inks) {
@@ -779,18 +780,18 @@
     },
     wave(a, p, hot, lit, inks) {
       const [x, y] = a.at, box = (r, w, dash) => { for (let k = -r; k <= r; k += 1) for (const [c, d] of [[k, r], [k, -r], [r, k], [-r, k]]) { const i = Math.round(x + c), j = Math.round(y + d); if (!g.grid[j] || g.grid[j][i] === undefined || solidAt(i, j) || (dash && (i + j) & 1)) continue; ctx.fillRect(X(i) + (6 - w) * u, Y(j + 1) + (6 - w) * u, 2 * w * u, 2 * w * u); } };
-      ctx.fillStyle = inks['#']; if (!hot) { for (let q = 2; q <= a.reach; q += 2) box(q, lit ? 3 : 2, true); const s = 18 + Math.round((1 - p) * 12); ctx.fillRect(X(x + 0.5) - s * u, Y(y + 0.5) + s * u, 2 * s * u, 2 * u); ctx.fillRect(X(x + 0.5) - s * u, Y(y + 0.5) - s * u, 2 * s * u, 2 * u); return; }
+      ctx.fillStyle = inks['#']; if (!hot) { for (let q = 2; q <= a.reach; q += 2) box(q, lit ? 3 : 2, true); return; }
       for (const r of K.waves(a, g.et)) if (r > 1.2 && r < a.reach) { ctx.fillStyle = inks['+']; box(Math.max(2, Math.round(r - 0.8)), 3); ctx.fillStyle = inks['#']; box(Math.round(r), 6); ctx.fillStyle = '#fff'; box(Math.round(r), 2); }
     },
     charge(a, p, hot, lit, inks) {
       const flat = a.axis === 'x', n = flat ? C.W : g.grid.length, at = K.runAt(a, g.et), put = (k, w, h, c) => { ctx.fillStyle = c; const x = flat ? k : a.line, y = flat ? a.line : k; ctx.fillRect(X(x + 0.5) - (flat ? w : h) * u / 2, Y(y + 0.5) - (flat ? h : w) * u / 2, (flat ? w : h) * u, (flat ? h : w) * u); };
       if (!hot) { const run = calm() ? 0 : clock * 9 % 2; for (let k = 0; k < n; k++) { put(k, 12, 1, inks['+']); if (lit && k % 2 === 0) for (let j = 0; j < 4; j++) { const c = k + a.dir * (run + j / 12); if (c > -0.5 && c < n - 0.5) put(c, 2, 9 - 2 * j, inks['#']); } } return; }
       for (let k = 1; k < 7; k++) put(at - a.dir * k * 0.8, 7, 12 - k * 1.5, k & 1 ? inks['+'] : inks['#']);
-      const art = B.ART[g.boss.id], x = flat ? at : a.line, y = flat ? a.line : at; B.draw(ctx, g.boss.id, X(x + 0.5) - (art[0].length >> 1) * u, Y(y + 0.5) - (art.length >> 1) * u, u, false, inkOf(inks['#']));
+      titan(flat ? at : a.line, flat ? a.line : at, inks);
     },
     ray(a, p, hot, lit, inks) {
       const [x, y] = a.at; if (!hot) { for (const w of a.angles) beam([x, y], w, p > 0.7 ? 4 : 3, lit ? inks['#'] : inks['+'], 0.5); if (a.turn) for (let k = 1; k < 5; k++) beam([x, y], a.angles[0] + a.turn * a.live * k / 4, 2, inks['+'], 1); ctx.fillStyle = '#fff'; const s = 2 + Math.round(p * 6); ctx.fillRect(X(x + 0.5) - s * u / 2, Y(y + 0.5) - s * u / 2, s * u, s * u); return; }
-      for (const w of K.angles(a, g.et)) { beam([x, y], w, 9, inks['+'], 0.3); beam([x, y], w, 6, inks['#'], 0.25); beam([x, y], w, calm() || Math.floor(clock * 30) & 1 ? 2 : 3, '#ffffff', 0.15); }
+      for (const w of K.angles(a, g.et)) { beam([x, y], w, 9, inks['+'], 0.3, 0.7); beam([x, y], w, 6, inks['#'], 0.25, 0.55); beam([x, y], w, calm() || Math.floor(clock * 30) & 1 ? 2 : 3, '#ffffff', 0.15, 0.3); }
     },
     orb(a, p, hot, lit, inks) {
       if (!hot) { ctx.fillStyle = lit ? inks['#'] : inks['+']; const s = Math.round(4 + 14 * (1 - p)); for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) ctx.fillRect(X(a.from[0] + 0.5) + i * s * u - u, Y(a.from[1] + 0.5) + j * s * u - u, 3 * u, 3 * u); return; }
@@ -811,12 +812,13 @@
       for (const [x, y] of a.cells) for (const [i, h] of [[1, 6], [4, 10], [8, 7]]) { const l = X(x) + i * u, t = Y(y); ctx.fillStyle = inks['+']; ctx.fillRect(l, t - h * u, 3 * u, h * u); ctx.fillStyle = inks['#']; ctx.fillRect(l, t - h * u, u, h * u); ctx.fillRect(l + u, t - (h + 1) * u, u, 2 * u); }
     },
     gaze(a, p, hot, lit, inks) { // Augen auf: Ringe laufen auf sie zu, im Blick ist der Rand des Bildes hell (drawGaze)
-      const [x, y] = g.boss.at, s = hot ? 20 : 20 + Math.round((1 - p) * 40); ctx.fillStyle = hot ? '#ffffff' : inks['#']; if (hot || lit) for (const k of [-1, 1]) { ctx.fillRect(X(x + 0.5) - s * u, Y(y + 0.5) + k * s * u, 2 * s * u, 2 * u); ctx.fillRect(X(x + 0.5) + k * s * u, Y(y + 0.5) - s * u, 2 * u, 2 * s * u); }
+      if (hot) return; const [x, y] = g.boss.at, s = 26 + Math.round((1 - p) * 34); ctx.fillStyle = inks['#']; if (lit) for (const k of [-1, 1]) { ctx.fillRect(X(x + 0.5) - s * u, Y(y + 0.5) + k * s * u, 2 * s * u, 2 * u); ctx.fillRect(X(x + 0.5) + k * s * u, Y(y + 0.5) - s * u, 2 * u, 2 * s * u); }
     },
   };
-  function drawStrikes(risk) {
+  // top = kommt aus seinem Auge und liegt darum ueber dem Koerper
+  function drawStrikes(risk, top) {
     const c = inkOf(risk);
-    for (const a of g.boss.attacks) { const p = Math.min(1, (g.et - a.t0) / a.warn), hot = g.et >= K.strike(a); ctx.save(); PAINT[a.kind](a, p, hot, calm() || Math.floor(clock * (p > 0.6 ? 14 : 7)) & 1, c); ctx.restore(); }
+    for (const a of g.boss.attacks) { const p = Math.min(1, (g.et - a.t0) / a.warn), hot = g.et >= K.strike(a); if ((hot && (a.kind === 'ray' || a.kind === 'orb')) !== top) continue; ctx.save(); PAINT[a.kind](a, p, hot, calm() || Math.floor(clock * (p > 0.6 ? 14 : 7)) & 1, c); ctx.restore(); }
   }
   // Blick der Medusa: Rahmen um das ganze Bild, waehrend der Ansage schliesst er sich
   function drawGaze() {
