@@ -73,7 +73,7 @@ const rows = (m, pad) => m.map(r => `${pad}'${r}'`).join(',\n');
 fs.writeFileSync(path.join(__dirname, '..', 'bosses.js'), `'use strict';
 // Erzeugt mit scripts/build-bosses.js, von core.test.js bewiesen. Karte wie in levels.js; at = Blockmitte des Waechters, y ab unten
 (function (root) {
-  const BOSSES = [\n${out.map(b => `    { name: '${b.name}', boss: '${b.boss}', lesson: 'boss', map: [\n${rows(b.map, '      ')}], stages: [\n${b.stages.map(q => `      { at: [${q.at}], map: [\n${rows(q.map, '        ')}] }`).join(',\n')}] }`).join(',\n')},\n  ];
+  const BOSSES = [\n${out.map(b => `    { name: '${b.name}', boss: '${b.boss}', lesson: 'duel', map: [\n${rows(b.map, '      ')}], stages: [\n${b.stages.map(q => `      { at: [${q.at}], map: [\n${rows(q.map, '        ')}] }`).join(',\n')}] }`).join(',\n')},\n  ];
   if (typeof module !== 'undefined') module.exports = BOSSES;
   else root.BOSSES = BOSSES;
 })(this);\n`);

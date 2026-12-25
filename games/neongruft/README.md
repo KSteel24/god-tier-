@@ -8,7 +8,7 @@ Eigenes Wisch-Labyrinth für das iPhone im Hochformat. Shade, der gehörnte Scha
 
 - **Welt 1:** zehn Level auf einer Karte, je drei Sterne, die Schwierigkeit steigt sanft von Level zu Level, das Finale liegt unter dem von Welt 2 und 3. Level 1 bis 3 bringen Wischen, Lichtschlinge und Zeitlupe beim Spielen bei (Pfeile und eine Zeile Text, mit `TIPP AUS` abschaltbar). Nach einem Tod geht es im Level sofort von vorn los. Die fünf Level der ersten Fassung stehen jetzt auf den Plätzen 4, 5, 7, 9 und 10; Sterne, Rekorde und offene Türen ziehen beim Laden mit um (`world: 1` im Spielstand).
 - **Welt 2 und 3:** je zehn erzeugte Level mit eigener Mauerfarbe. Neu sind Prallplatten (lenken um 90 Grad um), Portalpaare (gleiches Zeichen gehört zusammen), Pfeilspeier (Linie blinkt, dann kommt der Pfeil) und das Irrlicht, das der eigenen Spur folgt und sich vier Sekunden bannen lässt, wenn man es umkreist. Wer die alte Welt 1 schon durch hatte, findet Welt 2 offen.
-- **Wächter:** Nach dem zehnten Level wartet neben dem Tor der Karte Golem, Zyklop oder Medusa. Nur eine Lichtschlinge um den Kopf verletzt ihn, nach jedem der drei Treffer wechselt er Block und Gefahren. Die Stachelwände der Arena lassen sich nicht wegsprengen. Der erste Sieg bringt 25 Münzen; die nächste Welt ist auch ohne Sieg offen. Sterne und Punkte stehen in `guards` im Spielstand.
+- **Wächter:** Nach dem zehnten Level wartet neben dem Tor der Karte Golem, Zyklop oder Medusa. Jeder ist ein Kampf in Echtzeit mit drei Phasen, die Folge läuft auch weiter, wenn man stehen bleibt. Golem: Felsen, Stampfwellen (darüber hinwegfliegen), Sturmangriff. Zyklop: Augenstrahl, Fächer, Schwenk, ein Auge, das verfolgt. Medusa: Schlangen, Kristalle in den Gängen, ein Blick, unter dem man sich nicht bewegen darf. Jeder Schlag wird mindestens 0,8 Sekunden vorher gezeigt und ist zu hören. Zwei Lichtschlingen sprengen seinen Panzer, oder man übersteht die Folge; dann ist er erschöpft und die nächste Schlinge trifft. Sechs Treffer besiegen ihn, nach jedem zweiten wechselt er Block, Farbe und Gefahren. Wer stirbt, beginnt sofort wieder ab der erreichten Phase. Die Stachelwände der Arena lassen sich nicht wegsprengen. Der erste Sieg bringt 25 Münzen; die nächste Welt ist auch ohne Sieg offen. Sterne und Punkte stehen in `guards` im Spielstand.
 - **Aufstieg:** Im Endlos und in der Tagesgruft führt jedes dritte Tor im Freiflug durch einen Schacht. Links und rechts wischen wechselt die Bahn, die Flut wartet. Alles erwischt: 300 Punkte. Bei reduzierter Bewegung ein kurzes ruhiges Bild mit drei Münzen.
 - **Aufgaben:** drei am Tag, vom Datum bestimmt, mit Münzbelohnung. Nicht Abgeholtes wird am nächsten Tag gutgeschrieben. Alles bleibt auf dem Gerät.
 - **Lichtschlinge:** Die Flugspur leuchtet acht Züge lang. Wer sie kreuzt und damit eine Fläche umschließt, sprengt Gegner und Stacheln darin und bekommt alle Funde. Jede Fläche zahlt nur einmal.
@@ -20,6 +20,8 @@ Eigenes Wisch-Labyrinth für das iPhone im Hochformat. Shade, der gehörnte Scha
 
 | Datei | Inhalt |
 |---|---|
+| `fight.js` | Kampf der Wächter: Angriffe als Funktion der Zeit und die Suche nach dem Ausweg (ohne DOM) |
+| `scripts/duel.js` | Fairness-Probe: `node scripts/duel.js 20` lässt Bots mit 0,3 Sekunden Reaktionszeit, ohne Ausweichen und im Stehen gegen jeden Wächter antreten |
 | `core.js` | Regeln, Löser, Generator (ohne DOM) |
 | `levels.js` | drei Welten mit je zehn Leveln, erzeugt mit `scripts/build-levels.js` (gut 10 Minuten) |
 | `bosses.js` | drei Wächter-Arenen, erzeugt mit `scripts/build-bosses.js` (bis zu 15 Minuten) |
@@ -31,5 +33,7 @@ Eigenes Wisch-Labyrinth für das iPhone im Hochformat. Shade, der gehörnte Scha
 | `flight.js` | Pose und Streifenstrahl der Figuren im Flug (ohne DOM) |
 | `game.js`, `style.css` | Darstellung, Eingabe, Klang |
 | `scripts/make-icons.js` | App-Icons |
+
+Ein Wächter sagt nur Schläge an, vor denen es vom Standort des Spielers und von jedem Platz einen Zug weiter mit 0,3 Sekunden Reaktionszeit einen Ausweg gibt. Findet er keinen, lässt er den Schlag aus.
 
 Der Löser prüft jeden Abschnitt vor der Ausgabe: Von jedem erreichbaren Ruheplatz führt ein Weg zum Ausgang, der höchstens eine zeitabhängige Gefahr kreuzt und nie auf einer Patrouille endet. Eine Sprengung wird im Spiel erneut geprüft: Stacheln, deren Verschwinden eine Falle öffnen würde, bleiben stehen. Beim Ändern von Dateien `CACHE` in `sw.js` hochzählen.

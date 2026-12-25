@@ -37,7 +37,7 @@ test('page: one main, no foreign origins, no inline script or style', () => {
   const html = read('index.html');
   assert.strictEqual((html.match(/<main/g) || []).length, 1);
   assert.doesNotMatch(html, /<script>|<style|style="| on[a-z]+="/);
-  for (const f of ['index.html', 'style.css', 'core.js', 'levels.js', 'sprites.js', 'heroes.js', 'scene.js', 'juice.js', 'flight.js', 'game.js', 'sw.js', 'manifest.webmanifest']) assert.doesNotMatch(read(f), /https?:\/\/|\/\/[a-z0-9-]+\.[a-z]{2,}/i, f);
+  for (const f of ['index.html', 'style.css', 'fight.js', 'core.js', 'levels.js', 'sprites.js', 'heroes.js', 'scene.js', 'juice.js', 'flight.js', 'game.js', 'sw.js', 'manifest.webmanifest']) assert.doesNotMatch(read(f), /https?:\/\/|\/\/[a-z0-9-]+\.[a-z]{2,}/i, f);
 });
 const FINE = ['shade', 'frostwing', 'tengu', 'plague', 'cthulhu', 'anubis', 'astronaut', 'kunoichi', 'raijin', 'jackal', 'mecha', 'shinigami', 'vampire', 'orochi']; // alle im feinen Raster
 test('sprites: rectangular, tiles are 12x12, fine heroes 24x24, font covers the letters used in the game', () => {
@@ -164,7 +164,7 @@ test('rename: new name is shown, saves and daily seeds survive, old caches are c
   assert.doesNotMatch(read('index.html') + read('manifest.webmanifest'), /neongruft/i);
   const on = {}, gone = [];
   new Function('self', 'caches', 'location', read('sw.js'))({ addEventListener: (n, f) => { on[n] = f; }, clients: { claim() {} } },
-    { keys: () => Promise.resolve(['neongruft-v3', 'loopcrypt-v19', 'other-v1', 'loopcrypt-v15']), delete: k => { gone.push(k); return Promise.resolve(true); } }, { origin: '' });
+    { keys: () => Promise.resolve(['neongruft-v3', 'loopcrypt-v20', 'other-v1', 'loopcrypt-v15']), delete: k => { gone.push(k); return Promise.resolve(true); } }, { origin: '' });
   let done; on.activate({ waitUntil: p => { done = p; } });
   return done.then(() => assert.deepStrictEqual(gone, ['neongruft-v3', 'loopcrypt-v15']));
 });
@@ -242,4 +242,15 @@ test('notes: small, beside the flight and never on the hero', () => {
 });
 test('climb: shield and light energy stay hidden, the beam is free', () => {
   assert.match(read('game.js'), /if \(!climb\) drawGauges\(l\)/);
+});
+
+test('fight: the page loads it before the rules, offline too, and every blow has a picture, a sound and a word', () => {
+  const html = read('index.html'), game = read('game.js'), { STYLE } = require('./fight.js'), { has } = require('./sprites.js');
+  assert.ok(html.indexOf('fight.js') > 0 && html.indexOf('fight.js') < html.indexOf('core.js')); assert.match(read('sw.js'), /'\.\/fight\.js'/);
+  const kinds = new Set(Object.values(STYLE).flatMap(s => s.flatMap(p => p.list.flat())).map(k => ({ wave2: 'wave', fan: 'ray', sweep: 'ray' }[k] || k)));
+  const part = (from, to) => game.slice(game.indexOf(from), game.indexOf(to, game.indexOf(from)));
+  const cry = part('const CRY = {', '\n  };'), slam = part('const SLAM = {', '\n  };'), paint = part('const PAINT = {', '\n  };'), cause = part('const CAUSE = {', '};');
+  for (const k of kinds) { assert.match(cry, new RegExp(`\\b${k}:`), k + ' is announced by sound'); assert.match(slam, new RegExp(`\\b${k}:`), k); assert.match(paint, new RegExp(`\\b${k}\\(`), k + ' is drawn'); if (k !== 'gaze') assert.match(cause, new RegExp(`\\b${k}: '`), k); }
+  for (const [, w] of cause.matchAll(/: '([^']+)'/g)) assert.ok([...w].every(has), w);
+  for (const w of ['NICHT BEWEGEN', 'ER IST ERSCHÖPFT: KREIS UM IHN', 'PANZER GEBROCHEN: KREISEN', 'ZU STEIN ERSTARRT', 'PHASE 2', 'PHASE 3', 'PANZERPLATTE WEG', 'BESIEGT']) assert.ok([...w].every(has), w);
 });

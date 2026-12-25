@@ -2,7 +2,7 @@
 // Erzeugt mit scripts/build-bosses.js, von core.test.js bewiesen. Karte wie in levels.js; at = Blockmitte des Waechters, y ab unten
 (function (root) {
   const BOSSES = [
-    { name: 'Der Golem', boss: 'golem', lesson: 'boss', map: [
+    { name: 'Der Golem', boss: 'golem', lesson: 'duel', map: [
       '###############',
       '#######.x######',
       '#######.#######',
@@ -78,7 +78,7 @@
         '#####.xxx.#.###',
         '#####S....#.###',
         '###############'] }] },
-    { name: 'Der Zyklop', boss: 'zyklop', lesson: 'boss', map: [
+    { name: 'Der Zyklop', boss: 'zyklop', lesson: 'duel', map: [
       '###############',
       '####xxxxx.#####',
       '###....*..#####',
@@ -154,7 +154,7 @@
         '###.#####.###.#',
         '###~S.........#',
         '#########^#####'] }] },
-    { name: 'Die Medusa', boss: 'medusa', lesson: 'boss', map: [
+    { name: 'Die Medusa', boss: 'medusa', lesson: 'duel', map: [
       '###############',
       '###########.###',
       '###########.###',

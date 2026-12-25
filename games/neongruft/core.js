@@ -1,6 +1,7 @@
 'use strict';
 // Reine Spiellogik: kein DOM, kein Netz. y = 0 ist unten, grid[y][x].
 (function (root) {
+  const F = typeof module !== 'undefined' ? require('./fight.js') : root.Fight; // Kampf der Waechter
   const T = { EMPTY: 0, WALL: 1, SPIKE: 2, DOT: 3, COIN: 4, STAR: 5, SHIELD: 6, FREEZE: 7, MAGNET: 8, RHYTHM: 9, EXIT: 10, RISE: 11, FALL: 12 }; // RISE = Prallplatte /, FALL = \
   const W = 15, H = 18, ENTRY = 7;
   const SPEED = 42;                    // Flug in Kacheln je Sekunde
@@ -222,9 +223,20 @@
   }
   const resting = g => explore(g.grid, g.x, g.y, g.drones).nodes.map(n => [n.x, n.y]);
   function setStage(g, k) { const { at, drones } = g.boss.stages[k]; g.boss.at = at; g.drones = drones.map(d => ({ ...d })); }
+  // Ein Treffer; nach jedem zweiten beginnt die naechste Phase mit neuem Platz und neuen Gefahren
   function wound(g) {
-    g.boss.hp--; g.invuln = 1.6;
-    if (g.boss.hp) setStage(g, g.boss.stages.length - g.boss.hp); else g.drones = [];
+    const what = F.strikeBoss(g); if (what !== 'chip') g.invuln = what === 'crack' ? Math.max(g.invuln, 0.5) : 1.6;
+    if (what === 'phase') setStage(g, F.phase(g.boss)); else if (what === 'dead') g.drones = [];
+    return what;
+  }
+  // Was der Kampf von der Arena wissen muss: Flugwege (die Mauern aendern sich beim Waechter nie) und feste Gefahren
+  const maps = new WeakMap();
+  function arena(g) {
+    if (!maps.has(g.grid)) maps.set(g.grid, new Map()); const memo = maps.get(g.grid);
+    return {
+      slide: (x, y, d) => { const k = x + ',' + y + d; if (!memo.has(k)) memo.set(k, slide(g.grid, x, y, d)); return memo.get(k); },
+      risk: (x, y, t) => g.drones.some(d => near(flyerPos(d, t), x, y)),
+    };
   }
   // Je Waechter [Sterne, Punkte], getrennt von den Leveln gespeichert
   const cleanGuards = (old, n) => Array.from({ length: n }, (_, i) => [3, 1e9].map((max, k) => { const v = Array.isArray(old) && Array.isArray(old[i]) ? old[i][k] : 0; return Number.isFinite(v) ? Math.min(max, Math.max(0, Math.floor(v))) : 0; }));
@@ -458,7 +470,7 @@
     return findRoute(explore(grid, start.x, start.y, drones).nodes[0], starsOf(grid));
   }
 
-  const LESSONS = ['swipe', 'loop', 'aim', 'plate', 'portal', 'spit', 'hunt', 'boss'];
+  const LESSONS = ['swipe', 'loop', 'aim', 'plate', 'portal', 'spit', 'hunt', 'duel'];
   // Was ein Lehrlevel gerade sagt; dir = Pfeil an der Figur, done = verstanden. Texte in Grossschrift fuer die Pixelschrift
   function guide(lesson, g, aiming = false, aimed = false) {
     if (lesson === 'swipe') return g.turn > 2 ? { text: 'STERNE HOLEN UND INS TOR', done: true } : { text: g.turn ? 'BIS ZUR WAND GEHT ES IMMER' : 'WISCHE IN PFEILRICHTUNG', dir: route(g)[0] };
@@ -466,7 +478,11 @@
     if (lesson === 'plate') return g.used.bend ? { text: 'EIN WISCH: VIELE ECKEN', done: true } : { text: 'ORANGE FEDERN LENKEN DICH UM', dir: route(g)[0] };
     if (lesson === 'portal') return g.used.jump ? { text: 'GLEICHES ZEICHEN: GLEICHES PAAR', done: true } : { text: 'FLIEG DURCH DEN RING', dir: route(g)[0] };
     if (lesson === 'hunt') return g.turn > 3 ? { text: 'EIN KREIS UM ES HÄLT ES AUF', done: true } : { text: 'ES LÄUFT DEINER SPUR NACH: FLIEH', dir: route(g)[0] };
-    if (lesson === 'boss') return !g.boss || g.boss.hp < 3 ? { text: 'GENAU SO: NOCH ZWEI MAL', done: true } : { text: 'NUR EIN KREIS UM IHN VERLETZT IHN', dir: (bossRoute(g) || [])[0] };
+    if (lesson === 'duel') {
+      if (!g.boss || g.boss.hp < F.HP) return { text: 'GENAU SO: WEITER', done: true };
+      if (F.tired(g.boss, g.et)) return { text: 'ER IST ERSCHÖPFT: KREIS UM IHN', dir: (bossRoute(g) || [])[0] };
+      return g.boss.attacks.length ? { text: 'WO ES BLINKT: WEG DA' } : { text: 'EIN KREIS BRICHT SEINEN PANZER', dir: (bossRoute(g) || [])[0] };
+    }
     if (lesson === 'spit') {
       if (g.used.dodge) return { text: 'NACH DEM PFEIL IST DER WEG FREI', done: true };
       const dir = route(g)[0], free = s => { const p = dir && preview({ ...g, et: g.et + s }, dir); return p && !p.cause; }; // Pfeil nur, solange der Weg frei ist
@@ -622,10 +638,12 @@
     hunter: null, boss: null, rise: null, clean: false, hero: 0, guard: 0, // guard = Schild der Figur, wird zuerst verbraucht und nie gespeichert
   });
 
-  function loadLevel(level, index, hero = 0) {
+  // fight = { phase, seed }: beim Waechter ab einer schon erreichten Phase weiter
+  function loadLevel(level, index, hero = 0, fight = {}) {
     const { grid, drones, start } = parse(level);
     const g = equip({ ...blank(1), grid, drones, x: start.x, y: start.y, level: index, hunter: level.hunt ? { at: [start.x, start.y], way: [], p: 0, stun: HUNT_WAKE, speed: level.hunt } : null,
-      boss: level.stages ? { id: level.boss, hp: level.stages.length, at: level.stages[0].at, stages: level.stages.map(q => ({ at: q.at, drones: parse({ map: q.map }).drones })) } : null }, hero);
+      boss: level.stages ? F.arm(level.boss, level.stages.map(q => ({ at: q.at, drones: parse({ map: q.map }).drones })), fight.seed || 1, fight.phase || 0) : null }, hero);
+    if (g.boss) setStage(g, F.phase(g.boss));
     for (const [x, y] of analyze(level).cells) if (grid[y][x] === T.EMPTY && !(x === start.x && y === start.y)) grid[y][x] = T.DOT;
     return g;
   }
@@ -714,7 +732,7 @@
     const h = g.hunter && g.freeze <= 0 ? { ...g.hunter, way: g.hunter.way.slice() } : null;
     return (x, y) => !!h && (chase(h, 1 / SPEED), h.stun <= 0 && near(hunterPos(h), x, y));
   }
-  const danger = (g, x, y, t) => g.grid[y] && g.grid[y][x] === T.RHYTHM && rhythmOn(t) ? 'spike' : g.drones.some(d => near(flyerPos(d, t), x, y)) ? 'enemy' : '';
+  const danger = (g, x, y, t) => g.grid[y] && g.grid[y][x] === T.RHYTHM && rhythmOn(t) ? 'spike' : g.drones.some(d => near(flyerPos(d, t), x, y)) ? 'enemy' : g.boss ? F.caught(g.boss.attacks, x, y, t, true) : '';
 
   // Aktueller Abschnitt (im Level das ganze Feld) in eigenen Koordinaten; die Zeilen sind die echten
   function section(g) {
@@ -746,7 +764,7 @@
     const spikes = g.boss ? [] : cells.filter(([x, y]) => g.grid[y][x] === T.SPIKE), loot = cells.filter(([x, y]) => g.grid[y][x] >= T.DOT && g.grid[y][x] <= T.MAGNET);
     const beats = [...cells, ...loop.ring].filter(([x, y]) => g.grid[y] && g.grid[y][x] === T.RHYTHM);
     const bound = !!g.hunter && hits(...hunterPos(g.hunter).map(Math.round));
-    const boss = !!g.boss && g.boss.hp > 0 && around(g.boss.at)(loop.inside);
+    const boss = !!g.boss && g.boss.hp > 0 && around(g.boss.at)(loop.inside); let what = '';
     if (!boss && !bound && !fresh.length && !foes.length && !spikes.length && !loot.length && !beats.length) return null;
     const calmBefore = unstuck(g);
     for (const [d, [x, y]] of foes) { smashed.push({ x, y, i, axis: d.axis, blast: true, ...(d.shot && { shot: d.shot }) }); g.drones.splice(g.drones.indexOf(d), 1); }
@@ -760,14 +778,14 @@
       for (const c of spikes) { set([c], T.WALL); if (unstuck(g)) gone.push(c); else set([c], T.SPIKE); }
     }
     for (const [x, y] of loot) collect(g, x, y, events, i, true);
-    const gain = (fresh.length ? 100 + 20 * fresh.length : 0) * multiplier(g) + 200 * foes.length + (bound ? 300 : 0) + (boss ? 1000 : 0) + 50 * (gone.length + beats.length);
-    if (boss) wound(g);
+    const gain = (fresh.length ? 100 + 20 * fresh.length : 0) * multiplier(g) + 200 * foes.length + (bound ? 300 : 0) + (boss ? F.tired(g.boss, g.et) ? 1000 : 300 : 0) + 50 * (gone.length + beats.length);
+    if (boss) what = wound(g);
     if (bound) g.hunter.stun = HUNT_BOUND;
     g.points += gain; g.loops++; g.marks[g.marks.length - 1]++;
     g.flood -= 2 * boon(g, 'hall');
     light(g, 35);
     g.claimed.push(...fresh.map(([x, y]) => id(x, y)));
-    return { ...loop, gain, spikes: gone, area: cells, bound, boss };
+    return { ...loop, gain, spikes: gone, area: cells, bound, boss: what };
   }
 
   // Vorschau fuer das Zielen: aendert nichts. cause = woran der Flug jetzt scheitern wuerde
@@ -791,6 +809,7 @@
     if (g.dead || g.won || g.offer || g.rise) return null;
     const r = slide(g.grid, g.x, g.y, dir);
     if (!r.path.length) return null;
+    if (g.boss && (g.et < g.boss.stone || F.stares(g.boss.attacks, g.et))) { g.boss.stone = Math.max(g.boss.stone, g.et + F.STONE * (g.et < g.boss.stone ? 0 : 1)); return null; } // wer sich unter dem Blick ruehrt, wird kurz zu Stein
     g.started = true;
     const events = [], smashed = [], shielded = [];
     g.trail = lit(g, g.x, g.y); g.turn++;
@@ -864,12 +883,14 @@
     g.et += dt;
     if (g.hunter && g.started) chase(g.hunter, dt);
     if (g.level === null) g.flood = Math.max(g.flood + floodSpeed(g) * dt, g.y - 17);
+    if (g.boss) F.step(g, arena(g));
     if (g.fly > 0) return; // im Flug zaehlt nur die Pruefung in move
     if (g.level === null && g.flood >= g.y + 0.3) { g.dead = true; g.cause = 'flood'; return; }
     if (g.invuln > 0) return;
     if (g.grid[g.y][g.x] === T.RHYTHM && rhythmOn(g.et)) hit(g, 'spike');
     else if (g.drones.some(d => near(flyerPos(d, g.et), g.x, g.y))) hit(g, 'enemy');
     else if (g.hunter && g.started && g.hunter.stun <= 0 && near(hunterPos(g.hunter), g.x, g.y)) { hit(g, 'hunt'); g.hunter.stun = 2; }
+    else if (g.boss) { const c = F.caught(g.boss.attacks, g.x, g.y, g.et, false); if (c) hit(g, c); }
   }
 
   // Kuerzeste sichere Zugfolge aus dem aktuellen Abschnitt bzw. zum Levelausgang
@@ -951,7 +972,7 @@
     return `Loopcrypt, Tagesgruft ${date.split('-').reverse().join('.')}\n${score(g)} Punkte, Abschnitt ${g.current + 1}, ${g.loops} ${g.loops === 1 ? 'Lichtschlinge' : 'Lichtschlingen'}\n${more > 0 ? '+' + more + ' ' : ''}${marks.slice(-15).join('')}`;
   }
 
-  const api = { bossRoute, resting, setStage, cleanGuards, around, loops, explore, LANES, RISE_GIFT, RISE_EVERY, steerRise, hushRise, glide, T, W, H, SPEED, MAX_SHIELD, RHYTHM_PERIOD, RHYTHM_SAFE, solid, slide, solve, timedOn, labyrinth, arm, makeChunk, newGame, loadLevel, analyze, tour, move, tick, route, hunterPos, flyerPos, mouth, seat, charge, SPIT_PERIOD, SPIT_AIM, SPIT_SPEED, rhythmOn, multiplier, score, rand, int,
+  const api = { arena, bossRoute, resting, setStage, cleanGuards, around, loops, explore, LANES, RISE_GIFT, RISE_EVERY, steerRise, hushRise, glide, T, W, H, SPEED, MAX_SHIELD, RHYTHM_PERIOD, RHYTHM_SAFE, solid, slide, solve, timedOn, labyrinth, arm, makeChunk, newGame, loadLevel, analyze, tour, move, tick, route, hunterPos, flyerPos, mouth, seat, charge, SPIT_PERIOD, SPIT_AIM, SPIT_SPEED, rhythmOn, multiplier, score, rand, int,
     HEROES, SHELF, pickHero, buyHero, cameraX, cleanHeroes, chosen, refund, LIGHT_MOVES, BOONS, MAX_LOG, MOVED, REBUILT, WORLD, LESSONS, progress, loopIn, loopRoute, guide, preview, unstuck, offerFor, choose, lightMoves, maxEnergy, dailySeed, TASKS, tasksFor, cleanTasks, advance, claim, tally, ghostAt, flightLog, legs, plate, portal, isPortal, pairOf, partner, cleanLog, shareText };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Core = api;
