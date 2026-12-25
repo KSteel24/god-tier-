@@ -37,7 +37,7 @@ test('page: one main, no foreign origins, no inline script or style', () => {
   const html = read('index.html');
   assert.strictEqual((html.match(/<main/g) || []).length, 1);
   assert.doesNotMatch(html, /<script>|<style|style="| on[a-z]+="/);
-  for (const f of ['index.html', 'style.css', 'core.js', 'levels.js', 'sprites.js', 'heroes.js', 'scene.js', 'flight.js', 'game.js', 'sw.js', 'manifest.webmanifest']) assert.doesNotMatch(read(f), /https?:\/\/|\/\/[a-z0-9-]+\.[a-z]{2,}/i, f);
+  for (const f of ['index.html', 'style.css', 'core.js', 'levels.js', 'sprites.js', 'heroes.js', 'scene.js', 'juice.js', 'flight.js', 'game.js', 'sw.js', 'manifest.webmanifest']) assert.doesNotMatch(read(f), /https?:\/\/|\/\/[a-z0-9-]+\.[a-z]{2,}/i, f);
 });
 const RAYS = ['astronaut', 'kunoichi', 'raijin', 'jackal', 'mecha', 'shinigami', 'vampire', 'orochi'], FINE = ['shade', 'frostwing', 'tengu', 'plague', 'cthulhu', 'anubis', ...RAYS]; // alle: feines Raster und eigener Flug
 test('sprites: rectangular, tiles are 12x12, fine heroes 24x24, font covers the letters used in the game', () => {
@@ -145,7 +145,7 @@ test('heroes in the level: the detailed pictures stay in the menus', () => {
 test('flight: every trail is drawn by the game, nothing of the four removed heroes is left, icons show Shade', () => {
   const { KIND, trail } = F(), game = read('game.js'), names = game.match(/const TRAIL = \{([^\n]*)\};/)[1];
   for (const id of Object.keys(KIND)) assert.match(names, new RegExp('\\b' + trail(id, false) + '\\b'), id);
-  for (const f of ['core.js', 'sprites.js', 'heroes.js', 'scene.js', 'flight.js', 'game.js', 'README.md', 'scripts/make-icons.js']) assert.doesNotMatch(read(f), /goldmas|valkyrie|\baxo|\bfins?\b|swell|keel|spray|\bhai/i, f);
+  for (const f of ['core.js', 'sprites.js', 'heroes.js', 'scene.js', 'juice.js', 'flight.js', 'game.js', 'README.md', 'scripts/make-icons.js']) assert.doesNotMatch(read(f), /goldmas|valkyrie|\baxo|\bfins?\b|swell|keel|spray|\bhai/i, f);
   assert.match(read('scripts/make-icons.js'), /ART\.shade/);
 });
 test('rename: new name is shown, saves and daily seeds survive, old caches are cleared', () => {
@@ -215,4 +215,19 @@ test('world map: pictures from the tiles of the user, one yellow in three depths
   const L = require('./levels.js').slice(0, 3).map((l, i) => C.loadLevel(l, i));
   for (const [k, g] of [['swipe', L[0]], ['loop', L[1]], ['aim', L[2]]]) for (const s of [C.guide(k, g), C.guide(k, g, true), C.guide(k, { ...g, turn: 9, loops: 1 }, false, true)]) assert.ok([...s.text].every(has), s.text);
   assert.match(game, /function worldMap/); assert.match(read('index.html'), /id="skip"/);
+});
+
+test('juice: every effect is short, starts strong and ends exactly at rest', () => {
+  const J = require('./juice.js');
+  const notes = Array.from({ length: 60 }, (_, i) => J.note(i + 1));
+  assert.ok(notes.every((f, i) => f > 200 && f < 2400 && (!i || f >= notes[i - 1])), 'the dot melody only climbs and stays pleasant');
+  assert.strictEqual(new Set(notes.slice(0, 10)).size, 10);
+  assert.deepStrictEqual([J.wipe(0, 0), J.wipe(0, 9), J.wipe(J.WIPE, 40), J.kick(0), J.kick(1), J.pop(1), J.count(0, 900), J.count(9, 900), J.count(0.3, 0)], [1, 1, 0, 1, 0, 1, 0, 900, 0]);
+  assert.ok(J.WIPE <= 0.4 && J.pop(0) > 1.3 && J.wipe(0.1, 0) < J.wipe(0.1, 12), 'opens from the hero outwards');
+  assert.ok(Object.values(J.HOLD).every(t => t > 0 && t <= 0.1), 'hit stops are felt, not seen');
+});
+test('juice: menus are heard although the demo behind them is silent, reduced motion switches the big effects off', () => {
+  const game = read('game.js');
+  assert.match(game, /const ui = /); assert.match(game, /createDynamicsCompressor/);
+  for (const f of ['ringFx', 'openWipe', 'bump', 'toHud']) assert.match(game, new RegExp(`function ${f}\\([^)]*\\) \\{\\s*if \\(calm\\(\\)\\) return`), f);
 });
