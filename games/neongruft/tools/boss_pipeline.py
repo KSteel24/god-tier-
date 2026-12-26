@@ -21,6 +21,14 @@ def keyed(path):
     a[..., 3] = np.where(bg | fringe, 0, 255)
     return Image.fromarray(a.astype(np.uint8), 'RGBA')
 
+def recolor(img, hue):
+    """Faerbt alles Rote auf den Farbton hue (0 bis 255) um, Weiss und Schatten bleiben."""
+    c = np.array(img.convert('RGB').convert('HSV')).astype(int)
+    red = (c[..., 1] > 110) & ((c[..., 0] < 14) | (c[..., 0] > 235))
+    c[..., 0] = np.where(red, hue, c[..., 0]); c[..., 2] = np.where(red, np.minimum(255, c[..., 2] * 115 // 100), c[..., 2])
+    out = Image.fromarray(c.astype(np.uint8), 'HSV').convert('RGB'); out.putalpha(img.getchannel('A'))
+    return out
+
 def frames_of(sheet, row, cols, rows, first=0, count=None):
     w, h = sheet.width // cols, sheet.height // rows
     cells = [sheet.crop((c * w, row * h, (c + 1) * w, (row + 1) * h)) for c in range(first, first + (count or cols))]
@@ -63,6 +71,8 @@ def main(out):
         strip = Image.new('RGBA', (w * 4, hh))
         for i, f in enumerate(fr):
             strip.paste(f, (i * w, 0))
+        if 'hue' in h:
+            strip = recolor(strip, h['hue'])
         strip.quantize(128, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(heroes / f"{h['id']}.png", optimize=True)
         left, feet, diff = check(fr)
         print(f"{h['id']}: {w}x{hh}, Magenta-Reste {left}, Fusszeilen {sorted(feet)}")

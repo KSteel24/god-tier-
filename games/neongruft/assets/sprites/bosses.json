@@ -189,6 +189,31 @@
       "sheet": "hero_sheet1.png",
       "row": 3,
       "col": 4
+    },
+    {
+      "id": "vampire",
+      "sheet": "hero_sheet2.png",
+      "row": 0,
+      "col": 0
+    },
+    {
+      "id": "cthulhu",
+      "sheet": "hero_sheet2.png",
+      "row": 0,
+      "col": 4,
+      "hue": 192
+    },
+    {
+      "id": "orochi",
+      "sheet": "hero_sheet2.png",
+      "row": 1,
+      "col": 0
+    },
+    {
+      "id": "anubis",
+      "sheet": "hero_sheet2.png",
+      "row": 2,
+      "col": 4
     }
   ]
 }

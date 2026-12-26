@@ -1099,14 +1099,16 @@
     }
   }
   // Spielfiguren mit gemaltem Bild (assets/sprites/hero, 4 Bilder nebeneinander); die anderen zeichnet heroes.js
-  const PAINTED = Object.fromEntries(['shade', 'kunoichi', 'raijin', 'jackal', 'plague', 'mecha', 'astronaut', 'shinigami'].map(id => { const img = new Image(); img.src = 'assets/sprites/hero/' + id + '.png'; return [id, img]; }));
+  const PAINTED = Object.fromEntries(['shade', 'kunoichi', 'raijin', 'jackal', 'plague', 'mecha', 'astronaut', 'shinigami', 'vampire', 'cthulhu', 'orochi', 'anubis'].map(id => { const img = new Image(); img.src = 'assets/sprites/hero/' + id + '.png'; return [id, img]; }));
   const painted = id => { const img = PAINTED[id]; return img && img.complete && img.naturalWidth ? img : null; };
-  const TALL = 1.35, HEAD = { up: 0, right: Math.PI / 2, down: Math.PI, left: -Math.PI / 2 }; // so viele Kacheln ist sie hoch
+  const TALL = 1.65, HEAD = { up: 0, right: Math.PI / 2, down: Math.PI, left: -Math.PI / 2 }; // so viele Kacheln ist sie hoch
   function drawPainted(img, x, y, stone) {
     const own = F.pose(skin().id, heading(), landed, nose, calm()), dir = own && own.dir, w = img.naturalWidth / 4, h = img.naturalHeight, dh = TALL * cell, dw = dh * w / h;
     ctx.save(); ctx.translate(X(x + 0.5), Y(y + 0.5)); ctx.rotate(dir ? HEAD[dir] : TURN[stand]); if (!dir && clock % 7 > 4.6) ctx.scale(-1, 1);
     const at = [SB.hero(!!dir, landed, clock) * w, 0, w, h, -dw / 2, dir ? -dh / 2 : 6 * u - dh, dw, dh];
-    ctx.imageSmoothingEnabled = false; ctx.drawImage(img, ...at); if (stone) { ctx.globalAlpha = 0.6; ctx.drawImage(white(skin().id, img), ...at); } ctx.restore();
+    ctx.imageSmoothingEnabled = false;
+    const rim = white(skin().id, img); ctx.globalAlpha = 0.55; for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.drawImage(rim, at[0], at[1], at[2], at[3], at[4] + i * u / 2, at[5] + j * u / 2, at[6], at[7]); ctx.globalAlpha = 1;
+    ctx.drawImage(img, ...at); if (stone) { ctx.globalAlpha = 0.6; ctx.drawImage(white(skin().id, img), ...at); } ctx.restore();
   }
   function drawHero() {
     if (g.dead && !anim) return;
