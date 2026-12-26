@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Zerlegt assets/sprites/boss_sheet.png: Magenta weg, je Boss ein Streifen mit festem Fusspunkt (unten Mitte)
-und eine animierte Vorschau. Aufruf im Ordner games/neongruft: python3 tools/boss_pipeline.py [AUSGABEORDNER]"""
+und eine animierte Vorschau. Aufruf im Ordner games/neongruft: python3 tools/boss_pipeline.py [AUSGABEORDNER, sonst assets/sprites/boss]"""
 import json, sys
 from pathlib import Path
 import numpy as np
@@ -12,12 +12,12 @@ SRC = ROOT / 'assets' / 'sprites'
 def keyed(path):
     a = np.array(Image.open(path).convert('RGBA')).astype(int)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
-    bg = (np.minimum(r, b) - g > 90) & (b > 150) & (r > 170)          # Magenta samt JPEG-Rauschen
+    bg = (r > 205) & (b > 205) & (g < 40)                              # Magenta samt JPEG-Rauschen; Rosa hat viel weniger Blau
     near = bg.copy()
     for dy in (-2, -1, 0, 1, 2):
         for dx in (-2, -1, 0, 1, 2):
             near |= np.roll(np.roll(bg, dy, 0), dx, 1)
-    fringe = near & ~bg & (np.minimum(r, b) - g > 45) & (r > 110) & (b > 110)  # rosa Saum am Rand
+    fringe = near & ~bg & (np.minimum(r, b) - g > 45) & (r > 110) & (b > 110) & (b > 0.8 * r)  # Saum am Rand
     a[..., 3] = np.where(bg | fringe, 0, 255)
     return Image.fromarray(a.astype(np.uint8), 'RGBA')
 
@@ -32,7 +32,7 @@ def frames_of(sheet, row, cols, rows):
     return out
 
 def check(frames):
-    left = sum(int((((a := np.array(f).astype(int))[..., 3] > 0) & (np.minimum(a[..., 0], a[..., 2]) - a[..., 1] > 90) & (a[..., 2] > 150) & (a[..., 0] > 170)).sum()) for f in frames)
+    left = sum(int((((a := np.array(f).astype(int))[..., 3] > 0) & (a[..., 0] > 205) & (a[..., 2] > 205) & (a[..., 1] < 40)).sum()) for f in frames)
     feet = {f.getchannel('A').getbbox()[3] for f in frames}
     diff = min(int((np.array(x) != np.array(y)).any(-1).sum()) for i, x in enumerate(frames) for y in frames[:i])
     return left, feet, diff
@@ -40,19 +40,21 @@ def check(frames):
 def main(out):
     meta = json.loads((SRC / 'bosses.json').read_text(encoding='utf-8'))
     out.mkdir(parents=True, exist_ok=True)
-    sheet = keyed(SRC / meta['sheet'])
+    sheets = {}
     atlas = {}
     for b in meta['bosses']:
+        name = b.get('sheet', meta['sheet'])
+        sheet = sheets[name] = sheets.get(name) or keyed(SRC / name)
         fr = frames_of(sheet, b['row'], meta['grid']['columns'], meta['grid']['rows'])
         w, h = fr[0].size
         strip = Image.new('RGBA', (w * len(fr), h))
         for i, f in enumerate(fr):
             strip.paste(f, (i * w, 0))
-        strip.save(out / f"{b['id']}_sheet.png", optimize=True)
+        strip.quantize(128, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(out / f"{b['id']}.png", optimize=True)
         atlas[b['id']] = {'frameWidth': w, 'frameHeight': h, 'frames': [[i * w, 0] for i in range(len(fr))]}
         left, feet, diff = check(fr)
         print(f"{b['id']}: {w}x{h}, Magenta-Reste {left}, Fusszeilen {sorted(feet)}, kleinster Bildunterschied {diff} Pixel")
     (out / 'frames.json').write_text(json.dumps(atlas, indent=1), encoding='utf-8')
 
 if __name__ == '__main__':
-    main(Path(sys.argv[1]) if len(sys.argv) > 1 else SRC / 'out')
+    main(Path(sys.argv[1]) if len(sys.argv) > 1 else SRC / 'boss')

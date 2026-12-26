@@ -1,0 +1,19 @@
+const test = require('node:test'), assert = require('node:assert');
+const P = require('./spriteboss.js'), K = require('./fight.js');
+const atk = { t0: 10, warn: 0.9, live: 0.6, kind: 'rock' }, S = K.strike(atk);
+const state = (x = {}) => ({ attacks: [], t: 5, clock: 1, hit: 9, fall: 0, tired: false, roar: false, calm: false, ...x });
+
+test('spriteboss: every state has its own picture, the blow falls in the very moment of the rules', () => {
+  const f = x => P.pose(state(x)).frame;
+  assert.ok([0, 1].includes(f()));
+  assert.strictEqual(f({ attacks: [atk], t: S - 0.01 }), 2); assert.strictEqual(f({ attacks: [atk], t: S + 0.01 }), 3); assert.strictEqual(f({ attacks: [atk], t: S + 0.26 }), 4);
+  assert.strictEqual(f({ hit: 0.1 }), 5); assert.strictEqual(f({ tired: true }), 6); assert.strictEqual(f({ hit: 1.4, roar: true }), 7); assert.strictEqual(f({ fall: 0.5 }), 5);
+});
+test('spriteboss: he breathes, crouches before the blow, lunges with it and fades when he falls', () => {
+  const idle = [0, 0.4, 0.8, 1.2].map(clock => P.pose(state({ clock })).sy); assert.ok(new Set(idle).size > 1);
+  assert.ok(P.pose(state({ attacks: [atk], t: S - 0.1 })).sy < 0.97); assert.ok(P.pose(state({ attacks: [atk], t: S + 0.02 })).sy > 1.05);
+  assert.ok(P.pose(state({ fall: 1.5 })).alpha < 0.3); assert.strictEqual(P.pose(state()).alpha, 1);
+});
+test('spriteboss: with reduced motion nothing breathes or shakes', () => {
+  for (const x of [{}, { tired: true }, { hit: 0.1 }, { attacks: [atk], t: S - 0.05 }]) assert.deepStrictEqual(P.pose(state({ ...x, calm: true, clock: 1 })), P.pose(state({ ...x, calm: true, clock: 2.7 })));
+});

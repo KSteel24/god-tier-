@@ -1,7 +1,7 @@
 'use strict';
 // Darstellung, Eingabe, Klang. Spielregeln stehen in core.js.
 (() => {
-  const C = window.Core, T = C.T, S = window.Sprites, A = window.HeroArt, B = window.Scene, J = window.Juice, F = window.Flight, N = window.Songs, V = window.Show, O = window.Options, K = window.Fight, M = window.Titans, I = window.Intro, LEVELS = window.LEVELS, BOSSES = window.BOSSES;
+  const C = window.Core, T = C.T, S = window.Sprites, A = window.HeroArt, B = window.Scene, J = window.Juice, SB = window.SpriteBoss, F = window.Flight, N = window.Songs, V = window.Show, O = window.Options, K = window.Fight, M = window.Titans, I = window.Intro, LEVELS = window.LEVELS, BOSSES = window.BOSSES;
   const $ = id => document.getElementById(id);
   const cv = $('c'), ctx = cv.getContext('2d'), menu = $('menu'), pauseBtn = $('pause'), skipBtn = $('skip'), live = $('live');
   const calmQuery = matchMedia('(prefers-reduced-motion: reduce)');
@@ -497,7 +497,7 @@
   const line = s => el('p', '', ...label(s, 2));
   const big = n => el('p', '', ...label(String(n), 5));
   function counted(n) { const p = big(calm() ? n : 0); if (!calm()) { p.lastChild.textContent = n; tally = { p, n, t: 0, at: 0 }; } return p; }
-  const trophy = id => { const ink = inkOf(coat(id)), f = M.still(id), c = pixels(120, 104, 1, (x, k) => M.runs(f, (i, j, n, v) => { x.fillStyle = v === 5 ? '#000' : ink[TONE[v]]; x.fillRect((60 + i * 2) * k, (52 + j * 2) * k, 2 * n * k, 2 * k); })); return el('p', 'row', c); };
+  const trophy = id => { const ink = inkOf(coat(id)), f = M.still(id), img = pictured(id), c = pixels(120, 104, 1, (x, k) => img ? bust(x, img, 0, 0, 120 * k, 104 * k) : M.runs(f, (i, j, n, v) => { x.fillStyle = v === 5 ? '#000' : ink[TONE[v]]; x.fillRect((60 + i * 2) * k, (52 + j * 2) * k, 2 * n * k, 2 * k); })); return el('p', 'row', c); };
   const earned = n => { const r = starRow(n, 4); if (!calm()) { r.classList.add('earn'); for (let i = 0; i < n; i++) tone(660 * 2 ** (i * 4 / 12), 0.22, 'square', 0.1, 0, 0.15 + i * 0.16); } return r; };
   const starRow = (n, scale) => { const r = el('p', 'row'); for (let i = 0; i < 3; i++) r.append(icon(i < n ? 'star' : 'starOff', scale)); r.append(el('span', 'sr', `${n} von 3 Sternen`)); return r; };
   function button(s, fn, main, extra = [], size = main ? 3 : 2) {
@@ -609,7 +609,7 @@
         for (const [x, y, s] of J.trail(at(i - 1), at(i), 29)) c.fillRect(Math.round((x - s / 2) * k), Math.round((y - s / 2) * k), s * k, s * k);
       }
       const shut = save.unlocked < first + N - 1, x = at(9)[0], l = WORLDS[w].side, B2 = BOSSES[w].boss, face = M.still(B2), ink = inkOf(coat(B2)), awake = save.scores[first + N - 1] > 0;
-      B.draw(c, 'gate', (x - 46) * k, 0, 2 * k, shut); B.draw(c, l, (x - (l === 'ruin' ? 112 : 126)) * k, (l === 'ruin' ? 26 : 0) * k, 2 * k, shut); c.globalAlpha = awake ? 1 : 0.35; M.runs(face, (i, j, n, v) => { c.fillStyle = v === 5 ? '#000' : ink[TONE[v]]; c.fillRect((x + 90 + i * 2) * k, (52 + j * 2) * k, 2 * n * k, 2 * k); }); c.globalAlpha = 1;
+      B.draw(c, 'gate', (x - 46) * k, 0, 2 * k, shut); B.draw(c, l, (x - (l === 'ruin' ? 112 : 126)) * k, (l === 'ruin' ? 26 : 0) * k, 2 * k, shut); c.globalAlpha = awake ? 1 : 0.35; const img = pictured(B2); if (img) bust(c, img, (x + 30) * k, 0, 120 * k, 104 * k); else M.runs(face, (i, j, n, v) => { c.fillStyle = v === 5 ? '#000' : ink[TONE[v]]; c.fillRect((x + 90 + i * 2) * k, (52 + j * 2) * k, 2 * n * k, 2 * k); }); c.globalAlpha = 1;
     });
     const map = el('div', 'map', back); map.style.width = wide + 'px'; map.style.height = high + 'px';
     list.forEach((l, k) => {
@@ -847,19 +847,35 @@
   const away = () => running() || g.boss.attacks.find(a => a.kind === 'dive' && g.et >= K.strike(a) && g.et <= K.over(a)); // sein Block ist leer
   // Koerper des Waechters: titans.js setzt ihn aus Spielzeit und Angriffen zusammen, hier bekommt er nur Farbe und Ort
   const TONE = ['', '#', '+', '-', '*'];
+  // Waechter mit gemaltem Bildbogen (assets/sprites/boss, 8 Bilder nebeneinander); bis er geladen ist, gilt die Figur aus titans.js
+  const PICTURES = Object.fromEntries(['golem', 'medusa', 'wurm', 'pilz', 'drache'].map(id => { const img = new Image(); img.src = 'assets/sprites/boss/' + id + '.png'; return [id, img]; })), whites = {};
+  const pictured = id => { const img = PICTURES[id]; return img && img.complete && img.naturalWidth ? img : null; };
+  function white(id, img) { if (!whites[id]) { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = img.naturalWidth; c.height = img.naturalHeight; x.drawImage(img, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); whites[id] = c; } return whites[id]; }
+  // l, t, s wie bei body(): Mitte der Figur aus titans.js und Groesse eines Koerperpunkts; die Fuesse stehen FEET Koerperpunkte unter der Mitte
+  const FEET = 26, DOT = 0.36; // DOT = Koerperpunkte je Bildpunkt des Bogens
+  function picture(id, img, state, l, t, s, flash) {
+    const p = SB.pose(state), w = img.naturalWidth / 8, h = img.naturalHeight, mid = l, foot = t + FEET * s, rise = state.rise === undefined ? 1 : state.rise, dw = w * DOT * s * p.sx, dh = h * DOT * s * p.sy;
+    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha *= p.alpha;
+    if (rise < 1) { ctx.beginPath(); ctx.rect(mid - dw, foot - 2 * dh, 2 * dw, 2 * dh); ctx.clip(); }
+    ctx.drawImage(flash ? white(id, img) : img, p.frame * w, 0, w, h, mid + p.dx * s - dw / 2, foot - dh + (1 - rise) * dh, dw, dh); ctx.restore();
+  }
   function titan(x, y, inks, flash, more) {
     const b = g.boss, [hx, hy] = heroAt(), jump = guard.from && String(guard.from) !== String(guard.at), rise = calm() || !jump || guard.fall || guard.hit < 0.25 ? 1 : Math.min(1, (guard.hit - 0.25) / 0.6);
-    const f = M.frame(g.boss.id, { at: b.at, attacks: b.attacks, t: g.et, clock, look: [hx - x, hy - y], armor: b.armor, phase: K.phase(b), tired: guard.tired, hit: guard.hit, chip: guard.chip, fall: guard.fall, roar: guard.roar, back: guard.back, rise, calm: calm(), ...more });
-    body(f, X(x + 0.5), Y(y + 0.5), set.grain / dpr, inks, flash);
+    const state = { at: b.at, attacks: b.attacks, t: g.et, clock, look: [hx - x, hy - y], armor: b.armor, phase: K.phase(b), tired: guard.tired, hit: guard.hit, chip: guard.chip, fall: guard.fall, roar: guard.roar, back: guard.back, rise, calm: calm(), ...more };
+    const s = set.grain / dpr, l = X(x + 0.5), t = Y(y + 0.5), img = pictured(b.id);
+    if (img) picture(b.id, img, state, l, t, s, flash); else body(M.frame(b.id, state), l, t, s, inks, flash);
   }
+  // Standbild fuer Karte und Siegtafel: das erste Bild des Bogens, mittig in ein Feld von w mal h, unten buendig
+  function bust(c, img, l, t, w, h) { const fw = img.naturalWidth / 8, fh = img.naturalHeight, k = Math.min(w / fw, h / fh); c.imageSmoothingEnabled = false; c.drawImage(img, 0, 0, fw, fh, l + (w - fw * k) / 2, t + h - fh * k, fw * k, fh * k); }
   function body(f, l, t, s, inks, flash) { M.runs(f, (i, j, n, v) => { ctx.fillStyle = v === 5 ? '#000' : flash ? '#fff' : v === 6 ? '#aab0c8' : v === 7 ? '#565c74' : inks[TONE[v]]; ctx.fillRect(l + i * s, t + j * s, n * s, s); }); }
   // Der Riese im Auftritt: die Arena liegt im Dunkeln, sein Name schlaegt ein, dann schrumpft er an seinen Platz
   function drawEntry() {
     const b = g.boss, q = V.intro(b.id, entry.t, calm()), mix = (a, c) => a + (c - a) * q.size, [x, y] = b.at;
     ctx.fillStyle = `rgba(0,0,0,${0.86 * q.dim})`; ctx.fillRect(0, 0, W, H);
-    const f = M.frame(b.id, { at: b.at, attacks: [], t: 0, clock, look: [0, -1], armor: b.armor, phase: 0, tired: false, hit: q.hit, chip: 9, fall: 0, roar: q.roar, back: q.back, rise: q.rise, calm: calm() });
+    const state = { at: b.at, attacks: [], t: 0, clock, look: [0, -1], armor: b.armor, phase: 0, tired: false, hit: q.hit, chip: 9, fall: 0, roar: q.roar, back: q.back, rise: q.rise, calm: calm() };
     const jolt = shake > 0 && !calm() ? () => snap((Math.random() - 0.5) * shake * 20) : () => 0;
-    body(f, snap(mix(X(x + 0.5), W / 2)) + jolt(), snap(mix(Y(y + 0.5), H * 0.42)) + jolt(), Math.max(set.grain, Math.round(mix(set.grain, set.giant))) / dpr, inkOf(coat()));
+    const l = snap(mix(X(x + 0.5), W / 2)) + jolt(), t = snap(mix(Y(y + 0.5), H * 0.42)) + jolt(), s = Math.max(set.grain, Math.round(mix(set.grain, set.giant))) / dpr, img = pictured(b.id);
+    if (img) picture(b.id, img, state, l, t, s, false); else body(M.frame(b.id, state), l, t, s, inkOf(coat()));
     if (!q.name) return;
     const [art, name] = stageOf(level).name.toUpperCase().split(' '), k = Math.max(1, Math.floor((W - 40) / S.textWidth(name) * dpr * (calm() ? 1 : 1.5 - 0.5 * q.name))) / dpr, size = Math.min(k, 9), top = snap(H * 0.42 + 30 * set.giant / dpr);
     ctx.fillStyle = '#000'; ctx.fillRect(0, top - 6, W, 30 + 7 * size + 14); ctx.fillStyle = coat(); for (const e of [top - 8, snap(top + 38 + 7 * size)]) ctx.fillRect(0, e, W * q.name, 3);
