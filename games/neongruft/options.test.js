@@ -11,3 +11,4 @@ test('wired: settings, reset asks first, offline', () => {
   assert.match(read('sw.js'), /'\.\/options\.js'/); assert.ok(html.indexOf('options.js') > 0 && html.indexOf('options.js') < html.indexOf('game.js')); assert.doesNotMatch(read('options.js'), /https?:|document|fetch|localStorage/);
 });
 test('title: the line about the hero keeps its height, so the buttons never jump', () => { assert.match(read('style.css'), /\.perk \{[^}]*height: 14px/); assert.match(read('game.js'), /el\('p', 'perk', \.\.\.label\(h\.perk/); });
+test('title: chosen line and buy button are equally high on small phones', () => assert.match(read('style.css'), /max-height: 600px\) \{[^\n]*\.chosen \{ height: 48px/));
