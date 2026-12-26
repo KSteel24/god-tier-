@@ -50,7 +50,7 @@ test('music: the game uses one player, cuts it off when it leaves the play, slee
   const game = read('game.js'), html = read('index.html'), sw = read('sw.js');
   assert.match(game, /N = window\.Songs/); assert.strictEqual(game.match(/N\.pull\(/g).length, 1); assert.doesNotMatch(game, /const BASS/);
   assert.match(game, /function hush/); assert.match(game, /document\.hidden\) \{[^}]*hush\(\)[^}]*ac\.suspend/); assert.match(game, /N\.BOSS\[g\.boss\.look\]/); assert.match(game, /'flug:'/); assert.match(game, /'sieg'/);
-  assert.match(sw, /'\.\/music\.js'/); assert.match(sw, /'v25'/); assert.ok(html.indexOf('music.js') > 0 && html.indexOf('music.js') < html.indexOf('game.js')); assert.doesNotMatch(read('music.js'), /https?:|document|fetch|new Audio\(/);
+  assert.match(sw, /'\.\/music\.js'/); assert.match(sw, /'v26'/); assert.ok(html.indexOf('music.js') > 0 && html.indexOf('music.js') < html.indexOf('game.js')); assert.doesNotMatch(read('music.js'), /https?:|document|fetch|new Audio\(/);
 });
 test('music: after a silence the new tune starts at once, without a stray note of the old one', () => {
   for (const stop of [1, 1.17, 1.33]) { const s = M.player(); run(() => song('stampf'), 0, stop, 60, s); assert.ok(run(() => song('sieg'), 5, 6, 60, s).every(e => e.song === 'sieg'), String(stop)); }
