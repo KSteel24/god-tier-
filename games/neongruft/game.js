@@ -510,7 +510,7 @@
     };
     const face = el('button', open ? 'face' : 'face locked', portrait(h, H < 720 ? 72 : 96), ...(open ? [] : [icon('lock', 2)]));
     face.type = 'button'; face.setAttribute('aria-label', 'Alle Figuren ansehen'); face.onclick = () => { audio(); click(); shelf(); };
-    return [el('div', 'pick', browse(-1, 'Vorige', 0), face, browse(1, 'Nächste', Math.PI)), el('p', '', ...label(`${h.name} ${at + 1}/${n}`, 2)), el('p', '', ...label(h.perk, 1.34, '#d8d2a8')),
+    return [el('div', 'pick', browse(-1, 'Vorige', 0), face, browse(1, 'Nächste', Math.PI)), el('p', '', ...label(`${h.name} ${at + 1}/${n}`, 2)), el('p', 'perk', ...label(h.perk, 1.34, '#d8d2a8')),
       open ? el('p', 'chosen', ...label('GEWÄHLT', 2)) : buyButton(() => { title(); menu.querySelector('.turn').focus({ preventScroll: true }); })];
   }
   function shelf() {
@@ -521,7 +521,7 @@
       b.onclick = () => { audio(); click(); look(i); shelf(); tellHero(); menu.querySelector(`[data-hero=${q.id}]`).focus({ preventScroll: true }); }; grid.append(b);
     }
     const y = menu.scrollTop;
-    menu.className = ''; menu.replaceChildren(el('h2', '', ...label('FIGUREN', 3)), grid, el('p', '', ...label(h.name, 3, h.color)), el('p', '', ...label(h.perk, 1.34, '#d8d2a8')),
+    menu.className = ''; menu.replaceChildren(el('h2', '', ...label('FIGUREN', 3)), grid, el('p', '', ...label(h.name, 3, h.color)), el('p', 'perk', ...label(h.perk, 1.34, '#d8d2a8')),
       open ? el('p', 'chosen', ...label('GEWÄHLT', 2)) : buyButton(() => { shelf(); menu.querySelector('.main').focus({ preventScroll: true }); }), button('ZURÜCK', title, true), el('p', 'row', icon('coin', 2), ...label(String(save.coins), 2), el('span', 'sr', 'Münzen')));
     menu.scrollTop = y;
   }

@@ -60,3 +60,4 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 #menu .btn[aria-pressed=false] { border-color: #5c4a00; }
 @media (max-height: 700px) { #menu { gap: 11px; } }
 @media (max-height: 600px) { #menu { gap: 8px; } #menu .btn { min-height: 48px; } }
+.perk { height: 14px; display: grid; align-content: center; justify-items: center; }

@@ -44,7 +44,7 @@ test('show: wired into the game, skippable, not repeated after a death, music wa
   const game = read('game.js'), html = read('index.html'), sw = read('sw.js');
   assert.match(game, /V = window\.Show/); assert.match(game, /V\.stage\(/); assert.match(game, /V\.coat\(/); assert.match(game, /V\.intro\(/); assert.match(game, /V\.coin\(/);
   assert.match(game, /function skipShow/); assert.ok(game.match(/skipShow\(\)/g).length >= 3); assert.match(game, /entry && entry\.t < V\.ROAR/);
-  assert.match(sw, /'\.\/show\.js'/); assert.match(sw, /'v27'/); assert.ok(html.indexOf('show.js') > 0 && html.indexOf('show.js') < html.indexOf('game.js')); assert.doesNotMatch(read('show.js'), /https?:|document|fetch/);
+  assert.match(sw, /'\.\/show\.js'/); assert.match(sw, /'v28'/); assert.ok(html.indexOf('show.js') > 0 && html.indexOf('show.js') < html.indexOf('game.js')); assert.doesNotMatch(read('show.js'), /https?:|document|fetch/);
 });
 test('levels: the camera follows the hero but never shows needless black below the first or above the last row', () => {
   for (const [n, w, h, dpr, top, bottom] of PHONES) for (const l of require('./levels.js')) {

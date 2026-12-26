@@ -10,3 +10,4 @@ test('wired: settings, reset asks first, offline', () => {
   assert.match(g, /function wipeMenu/); assert.doesNotMatch(g, /ABSPANN|ERFOLG|STATISTIK|save\.(stats|feats)/); assert.strictEqual(g.match(/localStorage\.removeItem\(KEY\)/g).length, 1); assert.match(read('style.css'), /\.calm/);
   assert.match(read('sw.js'), /'\.\/options\.js'/); assert.ok(html.indexOf('options.js') > 0 && html.indexOf('options.js') < html.indexOf('game.js')); assert.doesNotMatch(read('options.js'), /https?:|document|fetch|localStorage/);
 });
+test('title: the line about the hero keeps its height, so the buttons never jump', () => { assert.match(read('style.css'), /\.perk \{[^}]*height: 14px/); assert.match(read('game.js'), /el\('p', 'perk', \.\.\.label\(h\.perk/); });
