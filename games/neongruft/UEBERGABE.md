@@ -7,10 +7,10 @@ Branch `claude/peaceful-wozniak-ksbse8` im Repo `god-tier-`, App in `games/neong
 - Arbeitsbranch seit 26.12.: `claude/peaceful-wozniak-ksbse8` (enthält `claude/wonderful-shannon-dtfr0n`).
 - Glutdrache geprüft (Auftritt, vier Angriffe, Sieg im Browser; Bot mit Menschengrenzen 9/10 Siege).
 - Boss-Größe: Auftritt passt je Boss in die Breite, Körper im Kampf kleiner (1,2× statt 1,4×). Geprüft bei 402×660, 750, 874. Cache v33.
+- Münzpreise bleiben (Sir, 26.12.: Grinden ist gewollt). Level-Münzen zählen bei jedem Durchgang (bis 8 je Level), dazu Tagesaufgaben und Endlos.
 
 ## Offen
-1. Münzwirtschaft: Figuren kosten zusammen 10.500, Level und Bosse geben einmalig nur etwa 571. Preise senken (Vorschlag, noch nicht entschieden).
-2. Nie auf echtem iPhone geprüft. Schwierigkeit der Welten 4 bis 6 kennt nur der Bot.
+1. Nie auf echtem iPhone geprüft. Schwierigkeit der Welten 4 bis 6 kennt nur der Bot.
 
 ## Testseite (privates Artefakt "Loopcrypt")
 Slug `f7e28ec3-ccdb-4ebb-868d-298d201c0148`, mit `publish_files` aktualisieren. Die öffentliche Seite (Cloudflare `neongruft`) nur nach ausdrücklichem Ja anfassen.

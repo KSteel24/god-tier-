@@ -97,3 +97,4 @@
 2026-12-26 [projekt] Loopcrypt: neue Welten hängen hinten an (levels.js, bosses.js), nichts Altes ändern (Hash-Test); Wächter ab Welt 4 = vorhandene mit `rage: 1` (fight.js RAGE, eigene Farbe und Musik). Auf Wunsch gestrichen: Abspann, Statistik, Erfolge, Store-Ordner
 2026-12-26 [entscheidung] Loopcrypt: Endbosse der Welten 4 bis 6 sind eigene Wesen (Eiswurm, Pilzkönigin, Glutdrache), nie Umfärbungen; `rage` ist entfallen (ersetzt den Eintrag dazu). Je Boss eigene Schlagarten in fight.js, ein Umriss-Test vergleicht die Gestalten.
 2026-12-26 [meilenstein] Loopcrypt: Glutdrache geprueft, Boss-Groesse je Waechter (Auftritt) und kleinerer Kampfkoerper (1,2x), Cache v33, Testseite aktualisiert. Offen: Muenzpreise (Entscheidung Sir), echtes iPhone.
+2026-12-26 [entscheidung] Loopcrypt: Figurenpreise bleiben, Grinden ist gewollt. Level-Muenzen sind wiederholbar (Aussage "einmalig 571" war falsch).
