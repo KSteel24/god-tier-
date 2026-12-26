@@ -81,19 +81,19 @@
       voice('triangle', 0.3, 0.08, 24, '7 . . . 8 . 7 . . . 3 .|6 . . . 9 . 12 . . . 15 .|8 . . . 7 . 8 . . . 12 .|14 . . . 11 . 8 . . . 2 .'),
       drums('K . . . H . T . . . H .'), drums('. . S . . H . . S . H H', { from: 1 }), voice('sawtooth', 0.1, 0.024, 12, 'a . c a . c a . b a . c', { from: 1 }),
       voice('square', 0.06, 0.02, 36, '12 11 12 7 8 7 3 2 3 0 -1 0', { from: 2 }), drums('. K . . K . . K . K . S', { from: 2 })),
-    // Glutmedusa: Flamenco der Halbtoene im Fuenfer, Haendeklatschen und Zischen
-    glutzunge: song([0.142, 0.13, 0.119], 4, 10, [[0, 4, 7], [1, 5, 8], [3, 7, 10], [1, 5, 8]],
-      voice('triangle', 0.2, 0.27, 0, 'a . a . b a . c . b'), voice('triangle', 0.16, 0.1, 24, '7 8 7 5 4 5 4 1 0 .|8 10 8 7 5 7 8 . 5 .|10 12 13 12 10 8 7 . 10 .|8 7 5 4 5 4 1 . 4 .'),
-      voice('sine', 0.5, 0.05, 36, 'c . . . . b . . . .'), drums('Z . . K . Z . K . .'), drums('K . S . H K . S H S'),
-      voice('square', 0.07, 0.022, 24, 'a c b c a c b a b c', { from: 1 }), drums('. T . . T . T . . T', { from: 1 }),
-      voice('sawtooth', 0.06, 0.02, 24, '19 20 19 17 16 17 16 13 12 16', { from: 2 }), drums('. K . . K . K . K S', { from: 2 })),
+    // Glutdrache: jagender Galopp im grossen Bogen, Hoerner darueber, tiefe Fluegelschlaege
+    drachenritt: song([0.108, 0.098, 0.09], -3, 16, [[0, 3, 7], [8, 12, 15], [5, 8, 12], [7, 11, 14]],
+      voice('triangle', 0.11, 0.3, 0, 'a . a a c . a a A . a a c . b c'), voice('sawtooth', 0.09, 0.034, 12, 'a . . a . . a . a . . a . . a .'),
+      voice('square', 0.36, 0.036, 24, '0 . . . 7 . . . 6 . 7 . 3 . . .|8 . . . 15 . . . 14 . 12 . 8 . . .|5 . . . 12 . . . 11 . 12 . 17 . . .|19 . . . 14 . . . 11 . 7 . 2 . . .'),
+      drums('B . . K . . K . B . . K . K S .'), drums('. . H . S . H H . . H . S . H .', { from: 1 }), voice('sawtooth', 0.3, 0.022, 24, 'b . . . . . . . c . . . . . . .', { from: 1 }),
+      voice('square', 0.06, 0.022, 36, 'a b c A c b a b c A B A c b c A', { from: 2 }), drums('. K . . K . . K . K . . K . S S', { from: 2 })),
     // Siegesfanfare: einmal, dann Stille
     sieg: { ...song(0.115, 0, 16, [[0, 4, 7], [5, 9, 12], [0, 4, 7]],
       voice('square', 0.2, 0.06, 24, '0 . 0 0 4 . 7 . 12 . . 7 12 . 16 .|17 . . 16 14 . 12 . 14 . 11 . 14 . 19 .|24 . . . . . . . . . . . . . . .'), voice('square', 0.2, 0.035, 24, '-5 . -5 -5 0 . 4 . 7 . . 4 7 . 12 .|12 . . 12 9 . 9 . 11 . 7 . 11 . 14 .|19 . . . . . . . . . . . . . . .'),
       voice('triangle', 0.24, 0.24, 0, 'a . . a a . c . a . . a a . c .', { bars: 'xx.' }), voice('triangle', 1.6, 0.2, 12, 'a . . . . . . . . . . . . . . .', { bars: '..x' }), voice('triangle', 1.4, 0.09, 24, 'b . c . A . B . C . . . . . . .', { bars: '..x' }),
       drums('K . . S K . S . K . . S K S S S', { bars: 'xx.' }), drums('B . . . . . . . . . . . . . . .', { bars: '..x' })), len: 48, once: true },
   };
-  const TIERS = ['gruft', 'kristall', 'glut', 'sumpf', 'stern', 'puls'], BOSS = { golem: 'stampf', zyklop: 'treib', medusa: 'schlang', wurm: 'tiefenfrost', pilz: 'pilzwalzer', medusa2: 'glutzunge' };
+  const TIERS = ['gruft', 'kristall', 'glut', 'sumpf', 'stern', 'puls'], BOSS = { golem: 'stampf', zyklop: 'treib', medusa: 'schlang', wurm: 'tiefenfrost', pilz: 'pilzwalzer', drache: 'drachenritt' };
   const tier = n => TIERS[n % TIERS.length];
 
   // Alles, was in diesem Schritt neu erklingt; shift versetzt das Flugmotiv in die Tonart des naechsten Stuecks

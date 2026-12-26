@@ -1,5 +1,5 @@
 'use strict';
-// Koerper der drei Waechter (ohne DOM): eigene Entwuerfe aus Teilen, je Bild neu zusammengesetzt. Zeit und Pose kommen allein aus den Angriffen in fight.js,
+// Koerper der sechs Waechter (ohne DOM): eigene Entwuerfe aus Teilen, je Bild neu zusammengesetzt. Zeit und Pose kommen allein aus den Angriffen in fight.js,
 // so schlaegt der Koerper genau dann zu, wenn die Regel trifft. frame() liefert ein Raster N x N, Mitte = Blockmitte; y nach unten.
 (function (root) {
   const K = typeof require === 'function' ? require('./fight.js') : root.Fight;
@@ -32,6 +32,10 @@
     mPlate: shape(['........aa', '.....a.aaa', '..a.aaa**a', '.aaaaaa**a', 'aaaaaaaaab', 'aaabbbb.ab', 'bb.......b'], 1),
     // ---------- Eiswurm: Panzer aus Eis, Schollen um das Loch ----------
     wPlate: shape(['....a....', '...aaa...', '..aa*aa..', '.aaa*aab.', 'aaaaaaabb', '.aaaabbb.', '...bbb...'], 1),
+    // ---------- Glutdrache: Schaedel und Kiefer von vorn, Brustschild ----------
+    dHead: shape(mirror(['.....######', '...########', '..#########', '.##########', '###########', '#ooo#######', '.#oooo#####', '..##ooo####', '...########', '...########', '....#######', '....###o###', '....##oo###', '....#######', '.....######']), 2),
+    dJaw: shape(mirror(['.*#*###', '#######', '.######', '...####']), 1),
+    dPlate: shape(['.....aaa', '..aaaaaa', 'aaa*aaaa', 'aaaaaabb', '.aaaabbb', '..aabbbb', '....bbbb'], 1),
     pPlate: shape(['..aaaaaa', '.a**aaab', 'aa*aaaab', 'aaaaaabb', 'aaaaabbb', '.aaaabbb', '..aabbbb', '...abbbb', '.....bbb'], 1),
     floe: shape(['...##....', '.#####.##', '#########', '++#+++#++'], 1),
   };
@@ -55,12 +59,19 @@
     for (const [x, y, r] of pts) oval(x, y, r + 1, r + 1, INK.o); for (const [x, y, r] of pts) oval(x, y, r, r, INK['+']); for (const [x, y, r] of pts) if (r > 1.5) oval(x - r * 0.28, y - r * 0.28, r * 0.6, r * 0.6, INK['#']);
     if (ring) for (let i = ring; i < pts.length - 1; i += ring) { const [x, y, r] = pts[i], [p, q] = [pts[i + 1][0] - pts[i - 1][0], pts[i + 1][1] - pts[i - 1][1]], n = Math.hypot(p, q) || 1; for (let k = -r; k <= r; k += 0.5) { const bow = 1 - (k / r) ** 2; dot(Math.round(x - q / n * k + p / n * bow * 1.5), Math.round(y + p / n * k + q / n * bow * 1.5), INK['-']); } }
   }
+  // Vieleck: Rand schwarz, innen Farbe v (Zahl oder Funktion des Orts)
+  function poly(p, v, edge = true) {
+    const xs = p.map(q => q[0]), ys = p.map(q => q[1]), out = [], inside = (x, y) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [a, b] = p[i], [m, n] = p[j]; if (b > y !== n > y && x < (m - a) * (y - b) / (n - b) + a) c = !c; } return c; };
+    for (let y = Math.floor(Math.min(...ys)); y <= Math.max(...ys); y++) for (let x = Math.floor(Math.min(...xs)); x <= Math.max(...xs); x++) if (inside(x + 0.01, y + 0.01)) out.push([x, y]);
+    if (edge) for (const [x, y] of out) for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) dot(x + i, y + j, INK.o); for (const [x, y] of out) dot(x, y, typeof v === 'number' ? v : v(x, y));
+  }
+  const bone = (a, b, w, v) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])) || 1; for (let k = 0; k <= n; k++) for (let i = 0; i < w; i++) dot(Math.round(mix(a[0], b[0], k / n)), Math.round(mix(a[1], b[1], k / n)) + i, v); };
   // Zacke: spitzes Dreieck von (x, y) in Richtung w
   function spike(x, y, w, long, wide, v = INK['#'], tip = INK['*']) { const c = Math.cos(w), s = -Math.sin(w), put = (g, v2) => { for (let k = 0; k <= long + g; k += 0.5) { const h = (wide + g) * (1 - k / (long + g + 0.01)); for (let j = -h; j <= h; j += 0.5) dot(Math.round(x + c * k - s * j), Math.round(y + s * k + c * j), v2 || (k > long * 0.6 ? tip : j > 0 ? INK['+'] : v)); } }; put(1, INK.o); put(0); }
 
   // ---------- Was tut er gerade? ----------
   // Ausholen = genau die Ansagezeit, Schlag = ab dem Augenblick, in dem die Regel trifft. follow = so lange haelt die Schlagpose
-  const FOLLOW = 0.35, follow = a => a.kind === 'wave' ? Math.max(...a.fronts) + FOLLOW : a.kind === 'rock' ? 0.3 : a.kind === 'crack' ? FOLLOW + 0.15 : a.kind === 'spore' || a.kind === 'sprout' ? FOLLOW : a.kind === 'creep' ? 0.6 :  a.kind === 'orb' || a.kind === 'venom' || a.kind === 'snake' ? FOLLOW : a.live;
+  const FOLLOW = 0.35, follow = a => a.kind === 'wave' ? Math.max(...a.fronts) + FOLLOW : a.kind === 'rock' ? 0.3 : a.kind === 'crack' ? FOLLOW + 0.15 : a.kind === 'spore' || a.kind === 'sprout' ? FOLLOW : a.kind === 'creep' ? 0.6 : a.kind === 'gust' || a.kind === 'spiral' ? FOLLOW : a.kind === 'swoop' ? a.far / K.SWOOP :  a.kind === 'orb' || a.kind === 'venom' || a.kind === 'snake' ? FOLLOW : a.live;
   function act(attacks, t) {
     let best = null; const none = { attack: null, kind: '', step: 'idle', p: 0, q: 0 };
     for (const a of attacks) { const q = t - K.strike(a); if (q >= 0 && q <= follow(a) && (!best || q <= t - K.strike(best) || a.kind === 'charge')) best = a; }
@@ -294,7 +305,64 @@
     },
   };
 
-  const BODY = { golem, zyklop, medusa, wurm, pilz };
+  // ---------- Glutdrache: Fluegel, langer Hals, Hoerner. Feuer aus dem Maul, Wind aus den Schwingen, und er fliegt wirklich ----------
+  const drache = {
+    // Schwinge: lift = wie hoch das Gelenk steht (-1..1.3), spread = wie weit sie offen ist
+    wing(d, x, y, lift, spread, torn, sag = 0) {
+      const sh = [x + d * 6, y - 3], wrist = [sh[0] + d * (7 + 5 * spread), sh[1] - 15 * lift - 2], tips = [[13 + 10 * spread, -9 * lift + 3 + sag], [10 + 7 * spread, 7 - 3 * lift + sag], [3 + 6 * spread, 13 - lift + sag * 0.6]].map(([i, j]) => [sh[0] + d * i, sh[1] + j]);
+      const dip = (a, b) => [mix((a[0] + b[0]) / 2, wrist[0], 0.32), mix((a[1] + b[1]) / 2, wrist[1], 0.32)], hem = [tips[0], dip(tips[0], tips[1]), tips[1], dip(tips[1], tips[2]), tips[2]];
+      poly([sh, wrist, ...hem, [sh[0] + d, sh[1] + 9]], (i, j) => (i * 3 + j * 5) % 7 && j < wrist[1] + 9 ? INK['+'] : INK['-']);
+      for (const t of tips) bone(wrist, t, 2, INK['#']); tube([[...sh, 2.6], [(sh[0] + wrist[0]) / 2, (sh[1] + wrist[1]) / 2, 2.4], [...wrist, 2]], 0); bone([sh[0], sh[1] - 1], [wrist[0], wrist[1] - 1], 3, INK['#']); spike(wrist[0], wrist[1], d > 0 ? 1.1 : 2.04, 5, 1.6);
+      if (torn) for (const k of torn > 1 ? [0.45, 0.62] : [0.5]) { const h = [mix(wrist[0], hem[1][0], 1.25 * k + 0.2), mix(wrist[1], hem[1][1], 1.25 * k + 0.2)]; oval(h[0], h[1], 1.6, 1.2, INK.o); }
+    },
+    head(x, y, jaw, s, shut, glow, wide) {
+      for (const d of [-1, 1]) { tube(curve([[x + d * 6, y - 5, 2.6], [x + d * 11, y - 8, 2], [x + d * 15, y - 12, 1.3], [x + d * 14, y - 17, 0.4]], 6), 4); rect(x + d * 14, y - 18, 1, 3, INK['*']); spike(x + d * 9, y + 1, d > 0 ? -0.1 : 3.24, 5, 2); }
+      if (jaw) { rect(x - 5, y + 5, 11, 2 + jaw, glow ? INK['*'] : INK.o, true); if (glow) rect(x - 3, y + 6, 7, jaw, INK['#']); }
+      stamp('dJaw', x, y + 8 + jaw); stamp('dHead', x, y); if (jaw) for (const i of [-5, -3, 2, 4]) rect(x + i, y + 7, 1, 2, INK['*']);
+      if (s.phase > 1) for (const [i, j] of [[5, -6], [4, -5], [5, -4], [4, -3]]) dot(x + i, y + j, INK.o);
+      const [ex, ey] = s.look; for (const d of [-1, 1]) for (let i = 0; i < 4; i++) { const px = x + d * (4 + i) - (d < 0 ? 1 : 0), py = y - 1 - (i >> 1); if (shut) dot(px, py + 1, INK['#']); else { dot(px, py, INK['*']); if (i > 0 || wide) dot(px, py - 1, INK['*']); if (wide) dot(px, py + 1, INK['*']); if (i === (ex * d > 0.3 ? 2 : 1) && !wide) dot(px, py - (ey > 0 ? 1 : 0), INK.o); } }
+    },
+    // Rumpf mit hellem Bauch; glow 0..1 = Glut in der Brust
+    trunk(x, y, s, glow, low = 0) {
+      const w = wave(s, 1.7); tube(curve([[x + 4, y + 9, 5], [x + 14, y + 13, 4], [x + 22, y + 8 + w, 3], [x + 22, y - 1 + low + w, 1.6]], 7), 4); spike(x + 22, y - 2 + low + w, 1.5 + w * 0.2, 6, 3.4);
+      for (const d of [-1, 1]) { oval(x + d * 8, y + 9, 5, 5, INK.o); oval(x + d * 8, y + 9, 4, 4, INK['+']); for (const i of [-3, 0, 3]) spike(x + d * 8 + i, y + 12, -Math.PI / 2, 3, 1.3, INK['+'], INK['*']); }
+      oval(x, y + 3, 10, 11, INK.o); oval(x, y + 3, 9, 10, INK['+']); oval(x - 1, y + 2, 7.5, 8.5, INK['#']); oval(x, y + 5, 4.6, 7.5, INK['+']); for (let j = -2; j <= 11; j += 3) rect(x - 4, y + j, 9, 1, INK['-']);
+      if (glow > 0) { const r = 2 + 4 * glow; oval(x, y + 3, r + 1, r + 1, INK['#']); oval(x, y + 3, r, r, INK['*']); if (glow > 0.5) for (const [i, j] of [[-7, -1], [-6, 0], [-7, 1], [7, 5], [6, 6], [7, 7]]) dot(x + i, y + j, INK['*']); }
+      if (s.phase) for (const [i, j] of [[-6, 6], [-5, 7], [-6, 8], [-5, 9], ...(s.phase > 1 ? [[6, -2], [5, -1], [6, 0], [5, 1]] : [])]) dot(x + i, y + j, INK.o);
+      plate('dPlate', 0, s, x - 4, y + 4); plate('dPlate', 1, s, x + 4, y + 4);
+    },
+    flight(s, A) { // unterwegs: Schwingen schlagen, Kopf voraus, Schwanz hinterher
+      const w = A.attack.angle, c = Math.cos(w), d = -Math.sin(w), beat = s.calm ? 0.2 : Math.sin(A.q * 17), y = -Math.round(beat * 2);
+      tube(curve([[-c * 6, y + 2 - d * 6, 5], [-c * 16, y + 4 - d * 14, 3.4], [-c * 24 + d * 3, y + 5 - d * 21, 1.5]], 7), 4); spike(-c * 24 + d * 3, y + 5 - d * 21, Math.atan2(d, -c), 5, 3);
+      for (const e of [-1, 1]) drache.wing(e, 0, y, 0.35 + beat * 0.75, 1.25, s.phase); oval(0, y + 1, 9, 9, INK.o); oval(0, y + 1, 8, 8, INK['+']); oval(-1, y, 6, 6, INK['#']);
+      tube([[c * 5, y - 2 + d * 4, 5], [c * 9, y - 4 + d * 8, 4.4]], 0); drache.head(Math.round(c * 13), Math.round(y - 5 + d * 12), 4, s, false, true, true);
+    },
+    draw(s, A) {
+      if (A.kind === 'swoop' && A.step === 'strike') return drache.flight(s, A);
+      const b = wave(s, 1.8), v = s.fall, warm = A.step === 'windup', torn = s.phase; let x = 0, y = 7 - b * 0.5, hx = Math.round(s.look[0] * 2), hy = -9 + b, jaw = 0, lift = 1.05 + 0.13 * b, spread = 0.65, glow = 0, shut = false, wide = false, wrap = 0, fire = false, sag = 0, low = 0;
+      if (A.kind === 'breath') { const w = K.breathAt(A.attack, s.t), c = Math.cos(w), d = -Math.sin(w); // holt Luft, die Brust glueht, dann folgt der Kopf dem Feuer
+        if (warm) { const k = soft(A.p * 1.3); glow = k; hx = Math.round(-c * 6 * k) + shake(s, A.p > 0.7); hy = -9 - Math.round(6 * k); lift = 1.05 - 0.7 * k; spread = 0.85; y += 2 * k; jaw = A.p > 0.75 ? 1 : 0; fire = true; }
+        else { glow = 0.6; hx = Math.round(c * 9); hy = Math.round(-4 + d * 9) + shake(s, 1); jaw = 6; fire = true; wide = true; lift = 1; spread = 1; } }
+      else if (A.kind === 'gust') { if (warm) { const k = soft(A.p * 1.5); lift = mix(1.05, 1.6, k); spread = mix(0.85, 1.15, k); y -= 3 * k; hy = -9 + 3 * k; } else { const k = soft(A.q / 0.3); lift = mix(-0.75, 0.2, k * k); spread = 1.3; y -= 5; hy = -14; jaw = 4; sag = 3; } }
+      else if (A.kind === 'spiral') { if (warm) { const k = soft(A.p * 1.7); wrap = k; glow = 0.3 + 0.7 * A.p; hy = -9 + 5 * k; shut = A.p < 0.6; x = shake(s, A.p > 0.6); } else { lift = 1.2; spread = 1.25; hy = -15; jaw = 5; fire = true; glow = 1; } }
+      else if (A.kind === 'swoop') { const k = soft(A.p * 1.4); y += 6 * k; hy = -9 + 11 * k; lift = 1.05 + 0.2 * k + 0.12 * wave(s, 22) * (A.p > 0.4); spread = 0.85 - 0.45 * k; wide = A.p > 0.5; x = shake(s, A.p > 0.75); low = 6 * k; }
+      if (s.back < 0.5 && !v && A.kind !== 'swoop') { const k = soft(s.back / 0.38); pen.y -= Math.round((1 - k) * 24); lift = s.back < 0.38 ? 0.4 + 0.8 * Math.cos(s.back * 26) ** 2 : 0.2; spread = 1.1; }
+      if (roars(s)) { hx = shake(s, 1); hy = -8; jaw = 7; wide = true; lift = 1.25; spread = 1.1; fire = true; }
+      if (hurt(s)) { hx = 8; hy = -13; jaw = 4; shut = true; lift = 0.1; spread = 1.1; x = 2; }
+      if (s.tired) { hx = -6; hy = 8 + b * 0.5; y = 9; lift = -0.35; spread = 0.8; shut = true; jaw = 2; sag = 4; low = 12; }
+      if (v) { const k = Math.min(1, v / 0.9); x = shake(s, v < 0.8); glow = 1; jaw = 6; fire = true; wide = v < 0.5; shut = !wide; hx = Math.round(5 * k); hy = v < 0.4 ? -14 : Math.round(mix(-14, 10, (v - 0.4) / 0.4)); y = 7 + 3 * k; lift = mix(1.2, -0.5, k); spread = mix(1.2, 0.5, k); sag = 4 * k; low = 12 * k; pen.crumble = Math.max(0, v - 0.7) * 1.15; }
+      pen.floor = 21; y = Math.round(y);
+      if (!wrap) for (const d of [-1, 1]) drache.wing(d, x, y, lift, spread, torn, sag); else for (const d of [-1, 1]) drache.wing(d, x, y, mix(1.05, 0.3, wrap), mix(0.85, 0.1, wrap), torn);
+      drache.trunk(x, y, s, glow, low);
+      if (wrap) for (const d of [-1, 1]) { const o = mix(15, 11, wrap), i = mix(12, 1, wrap); poly([[x + d * 7, y - 7], [x + d * o, y - 4], [x + d * (o + 1), y + 6], [x + d * 9, y + 13], [x + d * i, y + 12], [x + d * mix(9, 2, wrap), y + 2]], (a, c) => (a * 3 + c * 5) % 11 ? INK['-'] : INK['+']); bone([x + d * o, y - 4], [x + d * (o + 1), y + 7], 2, INK['#']); bone([x + d * 7, y - 7], [x + d * i, y + 12], 2, INK['+']); if (A.p > 0.5) for (let j = 0; j < 4; j++) dot(x + d * (3 + j * 2), y + 10 - j * 4, INK['*']); }
+      tube(curve([[x, y - 3, 6], [x + (hx - x) * 0.2 - Math.sign(hx || 1) * 2, (y + hy) / 2, 5], [hx, hy + 1, 5]], 7), 3); drache.head(x + hx, Math.round(hy), Math.round(jaw), s, shut, fire, wide);
+      if (!s.calm && !v && (A.step === 'idle' || s.tired)) for (const d of [-1, 1]) { const q = (s.clock * 0.7 + (d > 0 ? 0.5 : 0)) % 1; if (q < 0.7) dot(Math.round(x + hx + d * (3 + q * 3)), Math.round(hy + 4 - q * 9), INK['+']); } // Rauch
+      if (!s.calm && (glow > 0.3 && warm || v > 0.4)) for (let k = 0; k < 10; k++) { const q = (v ? v * 1.3 : 1 - A.p) + k * 0.13, f = q % 1, w = k * 2.4; if (v) dot(Math.round(Math.sin(w) * (10 + 16 * f)), Math.round(18 - 44 * f), INK['*']); else rect(x + Math.cos(w) * (6 + 16 * f), y + 3 + Math.sin(w) * (6 + 12 * f), 2, 2, INK['*']); }
+      pen.floor = 99;
+    },
+  };
+
+  const BODY = { golem, zyklop, medusa, wurm, pilz, drache };
   // s = { at, attacks, t, clock, look: Richtung zum Spieler (y nach oben), armor, phase, tired, hit, chip, fall, roar, back: Sekunden seit dem Sturm, rise: 0..1, calm }
   function frame(id, s) {
     grid.fill(0); const rise = s.rise === undefined ? 1 : s.rise; Object.assign(pen, { x: 0, y: rise < 1 ? Math.round((1 - rise) * 40) : 0, floor: rise < 1 ? 19 : 99, stone: 99, crumble: 0, lost: 0 });
@@ -307,7 +375,7 @@
   const still = id => frame(id, REST);
   // Waagrechte Laeufe gleicher Farbe: put(x, y, Breite, Farbzahl), Ort in Bildpunkten ab der Mitte
   function runs(f, put) { for (let y = 0; y < N; y++) for (let x = 0; x < N;) { const v = f.grid[y * N + x]; let n = 1; while (x + n < N && f.grid[y * N + x + n] === v) n++; if (v) put(x - HALF, y - HALF, n, v); x += n; } }
-  const api = { N, INK, act, frame, still, runs, golem, zyklop, medusa, wurm, pilz };
+  const api = { N, INK, act, frame, still, runs, golem, zyklop, medusa, wurm, pilz, drache };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Titans = api;
 })(typeof window === 'undefined' ? this : window);

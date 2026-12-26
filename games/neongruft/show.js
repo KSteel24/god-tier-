@@ -19,17 +19,18 @@
 
   // Koerperfarben: die erste, die sich von Gefahr, Figur und Funden abhebt
   const COATS = { golem: ['#d08a5c', '#c98bd0', '#7f96d8'], zyklop: ['#5b8cff', '#7f52ff', '#d04fc8'], medusa: ['#7ed04a', '#ff6fae', '#6f7dff'],
-    wurm: ['#a9dcff', '#4c78b8', '#cfd6e6'], pilz: ['#ff5c7a', '#f2c9a0', '#b8486a'], medusa2: ['#ff6a3c', '#b0523a', '#a070ff'] }; // 2 = die Rueckkehr in Welt 4 bis 6
+    wurm: ['#a9dcff', '#4c78b8', '#cfd6e6'], pilz: ['#ff5c7a', '#f2c9a0', '#b8486a'], drache: ['#d8401c', '#a82a3a', '#8c2f22'] };
   const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), gap = (a, b) => { const q = rgb(b); return Math.hypot(...rgb(a).map((v, i) => v - q[i])); };
   const coat = (id, risk, hero) => COATS[id].find(c => gap(c, risk) >= 120 && gap(c, hero) >= 100) || COATS[id][0];
 
   // Auftritt: Riese tritt ins Dunkel, bruellt seinen Namen und schrumpft an seinen Platz
   const ROAR = 0.75, SHRINK = 1.95, OPENING = 2.4, CALM = 1.6, clamp = v => Math.min(1, Math.max(0, v)), soft = v => 1 - (1 - clamp(v)) ** 3;
   const length = calm => calm ? CALM : OPENING;
+  const FALLS = ['golem', 'drache']; // kommen von oben, die anderen aus dem Boden
   function intro(id, t, calm) {
     if (calm) return { size: 1, dim: 1, rise: 1, back: 9, roar: false, hit: 9, name: 1 };
     const enter = clamp(t / 0.5), k = clamp((t - SHRINK) / (OPENING - SHRINK));
-    return { size: 1 - k * k * (3 - 2 * k), dim: Math.min(clamp(t / 0.2), 1 - k), rise: id === 'golem' ? 1 : soft(enter), back: id === 'golem' ? t * 0.55 : 9, roar: t >= ROAR && t < SHRINK, hit: t >= ROAR ? 0.86 + (t - ROAR) * 0.8 : 9, name: t < ROAR ? 0 : clamp((t - ROAR) / 0.09) * (t < SHRINK + 0.2 ? 1 : 0) };
+    return { size: 1 - k * k * (3 - 2 * k), dim: Math.min(clamp(t / 0.2), 1 - k), rise: FALLS.includes(id) ? 1 : soft(enter), back: FALLS.includes(id) ? t * 0.55 : 9, roar: t >= ROAR && t < SHRINK, hit: t >= ROAR ? 0.86 + (t - ROAR) * 0.8 : 9, name: t < ROAR ? 0 : clamp((t - ROAR) / 0.09) * (t < SHRINK + 0.2 ? 1 : 0) };
   }
 
   // Muenzregen nach dem Sieg: erst eine Fontaene aus dem Waechter, dann von oben. Bildpunkte, y nach unten; null = nicht zu sehen

@@ -26,17 +26,14 @@
       { list: [['sprout'], ['spore'], ['sprout'], ['creep'], ['sprout']], gap: 1.1, warn: 0.95, open: 4.6 },
       { list: [['spore'], ['sprout'], ['sprout'], ['creep'], ['sprout'], ['spore']], gap: 1, warn: 0.95, open: 4 },
       { list: [['creep'], ['spore'], ['sprout'], ['sprout'], ['creep'], ['sprout'], ['spore', 'sprout']], gap: 0.88, warn: 0.95, open: 3.5 }],
-  };
-  // Rueckkehr in Welt 4 bis 6: dieselben Schlaege, dichter gesetzt und oefter verbunden
-  const RAGE = {
-    medusa: [
-      { list: [['snake'], ['snake', 'snake'], ['venom'], ['snake'], ['gaze'], ['snake', 'snake']], gap: 0.9, warn: 1, open: 4.6 },
-      { list: [['snake', 'snake'], ['snake'], ['gaze', 'snake'], ['snake', 'snake'], ['snake'], ['venom']], gap: 0.8, warn: 1, open: 4 },
-      { list: [['snake', 'snake'], ['snake', 'snake'], ['gaze', 'snake'], ['snake'], ['snake', 'snake'], ['venom'], ['snake'], ['snake', 'snake']], gap: 0.7, warn: 1, open: 3.5 }],
+    drache: [
+      { list: [['swoop'], ['breath'], ['spiral'], ['swoop'], ['gust'], ['breath']], gap: 0.85, warn: 0.95, open: 4.4 },
+      { list: [['breath'], ['swoop'], ['gust'], ['swoop'], ['spiral'], ['breath'], ['swoop']], gap: 0.74, warn: 0.92, open: 3.9 },
+      { list: [['gust'], ['swoop'], ['breath'], ['spiral'], ['swoop'], ['swoop'], ['gust', 'breath'], ['breath']], gap: 0.62, warn: 0.9, open: 3.4 }],
   };
   const PATIENT = { wurm: 1, pilz: 1, drache: 1 }; // ihre Schlaege bleiben lange im Feld: sie warten laenger auf eine faire Luecke, statt den Schlag auszulassen
-  const STARE = 0.55, WAVE = 7, SNAKE = 9, BODY = 5, RUN = 20, CRACK = 13, SPIKY = 0.5, POP = 0.6, SLEET = 18, FUSE = 0.3, PUFF = 0.85;
-  const phase = b => Math.min(2, (HP - Math.max(1, b.hp)) >> 1), style = b => (b.rage ? RAGE : STYLE)[b.id][phase(b)];
+  const STARE = 0.55, WAVE = 7, SNAKE = 9, BODY = 5, RUN = 20, CRACK = 13, SPIKY = 0.5, POP = 0.6, SLEET = 18, FUSE = 0.3, GUST = 10, SWOOP = 21, BURN = 0.55, PUFF = 0.85;
+  const phase = b => Math.min(2, (HP - Math.max(1, b.hp)) >> 1), style = b => STYLE[b.id][phase(b)];
   const strike = a => a.t0 + a.warn, over = a => strike(a) + a.live, tired = (b, t) => t < b.open;
   function rand(b) { let t = (b.rng = (b.rng + 0x6D2B79F5) | 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
   const any = (b, list) => list[Math.floor(rand(b) * list.length)];
@@ -51,6 +48,10 @@
   const sleetAt = (a, t) => a.top - (t - strike(a)) * SLEET;
   const along = (a, w, x, y) => { const dx = x - a.at[0], dy = y - a.at[1], c = Math.cos(w), s = Math.sin(w); return [dx * c + dy * s, Math.abs(dy * c - dx * s)]; };
   const sporeAt = (a, k, t) => { const w = a.angles[k], q = Math.max(0, t - strike(a)), d = 1.3 + a.speed * q, s = Math.sin(q * 2.2 + k) * 0.6; return [a.at[0] + Math.cos(w) * d - Math.sin(w) * s, a.at[1] + Math.sin(w) * d + Math.cos(w) * s]; };
+  const breathAt = (a, t) => a.angle + a.turn * Math.max(0, t - strike(a));
+  const gustAt = (a, t) => (a.dir > 0 ? 0 : a.n - 1) + a.dir * (t - strike(a)) * GUST;
+  const emberAt = (a, k, t) => { const q = Math.max(0, t - strike(a)), r = 1.4 + 2.5 * q, w = a.w0 + k * Math.PI * 2 / a.count + a.spin * q; return [a.at[0] + Math.cos(w) * r, a.at[1] + Math.sin(w) * r]; };
+  const swoopAt = (a, t) => { const d = Math.max(0, t - strike(a)) * SWOOP; return [a.from[0] + Math.cos(a.angle) * d, a.from[1] + Math.sin(a.angle) * d]; };
   // Trifft der Angriff das Feld zur Zeit t? Ueber eine Stampfwelle fliegt man hinweg
   function hurts(a, x, y, t, flying) {
     if (t < strike(a) || t > over(a)) return false;
@@ -67,6 +68,10 @@
       case 'spore': return a.angles.some((_, k) => { const [p, q] = sporeAt(a, k, t); return Math.hypot(p - x, q - y) < PUFF; });
       case 'sprout': return a.arms.some((cells, i) => { const q = t - strike(a) - i * FUSE; return q >= 0 && q < 0.36 && cells.some(c => c[0] === x && c[1] === y); });
       case 'creep': return a.cells.some(c => c[0] === x && c[1] === y && t >= strike(a) + c[2] / a.pace);
+      case 'breath': { const [d, off] = along(a, breathAt(a, t), x, y); return d > 0.8 && Math.hypot(x - a.at[0], y - a.at[1]) < a.reach && off < Math.max(0.6, d * a.half); }
+      case 'gust': return !a.gaps.includes(a.axis === 'x' ? y : x) && Math.abs((a.axis === 'x' ? x : y) - gustAt(a, t)) < 0.8;
+      case 'spiral': for (let k = 0; k < a.count; k++) { const [p, q] = emberAt(a, k, t); if (Math.hypot(p - x, q - y) < 0.8) return true; } return false;
+      case 'swoop': { const q = (t - strike(a)) * SWOOP, [d, off] = along({ at: a.from }, a.angle, x, y); return d >= -1 && d <= a.far + 1 && ((q <= a.far && Math.hypot(d - q, off) < 1.1) || (off < 0.6 && d < q && q - d < BURN * SWOOP)); }
       default: return false;
     }
   }
@@ -113,7 +118,7 @@
     for (let k = 0; k < extra; k++) { const c = way[way.length - 1], p = way[way.length - 2] || c, go = [[c[0] * 2 - p[0], c[1] * 2 - p[1]], ...near(g, c)].find(n => open(g, ...n) && !way.some(q => q[0] === n[0] && q[1] === n[1])); if (!go) break; way.push(go); }
     return way;
   }
-  function design(g, kind, solo) {
+  function design(g, kind, solo, next = []) { // next = Plaetze, die man von hier mit einem Zug erreicht
     const b = g.boss, me = [g.x, g.y], at = b.at, p = phase(b), base = { t0: g.et, warn: style(b).warn }, cells = field(g), aim = Math.atan2(me[1] - at[1], me[0] - at[0]);
     if (kind === 'orb' && b.attacks.some(a => a.kind === 'orb')) return null; // nie zwei Augen zugleich
     switch (kind) {
@@ -126,29 +131,34 @@
       case 'orb': { const from = any(b, cells.filter(c => Math.max(Math.abs(c[0] - at[0]), Math.abs(c[1] - at[1])) < 4)) || at; return { ...base, kind, from: at.slice(), to: from, since: g.et, speed: 3.6 + 0.5 * p, live: 3.4 }; }
       case 'snake': { const from = any(b, cells.filter(c => { const d = Math.max(Math.abs(c[0] - at[0]), Math.abs(c[1] - at[1])); return d < 5 && Math.abs(c[0] - me[0]) + Math.abs(c[1] - me[1]) > 3; })), to = solo ? me : any(b, cells), way = from && crawl(g, from, to, 7); return way && way.length > 4 ? { ...base, kind, cells: way, live: (way.length + BODY) / SNAKE } : null; }
       case 'venom': { const out = [...strip(g, me, rand(b) < 0.5 ? 'x' : 'y', 3)]; for (let i = 0; i < 2 + p; i++) out.push(...strip(g, any(b, cells), rand(b) < 0.5 ? 'x' : 'y', 3)); return { ...base, kind, warn: base.warn + 0.2, cells: out, live: 2.8 + 0.4 * p }; }
-      case 'crack': return { ...base, kind, at, angles: solo ? [0, 1, -1, 2, -2].slice(0, b.tries > 4 ? 1 : 3 + p).map(k => aim + k * (0.62 - 0.06 * p)) : [aim + Math.PI], live: 17 / CRACK + SPIKY };
-      case 'dive': { const spots = [me]; for (let i = 0; i < 1 + p; i++) spots.push(any(b, cells.filter(c => { const q = spots[spots.length - 1], d = Math.max(Math.abs(c[0] - q[0]), Math.abs(c[1] - q[1])); return d > 2 && d < 8 && spots.every(o => Math.max(Math.abs(o[0] - c[0]), Math.abs(o[1] - c[1])) > 2); })) || me); return { ...base, kind, warn: base.warn + 0.25, at, spots, live: spots.length * POP }; }
+      case 'crack': return { ...base, kind, at, angles: solo ? [aim, ...next.map(([x, y]) => Math.atan2(y - at[1], x - at[0])), aim + 0.6, aim - 0.6, aim + 1.1, aim - 1.1].filter((w, i, l) => !l.slice(0, i).some(q => Math.cos(q - w) > 0.96)).slice(0, b.tries > 4 ? 1 : 3 + p) : [aim + Math.PI], live: 17 / CRACK + SPIKY };
+      case 'dive': { const spots = [me]; if (next.length) spots.push(any(b, next)); while (spots.length < 2 + p) spots.push(any(b, cells.filter(c => { const q = spots[spots.length - 1], d = Math.max(Math.abs(c[0] - q[0]), Math.abs(c[1] - q[1])); return d > 2 && d < 8 && spots.every(o => Math.max(Math.abs(o[0] - c[0]), Math.abs(o[1] - c[1])) > 2); })) || me); return { ...base, kind, warn: base.warn + 0.25, at, spots, live: spots.length * POP }; }
       case 'sleet': { const step = 3, top = g.grid.length; return { ...base, kind, warn: base.warn + 0.1, step, off: [(me[0] + (b.tries > 2 ? b.tries % 3 : 0)) % step], top, live: (top + 1) / SLEET }; }
       case 'spore': { const n = b.tries > 4 ? 3 : p > 1 ? 5 : 4, w = aim + (b.tries % 3) * 0.3; return { ...base, kind, warn: base.warn + 0.1, at, angles: Array.from({ length: n }, (_, i) => w + i * Math.PI * 2 / n), speed: 2.9 + 0.25 * p, live: 2.7 }; }
       case 'sprout': { const spots = [me], far = c => spots.every(o => Math.abs(o[0] - c[0]) + Math.abs(o[1] - c[1]) > 3); if (!solo) spots[0] = any(b, cells); for (let i = 0; i < (b.tries > 5 ? 0 : b.tries > 2 ? 1 : 2 + p); i++) { const c = any(b, cells.filter(far)); if (c) spots.push(c); } return { ...base, kind, spots, arms: spots.map(c => [...strip(g, c, 'x', b.tries > 8 ? 1 : 2), ...strip(g, c, 'y', b.tries > 8 ? 1 : 2)]), live: (spots.length - 1) * FUSE + 0.36 }; }
       case 'creep': { const from = any(b, cells.filter(c => { const d = Math.abs(c[0] - me[0]) + Math.abs(c[1] - me[1]); return d < 6 && d > 1; })), most = 5 + p; if (!from) return null;
         const seen = new Map([[String(from), 0]]), out = [[...from, 0]]; for (const [x, y, d] of out) if (d < most) for (const [i, j] of Object.values(DIRS)) { const n = [x + i, y + j]; if (open(g, ...n) && !seen.has(String(n))) { seen.set(String(n), 1); out.push([...n, d + 1]); } }
         return { ...base, kind, warn: base.warn + 0.15, cells: out, pace: 7, live: most / 7 + 0.6 }; }
+      case 'breath': { const s = rand(b) < 0.5 ? 1 : -1, reach = Math.max(8 + p, Math.hypot(me[0] - at[0], me[1] - at[1]) + 2), live = 0.85 + 0.1 * p, turn = (0.85 + 0.15 * p) * s; return { ...base, kind, warn: base.warn + 0.25, at, angle: aim - turn * live * 0.45, turn, half: Math.min(0.25, 2.3 / reach), reach, live }; }
+      case 'gust': { const axis = rand(b) < 0.5 ? 'x' : 'y', n = axis === 'x' ? g.grid[0].length : g.grid.length, rows = axis === 'x' ? g.grid.length : g.grid[0].length, own = me[axis === 'x' ? 1 : 0], gaps = [];
+        for (const s of [-1, 1]) { const c = own + s * (2 + Math.floor(rand(b) * 3)); for (let k = c; k > 0 && k < rows - 1; k += s * (4 + (p > 1))) gaps.push(k, k + s); } return { ...base, kind, warn: base.warn + 0.1, axis, dir: rand(b) < 0.5 ? 1 : -1, n, gaps, live: (n - 1) / GUST }; }
+      case 'spiral': return { ...base, kind, warn: base.warn + 0.1, at, count: b.tries > 4 ? 3 : 4 + p, w0: aim + rand(b), spin: (rand(b) < 0.5 ? 1 : -1) * 1.3, live: 3.1 };
+      case 'swoop': { const w = any(b, [0, Math.PI, Math.PI / 2, -Math.PI / 2, 0.6, -0.6, Math.PI - 0.6, Math.PI + 0.6]), c = Math.cos(w), s = Math.sin(w), inside = (x, y) => x > -1 && y > -1 && x < g.grid[0].length && y < g.grid.length; let from = me.slice(), far = 0; while (inside(from[0] - c, from[1] - s)) from = [from[0] - c, from[1] - s]; while (inside(from[0] + c * (far + 1), from[1] + s * (far + 1))) far++; return { ...base, kind, warn: base.warn + 0.2, from, angle: w, far, live: far / SWOOP + BURN }; }
       default: return { ...base, kind: 'gaze', live: STARE + 0.1 * p };
     }
   }
   // Ein Schlag aus einem oder mehreren Angriffen. Angesagt wird nur, wovor es mit menschlicher Reaktion nachweislich einen Ausweg gibt
   function launch(g, env, kinds) {
-    const b = g.boss, from = g.et + Math.max(0, g.fly), starts = [[g.x, g.y, REACT]];
+    const b = g.boss, from = g.et + Math.max(0, g.fly), starts = [[g.x, g.y, REACT]], slack = b.id in PATIENT ? 0.1 : 0; // wo Schlaege lange nachwirken, bleibt etwas mehr Luft
     // auch wer gerade noch einen Zug gewischt hat, bevor er die Ansage sah, muss davonkommen
     for (const d in DIRS) { const r = env.slide(g.x, g.y, d); if (r.path.length && !r.dead) starts.push([r.x, r.y, REACT + 0.3]); }
-    const fresh = kinds.slice(0, b.tries > 5 ? 1 : 9).map((k, i) => design(g, k, i === kinds.indexOf(k))).filter(Boolean);
-    if (fresh.length && starts.every(([x, y, wait]) => escape([...b.attacks, ...fresh], env, x, y, from, { wait: Math.max(wait, b.stone - from) }))) { b.attacks.push(...fresh); b.tries = 0; return true; }
+    const fresh = kinds.slice(0, b.tries > 5 ? 1 : 9).map((k, i) => design(g, k, i === kinds.indexOf(k), starts.slice(1).map(q => q.slice(0, 2)))).filter(Boolean);
+    if (fresh.length && starts.every(([x, y, wait]) => escape([...b.attacks, ...fresh], env, x, y, from, { wait: Math.max(wait + slack, b.stone - from), rest: REST + slack }))) { b.attacks.push(...fresh); b.tries = 0; return true; }
     if (++b.tries < (b.id in PATIENT ? 24 : 9)) return false; // naechster Versuch im naechsten Bild, so ruckelt nichts
     b.tries = 0;
     const k = kinds.join('+'); (b.missed = b.missed || {})[k] = (b.missed[k] || 0) + 1; return 'skip';
   }
-  const arm = (id, stages, seed, k = 0, rage = 0) => ({ id, rage, look: id + (rage ? 2 : ''), hp: HP - 2 * k, at: stages[k].at, stages, attacks: [], armor: ARMOR, beat: 0, tries: 0, cycle: 0, next: 1.1, open: 0, rng: seed | 0, stone: 0 });
+  const arm = (id, stages, seed, k = 0) => ({ id, hp: HP - 2 * k, at: stages[k].at, stages, attacks: [], armor: ARMOR, beat: 0, tries: 0, cycle: 0, next: 1.1, open: 0, rng: seed | 0, stone: 0 });
   // Ein Augenblick Kampf. Die Folge laeuft weiter, auch wenn man stehen bleibt, und zielt immer dorthin, wo man steht
   function step(g, env) {
     const b = g.boss, t = g.et; if (!g.started || b.hp < 1) { b.next = t + 1; return; }
@@ -173,7 +183,7 @@
     b.hp--; b.open = 0; b.beat = 0; b.cycle = 0; const turn = b.hp % 2 === 0; b.next = t + (turn ? 2.2 : 0.9);
     return b.hp < 1 ? 'dead' : turn ? 'phase' : 'hit';
   }
-  const api = { HP, ARMOR, REACT, STONE, STYLE, RAGE, BODY, POP, CRACK, SPIKY, FUSE, PUFF, sporeAt, design, phase, style, strike, over, tired, orbAt, runAt, angles, snakeAt, waves, popAt, sleetAt, hurts, caught, stares, escape, arm, step, strikeBoss };
+  const api = { HP, ARMOR, REACT, STONE, STYLE, BODY, POP, CRACK, SPIKY, SWOOP, BURN, breathAt, gustAt, emberAt, swoopAt, FUSE, PUFF, sporeAt, design, phase, style, strike, over, tired, orbAt, runAt, angles, snakeAt, waves, popAt, sleetAt, hurts, caught, stares, escape, arm, step, strikeBoss };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Fight = api;
 })(this);

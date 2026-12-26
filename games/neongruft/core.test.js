@@ -898,7 +898,7 @@ const BOSSES = require('./bosses.js');
 const F = require('./fight.js'), duel = require('./scripts/duel.js');
 const weary = g => { g.boss.open = 1e9; g.boss.attacks = []; g.invuln = 9; return g; }; // erschoepft und ohne feste Gefahr: nur die Schlinge zaehlt
 test('guardians: one per world, three phases with two hits each, only a circle around the tired one hurts', () => {
-  assert.deepStrictEqual(BOSSES.map(b => b.boss + (b.rage || '')), ['golem', 'zyklop', 'medusa', 'wurm', 'pilz', 'medusa1'].slice(0, WORLDS)); assert.strictEqual(new Set(BOSSES.map(b => b.name)).size, WORLDS);
+  assert.deepStrictEqual(BOSSES.map(b => b.boss), ['golem', 'zyklop', 'medusa', 'wurm', 'pilz', 'drache'].slice(0, WORLDS)); assert.strictEqual(new Set(BOSSES.map(b => b.name)).size, WORLDS);
   for (const [i, b] of BOSSES.entries()) {
     const g = C.loadLevel(b, 30 + i); assert.deepStrictEqual([g.boss.hp, g.boss.at, g.grid.flat().includes(T.EXIT)], [6, b.stages[0].at, false]);
     assert.strictEqual(g.grid.flat().filter(t => t === T.STAR).length, 3); assert.strictEqual(g.grid[g.y - 1][g.x], T.WALL);
@@ -942,6 +942,12 @@ test('fight: mushroom queen. Spores drift through walls and leave gaps, offsprin
   const p = F.design(g, 'sprout', true), t = F.strike(p) + 0.1; assert.ok(p.spots.length > 1); p.arms.forEach((cells, i) => { for (const [x, y] of cells) { assert.ok(g.grid[y][x] !== T.WALL); assert.ok(F.hurts(p, x, y, t + i * F.FUSE, false)); assert.ok(x === p.spots[i][0] || y === p.spots[i][1]); } });
   const c = F.design(g, 'creep', true); assert.ok(c.cells.length > 6); for (const [x, y, d] of c.cells) { assert.ok(!F.hurts(c, x, y, F.strike(c) + d / c.pace - 0.02, false)); assert.ok(F.hurts(c, x, y, F.strike(c) + d / c.pace + 0.02, true) && F.hurts(c, x, y, F.over(c) - 0.01, true)); }
 });
+test('fight: dragon. The fire is a cone that sweeps, the storm leaves lanes, embers spiral outwards, after the dive the ground burns on', () => {
+  const b = { t0: 0, warn: 1, live: 3 }, fire = { ...b, kind: 'breath', at: [7, 7], angle: 0, turn: 1, half: 0.3, reach: 8 }; assert.ok(F.hurts(fire, 12, 7, 1.01, true) && !F.hurts(fire, 7, 12, 1.01, true) && F.hurts(fire, 7, 12, 1 + Math.PI / 2, true) && !F.hurts(fire, 16, 7, 1.01, true) && !F.hurts(fire, 7, 7, 1.01, true));
+  const storm = { ...b, kind: 'gust', axis: 'x', dir: 1, n: 15, gaps: [4, 5] }, ever = (a, x, y) => { for (let t = 0; t < 5; t += 0.01) if (F.hurts(a, x, y, t, true)) return t; return null; }; assert.ok(ever(storm, 2, 3) < ever(storm, 12, 3)); assert.strictEqual(ever(storm, 6, 4), null); assert.strictEqual(ever({ ...storm, axis: 'y' }, 5, 9), null);
+  const s = { ...b, kind: 'spiral', at: [7, 7], count: 4, w0: 0, spin: 1.3 }, r = t => Math.hypot(...F.emberAt(s, 1, t).map((v, i) => v - s.at[i])); assert.ok(r(2) > r(1.2) + 1 && r(3) > r(2) + 1);
+  const d = { ...b, kind: 'swoop', from: [0, 3], angle: 0, far: 14, live: 14 / F.SWOOP + F.BURN }, pass = 1 + 7 / F.SWOOP; assert.ok(F.hurts(d, 7, 4, pass, true) && !F.hurts(d, 7, 4, pass + 0.3, true)); assert.ok(F.hurts(d, 7, 3, pass + F.BURN - 0.05, false) && !F.hurts(d, 7, 3, pass + F.BURN + 0.2, false));
+});
 test('fight: rests and shots stand still with the light slowed down, a shield takes a blow, the seed decides the order', () => {
   const run = (seed, shield) => { const g = C.loadLevel(BOSSES[1], 31, 0, { seed }); g.shield = shield; C.move(g, C.bossRoute(g)[0]); while (g.et < 2.9 && !g.dead) C.tick(g, 1 / 60); return g; };
   assert.ok(run(1, 0).dead); const saved = run(1, 1); assert.deepStrictEqual([saved.dead, saved.shield], [false, 0]);
@@ -962,10 +968,10 @@ test('fight: fair and demanding. A bot with human reactions beats every guardian
     let slow = 0; for (let seed = 1; seed <= 10; seed++) slow += duel(b, { seed, pause: 0.45, shield: 1 }).won; assert.ok(slow >= 5, `${b.boss}: slow hands with one shield win ${slow} of 10`);
   }
 });
-test('fight: the guardians of worlds 4 to 6 come back angrier: more blows and less rest in every phase, never a shorter warning than a hand needs', () => {
-  for (const id in F.RAGE) for (let k = 0; k < 3; k++) { const a = F.STYLE[id][k], r = F.RAGE[id][k]; assert.ok(r.gap < a.gap && r.open < a.open && r.warn >= 0.8 && r.list.flat().length > a.list.flat().length, id + k); const own = new Set(F.STYLE[id].flatMap(p => p.list.flat())); assert.ok(r.list.flat().every(q => own.has(q)), 'the same guardian'); }
-  for (const b of BOSSES) { const g = C.loadLevel(b, 60); assert.strictEqual(F.style(g.boss), (b.rage ? F.RAGE : F.STYLE)[b.boss][0]); assert.strictEqual(g.boss.look, b.boss + (b.rage ? 2 : '')); }
-  const rate = b => { let n = 0, t = 0; for (let seed = 1; seed <= 10; seed++) { const r = duel(b, { seed }); n += r.shots; t += r.t; } return n / t; }; for (let i = 0; i < WORLDS - 3; i++) assert.ok(rate(BOSSES[i + 3]) > rate(BOSSES[i]) * 1.08, BOSSES[i + 3].name);
+test('fight: the guardians of worlds 4 to 6 are creatures of their own with at least three blows nobody else has, and strike more often', () => {
+  const kinds = BOSSES.map(b => new Set(F.STYLE[b.boss].flatMap(p => p.list.flat()))); assert.strictEqual(new Set(BOSSES.map(b => b.boss)).size, BOSSES.length); for (let i = 3; i < WORLDS; i++) { assert.ok(kinds[i].size >= 3); for (const k of kinds[i]) assert.ok(!kinds.some((s, j) => j !== i && s.has(k)), k); }
+  assert.ok(BOSSES.every(b => !b.rage) && !F.RAGE); const rate = b => { let n = 0, t = 0; for (let seed = 1; seed <= 10; seed++) { const r = duel(b, { seed }); n += r.shots; t += r.t; } return n / t; }, all = BOSSES.map(rate), mean = l => l.reduce((a, r) => a + r) / l.length; assert.ok(mean(all.slice(3)) > 1.05 * mean(all.slice(0, 3)) && Math.min(...all.slice(3)) > 0.33, all.map(r => r.toFixed(2)).join());
+  for (const b of BOSSES.slice(3)) { const t = mean(Array.from({ length: 10 }, (_, i) => duel(b, { seed: i + 1, blind: true }).t)); assert.ok(t < 12, `${b.name}: who never dodges lasts ${t} s`); }
 });
 test('guardians: every stage has at least four dangers and the last one more than the first, their spikes cannot be blasted away', () => {
   const danger = m => [...m.join('')].filter(c => 'xRHV<>^v'.includes(c)).length;

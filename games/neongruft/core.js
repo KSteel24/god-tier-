@@ -642,7 +642,7 @@
   function loadLevel(level, index, hero = 0, fight = {}) {
     const { grid, drones, start } = parse(level);
     const g = equip({ ...blank(1), grid, drones, x: start.x, y: start.y, level: index, hunter: level.hunt ? { at: [start.x, start.y], way: [], p: 0, stun: HUNT_WAKE, speed: level.hunt } : null,
-      boss: level.stages ? F.arm(level.boss, level.stages.map(q => ({ at: q.at, drones: parse({ map: q.map }).drones })), fight.seed || 1, fight.phase || 0, level.rage) : null }, hero);
+      boss: level.stages ? F.arm(level.boss, level.stages.map(q => ({ at: q.at, drones: parse({ map: q.map }).drones })), fight.seed || 1, fight.phase || 0) : null }, hero);
     if (g.boss) setStage(g, F.phase(g.boss));
     for (const [x, y] of analyze(level).cells) if (grid[y][x] === T.EMPTY && !(x === start.x && y === start.y)) grid[y][x] = T.DOT;
     return g;
