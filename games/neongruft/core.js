@@ -972,7 +972,7 @@
   }
   function shareText(g, date) {
     const marks = g.marks.map((n, i) => g.dead && i === g.marks.length - 1 ? '🟥' : n ? '⭕' : '🟨'), more = marks.length - 15;
-    return `Loopcrypt, Tagesgruft ${date.split('-').reverse().join('.')}\n${score(g)} Punkte, Abschnitt ${g.current + 1}, ${g.loops} ${g.loops === 1 ? 'Lichtschlinge' : 'Lichtschlingen'}\n${more > 0 ? '+' + more + ' ' : ''}${marks.slice(-15).join('')}`;
+    return `Loopbane, Tagesgruft ${date.split('-').reverse().join('.')}\n${score(g)} Punkte, Abschnitt ${g.current + 1}, ${g.loops} ${g.loops === 1 ? 'Lichtschlinge' : 'Lichtschlingen'}\n${more > 0 ? '+' + more + ' ' : ''}${marks.slice(-15).join('')}`;
   }
 
   const api = { floodSpeed, arena, bossRoute, resting, setStage, cleanGuards, around, loops, explore, LANES, RISE_GIFT, RISE_EVERY, steerRise, hushRise, glide, T, W, H, SPEED, MAX_SHIELD, RHYTHM_PERIOD, RHYTHM_SAFE, solid, slide, solve, timedOn, labyrinth, arm, makeChunk, newGame, loadLevel, analyze, tour, move, tick, run, route, hunterPos, flyerPos, mouth, seat, charge, SPIT_PERIOD, SPIT_AIM, SPIT_SPEED, rhythmOn, multiplier, score, rand, int,

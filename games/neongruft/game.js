@@ -548,7 +548,7 @@
     const buy = button(save.shield + '/' + C.MAX_SHIELD, () => { if (save.coins < SHIELD_PRICE || save.shield >= C.MAX_SHIELD) return; save.coins -= SHIELD_PRICE; save.shield++; persist(); title(); ui(() => chime([0, 5, 12], 330)); }, false, [icon('coin', 2), ...label(String(SHIELD_PRICE), 2)]);
     buy.prepend(icon('shield', 2)); buy.disabled = save.coins < SHIELD_PRICE || save.shield >= C.MAX_SHIELD;
     buy.setAttribute('aria-label', `Schild kaufen für ${SHIELD_PRICE} Münzen, ${save.shield} von ${C.MAX_SHIELD} vorhanden`);
-    const low = H < 720, head = el('h1', 'logo', portrait(C.HEROES[0], low ? 66 : 94, 'face'), el('span', '', ...['LOOP', 'CRYPT'].map(s => label(s, low ? 4 : 5)[0])), el('span', 'sr', 'Loopcrypt'));
+    const low = H < 720, head = el('h1', 'logo', portrait(C.HEROES[0], low ? 66 : 94, 'face'), el('span', '', ...['LOOP', 'BANE'].map(s => label(s, low ? 4 : 5)[0])), el('span', 'sr', 'Loopbane'));
     const now = save.daily.date === today() ? save.daily.score : 0, got = save.stars.reduce((n, k) => n + k, 0), fresh = !save.scores.some(Boolean);
     const play = button(fresh ? 'SPIELEN' : 'WELT ' + (worldOf(save.unlocked) + 1), () => fresh ? start('level', 0) : worldMap(), true, fresh ? [] : [el('span', 'row', icon('star', 1.5, '#000000'), ...label(got + '/' + LEVELS.length * 3, 2, '#000000'))]);
     const small = (word, note, fn) => { const b = button(word, fn, false, [], 1.6); b.classList.add('two'); b.append(el('span', 'row', ...label(note, 1, '#d8d2a8'))); return b; };

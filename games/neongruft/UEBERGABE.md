@@ -1,4 +1,4 @@
-# Übergabe Loopcrypt (Stand 26.12.2026)
+# Übergabe Loopbane (Stand 26.12.2026)
 
 Branch `claude/peaceful-wozniak-ksbse8` im Repo `god-tier-`, App in `games/neongruft/`. Antworten auf Deutsch, kurz, fürs iPhone (17 Pro), Anrede "Sir".
 
@@ -12,7 +12,7 @@ Branch `claude/peaceful-wozniak-ksbse8` im Repo `god-tier-`, App in `games/neong
 ## Offen
 1. Nie auf echtem iPhone geprüft. Schwierigkeit der Welten 4 bis 6 kennt nur der Bot.
 
-## Testseite (privates Artefakt "Loopcrypt")
+## Testseite (privates Artefakt "Loopbane")
 Slug `f7e28ec3-ccdb-4ebb-868d-298d201c0148`, mit `publish_files` aktualisieren. Die öffentliche Seite (Cloudflare `neongruft`) nur nach ausdrücklichem Ja anfassen.
 
 Kopie von `index.html`, `style.css` und allen dort geladenen js-Dateien ins Scratchpad legen, nur dort ändern:

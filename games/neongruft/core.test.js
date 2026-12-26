@@ -519,7 +519,7 @@ test('ghost: damaged data from storage is rejected', () => {
 });
 test('share text: date, score, sections and circles, nothing else', () => {
   const g = { ...C.newGame(1), points: 1200, best: 40, current: 2, loops: 3, marks: [0, 3, 0], dead: true };
-  assert.strictEqual(C.shareText(g, '2026-12-24'), 'Loopcrypt, Tagesgruft 24.12.2026\n1400 Punkte, Abschnitt 3, 3 Lichtschlingen\n🟨⭕🟥');
+  assert.strictEqual(C.shareText(g, '2026-12-24'), 'Loopbane, Tagesgruft 24.12.2026\n1400 Punkte, Abschnitt 3, 3 Lichtschlingen\n🟨⭕🟥');
 });
 test('levels: every level has several circles to fly', () => {
   LEVELS.forEach((level, i) => {
