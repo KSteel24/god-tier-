@@ -31,9 +31,9 @@
       { list: [['breath'], ['swoop'], ['gust'], ['swoop'], ['spiral'], ['breath'], ['swoop']], gap: 0.74, warn: 0.92, open: 3.9 },
       { list: [['gust'], ['swoop'], ['breath'], ['spiral'], ['swoop'], ['swoop'], ['gust', 'breath'], ['breath']], gap: 0.62, warn: 0.9, open: 3.4 }],
     skorpion: [
-      { list: [['sting'], ['pinch'], ['sting'], ['swirl'], ['pinch']], gap: 0.95, warn: 0.95, open: 4.4 },
-      { list: [['pinch'], ['sting'], ['swirl'], ['pinch'], ['sting'], ['swirl']], gap: 0.82, warn: 0.92, open: 3.9 },
-      { list: [['swirl'], ['sting'], ['pinch'], ['swirl'], ['sting'], ['pinch', 'sting'], ['swirl']], gap: 0.72, warn: 0.9, open: 3.4 }],
+      { list: [['sting'], ['sting'], ['pinch'], ['sting'], ['swirl'], ['sting']], gap: 0.65, warn: 0.95, open: 4.4 },
+      { list: [['pinch'], ['sting'], ['swirl'], ['pinch'], ['sting'], ['swirl']], gap: 0.58, warn: 0.92, open: 3.9 },
+      { list: [['swirl'], ['sting'], ['pinch'], ['swirl'], ['sting'], ['pinch', 'sting'], ['swirl']], gap: 0.52, warn: 0.9, open: 3.4 }],
   };
   const PATIENT = { wurm: 1, pilz: 1, drache: 1, skorpion: 1 }; // ihre Schlaege bleiben lange im Feld: sie warten laenger auf eine faire Luecke, statt den Schlag auszulassen
   const STARE = 0.55, WAVE = 7, SNAKE = 9, BODY = 5, RUN = 20, CRACK = 13, SPIKY = 0.5, POP = 0.6, SLEET = 18, FUSE = 0.3, GUST = 10, SWOOP = 21, BURN = 0.55, PUFF = 0.85, JAB = 0.34, PINCH = 11, SWIRL = 7;
@@ -149,10 +149,10 @@
         const seen = new Map([[String(from), 0]]), out = [[...from, 0]]; for (const [x, y, d] of out) if (d < most) for (const [i, j] of Object.values(DIRS)) { const n = [x + i, y + j]; if (open(g, ...n) && !seen.has(String(n))) { seen.set(String(n), 1); out.push([...n, d + 1]); } }
         return { ...base, kind, warn: base.warn + 0.15, cells: out, pace: 7, live: most / 7 + 0.6 }; }
       case 'sting': { const spots = [solo ? me : any(b, cells)], far = c => spots.every(o => Math.abs(o[0] - c[0]) + Math.abs(o[1] - c[1]) > 3);
-        for (let i = 0; i < (b.tries > 5 ? 0 : b.tries > 2 ? 1 : 1 + p); i++) { const c = any(b, cells.filter(far)); if (c) spots.push(c); }
+        for (let i = 0; i < (b.tries > 5 ? 0 : b.tries > 4 ? 1 : 3 + p); i++) { const c = any(b, cells.filter(far)); if (c) spots.push(c); }
         return { ...base, kind, warn: base.warn + 0.1, at, spots, arms: spots.map(([x, y]) => [[x, y], ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([i, j]) => [x + i, y + j]).filter(c => open(g, ...c))]), live: (spots.length - 1) * JAB + 0.3 }; }
-      case 'pinch': { const axis = rand(b) < 0.5 ? 'x' : 'y', i = axis === 'x' ? 0 : 1, reach = 6; return { ...base, kind, warn: base.warn + 0.1, axis, line: me[1 - i], meet: me[i], reach, live: reach / PINCH + 0.25 }; }
-      case 'swirl': { const reach = 4.5 + 0.5 * p; return { ...base, kind, warn: base.warn + 0.2, at: (solo ? me : any(b, cells)).slice(), reach, live: reach / SWIRL + 0.2 }; }
+      case 'pinch': { const axis = rand(b) < 0.5 ? 'x' : 'y', i = axis === 'x' ? 0 : 1, reach = 4; return { ...base, kind, warn: base.warn + 0.1, axis, line: me[1 - i], meet: me[i], reach, live: reach / PINCH + 0.25 }; }
+      case 'swirl': { const reach = 3 + 0.5 * p; return { ...base, kind, warn: base.warn + 0.2, at: (solo ? me : any(b, cells)).slice(), reach, live: reach / SWIRL + 0.2 }; }
       case 'breath': { const s = rand(b) < 0.5 ? 1 : -1, reach = Math.max(8 + p, Math.hypot(me[0] - at[0], me[1] - at[1]) + 2), live = 0.85 + 0.1 * p, turn = (0.85 + 0.15 * p) * s; return { ...base, kind, warn: base.warn + 0.25, at, angle: aim - turn * live * 0.45, turn, half: Math.min(0.25, 2.3 / reach), reach, live }; }
       case 'gust': { const axis = rand(b) < 0.5 ? 'x' : 'y', n = axis === 'x' ? g.grid[0].length : g.grid.length, rows = axis === 'x' ? g.grid.length : g.grid[0].length, own = me[axis === 'x' ? 1 : 0], gaps = [];
         for (const s of [-1, 1]) { const c = own + s * (2 + Math.floor(rand(b) * 3)); for (let k = c; k > 0 && k < rows - 1; k += s * (4 + (p > 1))) gaps.push(k, k + s); } return { ...base, kind, warn: base.warn + 0.1, axis, dir: rand(b) < 0.5 ? 1 : -1, n, gaps, live: (n - 1) / GUST }; }

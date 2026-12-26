@@ -847,9 +847,9 @@ test('hunter: a circle around it holds it for a while and pays', () => {
   assert.ok(r.blast.bound); assert.ok(g.hunter.stun > 3); const at = String(C.hunterPos(g.hunter)); g.x = 13; g.y = 5; wait(g, 2); assert.strictEqual(String(C.hunterPos(g.hunter)), at); assert.ok(!g.dead);
 });
 test('levels: the hunter has its own lesson, turns up in four levels of world 3 and some later ones; quick players escape with all stars, dawdlers do not', () => {
-  const hunted = LEVELS.flatMap((l, i) => l.hunt ? [i] : []); assert.deepStrictEqual(hunted, [23, 25, 27, 29, 35, 44, 48, 51, 55, 59].filter(i => i < LEVELS.length)); assert.strictEqual(LEVELS[23].lesson, 'hunt');
+  const hunted = LEVELS.flatMap((l, i) => l.hunt ? [i] : []); assert.deepStrictEqual(hunted, [23, 25, 27, 29, 35, 44, 48, 51, 55, 59, 66, 69].filter(i => i < LEVELS.length)); assert.strictEqual(LEVELS[23].lesson, 'hunt');
   // Fluchtwege aus scripts/flee.js, hier mit den echten Regeln nachgeflogen
-  const { run } = require('./scripts/flee.js'), WAYS = { 23: 'LLDRLLUDRDUDLLUDRLRUU', 25: 'LURURULRDDLRDLULUDRDULLU', 27: 'LULRUULDRDULULUDRDLURUULULU', 29: 'RUULULURULDRUDLULRURULU', 35: 'LRULURDLRDULUDDLURUULU', 44: 'LURULURURUDLURULURULULU', 48: 'RUULULDLUDRDLUULULULRURDLUULU', 51: 'RLULDDRLURUURLURU', 55: 'RLURULDLURUDRULUULU', 59: 'RULURDDRULRDULURUURU' };
+  const { run } = require('./scripts/flee.js'), WAYS = { 23: 'LLDRLLUDRDUDLLUDRLRUU', 25: 'LURURULRDDLRDLULUDRDULLU', 27: 'LULRUULDRDULULUDRDLURUULULU', 29: 'RUULULURULDRUDLULRURULU', 35: 'LRULURDLRDULUDDLURUULU', 44: 'LURULURURUDLURULURULULU', 48: 'RUULULDLUDRDLUULULULRURDLUULU', 51: 'RLULDDRLURUURLURU', 55: 'RLURULDLURUDRULUULU', 59: 'RULURDDRULRDULURUURU', 66: 'RULDULUULULRDLULU', 69: 'LUDUULURURURDLUDRDURURULU' };
   const word = { U: 'up', D: 'down', L: 'left', R: 'right' };
   for (const i of hunted) {
     const way = [...WAYS[i]].map(c => word[c]);
