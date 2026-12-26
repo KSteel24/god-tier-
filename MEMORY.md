@@ -100,3 +100,4 @@
 2026-12-26 [entscheidung] Loopcrypt: Figurenpreise bleiben, Grinden ist gewollt. Level-Muenzen sind wiederholbar (Aussage "einmalig 571" war falsch).
 2026-12-26 [entscheidung] Spiel heisst jetzt LOOPBANE (vorher Loopcrypt); Speicherschluessel und Cache-Praefix bleiben intern unveraendert.
 2026-12-26 [entscheidung] Loopbane: Start-Intro OHNE Boss (es kommen weitere Welten), voll einmal pro Kalendertag. Welt 7 "Tiefsee" in Arbeit.
+2026-12-26 [projekt] Loopbane: Welt 7 Sandgrab mit Skorpion fertig (200/200 Tests). Naechstes: 4 neue Welten aus boss_sheet.png (Pharao, Skarabaeus, Magma-Zyklop, Schatten-Krone), Bosse als Originalbild in voller Qualitaet, eigene Kraefte.
