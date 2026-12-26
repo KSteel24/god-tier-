@@ -655,38 +655,51 @@
   function lookX(x) { camx = camXTarget(x); ox = -camx * cell; }
   const X = x => snap(ox + x * cell), Y = y => snap(0.56 * H - (y - cam) * cell);
 
-  // Mauern: nur ein schmales Band entlang der Gaenge ist farbig, das Innere bleibt schwarz
+  // Mauern: ein Band entlang der Gaenge mit Tiefe, doppelt so fein wie die Kacheln, damit es zu den gemalten Figuren passt.
+  // Licht faellt von oben: offene Oberkante hell, Unterkante als dunkle Stirnseite. style: 0 Platten mit Nieten, 1 Ziegel, 2 Bruchstein
+  const F2 = 2 * P, EDGE = 2 * BAND;
+  const tint = (color, k) => `rgb(${rgb(color).map(v => Math.round(k > 1 ? v + (255 - v) * (k - 1) : v * k))})`;
   function paintPage(p, only = false) { // only = nur Stacheln: sie liegen ueber dem Koerper des Waechters
-    const c = document.createElement('canvas'); c.width = C.W * P; c.height = C.H * P;
+    const c = document.createElement('canvas'); c.width = C.W * F2; c.height = C.H * F2;
     const x = c.getContext('2d'), [color, style] = theme(g.level === null ? Math.max(0, p) : g.level), base = p * C.H, risk = danger();
     const open = (a, b) => g.grid[b] !== undefined && g.grid[b][a] !== undefined && !C.solid(g.grid[b][a]);
+    const tone = { line: tint(color, 0.22), deep: tint(color, 0.42), low: tint(color, 0.66), base: color, high: tint(color, 1.35), glint: tint(color, 1.65), core: tint(color, 0.16), crumb: tint(color, 0.26) };
     for (let r = 0; r < C.H; r++) for (let a = 0; a < C.W; a++) {
-      const b = base + r;
-      if (g.level !== null && !only && open(a, b)) { x.fillStyle = '#000'; x.fillRect(a * P, (C.H - 1 - r) * P, P, P); } // Gaenge bleiben schwarz, dahinter liegt das Mauerwerk
+      const b = base + r, X0 = a * F2, Y0 = (C.H - 1 - r) * F2;
+      if (g.level !== null && !only && open(a, b)) { x.fillStyle = '#000'; x.fillRect(X0, Y0, F2, F2); } // Gaenge bleiben schwarz, dahinter liegt das Mauerwerk
       if ((!g.grid[b] && b !== -1) || open(a, b) || (only && g.grid[b][a] !== T.SPIKE)) continue; // Zeile -1 ist der Boden
-      const X0 = a * P, Y0 = (C.H - 1 - r) * P, spike = !!g.grid[b] && g.grid[b][a] === T.SPIKE;
+      const spike = !!g.grid[b] && g.grid[b][a] === T.SPIKE;
       const L = open(a - 1, b), R = open(a + 1, b), U = open(a, b + 1), D = open(a, b - 1);
       const corner = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([dx, dy]) => open(a + dx, b + dy));
       if (!(L || R || U || D || corner.some(Boolean))) {
-        if (a > 0 && a < C.W - 1 && (a * 7 + b * 13) % 17 === 0 && !(g.boss && g.boss.stages.some(q => Math.abs(q.at[0] - a) < 3 && Math.abs(q.at[1] - b) < 3))) { x.globalAlpha = 0.75; x.drawImage(S.sprite(WORLDS[g.level === null ? Math.max(0, p) % WORLDS.length : worldOf(g.level)].deco[(a + b) % 3], color), X0, Y0); x.globalAlpha = 1; }
+        if (a > 0 && a < C.W - 1 && (a * 7 + b * 13) % 17 === 0 && !(g.boss && g.boss.stages.some(q => Math.abs(q.at[0] - a) < 3 && Math.abs(q.at[1] - b) < 3))) { x.globalAlpha = 0.75; x.imageSmoothingEnabled = false; x.drawImage(S.sprite(WORLDS[g.level === null ? Math.max(0, p) % WORLDS.length : worldOf(g.level)].deco[(a + b) % 3], color), X0, Y0, F2, F2); x.globalAlpha = 1; }
         continue;
       }
-      for (let j = 0; j < P; j++) for (let i = 0; i < P; i++) {
-        let edge = 99, along = 5;
-        if (L && i < BAND) { edge = i; along = j; }
-        if (R && P - 1 - i < BAND && P - 1 - i < edge) { edge = P - 1 - i; along = j; }
-        if (U && j < BAND && j < edge) { edge = j; along = i; }
-        if (D && P - 1 - j < BAND && P - 1 - j < edge) { edge = P - 1 - j; along = i; }
+      for (let j = 0; j < F2; j++) for (let i = 0; i < F2; i++) {
+        let edge = 99, along = 10, side = '';
+        const near = (on, d, t, s) => { if (on && d < EDGE && d < edge) { edge = d; along = t; side = s; } };
+        near(L, i, j, 'L'); near(R, F2 - 1 - i, j, 'R'); near(U, j, i, 'U'); near(D, F2 - 1 - j, i, 'D');
         if (edge === 99) {
-          const lo = i < BAND, hi = i >= P - BAND, up = j < BAND, dn = j >= P - BAND;
-          if (!((corner[0] && lo && up) || (corner[1] && hi && up) || (corner[2] && lo && dn) || (corner[3] && hi && dn))) continue;
-          edge = 2;
+          const lo = i < EDGE, hi = i >= F2 - EDGE, up = j < EDGE, dn = j >= F2 - EDGE;
+          [[lo && up, i, j], [hi && up, F2 - 1 - i, j], [lo && dn, i, F2 - 1 - j], [hi && dn, F2 - 1 - i, F2 - 1 - j]].forEach(([on, dx, dy], k) => { if (corner[k] && on && Math.max(dx, dy) < edge) { edge = Math.max(dx, dy); side = k < 2 ? 'U' : 'D'; along = dx > dy ? j : i; } });
         }
-        if (spike) { if ((edge === 0 && along % 4 !== 1) || (edge === 1 && along % 4 === 3)) continue; }
-        else if (style === 0) { if (along === 0 && (edge < 2 || edge === 4)) continue; }
-        else if (style === 1) { if ((edge === 0 && along % 4 === 0) || (along === 0 && edge > 2)) continue; }
-        else if (edge > 0 && edge < 4 && (along + edge) % 6 === 0) continue;
-        x.fillStyle = spike ? risk : color; x.fillRect(X0 + i, Y0 + j, 1, 1);
+        const wx = a * F2 + i, wy = b * F2 - j, noise = V.brick(wx >> 1, wy >> 1);
+        let ink;
+        if (spike) { // Stacheln behalten ihre Zaehne und die Farbe der Gefahr
+          if (edge === 99 || (edge < 2 && (along >> 1) % 4 !== 1) || (edge >= 2 && edge < 4 && (along >> 1) % 4 === 3)) continue; ink = risk;
+        } else if (edge === 99) ink = V.brick(wx >> 2, wy >> 2) && noise ? tone.crumb : tone.core;
+        else {
+          if (edge === 0 || edge === EDGE - 1) ink = tone.line;
+          else if (side === 'D') ink = edge < 6 ? tone.deep : edge < 8 ? tone.low : tone.base;
+          else if (side === 'U') ink = edge < 3 ? tone.glint : edge < 6 ? tone.high : edge < 8 ? tone.base : tone.low;
+          else ink = edge < 3 ? tone.high : edge < 7 ? tone.base : tone.low;
+          if (edge > 0 && edge < EDGE - 1) {
+            if (style === 0) { if (along === 0) ink = tone.line; else if ((along === 5 || along === 18) && edge === 4) ink = tone.glint; else if ((along === 5 || along === 18) && edge === 5) ink = tone.deep; }
+            else if (style === 1) { if (edge === 5 || (edge < 5 && along % 12 === 0) || (edge > 5 && (along + 6) % 12 === 0)) ink = tone.deep; }
+            else if (noise && V.brick(wx >> 2, wy >> 2)) ink = edge < 4 ? tone.base : tone.deep; else if ((wx * 7 + wy * 3) % 23 === 0) ink = tone.high;
+          }
+        }
+        x.fillStyle = ink; x.fillRect(X0 + i, Y0 + j, 1, 1);
       }
     }
     return c;
