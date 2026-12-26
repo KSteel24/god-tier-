@@ -38,8 +38,41 @@ const PLAN = [
   { name: 'Hetzjagd', hunt: 3.5, h: 30, moves: 9, tour: 27, portals: 2, plates: 6, spikes: 7, spitters: 1, hard: [39, 44] },
   { name: 'Pfeilmeer', h: 32, moves: 9, tour: 27, portals: 1, plates: 4, spitters: 3, spikes: 6, rhythm: 3, drones: 2, hard: [43, 49] },
   { name: 'Herz der Jagd', hunt: 4, h: 36, moves: 10, tour: 30, portals: 2, plates: 7, spitters: 3, spikes: 7, rhythm: 2, drones: 2, hard: [48, 64] },
+  // Welt 4, Eisgewoelbe: Prallplatten im Takt der Stacheln und Raeder
+  { name: 'Kalter Atem', h: 20, moves: 7, tour: 16, plates: 4, rhythm: 2, spikes: 2, hard: [20, 25] },
+  { name: 'Eiszapfen', h: 18, moves: 7, tour: 15, spikes: 7, rhythm: 3, hard: [24, 29] },
+  { name: 'Schlittschuh', h: 26, moves: 8, tour: 21, plates: 9, spikes: 4, hard: [28, 33] },
+  { name: 'Frostuhr', h: 22, moves: 7, tour: 18, rhythm: 5, drones: 3, spikes: 3, hard: [32, 37] },
+  { name: 'Spiegelsee', h: 27, moves: 8, tour: 21, portals: 2, rhythm: 3, spikes: 5, drones: 1, hard: [36, 41] },
+  { name: 'Lawine', hunt: 3.5, h: 28, moves: 8, tour: 24, plates: 7, spikes: 7, rhythm: 1, hard: [40, 45] },
+  { name: 'Raureif', h: 25, moves: 8, tour: 21, plates: 5, rhythm: 4, drones: 4, spikes: 6, hard: [44, 49] },
+  { name: 'Eisbrecher', h: 34, moves: 10, tour: 28, plates: 8, spitters: 3, spikes: 6, drones: 1, hard: [48, 53] },
+  { name: 'Gletscherspalte', h: 30, moves: 9, tour: 25, portals: 1, plates: 4, rhythm: 4, drones: 4, spikes: 7, hard: [52, 57] },
+  { name: 'Herz aus Eis', h: 38, moves: 10, tour: 32, portals: 2, plates: 8, spitters: 2, rhythm: 4, drones: 3, spikes: 7, hard: [56, 72] },
+  // Welt 5, Pilzgarten: Portale, hinter denen geschossen wird
+  { name: 'Sporenpfad', h: 21, moves: 7, tour: 17, portals: 1, spitters: 2, spikes: 2, hard: [21, 26] },
+  { name: 'Giftige Beete', h: 19, moves: 7, tour: 15, portals: 2, spikes: 8, hard: [25, 30] },
+  { name: 'Wurzelwerk', h: 24, moves: 8, tour: 20, spitters: 4, plates: 3, spikes: 4, hard: [29, 34] },
+  { name: 'Hutdach', h: 27, moves: 8, tour: 22, portals: 3, drones: 3, spikes: 4, hard: [33, 38] },
+  { name: 'Myzel', hunt: 3.5, h: 24, moves: 8, tour: 21, portals: 2, spikes: 8, spitters: 1, hard: [37, 42] },
+  { name: 'Moderteich', h: 25, moves: 8, tour: 21, spitters: 3, drones: 4, rhythm: 2, spikes: 6, hard: [41, 46] },
+  { name: 'Hexenring', h: 30, moves: 9, tour: 25, portals: 3, plates: 7, spitters: 2, spikes: 7, hard: [45, 50] },
+  { name: 'Leuchtkappen', h: 28, moves: 9, tour: 24, portals: 1, spitters: 5, rhythm: 3, spikes: 7, hard: [49, 54] },
+  { name: 'Faulgrund', hunt: 4, h: 34, moves: 10, tour: 28, plates: 6, spitters: 2, drones: 3, spikes: 9, hard: [53, 58] },
+  { name: 'Herz im Moder', h: 38, moves: 10, tour: 32, portals: 3, plates: 5, spitters: 4, rhythm: 3, drones: 3, spikes: 8, hard: [58, 74] },
+  // Welt 6, Glutkern: alles auf einmal, dichter und mit Irrlicht
+  { name: 'Aschetor', h: 20, moves: 7, tour: 16, spitters: 2, rhythm: 2, spikes: 3, plates: 3, hard: [22, 27] },
+  { name: 'Funkenflug', hunt: 3.5, h: 21, moves: 7, tour: 18, plates: 6, spikes: 5, hard: [26, 31] },
+  { name: 'Schmelzofen', h: 22, moves: 7, tour: 18, drones: 5, spikes: 5, rhythm: 1, hard: [30, 35] },
+  { name: 'Schlackengang', h: 27, moves: 8, tour: 22, portals: 2, spitters: 3, plates: 5, spikes: 5, hard: [34, 39] },
+  { name: 'Glutregen', h: 24, moves: 8, tour: 20, spitters: 4, rhythm: 4, spikes: 6, hard: [38, 43] },
+  { name: 'Feuerjagd', hunt: 4, h: 28, moves: 8, tour: 24, portals: 2, plates: 3, drones: 2, spikes: 8, hard: [42, 47] },
+  { name: 'Hammerwerk', h: 30, moves: 8, tour: 24, plates: 4, rhythm: 4, drones: 4, spikes: 8, hard: [46, 51] },
+  { name: 'Lavastrom', h: 35, moves: 10, tour: 29, portals: 1, plates: 9, spitters: 3, drones: 2, spikes: 8, hard: [50, 56] },
+  { name: 'Kernschmelze', h: 31, moves: 9, tour: 26, portals: 3, spitters: 4, rhythm: 4, drones: 4, spikes: 8, hard: [55, 61] },
+  { name: 'Herz der Glut', hunt: 4, h: 38, moves: 10, tour: 32, portals: 2, plates: 6, spitters: 3, rhythm: 2, drones: 2, spikes: 12, hard: [60, 80] },
 ];
-const { flee } = require('./flee.js');
+const { flee, run } = require('./flee.js'), likeness = require('./likeness.js');
 const CH = { [T.EMPTY]: '.', [T.WALL]: '#', [T.SPIKE]: 'x', [T.RHYTHM]: 'R', [T.RISE]: '/', [T.FALL]: '~' }, char = t => C.isPortal(t) ? String(C.pairOf(t) + 1) : CH[t];
 const hazards = map => [...map.join('')].filter(c => 'xRHV<>^v'.includes(c)).length;
 // Wie viele Kreise ein zielloser Spieler hoechstens findet: jedes Level soll die Lichtschlinge anbieten
@@ -103,13 +136,16 @@ function draft(seed, plan) {
   if (plan.hunt && !flee(level)) return null;
   const tour = C.tour(level).length, hard = tour + hazards(level.map), [lo, hi] = plan.hard || [0, 1e9];
   if (hard <= lo || hard >= hi || a.moves > plan.moves * 1.6 || circles(level) < 3) return null;
+  if (!plan.hunt && [0.25, 0.6].some(think => (run(level, C.tour(level), think) || {}).stars !== 3)) return null; // mit echten Gegnern nachgeflogen
+  const idle = C.loadLevel(level, 0); for (let k = 0; k < 400; k++) C.tick(idle, 0.05); if (idle.dead) return null;
+  if (have.some(l => l.name !== plan.name && likeness(l, level) > 0.55)) return null; // kein Zwilling eines vorhandenen Levels
   return { level, value: cells.length / 12 - Math.abs(tour - plan.tour), tour, moves: a.moves };
 }
 
 const have = require('../levels.js');
 function build(i) {
-  const plan = PLAN[i]; let best = null;
-  for (let seed = 1, n = 0; seed <= 60000 && n < 8; seed++) {
+  const plan = PLAN[i], end = Date.now() + 480000; let best = null;
+  for (let seed = +process.env.SEED || 1, n = 0; seed <= 60000 && n < 8 && (!best || Date.now() < end); seed++) {
     const d = draft(seed * 7919 + i, plan);
     if (d) n++;
     if (d && (!best || d.value > best.value)) best = d;

@@ -24,6 +24,9 @@ test('coats: every boss has its own colour, never the colour of danger, of the h
   for (const h of C.HEROES.filter(Boolean)) { const all = ids.map(id => V.coat(id, h.risk || '#1ff0d0', h.color)); for (let i = 0; i < 3; i++) for (let j = 0; j < i; j++) assert.ok(far(all[i], all[j]) > 90, h.id + all); }
   for (const h of C.HEROES.filter(Boolean)) for (const id of ids) { const risk = h.risk || '#1ff0d0', c = V.coat(id, risk, h.color); assert.ok(far(c, risk) >= 120, `${h.id} ${id} risk`); assert.ok(far(c, h.color) >= 90, `${h.id} ${id} hero ${far(c, h.color)}`); assert.ok(far(c, '#ffe600') >= 100, 'finds'); }
 });
+test('coats: the returning guardians wear another colour than before and than each other', () => {
+  for (const h of C.HEROES.filter(Boolean)) { const risk = h.risk || '#1ff0d0', all = ['golem', 'zyklop', 'medusa'].map(id => [V.coat(id, risk, h.color), V.coat(id + 2, risk, h.color)]); for (const [a, c] of all) { assert.ok(far(a, c) >= 60, h.id + a + c); assert.ok(far(c, risk) >= 120 && far(c, h.color) >= 90 && far(c, '#ffe600') >= 100, h.id + c); } for (let i = 0; i < 3; i++) for (let j = 0; j < i; j++) assert.ok(far(all[i][1], all[j][1]) > 80, h.id + all); }
+});
 test('entrance: short, giant, roars with its name, then steps down to exactly its place; calm mode stands still', () => {
   assert.ok(V.OPENING > 1.8 && V.OPENING <= 3 && V.ROAR < V.OPENING);
   for (const id of BOSSES.map(b => b.boss)) {

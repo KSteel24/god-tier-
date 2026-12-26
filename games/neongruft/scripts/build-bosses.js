@@ -7,7 +7,12 @@ const PLAN = [
   { name: 'Der Golem', boss: 'golem', plates: 0, spikes: 4, stages: [[1, 0], [2, 0], [2, 0]] },      // [Raeder, Speier]
   { name: 'Der Zyklop', boss: 'zyklop', plates: 4, spikes: 4, stages: [[1, 0], [1, 1], [2, 1]] },
   { name: 'Die Medusa', boss: 'medusa', plates: 2, spikes: 5, stages: [[0, 2], [1, 1], [1, 2]] },
+  // Rueckkehr in Welt 4 bis 6: rage = schaerfere Schlagfolge aus fight.js
+  { name: 'Der Frostgolem', boss: 'golem', rage: 1, plates: 2, spikes: 5, stages: [[1, 1], [2, 0], [2, 1]] },
+  { name: 'Der Moderzyklop', boss: 'zyklop', rage: 1, plates: 3, spikes: 5, stages: [[1, 1], [2, 0], [1, 2]] },
+  { name: 'Die Glutmedusa', boss: 'medusa', rage: 1, plates: 4, spikes: 5, stages: [[1, 1], [1, 1], [2, 1]] },
 ];
+const have = require('../bosses.js'); // was es schon gibt, bleibt stehen (Rekorde haengen daran)
 const CH = { [T.WALL]: '#', [T.SPIKE]: 'x', [T.RISE]: '/', [T.FALL]: '~' }, H = 17;
 // Gerade freie Strecken ab vier Feldern: hier kann etwas patrouillieren oder schiessen
 function lines(map) {
@@ -58,7 +63,7 @@ function draft(seed, plan) {
   const cells = C.analyze({ map: flat(map) }).cells.filter(([x, y]) => map[y][x] === '.'), stars = [];
   for (const [lo, hi] of [[1, 6], [6, 12], [12, 18]]) { const l = cells.filter(([, y]) => y >= lo && y < hi); if (!l.length) return null; stars.push(l[C.int(s, 0, l.length - 1)]); }
   for (const [x, y] of stars) map[y][x] = '*';
-  return { name: plan.name, boss: plan.boss, map: flat(map), stages, open: C.loopRoute(C.loadLevel({ map: flat(map) }, 0), C.around(stages[0].at)).length };
+  return { name: plan.name, boss: plan.boss, rage: plan.rage, map: flat(map), stages, open: C.loopRoute(C.loadLevel({ map: flat(map) }, 0), C.around(stages[0].at)).length };
 }
 // Je Waechter ein eigener Prozess, bis zu 15 Minuten Suche, der Entwurf mit der passendsten Oeffnung gewinnt
 if (process.argv[2]) { // Nummer des Waechters
@@ -67,15 +72,15 @@ if (process.argv[2]) { // Nummer des Waechters
   console.error(PLAN[i].name, n, 'Entwuerfe, gescheitert an Stufe', K); process.stdout.write(JSON.stringify(best)); return;
 }
 const run = i => new Promise((ok, no) => require('node:child_process').execFile(process.execPath, [__filename, String(i)], (e, out, log) => { console.log((log || '').trim()); return e ? no(e) : ok(JSON.parse(out)); }));
-Promise.all(PLAN.map((_, i) => run(i + 0))).then(out => {
+Promise.all(PLAN.map((p, i) => have.find(b => b.name === p.name) || run(i))).then(out => {
 if (out.some(b => !b)) throw new Error('kein Entwurf: ' + out.map(b => !!b));
 const rows = (m, pad) => m.map(r => `${pad}'${r}'`).join(',\n');
 fs.writeFileSync(path.join(__dirname, '..', 'bosses.js'), `'use strict';
 // Erzeugt mit scripts/build-bosses.js, von core.test.js bewiesen. Karte wie in levels.js; at = Blockmitte des Waechters, y ab unten
 (function (root) {
-  const BOSSES = [\n${out.map(b => `    { name: '${b.name}', boss: '${b.boss}', lesson: 'duel', map: [\n${rows(b.map, '      ')}], stages: [\n${b.stages.map(q => `      { at: [${q.at}], map: [\n${rows(q.map, '        ')}] }`).join(',\n')}] }`).join(',\n')},\n  ];
+  const BOSSES = [\n${out.map(b => `    { name: '${b.name}', boss: '${b.boss}',${b.rage ? ' rage: 1,' : ''} lesson: 'duel', map: [\n${rows(b.map, '      ')}], stages: [\n${b.stages.map(q => `      { at: [${q.at}], map: [\n${rows(q.map, '        ')}] }`).join(',\n')}] }`).join(',\n')},\n  ];
   if (typeof module !== 'undefined') module.exports = BOSSES;
   else root.BOSSES = BOSSES;
 })(this);\n`);
-console.log(out.map(b => `${b.name}: Oeffnung in ${b.open}`).join('\n'));
+console.log(out.map(b => `${b.name}: Oeffnung in ${b.open || 'bleibt'}`).join('\n'));
 });

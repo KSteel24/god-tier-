@@ -9,7 +9,7 @@ const song = (key, x = {}) => ({ key, part: 0, rate: 1, ...x });
 
 test('music: at least five tiers and every boss sound clearly different, the old tune is still the first', () => {
   assert.ok(M.TIERS.length >= 5 && new Set(M.TIERS).size === M.TIERS.length); assert.strictEqual(M.TIERS[0], 'gruft');
-  assert.deepStrictEqual(Object.keys(M.BOSS).sort(), ['golem', 'medusa', 'zyklop']);
+  assert.deepStrictEqual(Object.keys(M.BOSS).sort(), ['golem', 'golem2', 'medusa', 'medusa2', 'zyklop', 'zyklop2']);
   const all = [...M.TIERS, ...Object.values(M.BOSS)]; assert.strictEqual(new Set(all).size, all.length);
   for (const a of all) for (const b of all) if (a < b) { const x = tune(a), y = tune(b), same = x.filter((v, i) => v && v === y[i]).length / x.filter(Boolean).length; assert.ok(same < 0.1, `${a} ${b} ${same}`); }
   for (let n = 0; n < 20; n++) assert.notStrictEqual(M.tier(n), M.tier(n + 1)); assert.strictEqual(M.tier(0), 'gruft');
@@ -49,7 +49,7 @@ test('music: the faster the flood, the faster the tune', () => { const n = r => 
 test('music: the game uses one player, cuts it off when it leaves the play, sleeps in the background, works offline', () => {
   const game = read('game.js'), html = read('index.html'), sw = read('sw.js');
   assert.match(game, /N = window\.Songs/); assert.strictEqual(game.match(/N\.pull\(/g).length, 1); assert.doesNotMatch(game, /const BASS/);
-  assert.match(game, /function hush/); assert.match(game, /document\.hidden\) \{[^}]*hush\(\)[^}]*ac\.suspend/); assert.match(game, /N\.BOSS\[g\.boss\.id\]/); assert.match(game, /'flug:'/); assert.match(game, /'sieg'/);
+  assert.match(game, /function hush/); assert.match(game, /document\.hidden\) \{[^}]*hush\(\)[^}]*ac\.suspend/); assert.match(game, /N\.BOSS\[g\.boss\.look\]/); assert.match(game, /'flug:'/); assert.match(game, /'sieg'/);
   assert.match(sw, /'\.\/music\.js'/); assert.match(sw, /'v25'/); assert.ok(html.indexOf('music.js') > 0 && html.indexOf('music.js') < html.indexOf('game.js')); assert.doesNotMatch(read('music.js'), /https?:|document|fetch|new Audio\(/);
 });
 test('music: after a silence the new tune starts at once, without a stray note of the old one', () => {

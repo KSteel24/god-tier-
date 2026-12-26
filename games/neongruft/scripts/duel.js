@@ -8,7 +8,7 @@ function duel(level, { seed = 1, phase = 0, delay = 0.3, pause = 0.25, blind = f
   let peak = 0, ready = 0.4, moves = 0, route = null, key = '', knew = 0; const kinds = new Set(), shots = new Set(), hits = [];
   if (idle) C.move(g, C.bossRoute(g)[0]);
   for (let n = 0; g.et < limit && !g.won && !g.dead; n++) {
-    const w0 = process.hrtime.bigint(); C.run(g, 1 / hz); peak = Math.max(peak, Number(process.hrtime.bigint() - w0) / 1e6); for (const a of g.boss.attacks) { kinds.add(a.kind); shots.add(a.t0 + a.kind); }
+    const w0 = process.hrtime.bigint(); C.run(g, 1 / hz); peak = Math.max(peak, Number(process.hrtime.bigint() - w0) / 1e6); for (const a of g.boss.attacks) { kinds.add(a.kind); shots.add(a); }
     if (idle || g.fly > 0 || g.et < ready || g.et < g.boss.stone) continue;
     const now = g.boss.attacks.filter(a => a.t0 + delay <= g.et + 1e-6), news = now.length !== knew; if (!news && n % Math.max(1, Math.floor(hz / 20))) continue; // auf Neues sofort nach delay, sonst alle 50 ms
     knew = now.length; const k = [g.x, g.y, g.turn, g.boss.hp].join(); if (k !== key) { key = k; route = C.bossRoute(g); }

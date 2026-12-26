@@ -229,8 +229,9 @@ test('levels: analyze flags a trap and an unreachable star', () => {
 });
 
 const LEVELS = require('./levels.js');
-test('levels: three worlds with ten levels each, every one provably solvable, no softlock, all stars and dots reachable', () => {
-  assert.deepStrictEqual([LEVELS.length, C.WORLD], [30, 10]); assert.strictEqual(new Set(LEVELS.map(l => l.name)).size, 30);
+const WORLDS = 4; // so viele Welten sind fertig
+test('levels: ten levels and a guardian for every world, every one provably solvable, no softlock, all stars and dots reachable', () => {
+  assert.deepStrictEqual([LEVELS.length, C.WORLD], [10 * WORLDS, 10]); assert.strictEqual(new Set(LEVELS.map(l => l.name)).size, LEVELS.length); assert.strictEqual(BOSSES.length, WORLDS);
   LEVELS.forEach((level, i) => {
     assert.ok(level.map.every(r => r.length === W), `width level ${i + 1}`);
     const a = C.analyze(level);
@@ -254,21 +255,29 @@ test('levels: tour through all three stars to the exit survives with real enemie
 const hazards = l => [...l.map.join('')].filter(c => 'xRHV<>^v'.includes(c)).length, has = (l, chars) => [...l.map.join('')].some(c => chars.includes(c));
 test('levels: difficulty rises inside every world, only a level that teaches something new may take a breath', () => {
   const hard = LEVELS.map(l => C.tour(l).length + hazards(l));
-  for (let w = 0; w < 30; w += 10) {
+  for (let w = 0; w < LEVELS.length; w += 10) {
     const list = LEVELS.slice(w, w + 10).map((l, i) => [l, hard[w + i]]).filter(([l], i) => !w || !l.lesson || !i);
     for (let i = 1; i < list.length; i++) assert.ok(list[i][1] > list[i - 1][1], `world ${w / 10 + 1}: ${hard.slice(w, w + 10)}`);
   }
-  assert.ok(hard[29] > hard[19] && hard[19] > hard[9], 'the last level of each world is harder than the one before: ' + hard.join());
+  for (let w = 19; w < LEVELS.length; w += 10) assert.ok(hard[w] > hard[w - 10], 'the last level of each world is harder than the one before: ' + hard.join());
   for (let i = 1; i < 10; i++) assert.ok(hard[i] - hard[i - 1] <= 8, `world 1 rises gently: ${hard.slice(0, 10)}`);
+  for (let i = 31; i < LEVELS.length; i++) if (i % 10) assert.ok(hard[i] - hard[i - 1] <= 12, `rises gently: level ${i + 1} ${hard.slice(30)}`);
+  for (let w = 30; w < LEVELS.length; w += 10) assert.ok(hard[w] < 30, 'every world begins with a breath');
+});
+test('levels: every new level is its own: no near copy of another, neighbours differ in what threatens, every world mixes all the old ideas', () => {
+  const like = require('./scripts/likeness.js'); assert.strictEqual(like(LEVELS[4], LEVELS[4]), 1); assert.strictEqual(like(LEVELS[4], { map: LEVELS[4].map.map(r => [...r].reverse().join('')) }), 1, 'a mirror image is a copy');
+  for (let i = 30; i < LEVELS.length; i++) for (let j = 0; j < i; j++) { const k = like(LEVELS[i], LEVELS[j]); assert.ok(k < 0.6, `levels ${i + 1} and ${j + 1} look alike: ${k.toFixed(2)}`); }
+  const kind = l => ['/~', '123', '<>^v', 'R', 'HV', 'x'].map(c => has(l, c) ? 1 : 0).join('') + !!l.hunt + l.map.length; for (let i = 31; i < LEVELS.length; i++) assert.notStrictEqual(kind(LEVELS[i]), kind(LEVELS[i - 1]), `level ${i + 1} repeats its neighbour`);
+  for (let w = 30; w < LEVELS.length; w += 10) for (const c of ['/~', '123', '<>^v', 'R', 'HV']) assert.ok(LEVELS.slice(w, w + 10).filter(l => has(l, c)).length >= 2, `world ${w / 10 + 1} ${c}`);
 });
 test('levels: worlds 2 and 3 bring plates, portals and spitters one after the other, world 1 knows none', () => {
   const first = c => LEVELS.findIndex(l => has(l, c)); assert.deepStrictEqual([first('/~'), first('123'), first('<>^v')], [10, 13, 20]);
-  for (const [i, l] of LEVELS.entries()) if (i > 9) assert.ok(has(l, i < 20 ? '/~123' : '<>^v/~123') || l.hunt, l.name);
-  for (const c of ['/~', '123']) assert.ok(LEVELS.slice(10, 20).filter(l => has(l, c)).length > 4); assert.ok(LEVELS.slice(20).filter(l => has(l, '<>^v')).length > 5);
+  for (const [i, l] of LEVELS.entries()) if (i > 9 && i < 30) assert.ok(has(l, i < 20 ? '/~123' : '<>^v/~123') || l.hunt, l.name);
+  for (const c of ['/~', '123']) assert.ok(LEVELS.slice(10, 20).filter(l => has(l, c)).length > 4); assert.ok(LEVELS.slice(20, 30).filter(l => has(l, '<>^v')).length > 5);
 });
 test('levels: what was not rebuilt is unchanged, records stay true', () => {
   const hash = l => require('node:crypto').createHash('sha256').update(l.map.join()).digest('hex').slice(0, 12);
-  assert.deepStrictEqual([3, 8].map(i => hash(LEVELS[i])), ['f50091a6d6db', '43067d3b0fe1']); assert.deepStrictEqual(C.REBUILT, [4, 5, 6, 9]);
+  assert.deepStrictEqual([3, 8].map(i => hash(LEVELS[i])), ['f50091a6d6db', '43067d3b0fe1']); assert.strictEqual(hash({ map: LEVELS.slice(0, 30).map(l => l.map.join()) }), '87e893d4d9b3', 'the first thirty stand'); assert.strictEqual(hash({ map: BOSSES.slice(0, 3).flatMap(b => [b, ...b.stages]).map(q => q.map.join()) }), '0556751b28f7'); assert.deepStrictEqual(C.REBUILT, [4, 5, 6, 9]);
 });
 test('progress: rebuilt levels keep stars and open doors, only their old record starts again, once', () => {
   const old = { world: 1, unlocked: 12, stars: Array(30).fill(2), scores: Array(30).fill(700) }, p = C.progress(old, 30);
@@ -276,8 +285,14 @@ test('progress: rebuilt levels keep stars and open doors, only their old record 
   assert.deepStrictEqual(C.progress({ ...old, tuned: 1 }, 30).scores, old.scores, 'only once');
   assert.deepStrictEqual(C.progress({ ...old, scores: Array(30).fill(0) }, 30).scores, Array(30).fill(0), 'unplayed stays unplayed');
 });
+test('progress: who finished the thirty old levels finds world 4 open, stars, records and guardians stay', () => {
+  const old = { world: 1, tuned: 1, unlocked: 29, stars: Array(30).fill(3), scores: Array(30).fill(700) }, p = C.progress(old, 60);
+  assert.deepStrictEqual([p.unlocked, p.stars.length, p.stars.slice(0, 30), p.scores.slice(0, 30), p.scores[30]], [30, 60, old.stars, old.scores, 0]);
+  assert.strictEqual(C.progress({ ...old, unlocked: 29, scores: [...Array(29).fill(700), 0] }, 60).unlocked, 29); assert.strictEqual(C.progress({ ...old, unlocked: 12, scores: [...Array(12).fill(5), ...Array(18).fill(0)] }, 60).unlocked, 12);
+  assert.deepStrictEqual(C.cleanGuards([[3, 900], [2, 5], [1, 4]], 6), [[3, 900], [2, 5], [1, 4], [0, 0], [0, 0], [0, 0]]);
+});
 test('lessons: every new idea has its own lesson at its first level, no other level interrupts', () => {
-  assert.deepStrictEqual(LEVELS.map(l => l.lesson || ''), ['swipe', 'loop', 'aim', '', '', '', '', '', '', '', 'plate', '', '', 'portal', '', '', '', '', '', '', 'spit', '', '', 'hunt', '', '', '', '', '', '']);
+  assert.deepStrictEqual(LEVELS.map(l => l.lesson || ''), ['swipe', 'loop', 'aim', '', '', '', '', '', '', '', 'plate', '', '', 'portal', '', '', '', '', '', '', 'spit', '', '', 'hunt', '', '', '', '', '', '', ...Array(LEVELS.length - 30).fill('')]);
   assert.deepStrictEqual(C.LESSONS, ['swipe', 'loop', 'aim', 'plate', 'portal', 'spit', 'hunt', 'duel']);
   const g = C.loadLevel(LEVELS[1], 1), way = C.loopRoute(g);
   assert.ok(way.length <= 6, way.join());
@@ -831,10 +846,10 @@ test('hunter: a circle around it holds it for a while and pays', () => {
   const g = hall(4); C.move(g, 'right'); C.move(g, 'up'); C.move(g, 'left'); Object.assign(g.hunter, { stun: 0, at: [6, 1], way: g.hunter.way.slice(5) }); const r = C.move(g, 'down');
   assert.ok(r.blast.bound); assert.ok(g.hunter.stun > 3); const at = String(C.hunterPos(g.hunter)); g.x = 13; g.y = 5; wait(g, 2); assert.strictEqual(String(C.hunterPos(g.hunter)), at); assert.ok(!g.dead);
 });
-test('levels: the hunter has its own lesson, turns up in four levels of world 3; quick players escape with all stars, dawdlers do not', () => {
-  const hunted = LEVELS.flatMap((l, i) => l.hunt ? [i] : []); assert.deepStrictEqual(hunted, [23, 25, 27, 29]); assert.strictEqual(LEVELS[23].lesson, 'hunt');
+test('levels: the hunter has its own lesson, turns up in four levels of world 3 and some later ones; quick players escape with all stars, dawdlers do not', () => {
+  const hunted = LEVELS.flatMap((l, i) => l.hunt ? [i] : []); assert.deepStrictEqual(hunted, [23, 25, 27, 29, 35, 44, 48, 51, 55, 59].filter(i => i < LEVELS.length)); assert.strictEqual(LEVELS[23].lesson, 'hunt');
   // Fluchtwege aus scripts/flee.js, hier mit den echten Regeln nachgeflogen
-  const { run } = require('./scripts/flee.js'), WAYS = { 23: 'LLDRLLUDRDUDLLUDRLRUU', 25: 'LURURULRDDLRDLULUDRDULLU', 27: 'LULRUULDRDULULUDRDLURUULULU', 29: 'RUULULURULDRUDLULRURULU' };
+  const { run } = require('./scripts/flee.js'), WAYS = { 23: 'LLDRLLUDRDUDLLUDRLRUU', 25: 'LURURULRDDLRDLULUDRDULLU', 27: 'LULRUULDRDULULUDRDLURUULULU', 29: 'RUULULURULDRUDLULRURULU', 35: 'LRULURDLRDULUDDLURUULU', 44: 'LURULURURUDLURULURULULU', 48: 'RUULULDLUDRDLUULULULRURDLUULU', 51: 'RLULDDRLURUURLURU', 55: 'RLURULDLURUDRULUULU' };
   const word = { U: 'up', D: 'down', L: 'left', R: 'right' };
   for (const i of hunted) {
     const way = [...WAYS[i]].map(c => word[c]);
@@ -883,7 +898,7 @@ const BOSSES = require('./bosses.js');
 const F = require('./fight.js'), duel = require('./scripts/duel.js');
 const weary = g => { g.boss.open = 1e9; g.boss.attacks = []; g.invuln = 9; return g; }; // erschoepft und ohne feste Gefahr: nur die Schlinge zaehlt
 test('guardians: one per world, three phases with two hits each, only a circle around the tired one hurts', () => {
-  assert.deepStrictEqual(BOSSES.map(b => b.boss), ['golem', 'zyklop', 'medusa']);
+  assert.deepStrictEqual(BOSSES.map(b => b.boss + (b.rage || '')), ['golem', 'zyklop', 'medusa', 'golem1', 'zyklop1', 'medusa1'].slice(0, WORLDS)); assert.strictEqual(new Set(BOSSES.map(b => b.name)).size, WORLDS);
   for (const [i, b] of BOSSES.entries()) {
     const g = C.loadLevel(b, 30 + i); assert.deepStrictEqual([g.boss.hp, g.boss.at, g.grid.flat().includes(T.EXIT)], [6, b.stages[0].at, false]);
     assert.strictEqual(g.grid.flat().filter(t => t === T.STAR).length, 3); assert.strictEqual(g.grid[g.y - 1][g.x], T.WALL);
@@ -931,9 +946,14 @@ test('fight: fair and demanding. A bot with human reactions beats every guardian
       const r = duel(b, { seed }); wins += r.won; r.kinds.forEach(k => kinds.add(k)); assert.ok(!r.won || (r.t > 25 && r.shots >= 8), `${b.boss} seed ${seed}: ${JSON.stringify(r)}`);
       assert.ok(duel(b, { seed, blind: true }).dead, `${b.boss} seed ${seed} blind`); const still = duel(b, { seed, idle: true }); assert.ok(still.dead && still.t < 9, `${b.boss} seed ${seed} idle`);
     }
-    for (let seed = 11; seed <= 40; seed++) wins += duel(b, { seed }).won; assert.ok(wins >= 36, `${b.boss}: ${wins} of 40`); assert.ok(kinds.size >= 2, [...kinds].join());
+    for (let seed = 11; seed <= 40; seed++) wins += duel(b, { seed }).won; assert.ok(wins >= (b.rage ? 32 : 36), `${b.boss}: ${wins} of 40`); assert.ok(kinds.size >= 2, [...kinds].join());
     let slow = 0; for (let seed = 1; seed <= 10; seed++) slow += duel(b, { seed, pause: 0.45, shield: 1 }).won; assert.ok(slow >= 5, `${b.boss}: slow hands with one shield win ${slow} of 10`);
   }
+});
+test('fight: the guardians of worlds 4 to 6 come back angrier: more blows and less rest in every phase, never a shorter warning than a hand needs', () => {
+  for (const id in F.STYLE) for (let k = 0; k < 3; k++) { const a = F.STYLE[id][k], r = F.RAGE[id][k]; assert.ok(r.gap < a.gap && r.open < a.open && r.warn >= 0.8 && r.list.flat().length > a.list.flat().length, id + k); const own = new Set(F.STYLE[id].flatMap(p => p.list.flat())); assert.ok(r.list.flat().every(q => own.has(q)), 'the same guardian'); }
+  for (const b of BOSSES) { const g = C.loadLevel(b, 60); assert.strictEqual(F.style(g.boss), (b.rage ? F.RAGE : F.STYLE)[b.boss][0]); assert.strictEqual(g.boss.look, b.boss + (b.rage ? 2 : '')); }
+  const rate = b => { let n = 0, t = 0; for (let seed = 1; seed <= 10; seed++) { const r = duel(b, { seed }); n += r.shots; t += r.t; } return n / t; }; for (let i = 0; i < WORLDS - 3; i++) assert.ok(rate(BOSSES[i + 3]) > rate(BOSSES[i]) * 1.08, BOSSES[i + 3].name);
 });
 test('guardians: every stage has at least four dangers and the last one more than the first, their spikes cannot be blasted away', () => {
   const danger = m => [...m.join('')].filter(c => 'xRHV<>^v'.includes(c)).length;
@@ -949,7 +969,7 @@ test('guardians: stars and scores live in their own place of the save, damaged d
 test('fight: the same at 30, 60 and 120 pictures a second: human bot wins, same tempo', () => {
   const duel = require('./scripts/duel.js');
   for (const b of require('./bosses.js')) {
-    const mean = [30, 60, 120].map(hz => { const all = Array.from({ length: 20 }, (_, i) => duel(b, { seed: i + 1, hz })); assert.ok(all.filter(r => r.won).length >= 17, `${b.name} ${hz} Hz`); return all.reduce((n, r) => n + r.shots / r.t, 0) / all.length; });
+    const mean = [30, 60, 120].map(hz => { const all = Array.from({ length: 20 }, (_, i) => duel(b, { seed: i + 1, hz })); assert.ok(all.filter(r => r.won).length >= (b.rage ? 15 : 17), `${b.name} ${hz} Hz`); return all.reduce((n, r) => n + r.shots / r.t, 0) / all.length; });
     for (const m of mean) assert.ok(Math.abs(m / mean[1] - 1) < 0.08, `${b.name}: blows per second ${mean.map(n => n.toFixed(3))}`);
   }
 });

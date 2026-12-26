@@ -15,6 +15,9 @@
     { name: 'DIE GRUFT', walls: null, deco: ['urn', 'candle', 'arch'], side: 'column' },
     { name: 'DAS FEDERWERK', walls: [['#4a66ff', 0], ['#2fa14f', 2], ['#8b55ff', 0]], deco: ['coil', 'crank', 'valve'], side: 'column' },
     { name: 'DIE HETZJAGD', walls: [['#d32a55', 1], ['#8b55ff', 0], ['#2fa14f', 2]], deco: ['eye', 'claw', 'skull'], side: 'ruin' },
+    { name: 'DAS EISGEWÖLBE', walls: [['#98d0f0', 1], ['#6d86a8', 2], ['#b9b5b6', 0]], deco: ['crystal', 'icicle', 'lantern'], side: 'column' },
+    { name: 'DER PILZGARTEN', walls: [['#8f9c3a', 2], ['#b5647f', 0], ['#2fa14f', 2]], deco: ['shroom', 'fern', 'snail'], side: 'ruin' },
+    { name: 'DER GLUTKERN', walls: [['#bd4128', 1], ['#c8b8a4', 0], ['#d32a55', 1]], deco: ['flame', 'anvil', 'bone'], side: 'ruin' },
   ];
   const N_LEVELS = LEVELS.length, stageOf = i => LEVELS[i] || BOSSES[i - N_LEVELS]; // hinter den Leveln folgt je Welt ein Waechter
   const worldOf = i => i < N_LEVELS ? Math.floor(i / C.WORLD) : i - N_LEVELS;
@@ -58,7 +61,7 @@
   let touch = null, aimDir = '', keyAim = false, blasts = [], orbs = [], hint = null, log = [], ghost = [], day = '', banked = 0, boonAt = 0, view = save.hero, lesson = null;
   let freeze = 0, rings = [], hits = null, bumped = 9, bumpDir = [0, 0], opened = 9, flying = [], fresh = { star: 9, coin: 9, mult: 9 }, goal = null, tally = null, springs = [], embers = [], climb = null, guard = null, entry = null, set = null, loud = false, toast = null;
   const skin = () => C.HEROES[save.hero]; // nur Aussehen; Kraefte stecken in g.hero
-  const danger = () => skin().risk || CYAN, coat = (id = g.boss.id) => V.coat(id, danger(), skin().color); // jeder Waechter hat seine Farbe, Angriffe tragen die der Gefahr
+  const danger = () => skin().risk || CYAN, coat = (id = g.boss.look) => V.coat(id, danger(), skin().color); // jeder Waechter hat seine Farbe, Angriffe tragen die der Gefahr
   // Mauern heben sich von der Figur und ihrer Gefahrenfarbe ab
   const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), apart = (a, b) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i])), alike = (a, b) => apart(a, b) < 120;
   function theme(n) {
@@ -126,7 +129,7 @@
     if (screen === 'over' && g.boss && g.won) return guard.fall >= 1.75 || (goal && goal.shown) ? { key: 'sieg', part: 0 } : null; // erst nach dem letzten Einschlag
     if ((screen !== 'play' && screen !== 'boon') || mode === 'demo') return null;
     if (entry && entry.t < V.ROAR && !calm()) return null; // seine Musik setzt mit dem Bruellen ein
-    if (g.boss) return g.boss.hp ? { key: N.BOSS[g.boss.id], part: K.phase(g.boss) } : null; // Untergang: Stille
+    if (g.boss) return g.boss.hp ? { key: N.BOSS[g.boss.look], part: K.phase(g.boss) } : null; // Untergang: Stille
     const ebene = c => N.tier(Math.floor(c / C.RISE_EVERY));
     if (climb && g.rise) return { key: 'flug:' + g.rise.section, song: 'flug', part: 0, then: ebene(g.rise.section), left: (g.rise.len - g.rise.s) / g.rise.speed };
     // Gefahr macht schneller: Flut oder Jaeger
@@ -387,8 +390,8 @@
   function beaten(s) {
     const slot = save.guards[level - N_LEVELS], first = !slot[1], record = s > slot[1]; if (first) save.coins += GUARD_COINS; guard.paid = first;
     slot[0] = Math.max(slot[0], g.stars); slot[1] = Math.max(slot[1], s); persist();
-    goal = { t: calm() ? -1.6 : -3.1, show: () => { const w = level - N_LEVELS, more = w + 1 < WORLDS.length;
-      panel(stageOf(level).name.toUpperCase() + ' BESIEGT', 2, [...(H - safeTop - safeBottom > 600 ? [trophy(g.boss.id)] : []), earned(g.stars), counted(s), ...(first ? [el('p', 'row', icon('coin', 2), ...label('+' + GUARD_COINS, 2))] : []), record ? line('NEUER REKORD') : line('REKORD ' + slot[1])], [
+    goal = { t: calm() ? -1.6 : -3.1, show: () => { const w = level - N_LEVELS, more = w + 1 < BOSSES.length;
+      panel(stageOf(level).name.toUpperCase() + ' BESIEGT', 2, [...(H - safeTop - safeBottom > 600 ? [trophy(g.boss.id, g.boss.look)] : []), earned(g.stars), counted(s), ...(first ? [el('p', 'row', icon('coin', 2), ...label('+' + GUARD_COINS, 2))] : []), record ? line('NEUER REKORD') : line('REKORD ' + slot[1])], [
         more ? ['WELT ' + (w + 2), () => worldMap(w + 1), true] : ['ENDLOS SPIELEN', () => start('endless'), true], ['NOCHMAL', () => start('level', level)], ['KARTE', () => worldMap(w)]]); } };
   }
   function showWin(s, record) {
@@ -461,7 +464,7 @@
   const line = s => el('p', '', ...label(s, 2));
   const big = n => el('p', '', ...label(String(n), 5));
   function counted(n) { const p = big(calm() ? n : 0); if (!calm()) { p.lastChild.textContent = n; tally = { p, n, t: 0, at: 0 }; } return p; }
-  const trophy = id => { const ink = inkOf(coat(id)), f = M.still(id), c = pixels(120, 104, 1, (x, k) => M.runs(f, (i, j, n, v) => { x.fillStyle = v === 5 ? '#000' : ink[TONE[v]]; x.fillRect((60 + i * 2) * k, (52 + j * 2) * k, 2 * n * k, 2 * k); })); return el('p', 'row', c); };
+  const trophy = (id, look) => { const ink = inkOf(coat(look)), f = M.still(id), c = pixels(120, 104, 1, (x, k) => M.runs(f, (i, j, n, v) => { x.fillStyle = v === 5 ? '#000' : ink[TONE[v]]; x.fillRect((60 + i * 2) * k, (52 + j * 2) * k, 2 * n * k, 2 * k); })); return el('p', 'row', c); };
   const earned = n => { const r = starRow(n, 4); if (!calm()) { r.classList.add('earn'); for (let i = 0; i < n; i++) tone(660 * 2 ** (i * 4 / 12), 0.22, 'square', 0.1, 0, 0.15 + i * 0.16); } return r; };
   const starRow = (n, scale) => { const r = el('p', 'row'); for (let i = 0; i < 3; i++) r.append(icon(i < n ? 'star' : 'starOff', scale)); r.append(el('span', 'sr', `${n} von 3 Sternen`)); return r; };
   function button(s, fn, main, extra = [], size = main ? 3 : 2) {
@@ -572,7 +575,7 @@
         const lit = save.scores[first + i - 1] > 0; c.fillStyle = lit ? YELLOW : '#5c4a00';
         for (const [x, y, s] of J.trail(at(i - 1), at(i), 29)) c.fillRect(Math.round((x - s / 2) * k), Math.round((y - s / 2) * k), s * k, s * k);
       }
-      const shut = save.unlocked < first + N - 1, x = at(9)[0], l = WORLDS[w].side, B2 = BOSSES[w].boss, face = M.still(B2), ink = inkOf(coat(B2)), awake = save.scores[first + N - 1] > 0;
+      const shut = save.unlocked < first + N - 1, x = at(9)[0], l = WORLDS[w].side, B2 = BOSSES[w].boss, face = M.still(B2), ink = inkOf(coat(B2 + (BOSSES[w].rage ? 2 : ''))), awake = save.scores[first + N - 1] > 0;
       B.draw(c, 'gate', (x - 46) * k, 0, 2 * k, shut); B.draw(c, l, (x - (l === 'ruin' ? 112 : 126)) * k, (l === 'ruin' ? 26 : 0) * k, 2 * k, shut); c.globalAlpha = awake ? 1 : 0.35; M.runs(face, (i, j, n, v) => { c.fillStyle = v === 5 ? '#000' : ink[TONE[v]]; c.fillRect((x + 90 + i * 2) * k, (52 + j * 2) * k, 2 * n * k, 2 * k); }); c.globalAlpha = 1;
     });
     const map = el('div', 'map', back); map.style.width = wide + 'px'; map.style.height = high + 'px';
@@ -630,7 +633,7 @@
       const L = open(a - 1, b), R = open(a + 1, b), U = open(a, b + 1), D = open(a, b - 1);
       const corner = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([dx, dy]) => open(a + dx, b + dy));
       if (!(L || R || U || D || corner.some(Boolean))) {
-        if (a > 0 && a < C.W - 1 && (a * 7 + b * 13) % 17 === 0 && !(g.boss && g.boss.stages.some(q => Math.abs(q.at[0] - a) < 3 && Math.abs(q.at[1] - b) < 3))) { x.globalAlpha = 0.75; x.drawImage(S.sprite(WORLDS[g.level === null ? Math.max(0, p) % 3 : worldOf(g.level)].deco[(a + b) % 3], color), X0, Y0); x.globalAlpha = 1; }
+        if (a > 0 && a < C.W - 1 && (a * 7 + b * 13) % 17 === 0 && !(g.boss && g.boss.stages.some(q => Math.abs(q.at[0] - a) < 3 && Math.abs(q.at[1] - b) < 3))) { x.globalAlpha = 0.75; x.drawImage(S.sprite(WORLDS[g.level === null ? Math.max(0, p) % WORLDS.length : worldOf(g.level)].deco[(a + b) % 3], color), X0, Y0); x.globalAlpha = 1; }
         continue;
       }
       for (let j = 0; j < P; j++) for (let i = 0; i < P; i++) {
@@ -909,7 +912,7 @@
     const b = g.boss, z = set.heart, m0 = snap(W / 2 - 13.5 * z), t0 = snap(safeTop + 62);
     ctx.fillStyle = '#000'; ctx.fillRect(m0 - 6, t0 - 5, 27 * z + 12, 10 * z + 9);
     for (let k = 0; k < 3; k++) HEART.forEach((row, j) => [...row].forEach((c, i) => { if (c === '#') { const full = b.hp - k * 2; ctx.fillStyle = full > 1 || (full === 1 && i < 4) ? coat() : '#34343f'; ctx.fillRect(m0 + (k * 10 + i) * z, t0 + j * z, z, z); } }));
-    if (guard.tired) { ctx.fillStyle = YELLOW; ctx.fillRect(m0, t0 + 8 * z, snap(27 * z * Math.min(1, (b.open - g.et) / K.STYLE[b.id][K.phase(b)].open)), 2 * z); } else if (b.hp) for (let k = 0; k < K.ARMOR; k++) { ctx.fillStyle = k < b.armor ? GHOST : '#24242c'; ctx.fillRect(m0 + k * 14 * z, t0 + 8 * z, 13 * z, 2 * z); }
+    if (guard.tired) { ctx.fillStyle = YELLOW; ctx.fillRect(m0, t0 + 8 * z, snap(27 * z * Math.min(1, (b.open - g.et) / K.style(b).open)), 2 * z); } else if (b.hp) for (let k = 0; k < K.ARMOR; k++) { ctx.fillStyle = k < b.armor ? GHOST : '#24242c'; ctx.fillRect(m0 + k * 14 * z, t0 + 8 * z, 13 * z, 2 * z); }
     const [x, y] = [X(guard.at[0] + 0.5), Y(guard.at[1] + 0.5)], m = 30, cx = Math.min(W - m, Math.max(m, x)), cy = Math.min(H - safeBottom - 150, Math.max(set.hud + 30, y));
     if (screen === 'play' && b.hp && Math.hypot(x - cx, y - cy) > cell && (calm() || clock % 0.8 < 0.55)) { ctx.save(); ctx.translate(snap(cx), snap(cy)); ctx.rotate(Math.round(Math.atan2(y - cy, x - cx) / (Math.PI / 4)) * Math.PI / 4 + Math.PI); ctx.drawImage(S.sprite('arrow', guard.tired ? YELLOW : coat()), -18, -18, 36, 36); ctx.restore(); }
   }
@@ -1077,7 +1080,7 @@
       const y = snap(y0 - (r + 1 - s) * cell), [color] = quiet || r > mid ? climb.to : climb.from; ctx.fillStyle = color;
       for (const side of [-1, 1]) {
         const x = snap(W / 2 + side * half - (side < 0 ? BAND * u : 0)); ctx.fillRect(x, y, BAND * u, 11 * u); ctx.fillRect(x + u, y + 11 * u, 3 * u, u);
-        if (((r * 7 + side) % 9 + 9) % 9 === 0) { ctx.globalAlpha = 0.75; ctx.drawImage(S.sprite(WORLDS[((r % 3) + 3) % 3].deco[(((r >> 2) % 3) + 3) % 3], color), snap(W / 2 + side * (half + 1.6 * cell) - cell / 2), y, cell, cell); ctx.globalAlpha = 1; }
+        if (((r * 7 + side) % 9 + 9) % 9 === 0) { ctx.globalAlpha = 0.75; ctx.drawImage(S.sprite(WORLDS[((r % 6) + 6) % 6].deco[(((r >> 2) % 3) + 3) % 3], color), snap(W / 2 + side * (half + 1.6 * cell) - cell / 2), y, cell, cell); ctx.globalAlpha = 1; }
       }
     }
     if (!quiet) { ctx.fillStyle = '#34343f'; for (let k = 0; k < 16; k++) { const n = (2 + k % 3) * cell, y = (grain(k) * (H + n) + s * cell * (1.2 + k % 4 * 0.25)) % (H + n) - n; ctx.fillRect(snap(W / 2 + (grain(k + 0.5) - 0.5) * 2 * (half - cell / 2)), snap(y), u, n); } }

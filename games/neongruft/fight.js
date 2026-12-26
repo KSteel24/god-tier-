@@ -19,8 +19,23 @@
       { list: [['venom'], ['snake', 'snake'], ['gaze'], ['snake', 'snake'], ['snake']], gap: 1.15, warn: 0.85, open: 4.4 },
       { list: [['venom'], ['snake', 'snake'], ['gaze', 'snake'], ['venom'], ['snake', 'snake', 'snake'], ['gaze'], ['snake', 'snake']], gap: 1.1, warn: 0.9, open: 3.8 }],
   };
+  // Rueckkehr in Welt 4 bis 6: dieselben Schlaege, dichter gesetzt und oefter verbunden
+  const RAGE = {
+    golem: [
+      { list: [['charge'], ['rock'], ['wave', 'rock'], ['charge'], ['rock']], gap: 1.25, warn: 0.95, open: 4.6 },
+      { list: [['charge'], ['rock'], ['wave', 'rock'], ['charge'], ['wave'], ['rock']], gap: 1.05, warn: 0.92, open: 4 },
+      { list: [['charge', 'rock'], ['wave2'], ['rock'], ['charge'], ['rock', 'charge'], ['wave'], ['rock']], gap: 0.92, warn: 0.9, open: 3.5 }],
+    zyklop: [
+      { list: [['ray'], ['fan'], ['orb'], ['ray'], ['sweep'], ['ray']], gap: 0.95, warn: 0.9, open: 4.6 },
+      { list: [['orb', 'ray'], ['fan'], ['sweep'], ['ray'], ['fan'], ['ray']], gap: 0.85, warn: 0.85, open: 4 },
+      { list: [['orb', 'ray'], ['sweep'], ['fan'], ['ray'], ['orb', 'fan'], ['sweep'], ['fan']], gap: 0.78, warn: 0.85, open: 3.5 }],
+    medusa: [
+      { list: [['snake'], ['snake', 'snake'], ['venom'], ['snake'], ['gaze'], ['snake', 'snake']], gap: 0.9, warn: 1, open: 4.6 },
+      { list: [['snake', 'snake'], ['snake'], ['gaze', 'snake'], ['snake', 'snake'], ['snake'], ['venom']], gap: 0.8, warn: 1, open: 4 },
+      { list: [['snake', 'snake'], ['snake', 'snake'], ['gaze', 'snake'], ['snake'], ['snake', 'snake'], ['venom'], ['snake'], ['snake', 'snake']], gap: 0.7, warn: 1, open: 3.5 }],
+  };
   const STARE = 0.55, WAVE = 7, SNAKE = 9, BODY = 5, RUN = 20;
-  const phase = b => Math.min(2, (HP - Math.max(1, b.hp)) >> 1), style = b => STYLE[b.id][phase(b)];
+  const phase = b => Math.min(2, (HP - Math.max(1, b.hp)) >> 1), style = b => (b.rage ? RAGE : STYLE)[b.id][phase(b)];
   const strike = a => a.t0 + a.warn, over = a => strike(a) + a.live, tired = (b, t) => t < b.open;
   function rand(b) { let t = (b.rng = (b.rng + 0x6D2B79F5) | 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
   const any = (b, list) => list[Math.floor(rand(b) * list.length)];
@@ -114,7 +129,7 @@
     b.tries = 0;
     const k = kinds.join('+'); (b.missed = b.missed || {})[k] = (b.missed[k] || 0) + 1; return 'skip';
   }
-  const arm = (id, stages, seed, k = 0) => ({ id, hp: HP - 2 * k, at: stages[k].at, stages, attacks: [], armor: ARMOR, beat: 0, tries: 0, cycle: 0, next: 1.1, open: 0, rng: seed | 0, stone: 0 });
+  const arm = (id, stages, seed, k = 0, rage = 0) => ({ id, rage, look: id + (rage ? 2 : ''), hp: HP - 2 * k, at: stages[k].at, stages, attacks: [], armor: ARMOR, beat: 0, tries: 0, cycle: 0, next: 1.1, open: 0, rng: seed | 0, stone: 0 });
   // Ein Augenblick Kampf. Die Folge laeuft weiter, auch wenn man stehen bleibt, und zielt immer dorthin, wo man steht
   function step(g, env) {
     const b = g.boss, t = g.et; if (!g.started || b.hp < 1) { b.next = t + 1; return; }
@@ -139,7 +154,7 @@
     b.hp--; b.open = 0; b.beat = 0; b.cycle = 0; const turn = b.hp % 2 === 0; b.next = t + (turn ? 2.2 : 0.9);
     return b.hp < 1 ? 'dead' : turn ? 'phase' : 'hit';
   }
-  const api = { HP, ARMOR, REACT, STONE, STYLE, BODY, phase, strike, over, tired, orbAt, runAt, angles, snakeAt, waves, hurts, caught, stares, escape, arm, step, strikeBoss };
+  const api = { HP, ARMOR, REACT, STONE, STYLE, RAGE, BODY, phase, style, strike, over, tired, orbAt, runAt, angles, snakeAt, waves, hurts, caught, stares, escape, arm, step, strikeBoss };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Fight = api;
 })(this);
