@@ -1,0 +1,19 @@
+{
+  "sheet": "boss_sheet.png",
+  "chromaKey": "#ff00ff",
+  "grid": { "columns": 8, "rows": 4 },
+  "animations": {
+    "idle":      { "frames": [0, 1], "fps": 4,  "loop": true },
+    "windup":    { "frames": [2],    "fps": 6,  "loop": false },
+    "attack":    { "frames": [3, 4], "fps": 10, "loop": false },
+    "hurt":      { "frames": [5],    "fps": 8,  "loop": false },
+    "exhausted": { "frames": [6],    "fps": 2,  "loop": true },
+    "roar":      { "frames": [7],    "fps": 6,  "loop": false }
+  },
+  "bosses": [
+    { "id": "pharao_totem",     "name": "Neon Pharao-Totem", "row": 0, "primaryColor": "#ffd700", "hp": 12, "attackPattern": "laser_cross" },
+    { "id": "cyber_skarabaeus", "name": "Cyber-Skarabäus",   "row": 1, "primaryColor": "#00e5ff", "hp": 15, "attackPattern": "dash_pincer" },
+    { "id": "magma_zyklop",     "name": "Magma-Zyklop",      "row": 2, "primaryColor": "#ff2a55", "hp": 18, "attackPattern": "shockwave_stomp" },
+    { "id": "schatten_krone",   "name": "Schatten-Krone",    "row": 3, "primaryColor": "#b84dff", "hp": 22, "attackPattern": "teleport_orb" }
+  ]
+}
