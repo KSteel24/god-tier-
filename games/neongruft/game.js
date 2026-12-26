@@ -523,8 +523,10 @@
   // Figuren: im Titel blaettern oder alle im Regal ansehen. Freie sind sofort gewaehlt, gesperrte zeigen Kraft und Preis
   const portrait = (h, size, frame = 'stand') => { const px = Math.round(size * dpr), c = document.createElement('canvas'); c.width = c.height = px; c.style.width = c.style.height = px / dpr + 'px'; c.setAttribute('aria-hidden', 'true');
     const shut = { stand: 'blink', face: 'wink' }[frame], x = c.getContext('2d');
-    c.lids = closed => { x.clearRect(0, 0, px, px); x.drawImage(A.sprite(h.id, closed ? shut : frame, px), 0, 0); }; c.lids(false);
-    if (shut in A.ART[h.id].frames) c.className = 'blinks'; return c;
+    const own = PAINTED[h.id];
+    c.lids = closed => { x.clearRect(0, 0, px, px); const img = painted(h.id); if (img) bust(x, img, 0, 0, px, px, closed ? 1 : 0, 4); else x.drawImage(A.sprite(h.id, closed && shut in A.ART[h.id].frames ? shut : frame, px), 0, 0); }; c.lids(false);
+    if (own && !painted(h.id)) own.addEventListener('load', () => c.lids(false), { once: true });
+    if (own || shut in A.ART[h.id].frames) c.className = 'blinks'; return c;
   };
   let lids = false; // Figuren mit eigenem Blinzelbild blinzeln auch in Titel und Auswahl
   function blinkMenu() { const now = !calm() && clock % 3.1 < 0.13; if (now !== lids) { lids = now; for (const c of menu.querySelectorAll('.blinks')) c.lids(now); } }
@@ -866,7 +868,7 @@
     if (img) picture(b.id, img, state, l, t, s, flash); else body(M.frame(b.id, state), l, t, s, inks, flash);
   }
   // Standbild fuer Karte und Siegtafel: das erste Bild des Bogens, mittig in ein Feld von w mal h, unten buendig
-  function bust(c, img, l, t, w, h) { const fw = img.naturalWidth / 8, fh = img.naturalHeight, k = Math.min(w / fw, h / fh); c.imageSmoothingEnabled = false; c.drawImage(img, 0, 0, fw, fh, l + (w - fw * k) / 2, t + h - fh * k, fw * k, fh * k); }
+  function bust(c, img, l, t, w, h, frame = 0, count = 8) { const fw = img.naturalWidth / count, fh = img.naturalHeight, k = Math.min(w / fw, h / fh); c.imageSmoothingEnabled = false; c.drawImage(img, frame * fw, 0, fw, fh, l + (w - fw * k) / 2, t + h - fh * k, fw * k, fh * k); }
   function body(f, l, t, s, inks, flash) { M.runs(f, (i, j, n, v) => { ctx.fillStyle = v === 5 ? '#000' : flash ? '#fff' : v === 6 ? '#aab0c8' : v === 7 ? '#565c74' : inks[TONE[v]]; ctx.fillRect(l + i * s, t + j * s, n * s, s); }); }
   // Der Riese im Auftritt: die Arena liegt im Dunkeln, sein Name schlaegt ein, dann schrumpft er an seinen Platz
   function drawEntry() {
@@ -1096,10 +1098,21 @@
       ctx.restore();
     }
   }
+  // Spielfiguren mit gemaltem Bild (assets/sprites/hero, 4 Bilder nebeneinander); die anderen zeichnet heroes.js
+  const PAINTED = Object.fromEntries(['shade', 'kunoichi', 'raijin', 'jackal', 'plague', 'mecha', 'astronaut', 'shinigami'].map(id => { const img = new Image(); img.src = 'assets/sprites/hero/' + id + '.png'; return [id, img]; }));
+  const painted = id => { const img = PAINTED[id]; return img && img.complete && img.naturalWidth ? img : null; };
+  const TALL = 1.35, HEAD = { up: 0, right: Math.PI / 2, down: Math.PI, left: -Math.PI / 2 }; // so viele Kacheln ist sie hoch
+  function drawPainted(img, x, y, stone) {
+    const own = F.pose(skin().id, heading(), landed, nose, calm()), dir = own && own.dir, w = img.naturalWidth / 4, h = img.naturalHeight, dh = TALL * cell, dw = dh * w / h;
+    ctx.save(); ctx.translate(X(x + 0.5), Y(y + 0.5)); ctx.rotate(dir ? HEAD[dir] : TURN[stand]); if (!dir && clock % 7 > 4.6) ctx.scale(-1, 1);
+    const at = [SB.hero(!!dir, landed, clock) * w, 0, w, h, -dw / 2, dir ? -dh / 2 : 6 * u - dh, dw, dh];
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(img, ...at); if (stone) { ctx.globalAlpha = 0.6; ctx.drawImage(white(skin().id, img), ...at); } ctx.restore();
+  }
   function drawHero() {
     if (g.dead && !anim) return;
     const [x, y] = heroAt(), ink = guard && g.boss.stone > g.et ? GHOST : skin().color; // versteinert ist man grau
     if (g.invuln > 0 && Math.floor(clock * 14) & 1) return;
+    const img = painted(skin().id); if (img) return drawPainted(img, x, y, ink === GHOST);
     const own = F.pose(skin().id, heading(), landed, nose, calm()); // zeigt in Flugrichtung oder steht an der Wand
     if (own) return own.dir ? stamp(own.name, x + 0.5, y + 0.5, ink, { up: -Math.PI / 2, down: Math.PI / 2 }[own.dir] || 0, own.dir === 'left' ? -1 : 1) : stamp(own.name, x + 0.5, y + 0.5, ink, TURN[stand]);
     const beat = clock % 3.1, name = landed < 0.09 ? 'land' : beat < 0.13 ? 'blink' : !calm() && Math.floor(clock * 2.6) & 1 ? 'idle' : 'stand';

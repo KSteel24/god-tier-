@@ -21,9 +21,9 @@ def keyed(path):
     a[..., 3] = np.where(bg | fringe, 0, 255)
     return Image.fromarray(a.astype(np.uint8), 'RGBA')
 
-def frames_of(sheet, row, cols, rows):
+def frames_of(sheet, row, cols, rows, first=0, count=None):
     w, h = sheet.width // cols, sheet.height // rows
-    cells = [sheet.crop((c * w, row * h, (c + 1) * w, (row + 1) * h)) for c in range(cols)]
+    cells = [sheet.crop((c * w, row * h, (c + 1) * w, (row + 1) * h)) for c in range(first, first + (count or cols))]
     cut = [c.crop(c.getchannel('A').point(lambda v: 255 if v > 127 else 0).getbbox()) for c in cells]
     fw, fh = max(c.width for c in cut) + 4, max(c.height for c in cut) + 4
     out = []
@@ -54,6 +54,18 @@ def main(out):
         atlas[b['id']] = {'frameWidth': w, 'frameHeight': h, 'frames': [[i * w, 0] for i in range(len(fr))]}
         left, feet, diff = check(fr)
         print(f"{b['id']}: {w}x{h}, Magenta-Reste {left}, Fusszeilen {sorted(feet)}, kleinster Bildunterschied {diff} Pixel")
+    heroes = out.parent / 'hero' if out.name == 'boss' else out / 'hero'
+    heroes.mkdir(parents=True, exist_ok=True)
+    for h in meta.get('heroes', []):                                     # je Figur 4 Bilder: stehen, blinzeln, fliegen, landen
+        sheet = sheets[h['sheet']] = sheets.get(h['sheet']) or keyed(SRC / h['sheet'])
+        fr = frames_of(sheet, h['row'], meta['grid']['columns'], meta['grid']['rows'], h['col'], 4)
+        w, hh = fr[0].size
+        strip = Image.new('RGBA', (w * 4, hh))
+        for i, f in enumerate(fr):
+            strip.paste(f, (i * w, 0))
+        strip.quantize(128, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(heroes / f"{h['id']}.png", optimize=True)
+        left, feet, diff = check(fr)
+        print(f"{h['id']}: {w}x{hh}, Magenta-Reste {left}, Fusszeilen {sorted(feet)}")
     (out / 'frames.json').write_text(json.dumps(atlas, indent=1), encoding='utf-8')
 
 if __name__ == '__main__':

@@ -140,5 +140,55 @@
       "primaryColor": "#4cc8f0",
       "sheet": "boss_sheet3.png"
     }
+  ],
+  "heroes": [
+    {
+      "id": "shade",
+      "sheet": "hero_sheet1.png",
+      "row": 0,
+      "col": 0
+    },
+    {
+      "id": "kunoichi",
+      "sheet": "hero_sheet1.png",
+      "row": 0,
+      "col": 4
+    },
+    {
+      "id": "raijin",
+      "sheet": "hero_sheet1.png",
+      "row": 1,
+      "col": 0
+    },
+    {
+      "id": "jackal",
+      "sheet": "hero_sheet1.png",
+      "row": 1,
+      "col": 4
+    },
+    {
+      "id": "plague",
+      "sheet": "hero_sheet1.png",
+      "row": 2,
+      "col": 0
+    },
+    {
+      "id": "mecha",
+      "sheet": "hero_sheet1.png",
+      "row": 2,
+      "col": 4
+    },
+    {
+      "id": "astronaut",
+      "sheet": "hero_sheet1.png",
+      "row": 3,
+      "col": 0
+    },
+    {
+      "id": "shinigami",
+      "sheet": "hero_sheet1.png",
+      "row": 3,
+      "col": 4
+    }
   ]
 }

@@ -16,6 +16,8 @@
     if (s.fall) { const k = Math.min(1, s.fall / 1.6); frame = 5; sx = 1 + 0.15 * k; sy = 1 - 0.4 * k; alpha = 1 - k * k; dx = shake(2); }
     return { frame, sx, sy, dx, alpha };
   }
-  const api = { pose, HIT };
+  // Spielfigur: 0 steht, 1 blinzelt, 2 fliegt, 3 landet
+  const hero = (flying, landed, clock) => flying ? 2 : landed < 0.2 ? 3 : clock % 3.1 < 0.13 ? 1 : 0;
+  const api = { pose, hero, HIT };
   if (typeof module !== 'undefined') module.exports = api; else root.SpriteBoss = api;
 })(typeof window === 'undefined' ? this : window);

@@ -17,3 +17,7 @@ test('spriteboss: he breathes, crouches before the blow, lunges with it and fade
 test('spriteboss: with reduced motion nothing breathes or shakes', () => {
   for (const x of [{}, { tired: true }, { hit: 0.1 }, { attacks: [atk], t: S - 0.05 }]) assert.deepStrictEqual(P.pose(state({ ...x, calm: true, clock: 1 })), P.pose(state({ ...x, calm: true, clock: 2.7 })));
 });
+test('spriteboss: the hero picture stands, blinks, flies and lands', () => {
+  assert.strictEqual(P.hero(false, 9, 1), 0); assert.strictEqual(P.hero(false, 9, 0.05), 1); assert.strictEqual(P.hero(true, 0, 1), 2);
+  assert.strictEqual(P.hero(false, 0.1, 1), 3); assert.strictEqual(P.hero(false, 9, 3.15), 1, 'blinks again after 3.1 s');
+});
