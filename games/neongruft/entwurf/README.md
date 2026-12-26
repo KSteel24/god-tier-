@@ -17,3 +17,5 @@ Plan-Eintraege fuer scripts/build-levels.js:
   { name: 'Schwarzer Graben', h: 36, moves: 10, tour: 30, portals: 2, spitters: 3, drones: 4, spikes: 9, hard: [57, 64] },
   { name: 'Herz der Tiefe', hunt: 4, h: 38, moves: 10, tour: 32, portals: 3, plates: 6, spitters: 3, rhythm: 3, drones: 3, spikes: 11, hard: [62, 84] },
 ```
+
+- vorlage-skorpion.png, vorlage-bosse.png: Bildvorlagen (mit Gemini erzeugt) fuer den Nachbau der Bosse in titans.js.
