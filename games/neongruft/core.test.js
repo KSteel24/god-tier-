@@ -229,7 +229,7 @@ test('levels: analyze flags a trap and an unreachable star', () => {
 });
 
 const LEVELS = require('./levels.js');
-const WORLDS = 5; // so viele Welten sind fertig
+const WORLDS = 6; // so viele Welten sind fertig
 test('levels: ten levels and a guardian for every world, every one provably solvable, no softlock, all stars and dots reachable', () => {
   assert.deepStrictEqual([LEVELS.length, C.WORLD], [10 * WORLDS, 10]); assert.strictEqual(new Set(LEVELS.map(l => l.name)).size, LEVELS.length); assert.strictEqual(BOSSES.length, WORLDS);
   LEVELS.forEach((level, i) => {

@@ -83,6 +83,6 @@ test('titans: real fights: at every strike the body strikes', () => {
 test('titans: the game uses them everywhere, the old heads are gone, offline they are there', () => {
   const S = require('./scene.js'), game = read('game.js'); for (const id of IDS) assert.ok(!S.ART[id], id);
   assert.match(game, /M = window\.Titans/); assert.match(game, /M\.frame\(g\.boss\.id/); assert.match(game, /t: g\.et/); assert.match(game, /M\.still\(/); assert.doesNotMatch(game, /B\.ART\[g\.boss\.id\]/);
-  assert.match(read('sw.js'), /'\.\/titans\.js'/); assert.match(read('sw.js'), /PREFIX \+ 'v26'/); const html = read('index.html'); assert.ok(html.indexOf('fight.js') < html.indexOf('titans.js') && html.indexOf('titans.js') < html.indexOf('game.js'));
+  assert.match(read('sw.js'), /'\.\/titans\.js'/); assert.match(read('sw.js'), /PREFIX \+ 'v27'/); const html = read('index.html'); assert.ok(html.indexOf('fight.js') < html.indexOf('titans.js') && html.indexOf('titans.js') < html.indexOf('game.js'));
   assert.doesNotMatch(read('titans.js'), /https?:|document|fetch/);
 });
