@@ -71,7 +71,7 @@
 
   // ---------- Was tut er gerade? ----------
   // Ausholen = genau die Ansagezeit, Schlag = ab dem Augenblick, in dem die Regel trifft. follow = so lange haelt die Schlagpose
-  const FOLLOW = 0.35, follow = a => a.kind === 'wave' ? Math.max(...a.fronts) + FOLLOW : a.kind === 'rock' ? 0.3 : a.kind === 'crack' ? FOLLOW + 0.15 : a.kind === 'spore' || a.kind === 'sprout' ? FOLLOW : a.kind === 'creep' ? 0.6 : a.kind === 'gust' || a.kind === 'spiral' ? FOLLOW : a.kind === 'swoop' ? a.far / K.SWOOP :  a.kind === 'orb' || a.kind === 'venom' || a.kind === 'snake' ? FOLLOW : a.live;
+  const FOLLOW = 0.35, follow = a => a.kind === 'wave' ? Math.max(...a.fronts) + FOLLOW : a.kind === 'rock' ? 0.3 : a.kind === 'crack' ? FOLLOW + 0.15 : a.kind === 'spore' || a.kind === 'sprout' ? FOLLOW : a.kind === 'sting' || a.kind === 'pinch' || a.kind === 'swirl' ? a.live : a.kind === 'creep' ? 0.6 : a.kind === 'gust' || a.kind === 'spiral' ? FOLLOW : a.kind === 'swoop' ? a.far / K.SWOOP :  a.kind === 'orb' || a.kind === 'venom' || a.kind === 'snake' ? FOLLOW : a.live;
   function act(attacks, t) {
     let best = null; const none = { attack: null, kind: '', step: 'idle', p: 0, q: 0 };
     for (const a of attacks) { const q = t - K.strike(a); if (q >= 0 && q <= follow(a) && (!best || q <= t - K.strike(best) || a.kind === 'charge')) best = a; }
@@ -362,7 +362,64 @@
     },
   };
 
-  const BODY = { golem, zyklop, medusa, wurm, pilz, drache };
+  // ---------- Skorpion: runder Panzer, Zangen, Stachelschwanz als Perlenkette ----------
+  const skorpion = {
+    jab(a, t) { return Math.min(a.spots.length - 1, Math.floor((t - K.strike(a)) / K.JAB)); }, // welcher Stich gerade faellt
+    gape(s) { const a = s.attacks.find(q => q.kind === 'pinch'); return !a ? 0.45 : s.t < K.strike(a) ? Math.min(1, (s.t - a.t0) / (a.warn * 0.6)) : Math.max(0, 1 - (s.t - K.strike(a)) * K.PINCH / a.reach); }, // wie weit die Zangen offen stehen
+    // Schwanz: Kette aus Gliedern entlang einer Kurve, am Ende Giftblase und Stachel in Richtung w
+    tail(pts, w, glow) {
+      const way = curve(pts.map(p => [p[0], p[1], 0]), 10), n = 6;
+      for (let k = 0; k < n; k++) { const [x, y] = way[Math.round(k / n * (way.length - 1))], r = 4.3 - k * 0.3; oval(x, y, r + 1, r + 1, INK.o); oval(x, y, r, r, INK['+']); oval(x - 1, y - 1, r * 0.55, r * 0.55, INK['#']); }
+      const [x, y] = way[way.length - 1]; oval(x, y, 4, 3.6, INK.o); oval(x, y, 3, 2.6, glow ? INK['*'] : INK['#']); spike(x + Math.cos(w) * 2, y - Math.sin(w) * 2, w, 7, 2, INK['+'], INK['*']);
+    },
+    // Zange: dicker Ballen mit zwei gebogenen Fingern und hellen Spitzen; w = wohin sie zeigt, gape = Oeffnung
+    claw(x, y, w, gape) {
+      const at = (a, r) => [x + Math.cos(a) * r, y - Math.sin(a) * r];
+      for (const d of [-1, 1]) { const o = gape * 0.45, mid = at(w + d * (0.75 + o), 7), tip = at(w + d * (0.08 + o), 10);
+        tube(curve([[...at(w + d * 0.9, 3), 2.8], [...mid, 2.4], [...tip, 0.6]], 7), 0); dot(Math.round(tip[0]), Math.round(tip[1]), INK['*']); }
+      oval(x, y, 5.5, 5, INK.o); oval(x, y, 4.5, 4, INK['+']); oval(x - 1, y - 1, 3.4, 3, INK['#']);
+    },
+    draw(s, A) {
+      const b = wave(s, 2.2), v = s.fall, warm = A.step === 'windup', [lx, ly] = s.look; let x = 0, y = 2 - Math.round(b * 0.7), gape = skorpion.gape(s), mouth = 0, shut = false, wide = false, hx = Math.round(lx), sink = 0, glow = 0, wilt = 0;
+      let T = [[6, -4], [17, -10 + b], [16, -22 + b * 1.5], [6 + wave(s, 1.6) * 2, -25 + b]], sting = Math.PI + 0.7, L = [-17, 9 + b], R = [17, 9 - b], wl = 4.55, wr = -1.4;
+      if (A.kind === 'sting') { // bäumt den Schwanz hoch auf, die Blase glueht, dann sticht er Stich fuer Stich
+        if (warm) { const k = soft(A.p * 1.4); T = [[6, -4], [mix(17, 14, k), mix(-10, -18, k)], [mix(16, 8, k), mix(-22, -28, k)], [mix(6, -2, k), mix(-25, -26, k)]]; sting = mix(Math.PI + 0.7, Math.PI * 1.5, k); y += 2 * k; glow = A.p > 0.5 && Math.floor(s.clock * 12) % 2 === 0; hx += shake(s, A.p > 0.7); wide = A.p > 0.6; }
+        else { const i = skorpion.jab(A.attack, s.t), q = A.q - i * K.JAB, out = q < 0.22 ? 1 : 0, side = i % 2 ? -1 : 1; T = out ? [[6, -4], [14, -24], [side * 10, -20], [side * 17, 13]] : [[6, -4], [17, -16], [10, -28], [-4, -24]]; sting = out ? -Math.PI / 2 - side * 0.25 : Math.PI * 1.35; glow = out; mouth = out ? 4 : 1; wide = true; y += out ? 1 : -1; x = -side * out; } }
+      else if (A.kind === 'pinch') { // breitet die Arme weit aus und schlaegt sie vor sich zusammen
+        if (warm) { const k = soft(A.p * 1.5); L = [mix(-17, -19, k), mix(9, -9, k)]; R = [-L[0], L[1]]; wl = mix(4.55, 2.6, k); wr = mix(-1.4, 0.55, k); x = shake(s, A.p > 0.75); mouth = A.p > 0.5 ? 2 : 0; wide = true; y -= Math.round(2 * k); }
+        else { L = [-13, 11]; R = [13, 11]; wl = 0.1; wr = Math.PI - 0.1; y += 3; mouth = 5; shut = false; wide = true; T = [[6, -4], [18, -12], [12, -27], [0, -27]]; sting = Math.PI * 1.4; } }
+      else if (A.kind === 'swirl') { // rammt die Zangen in den Sand und wirbelt, bis er versinkt
+        if (warm) { const k = soft(A.p * 1.6); L = [mix(-17, -15, k), mix(9, -14, k)]; R = [-L[0], L[1]]; wl = mix(4.55, 1.8, k); wr = mix(-1.4, 1.35, k); y -= Math.round(3 * k); gape = 0.2; T = [[6, -4], [19, -6], [23, -20], [15, -27]]; sting = 2.6; }
+        else { L = [-17, 14]; R = [17, 14]; wl = 4.55; wr = -1.4; gape = 0.1; sink = 1; y += 6; mouth = 2; const a = s.calm ? 1 : A.q * 16; T = [[6, -4], [Math.cos(a) * 16, -18], [Math.cos(a + 1.3) * 20, -8], [Math.cos(a + 2.6) * 18, 4]]; sting = -0.4; } }
+      if (roars(s)) { mouth = 7; wide = true; L = [-18, -9 + shake(s, 1)]; R = [18, -9 - shake(s, 1)]; wl = 2.2; wr = 0.9; gape = 1; T = [[6, -4], [17, -14], [13, -28], [1, -27]]; glow = 1; y -= 2; }
+      if (hurt(s)) { hx = 5; shut = true; mouth = 4; x = 3; L = [-18, -2]; R = [15, 14]; wl = 3; gape = 0.9; T = [[6, -4], [20, -4], [24, -16], [20, -26]]; sting = 1.9; }
+      if (s.tired) { y = 9; shut = true; mouth = 2; hx = -2; wilt = 1; L = [-18, 17]; R = [18, 17]; wl = 4.2; wr = -1.05; gape = 0.7; T = [[8, -2], [21, -4], [25, 9], [22, 17]]; sting = -1.2; }
+      if (v) { const k = Math.min(1, v / 0.9); x = shake(s, v < 0.8); shut = v > 0.4; wide = !shut; mouth = 6; y = Math.round(2 + 10 * k); L = [-18, mix(-10, 18, k)]; R = [18, mix(-14, 18, k)]; wl = mix(2, 4.3, k); wr = mix(1, -1.1, k); gape = 1 - k * 0.5; T = [[6, -4], [18, mix(-16, 0, k)], [mix(8, 25, k), mix(-28, 8, k)], [mix(-4, 23, k), mix(-22, 18, k)]]; sting = mix(4, -1.2, k); pen.crumble = Math.max(0, v - 0.7) * 1.15; }
+      pen.floor = 21; hx = Math.round(hx); x = Math.round(x);
+      const at = p => [p[0] + x, p[1] + y];
+      skorpion.tail(T.map(at), sting, glow);
+      // Beine: eines je Seite, steht fest auf dem Boden
+      for (const d of [-1, 1]) { const k = [d * 13 + x, 14 + Math.round(y * 0.3)]; tube([...curve([[d * 7 + x, 9 + y, 3], [...k, 2.6]], 6), ...curve([[...k, 2.6], [d * 11, 20, 1.8]], 6)], 0); spike(d * 11, 20, d > 0 ? -0.15 : Math.PI + 0.15, 5, 1.6, INK['+'], INK['*']); }
+      // Panzer: eine grosse Kuppel, darunter der Bauch
+      oval(x, y - 3, 16, 14, INK.o); oval(x, y - 3, 15, 13, INK['+']); oval(x - 1, y - 4, 13, 11, INK['#']);
+      for (let i = -9; i <= 9; i++) dot(x + i, y - 13 + Math.round(i * i / 34), INK['-']);
+      oval(x, y + 9, 9, 6, INK.o); oval(x, y + 9, 8, 5, INK['+']); oval(x - 1, y + 8, 6.5, 3.8, INK['#']); for (let i = -6; i <= 6; i++) dot(x + i, y + 11 - Math.round(i * i / 24), INK['-']);
+      if (s.phase) for (const [i, j] of [[-12, -7], [-11, -6], [-12, -5], [-11, -4], ...(s.phase > 1 ? [[11, 2], [12, 3], [11, 4], [10, 5]] : [])]) dot(x + i, y + j, INK.o);
+      // Arme und Zangen: aussen, klar vom Koerper getrennt
+      if (!(v > 1.1)) for (const [d, e, w] of [[-1, L, wl], [1, R, wr]]) { const sh = [x + d * 13, y - 3], el = [(sh[0] + x + e[0]) / 2 + d * 4, (sh[1] + e[1]) / 2]; tube(curve([[...sh, 2.8], [...el, 2.2], [x + e[0], e[1], 2.4]], 8), 0); skorpion.claw(x + e[0], e[1], w, gape); }
+      plate('pPlate', 0, s, x - 14, y - 5); plate('pPlate', 1, s, x + 14, y - 5);
+      // Kopf: gross, schraege weisse Augen, zwei Hauer
+      const fy = y + (wilt ? 3 : 0), fx = x + hx; oval(fx, fy, 10, 9, INK.o); oval(fx, fy, 9, 8, INK['+']); oval(fx - 1, fy - 1, 7.5, 6.5, INK['#']);
+      for (const d of [-1, 1]) for (let i = 0; i < 6; i++) { const px = fx + d * (2 + i), top = fy - 3 - Math.round(i * 0.55); dot(px, top - 1, INK.o); if (shut) { dot(px, fy - 2, INK.o); continue; } dot(px, top, INK.o); const h = (i === 0 || i === 5 ? 2 : 3) + (wide ? 1 : 0); for (let j = 1; j <= h; j++) dot(px, top + j, INK['*']); dot(px, top + h + 1, INK.o); if (i === 2 + (lx * d > 0.4 ? 1 : 0) && !wide) { dot(px, top + h, INK.o); dot(px, top + h - 1, INK.o); } }
+      const jaw = Math.max(1, Math.min(mouth, 6)); rect(fx - 4, fy + 3, 9, jaw, INK.o);
+      for (const d of [-1, 1]) { rect(fx + d * 3 - (d < 0 ? 1 : 0), fy + 3, 2, 3, INK['*']); dot(fx + d * 3, fy + 6, INK['*']); } if (mouth > 2) for (const i of [-1, 1]) dot(fx + i, fy + 2 + jaw, INK['*']);
+      if (sink) for (let i = -26; i <= 26; i += 2) { const h = Math.round(2 + 2 * Math.abs(Math.sin(i * 1.7 + (s.calm ? 0 : A.q * 30)))); rect(i, 21 - h, 2, h, i % 4 ? INK['+'] : INK['-']); }
+      if (!s.calm && A.kind === 'swirl' && A.step === 'strike') for (let k = 0; k < 12; k++) { const a = k * 0.52 + A.q * 9, r = 18 + (k % 3) * 5; rect(Math.cos(a) * r, 14 + Math.sin(a) * 5, 2, 2, INK['*']); }
+      pen.floor = 99;
+    },
+  };
+
+  const BODY = { golem, zyklop, medusa, wurm, pilz, drache, skorpion };
   // s = { at, attacks, t, clock, look: Richtung zum Spieler (y nach oben), armor, phase, tired, hit, chip, fall, roar, back: Sekunden seit dem Sturm, rise: 0..1, calm }
   function frame(id, s) {
     grid.fill(0); const rise = s.rise === undefined ? 1 : s.rise; Object.assign(pen, { x: 0, y: rise < 1 ? Math.round((1 - rise) * 40) : 0, floor: rise < 1 ? 19 : 99, stone: 99, crumble: 0, lost: 0 });
@@ -375,7 +432,7 @@
   const still = id => frame(id, REST);
   // Waagrechte Laeufe gleicher Farbe: put(x, y, Breite, Farbzahl), Ort in Bildpunkten ab der Mitte
   function runs(f, put) { for (let y = 0; y < N; y++) for (let x = 0; x < N;) { const v = f.grid[y * N + x]; let n = 1; while (x + n < N && f.grid[y * N + x + n] === v) n++; if (v) put(x - HALF, y - HALF, n, v); x += n; } }
-  const api = { N, INK, act, frame, still, runs, golem, zyklop, medusa, wurm, pilz, drache };
+  const api = { N, INK, act, frame, still, runs, golem, zyklop, medusa, wurm, pilz, drache, skorpion };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Titans = api;
 })(typeof window === 'undefined' ? this : window);

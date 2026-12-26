@@ -30,9 +30,13 @@
       { list: [['swoop'], ['breath'], ['spiral'], ['swoop'], ['gust'], ['breath']], gap: 0.85, warn: 0.95, open: 4.4 },
       { list: [['breath'], ['swoop'], ['gust'], ['swoop'], ['spiral'], ['breath'], ['swoop']], gap: 0.74, warn: 0.92, open: 3.9 },
       { list: [['gust'], ['swoop'], ['breath'], ['spiral'], ['swoop'], ['swoop'], ['gust', 'breath'], ['breath']], gap: 0.62, warn: 0.9, open: 3.4 }],
+    skorpion: [
+      { list: [['sting'], ['pinch'], ['sting'], ['swirl'], ['pinch']], gap: 0.95, warn: 0.95, open: 4.4 },
+      { list: [['pinch'], ['sting'], ['swirl'], ['pinch'], ['sting'], ['swirl']], gap: 0.82, warn: 0.92, open: 3.9 },
+      { list: [['swirl'], ['sting'], ['pinch'], ['swirl'], ['sting'], ['pinch', 'sting'], ['swirl']], gap: 0.72, warn: 0.9, open: 3.4 }],
   };
-  const PATIENT = { wurm: 1, pilz: 1, drache: 1 }; // ihre Schlaege bleiben lange im Feld: sie warten laenger auf eine faire Luecke, statt den Schlag auszulassen
-  const STARE = 0.55, WAVE = 7, SNAKE = 9, BODY = 5, RUN = 20, CRACK = 13, SPIKY = 0.5, POP = 0.6, SLEET = 18, FUSE = 0.3, GUST = 10, SWOOP = 21, BURN = 0.55, PUFF = 0.85;
+  const PATIENT = { wurm: 1, pilz: 1, drache: 1, skorpion: 1 }; // ihre Schlaege bleiben lange im Feld: sie warten laenger auf eine faire Luecke, statt den Schlag auszulassen
+  const STARE = 0.55, WAVE = 7, SNAKE = 9, BODY = 5, RUN = 20, CRACK = 13, SPIKY = 0.5, POP = 0.6, SLEET = 18, FUSE = 0.3, GUST = 10, SWOOP = 21, BURN = 0.55, PUFF = 0.85, JAB = 0.34, PINCH = 11, SWIRL = 7;
   const phase = b => Math.min(2, (HP - Math.max(1, b.hp)) >> 1), style = b => STYLE[b.id][phase(b)];
   const strike = a => a.t0 + a.warn, over = a => strike(a) + a.live, tired = (b, t) => t < b.open;
   function rand(b) { let t = (b.rng = (b.rng + 0x6D2B79F5) | 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
@@ -52,6 +56,8 @@
   const gustAt = (a, t) => (a.dir > 0 ? 0 : a.n - 1) + a.dir * (t - strike(a)) * GUST;
   const emberAt = (a, k, t) => { const q = Math.max(0, t - strike(a)), r = 1.4 + 2.5 * q, w = a.w0 + k * Math.PI * 2 / a.count + a.spin * q; return [a.at[0] + Math.cos(w) * r, a.at[1] + Math.sin(w) * r]; };
   const swoopAt = (a, t) => { const d = Math.max(0, t - strike(a)) * SWOOP; return [a.from[0] + Math.cos(a.angle) * d, a.from[1] + Math.sin(a.angle) * d]; };
+  const jawsAt = (a, t) => { const d = Math.max(0, a.reach - Math.max(0, t - strike(a)) * PINCH); return [a.meet - d, a.meet + d]; }; // die beiden Zangen
+  const swirlAt = (a, t) => a.reach - Math.max(0, t - strike(a)) * SWIRL; // Halbmesser des Strudels
   // Trifft der Angriff das Feld zur Zeit t? Ueber eine Stampfwelle fliegt man hinweg
   function hurts(a, x, y, t, flying) {
     if (t < strike(a) || t > over(a)) return false;
@@ -68,6 +74,9 @@
       case 'spore': return a.angles.some((_, k) => { const [p, q] = sporeAt(a, k, t); return Math.hypot(p - x, q - y) < PUFF; });
       case 'sprout': return a.arms.some((cells, i) => { const q = t - strike(a) - i * FUSE; return q >= 0 && q < 0.36 && cells.some(c => c[0] === x && c[1] === y); });
       case 'creep': return a.cells.some(c => c[0] === x && c[1] === y && t >= strike(a) + c[2] / a.pace);
+      case 'sting': return a.arms.some((cells, i) => { const q = t - strike(a) - i * JAB; return q >= 0 && q < 0.3 && cells.some(c => c[0] === x && c[1] === y); });
+      case 'pinch': return (a.axis === 'x' ? y : x) === a.line && jawsAt(a, t).some(p => Math.abs((a.axis === 'x' ? x : y) - p) < 0.8);
+      case 'swirl': { const r = swirlAt(a, t); return !flying && r >= -0.5 && Math.abs(Math.max(Math.abs(x - a.at[0]), Math.abs(y - a.at[1])) - Math.max(0, r)) < 0.5; }
       case 'breath': { const [d, off] = along(a, breathAt(a, t), x, y); return d > 0.8 && Math.hypot(x - a.at[0], y - a.at[1]) < a.reach && off < Math.max(0.6, d * a.half); }
       case 'gust': return !a.gaps.includes(a.axis === 'x' ? y : x) && Math.abs((a.axis === 'x' ? x : y) - gustAt(a, t)) < 0.8;
       case 'spiral': for (let k = 0; k < a.count; k++) { const [p, q] = emberAt(a, k, t); if (Math.hypot(p - x, q - y) < 0.8) return true; } return false;
@@ -139,6 +148,11 @@
       case 'creep': { const from = any(b, cells.filter(c => { const d = Math.abs(c[0] - me[0]) + Math.abs(c[1] - me[1]); return d < 6 && d > 1; })), most = 5 + p; if (!from) return null;
         const seen = new Map([[String(from), 0]]), out = [[...from, 0]]; for (const [x, y, d] of out) if (d < most) for (const [i, j] of Object.values(DIRS)) { const n = [x + i, y + j]; if (open(g, ...n) && !seen.has(String(n))) { seen.set(String(n), 1); out.push([...n, d + 1]); } }
         return { ...base, kind, warn: base.warn + 0.15, cells: out, pace: 7, live: most / 7 + 0.6 }; }
+      case 'sting': { const spots = [solo ? me : any(b, cells)], far = c => spots.every(o => Math.abs(o[0] - c[0]) + Math.abs(o[1] - c[1]) > 3);
+        for (let i = 0; i < (b.tries > 5 ? 0 : b.tries > 2 ? 1 : 1 + p); i++) { const c = any(b, cells.filter(far)); if (c) spots.push(c); }
+        return { ...base, kind, warn: base.warn + 0.1, at, spots, arms: spots.map(([x, y]) => [[x, y], ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([i, j]) => [x + i, y + j]).filter(c => open(g, ...c))]), live: (spots.length - 1) * JAB + 0.3 }; }
+      case 'pinch': { const axis = rand(b) < 0.5 ? 'x' : 'y', i = axis === 'x' ? 0 : 1, reach = 6; return { ...base, kind, warn: base.warn + 0.1, axis, line: me[1 - i], meet: me[i], reach, live: reach / PINCH + 0.25 }; }
+      case 'swirl': { const reach = 4.5 + 0.5 * p; return { ...base, kind, warn: base.warn + 0.2, at: (solo ? me : any(b, cells)).slice(), reach, live: reach / SWIRL + 0.2 }; }
       case 'breath': { const s = rand(b) < 0.5 ? 1 : -1, reach = Math.max(8 + p, Math.hypot(me[0] - at[0], me[1] - at[1]) + 2), live = 0.85 + 0.1 * p, turn = (0.85 + 0.15 * p) * s; return { ...base, kind, warn: base.warn + 0.25, at, angle: aim - turn * live * 0.45, turn, half: Math.min(0.25, 2.3 / reach), reach, live }; }
       case 'gust': { const axis = rand(b) < 0.5 ? 'x' : 'y', n = axis === 'x' ? g.grid[0].length : g.grid.length, rows = axis === 'x' ? g.grid.length : g.grid[0].length, own = me[axis === 'x' ? 1 : 0], gaps = [];
         for (const s of [-1, 1]) { const c = own + s * (2 + Math.floor(rand(b) * 3)); for (let k = c; k > 0 && k < rows - 1; k += s * (4 + (p > 1))) gaps.push(k, k + s); } return { ...base, kind, warn: base.warn + 0.1, axis, dir: rand(b) < 0.5 ? 1 : -1, n, gaps, live: (n - 1) / GUST }; }
@@ -183,7 +197,7 @@
     b.hp--; b.open = 0; b.beat = 0; b.cycle = 0; const turn = b.hp % 2 === 0; b.next = t + (turn ? 2.2 : 0.9);
     return b.hp < 1 ? 'dead' : turn ? 'phase' : 'hit';
   }
-  const api = { HP, ARMOR, REACT, STONE, STYLE, BODY, POP, CRACK, SPIKY, SWOOP, BURN, breathAt, gustAt, emberAt, swoopAt, FUSE, PUFF, sporeAt, design, phase, style, strike, over, tired, orbAt, runAt, angles, snakeAt, waves, popAt, sleetAt, hurts, caught, stares, escape, arm, step, strikeBoss };
+  const api = { HP, ARMOR, REACT, STONE, STYLE, JAB, PINCH, SWIRL, jawsAt, swirlAt, BODY, POP, CRACK, SPIKY, SWOOP, BURN, breathAt, gustAt, emberAt, swoopAt, FUSE, PUFF, sporeAt, design, phase, style, strike, over, tired, orbAt, runAt, angles, snakeAt, waves, popAt, sleetAt, hurts, caught, stares, escape, arm, step, strikeBoss };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Fight = api;
 })(this);

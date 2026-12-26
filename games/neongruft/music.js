@@ -87,13 +87,19 @@
       voice('square', 0.36, 0.036, 24, '0 . . . 7 . . . 6 . 7 . 3 . . .|8 . . . 15 . . . 14 . 12 . 8 . . .|5 . . . 12 . . . 11 . 12 . 17 . . .|19 . . . 14 . . . 11 . 7 . 2 . . .'),
       drums('B . . K . . K . B . . K . K S .'), drums('. . H . S . H H . . H . S . H .', { from: 1 }), voice('sawtooth', 0.3, 0.022, 24, 'b . . . . . . . c . . . . . . .', { from: 1 }),
       voice('square', 0.06, 0.022, 36, 'a b c A c b a b c A B A c b c A', { from: 2 }), drums('. K . . K . . K . K . . K . S S', { from: 2 })),
+    // Skorpion: lauernde Wueste in harmonischem Moll, Rassel und tiefe Trommel
+    sandsturm: song([0.14, 0.126, 0.114], -2, 16, [[0, 3, 7], [1, 5, 8], [-1, 4, 7], [0, 5, 8]],
+      voice('triangle', 0.2, 0.3, 0, 'a . . A a . . . a . b a . . c .'), voice('square', 0.11, 0.032, 24, '0 . 1 4 5 . 4 1 0 . . . . . . .|7 . 8 11 12 . 11 8 7 . . . . . . .|. . . . 12 13 12 11 8 . 7 . 5 . 4 .|5 . 4 1 0 . -1 . 0 . . . . . . .'),
+      drums('B . . T . . K . B . T . . . K .'), voice('sawtooth', 0.2, 0.026, 12, 'a . . . . . . b . . . . . . . .'),
+      drums('H H . H H . H . H H . H H . S .', { from: 1 }), voice('sine', 0.24, 0.06, 36, '. . . . . . . . 7 . 8 . 11 . 8 .', { from: 1 }),
+      voice('square', 0.06, 0.02, 36, '12 13 16 13 12 11 8 7 8 11 12 11 8 5 4 1', { from: 2 }), drums('. K . . K . . K . . K . K S S S', { from: 2 })),
     // Siegesfanfare: einmal, dann Stille
     sieg: { ...song(0.115, 0, 16, [[0, 4, 7], [5, 9, 12], [0, 4, 7]],
       voice('square', 0.2, 0.06, 24, '0 . 0 0 4 . 7 . 12 . . 7 12 . 16 .|17 . . 16 14 . 12 . 14 . 11 . 14 . 19 .|24 . . . . . . . . . . . . . . .'), voice('square', 0.2, 0.035, 24, '-5 . -5 -5 0 . 4 . 7 . . 4 7 . 12 .|12 . . 12 9 . 9 . 11 . 7 . 11 . 14 .|19 . . . . . . . . . . . . . . .'),
       voice('triangle', 0.24, 0.24, 0, 'a . . a a . c . a . . a a . c .', { bars: 'xx.' }), voice('triangle', 1.6, 0.2, 12, 'a . . . . . . . . . . . . . . .', { bars: '..x' }), voice('triangle', 1.4, 0.09, 24, 'b . c . A . B . C . . . . . . .', { bars: '..x' }),
       drums('K . . S K . S . K . . S K S S S', { bars: 'xx.' }), drums('B . . . . . . . . . . . . . . .', { bars: '..x' })), len: 48, once: true },
   };
-  const TIERS = ['gruft', 'kristall', 'glut', 'sumpf', 'stern', 'puls'], BOSS = { golem: 'stampf', zyklop: 'treib', medusa: 'schlang', wurm: 'tiefenfrost', pilz: 'pilzwalzer', drache: 'drachenritt' };
+  const TIERS = ['gruft', 'kristall', 'glut', 'sumpf', 'stern', 'puls'], BOSS = { golem: 'stampf', zyklop: 'treib', medusa: 'schlang', wurm: 'tiefenfrost', pilz: 'pilzwalzer', drache: 'drachenritt', skorpion: 'sandsturm' };
   const tier = n => TIERS[n % TIERS.length];
 
   // Alles, was in diesem Schritt neu erklingt; shift versetzt das Flugmotiv in die Tonart des naechsten Stuecks

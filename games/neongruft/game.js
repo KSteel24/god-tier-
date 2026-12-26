@@ -18,6 +18,7 @@
     { name: 'DAS EISGEWÖLBE', walls: [['#98d0f0', 1], ['#6d86a8', 2], ['#b9b5b6', 0]], deco: ['crystal', 'icicle', 'lantern'], side: 'column' },
     { name: 'DER PILZGARTEN', walls: [['#8f9c3a', 2], ['#b5647f', 0], ['#2fa14f', 2]], deco: ['shroom', 'fern', 'snail'], side: 'ruin' },
     { name: 'DER GLUTKERN', walls: [['#bd4128', 1], ['#c8b8a4', 0], ['#d32a55', 1]], deco: ['flame', 'anvil', 'bone'], side: 'ruin' },
+    { name: 'DAS SANDGRAB', walls: [['#cdb892', 1], ['#9a6a48', 2], ['#b9b5b6', 0]], deco: ['skull', 'bone', 'urn'], side: 'ruin' },
   ];
   const N_LEVELS = LEVELS.length, stageOf = i => LEVELS[i] || BOSSES[i - N_LEVELS]; // hinter den Leveln folgt je Welt ein Waechter
   const worldOf = i => i < N_LEVELS ? Math.floor(i / C.WORLD) : i - N_LEVELS;
@@ -31,7 +32,7 @@
   const GHOST = '#8a90a8', HOLD = 0.22;  // so lange muss der Finger ruhen, bis die Zeitlupe beginnt
   const HINTS = { loop: 'KREIS FLIEGEN SPRENGT ALLES DARIN', aim: 'FINGER HALTEN: ZEITLUPE UND ZIELEN', daily: 'GRAU: DEIN BESTER LAUF VON HEUTE' };
   const GUARD_COINS = 25, SHIELD_PRICE = 25, FREEZE_TIME = 5, MAGNET_TIME = 8;
-  const CAUSE = { rock: 'VOM FELS ERSCHLAGEN', wave: 'VON DER WELLE ERFASST', charge: 'ÜBERRANNT', ray: 'VOM STRAHL VERBRANNT', orb: 'VOM AUGE ERWISCHT', snake: 'GEBISSEN', venom: 'VERSTEINERT', crack: 'VON EISZACKEN ERFASST', dive: 'VERSCHLUNGEN', sleet: 'VOM HAGEL GETROFFEN', spore: 'VON SPOREN ERSTICKT', sprout: 'VOM ABLEGER GESPRENGT', creep: 'VON WURZELN GEPACKT', breath: 'VOM FEUER ERFASST', gust: 'VOM STURM ZERRISSEN', spiral: 'VON GLUT GETROFFEN', swoop: 'VOM DRACHEN GEPACKT', flood: 'VON DER FLUT GEHOLT', spike: 'IN DIE STACHELN', enemy: 'ERWISCHT', hunt: 'VOM IRRLICHT GEHOLT' };
+  const CAUSE = { rock: 'VOM FELS ERSCHLAGEN', wave: 'VON DER WELLE ERFASST', charge: 'ÜBERRANNT', ray: 'VOM STRAHL VERBRANNT', orb: 'VOM AUGE ERWISCHT', snake: 'GEBISSEN', venom: 'VERSTEINERT', crack: 'VON EISZACKEN ERFASST', dive: 'VERSCHLUNGEN', sleet: 'VOM HAGEL GETROFFEN', spore: 'VON SPOREN ERSTICKT', sprout: 'VOM ABLEGER GESPRENGT', creep: 'VON WURZELN GEPACKT', breath: 'VOM FEUER ERFASST', gust: 'VOM STURM ZERRISSEN', spiral: 'VON GLUT GETROFFEN', swoop: 'VOM DRACHEN GEPACKT', sting: 'VOM STACHEL GETROFFEN', pinch: 'VON ZANGEN ZERQUETSCHT', swirl: 'IM SANDSTRUDEL VERSUNKEN', flood: 'VON DER FLUT GEHOLT', spike: 'IN DIE STACHELN', enemy: 'ERWISCHT', hunt: 'VOM IRRLICHT GEHOLT' };
 
   // ---------- Spielstand ----------
   const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-'); };
@@ -302,7 +303,8 @@
   const VOICE = { golem: () => { tone(62, 1.1, 'sawtooth', 0.3, 38); tone(93, 0.9, 'square', 0.1, 50, 0.05); noise(1, 0.34, 420, 70); }, zyklop: () => { tone(150, 1, 'sawtooth', 0.22, 58); tone(76, 1, 'square', 0.14, 44, 0.04); noise(0.8, 0.26, 900, 160); }, medusa: () => { noise(1.1, 0.3, 7200, 2600); tone(760, 0.9, 'sawtooth', 0.1, 210); tone(804, 0.9, 'square', 0.05, 190, 0.03); },
     wurm: () => { noise(1.2, 0.34, 130, 1500); tone(44, 1.2, 'sawtooth', 0.3, 150); tone(1700, 0.7, 'square', 0.05, 620, 0.3); tone(1790, 0.7, 'square', 0.04, 660, 0.34); },
     pilz: () => { for (const [f, k] of [[330, 0], [392, 0.12], [466, 0.24]]) tone(f, 0.9 - k, 'square', 0.07, f * 0.5, k); tone(98, 1, 'sawtooth', 0.22, 46); noise(0.9, 0.2, 2600, 500, 0.2); },
-    drache: () => { tone(110, 1.3, 'sawtooth', 0.3, 41); tone(233, 1.1, 'sawtooth', 0.14, 70, 0.06); tone(58, 1.2, 'square', 0.12, 36); noise(1.3, 0.34, 2200, 140); } };
+    drache: () => { tone(110, 1.3, 'sawtooth', 0.3, 41); tone(233, 1.1, 'sawtooth', 0.14, 70, 0.06); tone(58, 1.2, 'square', 0.12, 36); noise(1.3, 0.34, 2200, 140); },
+    skorpion: () => { for (const k of [0, 0.09, 0.18, 0.27, 0.36, 0.45]) noise(0.05, 0.22, 4200, 2600, k); tone(98, 1.1, 'sawtooth', 0.26, 46, 0.1); tone(1250, 0.6, 'square', 0.05, 480, 0.35); noise(1, 0.3, 700, 120, 0.2); } };
   function entering(dt) {
     if (!entry) return false; const was = entry.t; entry.t += dt; clock += dt; opened += dt; shake = Math.max(0, shake - dt); const past = s => was < s && entry.t >= s;
     if (calm()) { if (!was) VOICE[g.boss.id](); } else {
@@ -332,6 +334,9 @@
     creep: () => { for (const k of [0, 0.15, 0.3, 0.45, 0.6]) noise(0.1, 0.18, 900 - k * 500, 200, k); tone(74, 0.8, 'sawtooth', 0.16, 52); },
     breath: () => { noise(1, 0.2, 260, 1900); tone(82, 1, 'sawtooth', 0.14, 165); }, gust: () => { for (const k of [0, 0.34, 0.68]) noise(0.26, 0.24, 300, 900, k); },
     spiral: () => { for (const k of [0, 0.12, 0.24, 0.36, 0.48]) tone(300 + k * 700, 0.12, 'triangle', 0.13, 420 + k * 700, k); noise(0.7, 0.1, 1800, 4200); }, swoop: () => { tone(1500, 0.95, 'sawtooth', 0.08, 260); noise(0.9, 0.18, 3400, 500); },
+    sting: () => { for (const k of [0, 0.11, 0.2, 0.27, 0.33, 0.38]) noise(0.04, 0.2, 5600, 3200, k); tone(330, 0.8, 'square', 0.06, 990); },
+    pinch: () => { for (const k of [0, 0.3, 0.52]) { tone(880, 0.06, 'square', 0.1, 220, k); noise(0.05, 0.22, 3000, 1200, k); } },
+    swirl: () => { noise(1.1, 0.22, 300, 3000); tone(64, 1.1, 'sawtooth', 0.14, 128); },
   };
   const SLAM = {
     rock: () => { noise(0.4, 0.4, 900, 60); tone(90, 0.35, 'triangle', 0.35, 34); }, wave: () => { noise(0.7, 0.3, 420, 70); tone(58, 0.6, 'sawtooth', 0.28, 30); },
@@ -342,8 +347,9 @@
     spore: () => { noise(0.7, 0.34, 3000, 300); tone(260, 0.4, 'triangle', 0.28, 80); }, sprout: () => { noise(0.22, 0.34, 2200, 200); tone(240, 0.2, 'square', 0.14, 60); }, creep: () => { noise(0.9, 0.24, 700, 1800); tone(60, 0.7, 'sawtooth', 0.22, 110); },
     breath: () => { noise(1.3, 0.38, 1500, 420); tone(96, 1.1, 'sawtooth', 0.2, 62); }, gust: () => { noise(1.4, 0.36, 500, 2400); tone(120, 0.4, 'triangle', 0.3, 44); },
     spiral: () => { noise(0.6, 0.28, 3600, 600); for (const k of [0, 0.07, 0.14, 0.21]) tone(520 - k * 900, 0.12, 'square', 0.08, 160, k); }, swoop: () => { noise(0.9, 0.4, 700, 2600); tone(150, 0.8, 'sawtooth', 0.24, 52); },
+    sting: () => { for (const k of [0, 0.34]) { noise(0.16, 0.36, 5000, 700, k); tone(520, 0.14, 'sawtooth', 0.18, 90, k); } }, pinch: () => { tone(1400, 0.2, 'square', 0.12, 180); noise(0.35, 0.36, 3600, 300); tone(80, 0.4, 'triangle', 0.35, 34, 0.06); }, swirl: () => { noise(1, 0.34, 2400, 200); tone(120, 0.8, 'triangle', 0.3, 30); },
   };
-  const HEAVY = { rock: 0.35, wave: 0.45, charge: 0.4, ray: 0.2, crack: 0.35, dive: 0.5, sleet: 0.25, spore: 0.3, sprout: 0.3, creep: 0.25, breath: 0.4, gust: 0.4, spiral: 0.25, swoop: 0.45 };
+  const HEAVY = { rock: 0.35, wave: 0.45, charge: 0.4, ray: 0.2, crack: 0.35, dive: 0.5, sleet: 0.25, spore: 0.3, sprout: 0.3, creep: 0.25, breath: 0.4, gust: 0.4, spiral: 0.25, swoop: 0.45, sting: 0.3, pinch: 0.45, swirl: 0.3 };
   // Einmal je Bild: Ansagen und Einschlaege hoerbar machen, Erschoepfung zeigen, am Ende zerfaellt er
   function fight(dt) {
     if (guard.fall >= 1.6 && goal && !calm()) { guard.rain = (guard.rain || 0) + dt; const n = Math.floor(guard.rain * 9); if (n !== guard.clink && guard.rain < 2.6) { guard.clink = n; fresh.coin = 0; tone(1100 + n % 5 * 130, 0.07, 'square', 0.035, 1650); } }
@@ -982,6 +988,24 @@
       for (let l = 0; l < m; l++) { if (a.gaps.includes(l)) { if (!hot || calm()) for (let k = 0; k < n; k += 1) put(k, l, 4, 2, lit ? '#ffffff' : '#8a90a8'); continue; }
         if (!hot) { const run = calm() ? 0 : clock * 5 % 3; for (let k = 0; k < n + 3; k += 3) for (let j = 0; j < 3; j++) put((a.dir > 0 ? k + run : n - k - run) - a.dir * j * 0.2, l, 2, 3 + 3 * j, lit ? inks['#'] : inks['+']); put(a.dir > 0 ? 0 : n - 1, l, 3 + 6 * p, 12, inks['#']); continue; }
         for (let j = 1; j < 9; j++) put(at - a.dir * j * 0.42, l, 6, Math.max(1, 5 - (j >> 1)), j > 4 ? inks['-'] : inks['+'], ((l * 5 + j * 3) % 7) - 3); put(at - a.dir * 0.2, l, 9, 12, inks['#']); put(at + a.dir * 0.25, l, 3, 12, '#ffffff'); }
+    },
+    sting(a, p, hot, lit, inks) { // Einstichstellen leuchten der Reihe nach, dann faehrt der Stachel hinein
+      const t = g.et - K.strike(a); a.arms.forEach((cells, i) => { const q = t - i * K.JAB; if (q > 0.3) return;
+        if (q >= 0) { for (const [c, d] of cells) { ctx.fillStyle = inks['#']; ctx.fillRect(X(c) + u, Y(d + 1) + u, 10 * u, 10 * u); }
+          const [x, y] = a.spots[i], h = Math.max(0, 1 - q / 0.1); shard(x + 0.5, y + 0.2 + h * 1.6, 9, inks); ctx.fillStyle = '#fff'; const s = Math.max(2, Math.round(10 * (1 - q / 0.3))); ctx.fillRect(X(x + 0.5) - s * u / 2, Y(y + 0.5) - u, s * u, 2 * u); return; }
+        const soon = q > -0.35; ctx.fillStyle = soon && lit ? '#fff' : lit ? inks['#'] : inks['+']; for (const c of cells) corners(c, soon ? 5 : 3, 2);
+        const [x, y] = a.spots[i], z = Math.round(2 + 8 * Math.min(1, p)); ctx.fillRect(X(x + 0.5) - z * u / 2, Y(y + 0.5) - u / 2, z * u, u); ctx.fillRect(X(x + 0.5) - u / 2, Y(y + 0.5) - z * u / 2, u, z * u); });
+    },
+    pinch(a, p, hot, lit, inks) { // zwei Zangen laufen in der Reihe aufeinander zu
+      const flat = a.axis === 'x', spot = k => flat ? [k, a.line] : [a.line, k], n = flat ? C.W : g.grid.length;
+      if (!hot) { ctx.fillStyle = lit ? inks['#'] : inks['+']; for (let k = Math.max(0, a.meet - a.reach); k <= Math.min(n - 1, a.meet + a.reach); k++) corners(spot(k), k === a.meet ? 5 : 3, k === a.meet ? 2 : 1); }
+      for (const [side, at] of K.jawsAt(a, g.et).entries()) { const d = side ? -1 : 1, [x, y] = spot(at); if (!inMap(x, y)) continue;
+        const open = hot ? 0.2 : 0.3 + 0.7 * p; for (const e of [-1, 1]) for (let j = 0; j < 7; j++) { const along = d * (j - 3) * 0.11, off = e * (0.12 + open * 0.4 * j / 6 + (j > 4 ? -0.08 : 0.08)), px = x + 0.5 + (flat ? along : off), py = y + 0.5 + (flat ? off : along), s = j > 4 ? 2 : 3; ctx.fillStyle = '#000'; ctx.fillRect(snap(X(px) - (s + 2) * u / 2), snap(Y(py) - (s + 2) * u / 2), (s + 2) * u, (s + 2) * u); ctx.fillStyle = hot || lit ? (j > 4 ? '#fff' : inks['#']) : inks['+']; ctx.fillRect(snap(X(px) - s * u / 2), snap(Y(py) - s * u / 2), s * u, s * u); } }
+    },
+    swirl(a, p, hot, lit, inks) { // ein Ring aus Sand zieht sich um die Mitte zusammen
+      const r = Math.max(0, hot ? K.swirlAt(a, g.et) : a.reach), spin = calm() ? 0 : clock * 5, m = Math.max(8, Math.round(r * 9));
+      if (!hot) { ctx.fillStyle = lit ? inks['#'] : inks['+']; corners(a.at, 5, 2); for (let k = 0; k < 4; k++) { const q = (1 - (p * 2 + k / 4) % 1) * a.reach; for (let i = 0; i < 12; i++) { const w = i * Math.PI / 6 + q, x = a.at[0] + Math.cos(w) * q, y = a.at[1] + Math.sin(w) * q; if (inMap(x, y)) ctx.fillRect(snap(X(x + 0.5) - u), snap(Y(y + 0.5) - u), 2 * u, 2 * u); } } }
+      for (let i = 0; i < m; i++) { const f = i / m * 4, side = Math.floor(f), v = (f - side) * 2 - 1, [dx, dy] = [[v, 1], [1, -v], [-v, -1], [-1, v]][side], x = a.at[0] + dx * r, y = a.at[1] + dy * r; if (!inMap(x, y)) continue; const j = Math.sin(i * 2.3 + spin) * 2; const s = hot ? 5 : 2; ctx.fillStyle = hot ? (i % 5 === 0 ? '#fff' : i % 2 ? inks['#'] : inks['+']) : lit ? inks['#'] : inks['+']; ctx.fillRect(snap(X(x + 0.5) - s * u / 2 + j * u), snap(Y(y + 0.5) - s * u / 2), s * u, s * u); }
     },
     spiral(a, p, hot, lit, inks) {
       const end = K.over(a) - g.et; if (hot && end < 0.3 && !lit) return;
