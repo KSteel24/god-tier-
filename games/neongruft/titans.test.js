@@ -9,6 +9,7 @@ const BLOWS = {
   wurm: { crack: { live: 1.6, at: AT, angles: [0.6] }, dive: { live: 1.8, spots: [[3, 3], [6, 5], [9, 9]], at: AT }, sleet: { live: 1.1, step: 3, off: [0], top: 17 } },
   pilz: { spore: { live: 3.4, at: AT, angles: [0, 2, 4], speed: 2.4 }, sprout: { live: 1, spots: [[3, 3], [6, 5]], arms: [[[3, 3]], [[6, 5]]] }, creep: { live: 2.5, pace: 6, cells: [[3, 3, 0], [3, 4, 1]] } },
   drache: { breath: { live: 1.3, at: AT, angle: -0.4, turn: 0.9, half: 0.3, reach: 9 }, gust: { live: 1.6, axis: 'x', dir: 1, n: 15, gaps: [3] }, spiral: { live: 3, at: AT, count: 5, w0: 0, spin: 1.3 }, swoop: { live: 1.7, from: [0, 3], angle: 0, far: 14 } },
+  skorpion: { sting: { live: 0.98, spots: [[3, 3], [6, 5], [9, 9]], arms: [[[3, 3]], [[6, 5]], [[9, 9]]] }, pinch: { live: 0.8, axis: 'x', line: 4, meet: 7, reach: 6 }, swirl: { live: 0.85, at: AT, reach: 4.5 } },
   medusa: { snake: { live: 2, cells: [[11, 9], [11, 8], [11, 7], [11, 6], [11, 5]] }, gaze: { live: 0.65 }, venom: { live: 3, cells: [[3, 3]] } },
 };
 const blow = (id, kind, x = {}) => ({ ...base, kind, ...BLOWS[id][kind], ...x });
@@ -87,6 +88,11 @@ test('titans: the dragon breathes where the fire goes, beats his wings with the 
   const w = blow('drache', 'gust'), s = F.strike(w), up = pic('drache', state([w], s - 0.01)), down = pic('drache', state([w], s + 0.02)); assert.ok(diff(up, down) > 400, 'a whole beat');
   const a = blow('drache', 'swoop'), z = F.strike(a) + 0.2, there = F.swoopAt(a, z); assert.ok(F.hurts(a, Math.round(there[0]), Math.round(there[1]), z, true)); assert.ok(diff(pic('drache', state([a], z)), pic('drache', state([], z))) > 600); assert.strictEqual(M.act([a], F.strike(a) + a.far / F.SWOOP + 0.05).step, 'idle', 'back home while the ground still burns');
 });
+test('titans: the scorpion stabs once per spot, snaps its pincers shut as they meet and sinks into its own swirl', () => {
+  const a = blow('skorpion', 'sting'), s = F.strike(a); a.spots.forEach((_, i) => assert.strictEqual(M.skorpion.jab(a, s + F.JAB * i + 0.05), i));
+  assert.ok(diff(pic('skorpion', state([a], s + 0.05)), pic('skorpion', state([a], s + F.JAB - 0.03))) > 90, 'the tail pulls back before the next stab');
+  const p = blow('skorpion', 'pinch'), z = F.strike(p); assert.ok(M.skorpion.gape(state([p], z - 0.01)) > 0.9 && M.skorpion.gape(state([p], z + p.reach / F.PINCH + 0.02)) === 0);
+});
 test('titans: pure and calm: same moment same picture, with reduced motion nothing moves while he rests', () => {
   for (const id of IDS) {
     const a = pic(id, state([], 5, { calm: false, clock: 1.234 })); pic(id, state([], 7, { calm: false, clock: 9 })); assert.strictEqual(diff(a, pic(id, state([], 5, { calm: false, clock: 1.234 }))), 0);
@@ -105,6 +111,6 @@ test('titans: real fights: at every strike the body strikes', () => {
 test('titans: the game uses them everywhere, the old heads are gone, offline they are there', () => {
   const S = require('./scene.js'), game = read('game.js'); for (const id of IDS) assert.ok(!S.ART[id], id);
   assert.match(game, /M = window\.Titans/); assert.match(game, /M\.frame\(g\.boss\.id/); assert.match(game, /t: g\.et/); assert.match(game, /M\.still\(/); assert.doesNotMatch(game, /B\.ART\[g\.boss\.id\]/);
-  assert.match(read('sw.js'), /'\.\/titans\.js'/); assert.match(read('sw.js'), /PREFIX \+ 'v35'/); const html = read('index.html'); assert.ok(html.indexOf('fight.js') < html.indexOf('titans.js') && html.indexOf('titans.js') < html.indexOf('game.js'));
+  assert.match(read('sw.js'), /'\.\/titans\.js'/); assert.match(read('sw.js'), /PREFIX \+ 'v36'/); const html = read('index.html'); assert.ok(html.indexOf('fight.js') < html.indexOf('titans.js') && html.indexOf('titans.js') < html.indexOf('game.js'));
   assert.doesNotMatch(read('titans.js'), /https?:|document|fetch/);
 });

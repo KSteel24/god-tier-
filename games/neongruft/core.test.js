@@ -229,7 +229,7 @@ test('levels: analyze flags a trap and an unreachable star', () => {
 });
 
 const LEVELS = require('./levels.js');
-const WORLDS = 6; // so viele Welten sind fertig
+const WORLDS = 7; // so viele Welten sind fertig
 test('levels: ten levels and a guardian for every world, every one provably solvable, no softlock, all stars and dots reachable', () => {
   assert.deepStrictEqual([LEVELS.length, C.WORLD], [10 * WORLDS, 10]); assert.strictEqual(new Set(LEVELS.map(l => l.name)).size, LEVELS.length); assert.strictEqual(BOSSES.length, WORLDS);
   LEVELS.forEach((level, i) => {
@@ -898,7 +898,7 @@ const BOSSES = require('./bosses.js');
 const F = require('./fight.js'), duel = require('./scripts/duel.js');
 const weary = g => { g.boss.open = 1e9; g.boss.attacks = []; g.invuln = 9; return g; }; // erschoepft und ohne feste Gefahr: nur die Schlinge zaehlt
 test('guardians: one per world, three phases with two hits each, only a circle around the tired one hurts', () => {
-  assert.deepStrictEqual(BOSSES.map(b => b.boss), ['golem', 'zyklop', 'medusa', 'wurm', 'pilz', 'drache'].slice(0, WORLDS)); assert.strictEqual(new Set(BOSSES.map(b => b.name)).size, WORLDS);
+  assert.deepStrictEqual(BOSSES.map(b => b.boss), ['golem', 'zyklop', 'medusa', 'wurm', 'pilz', 'drache', 'skorpion'].slice(0, WORLDS)); assert.strictEqual(new Set(BOSSES.map(b => b.name)).size, WORLDS);
   for (const [i, b] of BOSSES.entries()) {
     const g = C.loadLevel(b, 30 + i); assert.deepStrictEqual([g.boss.hp, g.boss.at, g.grid.flat().includes(T.EXIT)], [6, b.stages[0].at, false]);
     assert.strictEqual(g.grid.flat().filter(t => t === T.STAR).length, 3); assert.strictEqual(g.grid[g.y - 1][g.x], T.WALL);
@@ -968,7 +968,18 @@ test('fight: fair and demanding. A bot with human reactions beats every guardian
     let slow = 0; for (let seed = 1; seed <= 10; seed++) slow += duel(b, { seed, pause: 0.45, shield: 1 }).won; assert.ok(slow >= 5, `${b.boss}: slow hands with one shield win ${slow} of 10`);
   }
 });
-test('fight: the guardians of worlds 4 to 6 are creatures of their own with at least three blows nobody else has, and strike more often', () => {
+test('fight: sting jabs one spot after another, pincers close on the line, sand swirl shrinks onto its centre', () => {
+  const b = { t0: 0, warn: 1 };
+  const s = { ...b, kind: 'sting', spots: [[3, 3], [8, 8]], arms: [[[3, 3]], [[8, 8]]], live: F.JAB + 0.3 };
+  assert.ok(F.hurts(s, 3, 3, 1.01, true) && !F.hurts(s, 8, 8, 1.01, true)); assert.ok(F.hurts(s, 8, 8, 1.01 + F.JAB, true) && !F.hurts(s, 3, 3, 1.01 + F.JAB, true));
+  const p = { ...b, kind: 'pinch', axis: 'x', line: 4, meet: 7, reach: 6, live: 6 / F.PINCH + 0.25 };
+  assert.ok(F.hurts(p, 1, 4, 1.001, false) && F.hurts(p, 13, 4, 1.001, false) && !F.hurts(p, 7, 4, 1.001, false)); assert.ok(F.hurts(p, 7, 4, 1 + 6 / F.PINCH, true)); assert.ok(!F.hurts(p, 7, 5, 1 + 6 / F.PINCH, false), 'the next row is safe');
+  const w = { ...b, kind: 'swirl', at: [7, 7], reach: 4, live: 4 / F.SWIRL + 0.2 };
+  assert.ok(F.hurts(w, 11, 7, 1.001, false) && !F.hurts(w, 7, 7, 1.001, false)); assert.ok(F.hurts(w, 7, 7, 1 + 4 / F.SWIRL, false)); assert.ok(!F.hurts(w, 11, 7, 1.001, true), 'who flies crosses the ring');
+  const g = C.loadLevel(BOSSES[6], LEVELS.length + 6); C.move(g, C.bossRoute(g)[0]); g.fly = 0;
+  for (const kind of ['sting', 'pinch', 'swirl']) { const a = F.design(g, kind, true); assert.strictEqual(a.kind, kind); let hit = false; for (let t = F.strike(a); t <= F.over(a); t += 0.02) hit = hit || F.hurts(a, g.x, g.y, t, false); assert.ok(hit, kind + ' aims at the hero'); }
+});
+test('fight: the guardians of worlds 4 to 7 are creatures of their own with at least three blows nobody else has, and strike more often', () => {
   const kinds = BOSSES.map(b => new Set(F.STYLE[b.boss].flatMap(p => p.list.flat()))); assert.strictEqual(new Set(BOSSES.map(b => b.boss)).size, BOSSES.length); for (let i = 3; i < WORLDS; i++) { assert.ok(kinds[i].size >= 3); for (const k of kinds[i]) assert.ok(!kinds.some((s, j) => j !== i && s.has(k)), k); }
   assert.ok(BOSSES.every(b => !b.rage) && !F.RAGE); const rate = b => { let n = 0, t = 0; for (let seed = 1; seed <= 10; seed++) { const r = duel(b, { seed }); n += r.shots; t += r.t; } return n / t; }, all = BOSSES.map(rate), mean = l => l.reduce((a, r) => a + r) / l.length; assert.ok(mean(all.slice(3)) > 1.05 * mean(all.slice(0, 3)) && Math.min(...all.slice(3)) > 0.33, all.map(r => r.toFixed(2)).join());
   for (const b of BOSSES.slice(3)) { const t = mean(Array.from({ length: 10 }, (_, i) => duel(b, { seed: i + 1, blind: true }).t)); assert.ok(t < 12, `${b.name}: who never dodges lasts ${t} s`); }

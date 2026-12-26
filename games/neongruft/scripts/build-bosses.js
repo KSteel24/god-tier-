@@ -11,6 +11,7 @@ const PLAN = [
   { name: 'Der Eiswurm', boss: 'wurm', plates: 2, spikes: 5, stages: [[1, 1], [2, 0], [2, 1]] },
   { name: 'Die Pilzkönigin', boss: 'pilz', plates: 3, spikes: 5, stages: [[1, 1], [2, 0], [1, 2]] },
   { name: 'Der Glutdrache', boss: 'drache', plates: 4, spikes: 5, stages: [[1, 1], [1, 1], [2, 1]] },
+  { name: 'Der Skorpion', boss: 'skorpion', plates: 3, spikes: 5, stages: [[1, 1], [1, 2], [2, 1]] },
 ];
 const have = require('../bosses.js'); // was es schon gibt, bleibt stehen (Rekorde haengen daran)
 const CH = { [T.WALL]: '#', [T.SPIKE]: 'x', [T.RISE]: '/', [T.FALL]: '~' }, H = 17;
