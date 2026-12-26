@@ -1109,7 +1109,7 @@
     ctx.save(); ctx.translate(X(x + 0.5), Y(y + 0.5)); ctx.rotate(dir ? HEAD[dir] : TURN[stand]); if (!dir && clock % 7 > 4.6) ctx.scale(-1, 1); ctx.imageSmoothingEnabled = false;
     const put = (pic, dx, dy) => ctx.drawImage(pic, m.frame * w, 0, w, h, -dw / 2 + dx, foot - dh + dy, dw, dh);
     for (const q of m.ghosts) { ctx.globalAlpha = q.alpha; put(img, 0, q.back * cell); }
-    ctx.globalAlpha = 0.4; for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) put(rim, i * dot, j * dot); ctx.globalAlpha = 1;
+    ctx.globalAlpha = 1;
     put(img, 0, 0); if (stone) { ctx.globalAlpha = 0.6; put(rim, 0, 0); } ctx.restore();
   }
   function drawHero() {
