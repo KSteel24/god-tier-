@@ -1,17 +1,16 @@
 # Übergabe Loopcrypt (Stand 26.12.2026)
 
-Branch `claude/wonderful-shannon-dtfr0n` im Repo `god-tier-`, App in `games/neongruft/`. Antworten auf Deutsch, kurz, fürs iPhone (17 Pro), Anrede "Sir".
+Branch `claude/peaceful-wozniak-ksbse8` im Repo `god-tier-`, App in `games/neongruft/`. Antworten auf Deutsch, kurz, fürs iPhone (17 Pro), Anrede "Sir".
 
 ## Stand
 - 60 Level in 6 Welten, Endlos, Tagesgruft, 6 Bosse, Musik, Einstellungen.
-- Bis `9bca151` geprüft und auf der Testseite: eigene Bosse Eiswurm (Welt 4) und Pilzkönigin (Welt 5).
-- Letzter Commit "Zwischenstand": Glutdrache (Welt 6) und vielleicht Teile der Größen-Korrektur. 194 Tests grün, aber weder im Browser noch mit den Gates geprüft. Nicht auf der Testseite.
+- Arbeitsbranch seit 26.12.: `claude/peaceful-wozniak-ksbse8` (enthält `claude/wonderful-shannon-dtfr0n`).
+- Glutdrache geprüft (Auftritt, vier Angriffe, Sieg im Browser; Bot mit Menschengrenzen 9/10 Siege).
+- Boss-Größe: Auftritt passt je Boss in die Breite, Körper im Kampf kleiner (1,2× statt 1,4×). Geprüft bei 402×660, 750, 874. Cache v33.
 
 ## Offen
-1. "Der Boss ist viel zu groß, passt nicht ins Bild": alle 6 Bosse in Auftritt, Kampf und Sieg prüfen, auch bei 402x660 bis 750 (Betrachter der Testseite).
-2. Glutdrache fertig prüfen, dann Testseite aktualisieren.
-3. Münzwirtschaft: Figuren kosten zusammen 10.500, Level und Bosse geben einmalig nur etwa 571. Preise senken (Vorschlag, noch nicht entschieden).
-4. Nie auf echtem iPhone geprüft. Schwierigkeit der Welten 4 bis 6 kennt nur der Bot.
+1. Münzwirtschaft: Figuren kosten zusammen 10.500, Level und Bosse geben einmalig nur etwa 571. Preise senken (Vorschlag, noch nicht entschieden).
+2. Nie auf echtem iPhone geprüft. Schwierigkeit der Welten 4 bis 6 kennt nur der Bot.
 
 ## Testseite (privates Artefakt "Loopcrypt")
 Slug `f7e28ec3-ccdb-4ebb-868d-298d201c0148`, mit `publish_files` aktualisieren. Die öffentliche Seite (Cloudflare `neongruft`) nur nach ausdrücklichem Ja anfassen.

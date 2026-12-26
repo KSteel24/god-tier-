@@ -8,13 +8,14 @@
     for (const { map } of [boss, ...(boss.stages || [])]) map.forEach((row, j) => [...row].forEach((c, x) => { if (c === '#') return; const y = map.length - 1 - j; b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x); b.y0 = Math.min(b.y0, y); b.y1 = Math.max(b.y1, y); }));
     return b;
   }
+  const WIDE = { golem: 54, zyklop: 52, medusa: 72, wurm: 56, pilz: 58, drache: 62 }; // so breit wird jeder im Auftritt, in Bildpunkten (show.test.js misst nach)
   // px = Geraetepixel je Bildpunkt der Kacheln, grain = je Bildpunkt des Koerpers, giant = im Auftritt; hud = Unterkante der Herzen, cy = Mitte der Arena, tell = Zeile fuer Ansagen
-  function stage({ w, h, dpr, top, bottom }, b) {
+  function stage({ w, h, dpr, top, bottom }, b, id) {
     const cols = (b.x1 - b.x0 + 1) * 12, rows = (b.y1 - b.y0 + 1) * 12, low = h - bottom - GAUGE;
     const fit = heart => { const hud = top + HEARTS + 11 * heart, px = Math.max(1, Math.floor(Math.min(w * dpr / (cols + 2 * RIM), (low - hud) * dpr / (rows + 2 * RIM)))); return { heart, hud, px, spare: low - hud - rows * px / dpr }; };
     let s = fit(3); const more = fit(4); if (more.px === s.px && more.spare >= 48) s = more; // Platz uebrig: groessere Herzen
-    const above = s.spare * 0.6, giant = Math.max(s.px + 2, Math.floor(Math.min(w * dpr * 0.94 / 58, h * dpr * 0.42 / 52)));
-    return { ...s, grain: Math.max(s.px + 1, Math.round(s.px * 1.4)), giant, cx: (b.x0 + b.x1 + 1) / 2, mid: (b.y0 + b.y1 + 1) / 2, cy: s.hud + above + rows * s.px / dpr / 2, tell: above < 40 ? top + HEARTS - 9 : s.hud + Math.min(24, (above - 32) / 2) };
+    const above = s.spare * 0.6, giant = Math.max(s.px + 2, Math.floor(Math.min(w * dpr * 0.84 / (WIDE[id] || 72), h * dpr * 0.36 / 52)));
+    return { ...s, grain: Math.max(s.px + 1, Math.round(s.px * 1.2)), giant, cx: (b.x0 + b.x1 + 1) / 2, mid: (b.y0 + b.y1 + 1) / 2, cy: s.hud + above + rows * s.px / dpr / 2, tell: above < 40 ? top + HEARTS - 9 : s.hud + Math.min(24, (above - 32) / 2) };
   }
 
   // Koerperfarben: die erste, die sich von Gefahr, Figur und Funden abhebt
@@ -46,6 +47,6 @@
     return low > high ? (low + high) / 2 : Math.min(high, Math.max(low, y + 0.5));
   }
   const brick = (x, y) => rand(x * 7.3 + y * 31.7) < 0.32; // welche Steine im dunklen Mauerwerk zu sehen sind
-  const api = { GAUGE, box, stage, follow, brick, coat, ROAR, OPENING, length, intro, COINS, END, coin };
+  const api = { GAUGE, box, stage, follow, brick, coat, ROAR, SHRINK, OPENING, length, intro, COINS, END, coin };
   if (typeof module !== 'undefined') module.exports = api; else root.Show = api;
 })(typeof window === 'undefined' ? globalThis : window);

@@ -76,7 +76,7 @@
 
   // Level: naeher dran und die Kamera folgt; Endlos und Tagesgruft: ganze Breite, nur nach oben
   function zoom() {
-    set = g.boss ? V.stage({ w: W, h: H, dpr, top: safeTop, bottom: safeBottom }, V.box(stageOf(g.level))) : null;
+    set = g.boss ? V.stage({ w: W, h: H, dpr, top: safeTop, bottom: safeBottom }, V.box(stageOf(g.level)), g.boss.id) : null;
     skipBtn.style.left = set ? W - 70 + 'px' : ''; skipBtn.style.bottom = set ? safeBottom + 2 + 'px' : ''; // neben die Anzeigen
     const fit = Math.max(1, Math.floor(Math.min(W, H * 0.62) * dpr / C.W / P)), px = set ? set.px : g.level === null ? fit : fit + Math.max(1, Math.round(fit / 4));
     u = px / dpr; cell = P * u; lookX(g.x + 0.5);

@@ -41,7 +41,7 @@ test('show: wired into the game, skippable, not repeated after a death, music wa
   const game = read('game.js'), html = read('index.html'), sw = read('sw.js');
   assert.match(game, /V = window\.Show/); assert.match(game, /V\.stage\(/); assert.match(game, /V\.coat\(/); assert.match(game, /V\.intro\(/); assert.match(game, /V\.coin\(/);
   assert.match(game, /function skipShow/); assert.ok(game.match(/skipShow\(\)/g).length >= 3); assert.match(game, /entry && entry\.t < V\.ROAR/);
-  assert.match(sw, /'\.\/show\.js'/); assert.match(sw, /'v32'/); assert.ok(html.indexOf('show.js') > 0 && html.indexOf('show.js') < html.indexOf('game.js')); assert.doesNotMatch(read('show.js'), /https?:|document|fetch/);
+  assert.match(sw, /'\.\/show\.js'/); assert.match(sw, /'v33'/); assert.ok(html.indexOf('show.js') > 0 && html.indexOf('show.js') < html.indexOf('game.js')); assert.doesNotMatch(read('show.js'), /https?:|document|fetch/);
 });
 test('levels: the camera follows the hero but never shows needless black below the first or above the last row', () => {
   for (const [n, w, h, dpr, top, bottom] of PHONES) for (const l of require('./levels.js')) {
@@ -51,3 +51,14 @@ test('levels: the camera follows the hero but never shows needless black below t
   }
 });
 test('backdrop: some bricks, never a full wall, always the same', () => { let n = 0; for (let x = 0; x < 40; x++) for (let y = 0; y < 40; y++) { n += V.brick(x, y); assert.strictEqual(V.brick(x, y), V.brick(x, y)); } assert.ok(n > 250 && n < 900, n); });
+const M = require('./titans.js');
+// Kasten eines Koerperbilds in Bildpunkten ab der Mitte: [links, rechts, oben, unten]
+const extent = (id, s) => { const f = M.frame(id, { at: [0, 0], attacks: [], t: 0, clock: 0, look: [0, -1], armor: 0, phase: 0, tired: false, hit: 9, chip: 9, fall: 0, back: 9, calm: false, ...s }), b = [0, 0, 0, 0]; M.runs(f, (x, y, n) => { b[0] = Math.min(b[0], x); b[1] = Math.max(b[1], x + n); b[2] = Math.min(b[2], y); b[3] = Math.max(b[3], y + 1); }); return b; };
+test('entrance: every giant fits the screen with room to spare, and the fight body stays small', () => {
+  for (const [n, w, h, dpr, top, bottom] of PHONES) for (const b of BOSSES) {
+    const s = V.stage({ w, h, dpr, top, bottom }, V.box(b), b.boss), k = s.giant / dpr;
+    for (let t = V.ROAR; t < V.SHRINK; t += 0.05) { const q = V.intro(b.boss, t, false), e = extent(b.boss, { clock: t, roar: q.roar, hit: q.hit, back: q.back, rise: q.rise });
+      assert.ok(w / 2 + e[0] * k >= 0.06 * w && w / 2 + e[1] * k <= 0.94 * w, `${n} ${b.boss} width ${(e[1] - e[0]) * k} of ${w}`); }
+    assert.ok(s.grain === Math.max(s.px + 1, Math.round(s.px * 1.2)), `${n} ${b.boss} grain ${s.grain} px ${s.px}`);
+  }
+});
