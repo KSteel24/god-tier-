@@ -8,6 +8,7 @@ Branch `claude/peaceful-wozniak-ksbse8` im Repo `god-tier-`, App in `games/neong
 - Glutdrache geprüft (Auftritt, vier Angriffe, Sieg im Browser; Bot mit Menschengrenzen 9/10 Siege).
 - Boss-Größe: Auftritt passt je Boss in die Breite, Körper im Kampf kleiner (1,2× statt 1,4×). Geprüft bei 402×660, 750, 874. Cache v33.
 - Münzpreise bleiben (Sir, 26.12.: Grinden ist gewollt). Level-Münzen zählen bei jedem Durchgang (bis 8 je Level), dazu Tagesaufgaben und Endlos.
+- Start-Intro ohne Boss (intro.js, intro-view.js): voll einmal pro Tag, Tipp überspringt, `?intro=0` für Browserskripte. Cache v35.
 
 ## Offen
 1. Nie auf echtem iPhone geprüft. Schwierigkeit der Welten 4 bis 6 kennt nur der Bot.

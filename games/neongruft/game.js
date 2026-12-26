@@ -1,7 +1,7 @@
 'use strict';
 // Darstellung, Eingabe, Klang. Spielregeln stehen in core.js.
 (() => {
-  const C = window.Core, T = C.T, S = window.Sprites, A = window.HeroArt, B = window.Scene, J = window.Juice, F = window.Flight, N = window.Songs, V = window.Show, O = window.Options, K = window.Fight, M = window.Titans, LEVELS = window.LEVELS, BOSSES = window.BOSSES;
+  const C = window.Core, T = C.T, S = window.Sprites, A = window.HeroArt, B = window.Scene, J = window.Juice, F = window.Flight, N = window.Songs, V = window.Show, O = window.Options, K = window.Fight, M = window.Titans, I = window.Intro, LEVELS = window.LEVELS, BOSSES = window.BOSSES;
   const $ = id => document.getElementById(id);
   const cv = $('c'), ctx = cv.getContext('2d'), menu = $('menu'), pauseBtn = $('pause'), skipBtn = $('skip'), live = $('live');
   const calmQuery = matchMedia('(prefers-reduced-motion: reduce)');
@@ -45,7 +45,7 @@
     if (/^\d{4}-\d\d-\d\d$/.test(day.date)) save.daily = { date: day.date, score: n(day.score), ghost: C.cleanLog(day.ghost) };
     Object.assign(save, C.cleanHeroes(old.owned, C.chosen(old)));
     for (const k of [...C.LESSONS, 'boon', 'daily', 'rise']) if (old.seen && old.seen[k] === true) save.seen[k] = true;
-    save.tasks = old.tasks;
+    save.tasks = old.tasks; save.intro = I.day(old.intro);
   } catch (e) { /* kein oder kaputter Speicher: neu anfangen */ }
   // Tagesaufgaben: beim Laden und bei jedem Menue auf den heutigen Tag bringen
   function freshTasks() { const { tasks, due } = C.cleanTasks(save.tasks, today()); save.tasks = tasks; save.coins += due; return due; }
@@ -461,6 +461,19 @@
     banner = { s: C.BOONS.find(b => b.id === id).name, t: 1 }; chime([0, 5, 9, 12], 330, 0.05); cv.focus({ preventScroll: true });
   }
 
+  // ---------- Start-Intro ----------
+  const scene = window.IntroView.make(); let opening = null; // { t }, solange es laeuft
+  function playIntro() { save.intro = today(); persist(); opening = { t: 0 }; screen = 'intro'; menu.hidden = true; pauseBtn.hidden = true; live.textContent = I.lines().join('') + '. Tippen: weiter.'; }
+  function endIntro() { if (!opening) return false; opening = null; title(); return true; }
+  function introStep(dt) {
+    const was = opening.t; opening.t += dt; ui(() => { for (const n of I.cues(was, opening.t, calm())) scene.sound(n, { tone, noise, chime }); });
+    if (opening.t >= I.length(calm())) endIntro();
+  }
+  const introDraw = () => scene.draw(ctx, opening.t, { w: cv.width, h: cv.height, dpr, top: Math.round(safeTop * dpr), bottom: Math.round(safeBottom * dpr), calm: calm() });
+  // erst mit dem Klick beenden: sonst trifft derselbe Finger den Knopf, der darunter erscheint
+  cv.addEventListener('click', () => endIntro());
+  addEventListener('pointerup', e => { if (opening && touch && Math.hypot(e.clientX - touch.x0, e.clientY - touch.y0) > 12) endIntro(); }, true); // Wischen gilt auch
+
   // ---------- Menues ----------
   const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
   function pixels(w, h, scale, paint) {
@@ -548,7 +561,7 @@
     const buy = button(save.shield + '/' + C.MAX_SHIELD, () => { if (save.coins < SHIELD_PRICE || save.shield >= C.MAX_SHIELD) return; save.coins -= SHIELD_PRICE; save.shield++; persist(); title(); ui(() => chime([0, 5, 12], 330)); }, false, [icon('coin', 2), ...label(String(SHIELD_PRICE), 2)]);
     buy.prepend(icon('shield', 2)); buy.disabled = save.coins < SHIELD_PRICE || save.shield >= C.MAX_SHIELD;
     buy.setAttribute('aria-label', `Schild kaufen für ${SHIELD_PRICE} Münzen, ${save.shield} von ${C.MAX_SHIELD} vorhanden`);
-    const low = H < 720, head = el('h1', 'logo', portrait(C.HEROES[0], low ? 66 : 94, 'face'), el('span', '', ...['LOOP', 'BANE'].map(s => label(s, low ? 4 : 5)[0])), el('span', 'sr', 'Loopbane'));
+    const low = H < 720, head = el('h1', 'logo', portrait(C.HEROES[0], low ? 66 : 94, 'face'), el('span', '', ...I.lines().map(s => label(s, low ? 4 : 5)[0])), el('span', 'sr', 'Loopbane'));
     const now = save.daily.date === today() ? save.daily.score : 0, got = save.stars.reduce((n, k) => n + k, 0), fresh = !save.scores.some(Boolean);
     const play = button(fresh ? 'SPIELEN' : 'WELT ' + (worldOf(save.unlocked) + 1), () => fresh ? start('level', 0) : worldMap(), true, fresh ? [] : [el('span', 'row', icon('star', 1.5, '#000000'), ...label(got + '/' + LEVELS.length * 3, 2, '#000000'))]);
     const small = (word, note, fn) => { const b = button(word, fn, false, [], 1.6); b.classList.add('two'); b.append(el('span', 'row', ...label(note, 1, '#d8d2a8'))); return b; };
@@ -1248,6 +1261,7 @@
   let last = 0;
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
+    if (opening) { if (!opening.held) introStep(dt); if (opening) { introDraw(); return requestAnimationFrame(frame); } }
     if (freeze > 0 && screen !== 'pause') freeze -= dt; else if (screen !== 'pause') update(dt);
     if (screen === 'title') blinkMenu();
     draw(); music(); requestAnimationFrame(frame);
@@ -1281,7 +1295,7 @@
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const dir = KEYS[e.key] || KEYS[e.key.toLowerCase()];
-    if (e.key !== 'Escape' && e.key.toLowerCase() !== 'p' && !e.repeat && e.key !== 'Tab' && skipShow()) { e.preventDefault(); audio(); return; }
+    if (e.key !== 'Escape' && e.key.toLowerCase() !== 'p' && !e.repeat && e.key !== 'Tab' && (skipShow() || endIntro())) { e.preventDefault(); audio(); return; }
     if (screen === 'boon' && !e.repeat && (dir in PICK || /^[123]$/.test(e.key))) { e.preventDefault(); pickBoon(dir ? PICK[dir] : e.key - 1); }
     else if ((e.key === 'Shift' || e.key === ' ') && screen === 'play') { e.preventDefault(); keyAim = true; }
     else if (dir && screen === 'play') { e.preventDefault(); audio(); if (keyAim) aimDir = dir; else if (!e.repeat) steer(dir); }
@@ -1295,8 +1309,8 @@
   addEventListener('resize', resize);
   document.addEventListener('contextmenu', e => e.preventDefault());
 
-  resize(); pauseBtn.append(icon('pause', 2)); skipBtn.append(...label('TIPP AUS', 1.5)); title(); requestAnimationFrame(frame);
+  resize(); pauseBtn.append(icon('pause', 2)); skipBtn.append(...label('TIPP AUS', 1.5)); if (I.due(save.intro, today()) && !/[?&]intro=0/.test(location.search)) playIntro(); else title(); requestAnimationFrame(frame);
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
   // Lesezugriff fuer automatische Pruefungen
-  window.Loopcrypt = { get state() { return g; }, get screen() { return screen; }, get busy() { return !!anim; }, get aim() { return aimDir; }, get ghost() { return ghost.length; }, get show() { return entry ? 'entry' : guard && guard.rain ? 'rain' : ''; } };
+  window.Loopcrypt = { get intro() { return opening && opening.t; }, seek(t) { if (opening) { opening.t = t; opening.held = true; introDraw(); } }, get state() { return g; }, get screen() { return screen; }, get busy() { return !!anim; }, get aim() { return aimDir; }, get ghost() { return ghost.length; }, get show() { return entry ? 'entry' : guard && guard.rain ? 'rain' : ''; } };
 })();

@@ -99,3 +99,4 @@
 2026-12-26 [meilenstein] Loopcrypt: Glutdrache geprueft, Boss-Groesse je Waechter (Auftritt) und kleinerer Kampfkoerper (1,2x), Cache v33, Testseite aktualisiert. Offen: Muenzpreise (Entscheidung Sir), echtes iPhone.
 2026-12-26 [entscheidung] Loopcrypt: Figurenpreise bleiben, Grinden ist gewollt. Level-Muenzen sind wiederholbar (Aussage "einmalig 571" war falsch).
 2026-12-26 [entscheidung] Spiel heisst jetzt LOOPBANE (vorher Loopcrypt); Speicherschluessel und Cache-Praefix bleiben intern unveraendert.
+2026-12-26 [entscheidung] Loopbane: Start-Intro OHNE Boss (es kommen weitere Welten), voll einmal pro Kalendertag. Welt 7 "Tiefsee" in Arbeit.
