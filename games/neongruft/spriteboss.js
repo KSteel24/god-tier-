@@ -18,6 +18,14 @@
   }
   // Spielfigur: 0 steht, 1 blinzelt, 2 fliegt, 3 landet
   const hero = (flying, landed, clock) => flying ? 2 : landed < 0.2 ? 3 : clock % 3.1 < 0.13 ? 1 : 0;
-  const api = { pose, hero, HIT };
+  // Bewegung der Spielfigur: sx quer, sy laengs der Flugrichtung; ghosts = Nachbilder dahinter (back in Kacheln). tick = Flugschritt fuer das Flattern
+  function move(flying, landed, clock, tick, calm) {
+    const frame = hero(flying, landed, clock), still = { frame, sx: 1, sy: 1, ghosts: [] };
+    if (calm) return still;
+    if (flying) { const k = Math.floor(tick / 3) & 1; return { frame, sx: k ? 0.8 : 0.74, sy: k ? 1.26 : 1.36, ghosts: [{ back: 0.5, alpha: 0.4 }, { back: 1, alpha: 0.18 }] }; }
+    if (landed < 0.2) { const k = 1 - landed / 0.2; return { ...still, sx: 1 + 0.35 * k, sy: 1 - 0.32 * k }; }
+    return { ...still, sy: Math.floor(clock * 2.6) & 1 ? 1 : 0.94 };
+  }
+  const api = { pose, hero, move, HIT };
   if (typeof module !== 'undefined') module.exports = api; else root.SpriteBoss = api;
 })(typeof window === 'undefined' ? this : window);
