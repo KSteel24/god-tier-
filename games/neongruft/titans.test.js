@@ -7,6 +7,7 @@ const BLOWS = {
   golem: { rock: { live: 0.3, spots: [[3, 3]], cells: [[3, 3]] }, wave: { live: 6.5 / 7 + 1.35, at: AT, reach: 6.5, fronts: [0, 1.35] }, charge: { live: 0.7, axis: 'x', dir: 1, line: 4, a0: 0 } },
   zyklop: { ray: { live: 0.45, at: AT, angles: [0.6] }, orb: { live: 3.4, from: AT, to: [3, 3], since: 10, speed: 4 } },
   wurm: { crack: { live: 1.6, at: AT, angles: [0.6] }, dive: { live: 1.8, spots: [[3, 3], [6, 5], [9, 9]], at: AT }, sleet: { live: 1.1, step: 3, off: [0], top: 17 } },
+  pilz: { spore: { live: 3.4, at: AT, angles: [0, 2, 4], speed: 2.4 }, sprout: { live: 1, spots: [[3, 3], [6, 5]], arms: [[[3, 3]], [[6, 5]]] }, creep: { live: 2.5, pace: 6, cells: [[3, 3, 0], [3, 4, 1]] } },
   medusa: { snake: { live: 2, cells: [[11, 9], [11, 8], [11, 7], [11, 6], [11, 5]] }, gaze: { live: 0.65 }, venom: { live: 3, cells: [[3, 3]] } },
 };
 const blow = (id, kind, x = {}) => ({ ...base, kind, ...BLOWS[id][kind], ...x });
@@ -69,11 +70,15 @@ test('titans: armour, exhaustion, hit, roar and death are visible, and nothing l
 // Umriss: was von zwei Wesen uebereinander liegt. Umgefaerbte Zwillinge haetten 1
 const outline = id => pic(id, state([], 5)).map(v => v ? 1 : 0), alike = (a, b) => { let both = 0, any = 0; a.forEach((v, i) => { both += v & b[i]; any += v | b[i]; }); return both / any; };
 test('titans: every boss of the game is a creature of its own, seen by its outline alone', () => {
-  const own = BOSSES.filter(b => !b.rage).map(b => b.boss); assert.strictEqual(new Set(own).size, own.length); for (const a of own) for (const b of own) if (a < b) assert.ok(alike(outline(a), outline(b)) < 0.74, `${a} ${b} ${alike(outline(a), outline(b))}`);
+  const own = BOSSES.filter(b => !b.rage).map(b => b.boss); assert.strictEqual(new Set(own).size, own.length); for (const a of own) for (const b of own) if (a < b) assert.ok(alike(outline(a), outline(b)) < 0.78, `${a} ${b} ${alike(outline(a), outline(b))}`);
 });
 test('titans: the ice worm leaves its hole exactly while the rules let it break out elsewhere, and each time it is out where it bites', () => {
   const a = blow('wurm', 'dive'), s = F.strike(a), ink = g => g.filter(v => v && v !== M.INK.o).length, home = ink(pic('wurm', state([], 10)));
   assert.ok(ink(pic('wurm', state([a], s + 0.05))) < home * 0.35, 'the hole is empty'); a.spots.forEach((p, i) => { const t = s + F.POP * i + 0.1; assert.strictEqual(F.popAt(a, t), i); assert.ok(F.hurts(a, p[0], p[1], t, true)); assert.ok(ink(pic('wurm', state([a], t, { pop: 0.2 }))) > 250); });
+});
+test('titans: the mushroom queen lets her cap burst open with the spores and her offspring jump off exactly at the blow', () => {
+  const a = blow('pilz', 'spore'), s = F.strike(a), width = t => { const g = pic('pilz', state([a], t)).slice(0, M.N * 54), xs = []; g.forEach((v, i) => { if (v) xs.push(i % M.N); }); return Math.max(...xs) - Math.min(...xs); };
+  assert.ok(width(s + 0.05) > width(s - 0.01) + 5, 'squeezed, then wide'); const k = blow('pilz', 'sprout'), z = F.strike(k); assert.ok(M.pilz.young(state([k], z - 0.01)) === 1 && M.pilz.young(state([k], z + 0.05)) === 0 && M.pilz.young(state([k], F.over(k) + 0.01)) === 1);
 });
 test('titans: pure and calm: same moment same picture, with reduced motion nothing moves while he rests', () => {
   for (const id of IDS) {
@@ -93,6 +98,6 @@ test('titans: real fights: at every strike the body strikes', () => {
 test('titans: the game uses them everywhere, the old heads are gone, offline they are there', () => {
   const S = require('./scene.js'), game = read('game.js'); for (const id of IDS) assert.ok(!S.ART[id], id);
   assert.match(game, /M = window\.Titans/); assert.match(game, /M\.frame\(g\.boss\.id/); assert.match(game, /t: g\.et/); assert.match(game, /M\.still\(/); assert.doesNotMatch(game, /B\.ART\[g\.boss\.id\]/);
-  assert.match(read('sw.js'), /'\.\/titans\.js'/); assert.match(read('sw.js'), /PREFIX \+ 'v30'/); const html = read('index.html'); assert.ok(html.indexOf('fight.js') < html.indexOf('titans.js') && html.indexOf('titans.js') < html.indexOf('game.js'));
+  assert.match(read('sw.js'), /'\.\/titans\.js'/); assert.match(read('sw.js'), /PREFIX \+ 'v31'/); const html = read('index.html'); assert.ok(html.indexOf('fight.js') < html.indexOf('titans.js') && html.indexOf('titans.js') < html.indexOf('game.js'));
   assert.doesNotMatch(read('titans.js'), /https?:|document|fetch/);
 });

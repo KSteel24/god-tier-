@@ -32,6 +32,7 @@
     mPlate: shape(['........aa', '.....a.aaa', '..a.aaa**a', '.aaaaaa**a', 'aaaaaaaaab', 'aaabbbb.ab', 'bb.......b'], 1),
     // ---------- Eiswurm: Panzer aus Eis, Schollen um das Loch ----------
     wPlate: shape(['....a....', '...aaa...', '..aa*aa..', '.aaa*aab.', 'aaaaaaabb', '.aaaabbb.', '...bbb...'], 1),
+    pPlate: shape(['..aaaaaa', '.a**aaab', 'aa*aaaab', 'aaaaaabb', 'aaaaabbb', '.aaaabbb', '..aabbbb', '...abbbb', '.....bbb'], 1),
     floe: shape(['...##....', '.#####.##', '#########', '++#+++#++'], 1),
   };
 
@@ -59,7 +60,7 @@
 
   // ---------- Was tut er gerade? ----------
   // Ausholen = genau die Ansagezeit, Schlag = ab dem Augenblick, in dem die Regel trifft. follow = so lange haelt die Schlagpose
-  const FOLLOW = 0.35, follow = a => a.kind === 'wave' ? Math.max(...a.fronts) + FOLLOW : a.kind === 'rock' ? 0.3 : a.kind === 'crack' ? FOLLOW + 0.15 :  a.kind === 'orb' || a.kind === 'venom' || a.kind === 'snake' ? FOLLOW : a.live;
+  const FOLLOW = 0.35, follow = a => a.kind === 'wave' ? Math.max(...a.fronts) + FOLLOW : a.kind === 'rock' ? 0.3 : a.kind === 'crack' ? FOLLOW + 0.15 : a.kind === 'spore' || a.kind === 'sprout' ? FOLLOW : a.kind === 'creep' ? 0.6 :  a.kind === 'orb' || a.kind === 'venom' || a.kind === 'snake' ? FOLLOW : a.live;
   function act(attacks, t) {
     let best = null; const none = { attack: null, kind: '', step: 'idle', p: 0, q: 0 };
     for (const a of attacks) { const q = t - K.strike(a); if (q >= 0 && q <= follow(a) && (!best || q <= t - K.strike(best) || a.kind === 'charge')) best = a; }
@@ -244,7 +245,56 @@
     },
   };
 
-  const BODY = { golem, zyklop, medusa, wurm };
+  // ---------- Pilzkoenigin: riesiger Hut mit Krone, darunter im Schatten ein schmales Gesicht, Ranken statt Armen, zwei Ableger zu ihren Fuessen ----------
+  const pilz = {
+    young(s) { const a = s.attacks.find(q => q.kind === 'sprout' && s.t >= K.strike(q) && s.t <= K.over(q)); return a ? 0 : 1; }, // die Ableger sind unterwegs, solange sie platzen
+    child(x, y, hop, duck, shut) { y = Math.round(y - hop); rect(x - 2, y - 2 + duck, 5, 6 - duck, INK['+'], true); oval(x, y - 3 + duck, 6, 4 - duck * 0.5, INK.o); oval(x, y - 4 + duck, 5, 3 - duck * 0.5, INK['#']); rect(x - 5, y - 2 + duck, 11, 1, INK['-']); dot(x - 2, y - 5 + duck, INK['*']); dot(x + 2, y - 6 + duck, INK['*']); if (!shut) { dot(x - 1, y + duck, INK['*']); dot(x + 1, y + duck, INK['*']); } },
+    // Hut: untere Kante auf (x, y), rx = halbe Breite, h = Hoehe, lean = wohin die Spitze kippt
+    hat(x, y, rx, h, lean, s, gills = 4) {
+      const put = (g, v) => { for (let j = -g; j <= h + g; j++) { const q = Math.max(0, j) / (h + g), w = (rx + g) * Math.pow(1 - q * q, 0.42) - (j < 2 ? 2 - Math.max(0, j) : 0), m = x + lean * q * q; for (let i = -Math.round(w); i <= Math.round(w); i++) dot(Math.round(m) + i, Math.round(y - j), v === undefined ? (i > w * 0.62 || j < 2 || (i > w * 0.3 && j < h * 0.3) ? INK['+'] : INK['#']) : v); } };
+      oval(x, y, rx - 1, gills + 1, INK.o); oval(x, y, rx - 2, gills, INK['-']); for (let i = -rx + 4; i <= rx - 4; i += 4) for (let j = 0; j <= gills; j++) if ((i / (rx - 2)) ** 2 + (j / (gills + 0.3)) ** 2 <= 1) dot(Math.round(x + i), Math.round(y + j), INK.o); // Lamellen
+      put(1, INK.o); put(0);
+      for (const [i, j, r] of [[-0.62, 0.3, 2.6], [-0.16, 0.52, 3.4], [0.4, 0.34, 2.8], [0.12, 0.14, 1.6], [-0.36, 0.1, 1.4], [0.72, 0.12, 1.6], [0.26, 0.76, 1.6], [-0.42, 0.7, 1.6]]) oval(x + i * rx + lean * j * j, y - j * h, r, r * Math.min(1, h / 17), INK['*']);
+    },
+    crown(x, y, s, wilt = 0) { for (const [i, l] of [[0, 8], [-1, 6], [1, 6], [-2, 4], [2, 4]]) { const a = i * 0.42 + wave(s, 2.2, i) * 0.12 + wilt * (i < 0 ? -1.1 : 1.1), tx = x + i * 3 + Math.sin(a) * l, ty = y + Math.abs(i) - Math.cos(a) * l; tube([[x + i * 3, y + Math.abs(i), 0.8], [(x + i * 3 + tx) / 2, (y + Math.abs(i) + ty) / 2, 0.8], [tx, ty, 0.8]], 0); oval(tx, ty, 2.4, 2, INK.o); oval(tx, ty - 0.5, 1.6, 1.2, INK['*']); } },
+    vine(from, mid, to) { tube(curve([[...from, 2.6], [...mid, 2.2], [...to, 1.8]], 8), 5); for (const d of [-0.9, 0, 0.9]) spike(to[0], to[1], Math.atan2(-(to[1] - mid[1]), to[0] - mid[0]) + d, 4, 1.4, INK['+'], INK['*']); },
+    draw(s, A) {
+      const b = wave(s, 2.1), v = s.fall, warm = A.step === 'windup', [lx, ly] = s.look; let x = 0, y = 0, rx = 24, h = 16 + b * 0.8, lean = wave(s, 1.3) * 1.5, lift = 0, hx = 0, L = [-19, 6 + b], R = [19, 6 - b], arc = -5, shut = false, wide = 0, mouth = 0, hop = Math.max(0, wave(s, 4)) * 1.6, duck = 0, roots = 0, wilt = 0, up = pilz.young(s);
+      if (A.kind === 'spore') { // saugt sich voll, dann platzt der Hut auf
+        if (warm) { const k = soft(A.p * 1.5); rx = 24 - 6 * k; h = 17 + 4 * k; lift = -1 * k; x = shake(s, A.p > 0.6); shut = true; L = [mix(-19, -13, k), mix(6, 2, k)]; R = [-L[0], L[1]]; }
+        else { const k = soft(A.q / 0.35); rx = 27 - 2 * k; h = mix(10, 17, k); lift = mix(4, 0, k); wide = 1; mouth = 3; L = [-22, -1]; R = [22, -1]; if (!s.calm) for (let i = 0; i < 12; i++) { const a = i * 0.524, d = 1 + A.q * 1.1; rect(Math.cos(a) * 24 * d * 0.95, -4 - Math.sin(a) * 15 * d, 2, 2, INK['*']); } }
+      } else if (A.kind === 'sprout') { // hebt die Ranken, die Ableger ducken sich, beim Schlag springen sie davon
+        if (warm) { const k = soft(A.p * 1.6); L = [mix(-19, -21, k), mix(6, -16, k)]; R = [-L[0], L[1]]; arc = mix(-5, -3, k); lift = 2 * k; duck = Math.round(2 * k); hop = 0; wide = A.p > 0.5 ? 1 : 0; x = shake(s, A.p > 0.75); }
+        else { L = [-22, 14]; R = [22, 14]; arc = 4; h = 14; rx = 25; y = 2; mouth = 4; wide = 1; }
+      } else if (A.kind === 'creep') { // rammt die Ranken in den Boden und treibt Wurzeln
+        const k = warm ? soft(A.p * 1.5) : 1; L = [mix(-19, -13, k), mix(6, 18, k)]; R = [-L[0], L[1]]; arc = mix(-5, 5, k); y = Math.round(4 * k); lean = 0; h = 17 - 3 * k; rx = 24; hop = 0; roots = warm ? 0 : 1; mouth = warm ? 0 : 2; shut = warm && A.p > 0.3; wide = warm ? 0 : 1; if (warm) x = shake(s, A.p > 0.7); else { y = 1 + shake(s, A.q < 0.3); h = 18; rx = 23; lift = 2; }
+      }
+      if (roars(s)) { lift = 5; mouth = 6; wide = 1; rx = 26; h = 18; L = [-22, -10 + shake(s, 1)]; R = [22, -10 - shake(s, 1)]; arc = 2; }
+      if (hurt(s)) { hx = 5; lean = 10; lift = 3; shut = true; mouth = 4; L = [-22, 0]; R = [21, -6]; }
+      if (s.tired) { lift = -7; hx = -2; lean = -7; rx = 25; h = 12 + b * 0.5; shut = true; wilt = 1; L = [-20, 19]; R = [20, 19]; arc = 6; hop = 0; duck = 2; y = 1; }
+      if (v) { const k = Math.min(1, v / 0.9); x = shake(s, v < 0.7); shut = v > 0.4; mouth = 5; lift = mix(4, -16, k * k); lean = Math.sin(v * 9) * 8 * (1 - k * 0.5); h = mix(18, 9, k); rx = mix(24, 28, k); wilt = k; L = [-21, mix(-8, 19, k)]; R = [21, mix(-12, 19, k)]; arc = 5 * k; hop = 0; duck = v > 0.5 ? 2 : 0; pen.crumble = Math.max(0, v - 1) * 1.5; }
+      pen.floor = 21; const stem = v ? Math.min(1, 1.15 - v * 0.7) : 1, top = y + 21 - 25 * stem;
+      if (roots) for (const [i, [e, f]] of [[-26, 19], [-20, 20], [20, 20], [26, 19]].entries()) tube(curve([[x + Math.sign(e) * 6, 17, 2.6], [e * 0.6, 15 + wave(s, 14, i), 2.2], [e, f, 1.2]], 6), 4);
+      if (up) for (const d of [-1, 1]) pilz.child(d * 20, 18, d > 0 ? hop : Math.max(0, 1.6 - hop) * (s.calm || duck ? 0 : 1), duck, s.tired || v > 0.5);
+      // Stiel: oben schmal, unten ein Kleid aus Falten, Kragen darunter
+      for (const g of [1, 0]) for (let j = Math.round(top) - g; j <= 20; j++) { const q = Math.max(0, (j - top) / (21 - top)), w = Math.round(8 + 6 * q ** 2.2 + g); for (let i = -w; i <= w; i++) dot(x + i, j, g ? INK.o : i > w * 0.55 ? INK['-'] : q > 0.62 && (i + 40) % 4 === 0 ? INK['-'] : INK['+']); }
+      const cy = Math.round(top + 16 * stem); for (let i = -11; i <= 11; i++) { const e = Math.round((i / 11) ** 2 * -2) + (i & 1); dot(x + i, cy + e - 1, INK.o); dot(x + i, cy + e, INK['#']); dot(x + i, cy + e + 1, INK['#']); dot(x + i, cy + e + 2, INK.o); }
+      if (s.phase) for (const [i, j] of [[-5, 17], [-4, 18], [-5, 19], ...(s.phase > 1 ? [[4, 16], [5, 17], [4, 18], [5, 19]] : [])]) dot(x + i, j, INK.o);
+      for (const [d, e] of [[-1, L], [1, R]]) if (!(v > 1.1)) pilz.vine([x + d * 9, cy - 2], [(x + d * 9 + e[0]) / 2 + d * 3, (cy + e[1]) / 2 - arc], e);
+      // Gesicht
+      const fy = Math.round(top + 9 * stem), ex = Math.round(lx), ey = -Math.round(ly * 0.7); if (stem > 0.45) {
+        rect(x - 7, fy - 4, 15, 8, INK.o); for (const d of [-1, 1]) for (let i = 0; i < 5; i++) { const px = x + d * (2 + i), py = fy - 1 - (i >> 1); if (shut) dot(px, py + 1, INK['#']); else for (let j = 0; j < 3 + wide; j++) dot(px, py + j - wide, INK['*']); }
+        if (!shut) for (const d of [-1, 1]) dot(x + d * 4 + ex, fy - 1 + (ey > 0 ? 1 : 0), INK.o);
+        if (mouth) { rect(x - 3, fy + 4, 7, mouth, INK.o); for (const i of [-3, -1, 1, 3]) dot(x + i, fy + 4, INK['*']); if (mouth > 3) for (const i of [-2, 0, 2]) dot(x + i, fy + 3 + mouth, INK['*']); } else rect(x - 2, fy + 5, 5, 1, INK.o); }
+      const hy = Math.min(v ? 17 : 99, Math.round(top - lift + 1)), ax = x + hx; pilz.hat(ax, hy, Math.round(rx), Math.round(h), Math.round(lean), s); pilz.crown(ax + Math.round(lean), hy - Math.round(h), s, wilt);
+      if (s.phase) for (const [i, j] of [[-0.8, 2], [-0.78, 3], [-0.72, 4], [-0.76, 5], ...(s.phase > 1 ? [[0.5, 7], [0.53, 8], [0.49, 9], [0.54, 10], [0.02, 6], [0.05, 7]] : [])]) rect(ax + i * rx, hy - j, 2, 1, INK.o);
+      plate('pPlate', 0, s, ax - 5, hy - 5); plate('pPlate', 1, s, ax + 4, hy - 5);
+      if (v > 0.9 && !s.calm) for (let k = 0; k < 14; k++) { const q = (v - 0.9) * (0.8 + k % 4 * 0.25); dot(Math.round(Math.sin(k * 2.4) * (8 + 30 * q)), Math.round(14 - 46 * q - k % 5 * 2), INK['*']); }
+      pen.floor = 99;
+    },
+  };
+
+  const BODY = { golem, zyklop, medusa, wurm, pilz };
   // s = { at, attacks, t, clock, look: Richtung zum Spieler (y nach oben), armor, phase, tired, hit, chip, fall, roar, back: Sekunden seit dem Sturm, rise: 0..1, calm }
   function frame(id, s) {
     grid.fill(0); const rise = s.rise === undefined ? 1 : s.rise; Object.assign(pen, { x: 0, y: rise < 1 ? Math.round((1 - rise) * 40) : 0, floor: rise < 1 ? 19 : 99, stone: 99, crumble: 0, lost: 0 });
@@ -257,7 +307,7 @@
   const still = id => frame(id, REST);
   // Waagrechte Laeufe gleicher Farbe: put(x, y, Breite, Farbzahl), Ort in Bildpunkten ab der Mitte
   function runs(f, put) { for (let y = 0; y < N; y++) for (let x = 0; x < N;) { const v = f.grid[y * N + x]; let n = 1; while (x + n < N && f.grid[y * N + x + n] === v) n++; if (v) put(x - HALF, y - HALF, n, v); x += n; } }
-  const api = { N, INK, act, frame, still, runs, golem, zyklop, medusa, wurm };
+  const api = { N, INK, act, frame, still, runs, golem, zyklop, medusa, wurm, pilz };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Titans = api;
 })(typeof window === 'undefined' ? this : window);

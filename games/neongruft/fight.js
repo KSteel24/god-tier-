@@ -22,19 +22,20 @@
       { list: [['crack'], ['dive'], ['crack'], ['sleet'], ['crack']], gap: 1.05, warn: 0.95, open: 4.6 },
       { list: [['dive'], ['crack', 'crack'], ['sleet'], ['crack'], ['dive'], ['crack', 'crack']], gap: 0.9, warn: 0.92, open: 4 },
       { list: [['crack'], ['sleet', 'crack'], ['dive'], ['crack'], ['crack', 'sleet'], ['crack'], ['dive', 'crack']], gap: 0.8, warn: 0.9, open: 3.5 }],
+    pilz: [
+      { list: [['sprout'], ['spore'], ['sprout'], ['creep'], ['sprout']], gap: 1.1, warn: 0.95, open: 4.6 },
+      { list: [['spore'], ['sprout'], ['sprout'], ['creep'], ['sprout'], ['spore']], gap: 1, warn: 0.95, open: 4 },
+      { list: [['creep'], ['spore'], ['sprout'], ['sprout'], ['creep'], ['sprout'], ['spore', 'sprout']], gap: 0.88, warn: 0.95, open: 3.5 }],
   };
   // Rueckkehr in Welt 4 bis 6: dieselben Schlaege, dichter gesetzt und oefter verbunden
   const RAGE = {
-    zyklop: [
-      { list: [['ray'], ['fan'], ['orb'], ['ray'], ['sweep'], ['ray']], gap: 0.95, warn: 0.9, open: 4.6 },
-      { list: [['orb', 'ray'], ['fan'], ['sweep'], ['ray'], ['fan'], ['ray']], gap: 0.85, warn: 0.85, open: 4 },
-      { list: [['orb', 'ray'], ['sweep'], ['fan'], ['ray'], ['orb', 'fan'], ['sweep'], ['fan']], gap: 0.78, warn: 0.85, open: 3.5 }],
     medusa: [
       { list: [['snake'], ['snake', 'snake'], ['venom'], ['snake'], ['gaze'], ['snake', 'snake']], gap: 0.9, warn: 1, open: 4.6 },
       { list: [['snake', 'snake'], ['snake'], ['gaze', 'snake'], ['snake', 'snake'], ['snake'], ['venom']], gap: 0.8, warn: 1, open: 4 },
       { list: [['snake', 'snake'], ['snake', 'snake'], ['gaze', 'snake'], ['snake'], ['snake', 'snake'], ['venom'], ['snake'], ['snake', 'snake']], gap: 0.7, warn: 1, open: 3.5 }],
   };
-  const STARE = 0.55, WAVE = 7, SNAKE = 9, BODY = 5, RUN = 20, CRACK = 13, SPIKY = 0.5, POP = 0.6, SLEET = 18;
+  const PATIENT = { wurm: 1, pilz: 1, drache: 1 }; // ihre Schlaege bleiben lange im Feld: sie warten laenger auf eine faire Luecke, statt den Schlag auszulassen
+  const STARE = 0.55, WAVE = 7, SNAKE = 9, BODY = 5, RUN = 20, CRACK = 13, SPIKY = 0.5, POP = 0.6, SLEET = 18, FUSE = 0.3, PUFF = 0.85;
   const phase = b => Math.min(2, (HP - Math.max(1, b.hp)) >> 1), style = b => (b.rage ? RAGE : STYLE)[b.id][phase(b)];
   const strike = a => a.t0 + a.warn, over = a => strike(a) + a.live, tired = (b, t) => t < b.open;
   function rand(b) { let t = (b.rng = (b.rng + 0x6D2B79F5) | 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
@@ -49,6 +50,7 @@
   const popAt = (a, t) => { const i = Math.floor((t - strike(a)) / POP); return t >= strike(a) && i < a.spots.length ? i : -1; }; // an welcher Stelle der Wurm gerade draussen ist
   const sleetAt = (a, t) => a.top - (t - strike(a)) * SLEET;
   const along = (a, w, x, y) => { const dx = x - a.at[0], dy = y - a.at[1], c = Math.cos(w), s = Math.sin(w); return [dx * c + dy * s, Math.abs(dy * c - dx * s)]; };
+  const sporeAt = (a, k, t) => { const w = a.angles[k], q = Math.max(0, t - strike(a)), d = 1.3 + a.speed * q, s = Math.sin(q * 2.2 + k) * 0.6; return [a.at[0] + Math.cos(w) * d - Math.sin(w) * s, a.at[1] + Math.sin(w) * d + Math.cos(w) * s]; };
   // Trifft der Angriff das Feld zur Zeit t? Ueber eine Stampfwelle fliegt man hinweg
   function hurts(a, x, y, t, flying) {
     if (t < strike(a) || t > over(a)) return false;
@@ -62,6 +64,9 @@
       case 'crack': return a.angles.some(w => { const [d, off] = along(a, w, x, y), q = t - strike(a) - d / CRACK; return d > 1 && off < 0.72 && q >= 0 && q < SPIKY; }); // Eiszacken laufen durch Fels und Gang
       case 'dive': { const i = popAt(a, t), q = t - strike(a) - i * POP; return i >= 0 && q < POP - 0.18 && Math.max(Math.abs(a.spots[i][0] - x), Math.abs(a.spots[i][1] - y)) < 2; }
       case 'sleet': return a.off.includes(x % a.step) && Math.abs(y - sleetAt(a, t)) < 1.1;
+      case 'spore': return a.angles.some((_, k) => { const [p, q] = sporeAt(a, k, t); return Math.hypot(p - x, q - y) < PUFF; });
+      case 'sprout': return a.arms.some((cells, i) => { const q = t - strike(a) - i * FUSE; return q >= 0 && q < 0.36 && cells.some(c => c[0] === x && c[1] === y); });
+      case 'creep': return a.cells.some(c => c[0] === x && c[1] === y && t >= strike(a) + c[2] / a.pace);
       default: return false;
     }
   }
@@ -124,6 +129,11 @@
       case 'crack': return { ...base, kind, at, angles: solo ? [0, 1, -1, 2, -2].slice(0, b.tries > 4 ? 1 : 3 + p).map(k => aim + k * (0.62 - 0.06 * p)) : [aim + Math.PI], live: 17 / CRACK + SPIKY };
       case 'dive': { const spots = [me]; for (let i = 0; i < 1 + p; i++) spots.push(any(b, cells.filter(c => { const q = spots[spots.length - 1], d = Math.max(Math.abs(c[0] - q[0]), Math.abs(c[1] - q[1])); return d > 2 && d < 8 && spots.every(o => Math.max(Math.abs(o[0] - c[0]), Math.abs(o[1] - c[1])) > 2); })) || me); return { ...base, kind, warn: base.warn + 0.25, at, spots, live: spots.length * POP }; }
       case 'sleet': { const step = 3, top = g.grid.length; return { ...base, kind, warn: base.warn + 0.1, step, off: [(me[0] + (b.tries > 2 ? b.tries % 3 : 0)) % step], top, live: (top + 1) / SLEET }; }
+      case 'spore': { const n = b.tries > 4 ? 3 : p > 1 ? 5 : 4, w = aim + (b.tries % 3) * 0.3; return { ...base, kind, warn: base.warn + 0.1, at, angles: Array.from({ length: n }, (_, i) => w + i * Math.PI * 2 / n), speed: 2.9 + 0.25 * p, live: 2.7 }; }
+      case 'sprout': { const spots = [me], far = c => spots.every(o => Math.abs(o[0] - c[0]) + Math.abs(o[1] - c[1]) > 3); if (!solo) spots[0] = any(b, cells); for (let i = 0; i < (b.tries > 5 ? 0 : b.tries > 2 ? 1 : 2 + p); i++) { const c = any(b, cells.filter(far)); if (c) spots.push(c); } return { ...base, kind, spots, arms: spots.map(c => [...strip(g, c, 'x', b.tries > 8 ? 1 : 2), ...strip(g, c, 'y', b.tries > 8 ? 1 : 2)]), live: (spots.length - 1) * FUSE + 0.36 }; }
+      case 'creep': { const from = any(b, cells.filter(c => { const d = Math.abs(c[0] - me[0]) + Math.abs(c[1] - me[1]); return d < 6 && d > 1; })), most = 5 + p; if (!from) return null;
+        const seen = new Map([[String(from), 0]]), out = [[...from, 0]]; for (const [x, y, d] of out) if (d < most) for (const [i, j] of Object.values(DIRS)) { const n = [x + i, y + j]; if (open(g, ...n) && !seen.has(String(n))) { seen.set(String(n), 1); out.push([...n, d + 1]); } }
+        return { ...base, kind, warn: base.warn + 0.15, cells: out, pace: 7, live: most / 7 + 0.6 }; }
       default: return { ...base, kind: 'gaze', live: STARE + 0.1 * p };
     }
   }
@@ -134,7 +144,7 @@
     for (const d in DIRS) { const r = env.slide(g.x, g.y, d); if (r.path.length && !r.dead) starts.push([r.x, r.y, REACT + 0.3]); }
     const fresh = kinds.slice(0, b.tries > 5 ? 1 : 9).map((k, i) => design(g, k, i === kinds.indexOf(k))).filter(Boolean);
     if (fresh.length && starts.every(([x, y, wait]) => escape([...b.attacks, ...fresh], env, x, y, from, { wait: Math.max(wait, b.stone - from) }))) { b.attacks.push(...fresh); b.tries = 0; return true; }
-    if (++b.tries < 9) return false; // naechster Versuch im naechsten Bild, so ruckelt nichts
+    if (++b.tries < (b.id in PATIENT ? 24 : 9)) return false; // naechster Versuch im naechsten Bild, so ruckelt nichts
     b.tries = 0;
     const k = kinds.join('+'); (b.missed = b.missed || {})[k] = (b.missed[k] || 0) + 1; return 'skip';
   }
@@ -163,7 +173,7 @@
     b.hp--; b.open = 0; b.beat = 0; b.cycle = 0; const turn = b.hp % 2 === 0; b.next = t + (turn ? 2.2 : 0.9);
     return b.hp < 1 ? 'dead' : turn ? 'phase' : 'hit';
   }
-  const api = { HP, ARMOR, REACT, STONE, STYLE, RAGE, BODY, POP, CRACK, SPIKY, phase, style, strike, over, tired, orbAt, runAt, angles, snakeAt, waves, popAt, sleetAt, hurts, caught, stares, escape, arm, step, strikeBoss };
+  const api = { HP, ARMOR, REACT, STONE, STYLE, RAGE, BODY, POP, CRACK, SPIKY, FUSE, PUFF, sporeAt, design, phase, style, strike, over, tired, orbAt, runAt, angles, snakeAt, waves, popAt, sleetAt, hurts, caught, stares, escape, arm, step, strikeBoss };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Fight = api;
 })(this);

@@ -19,7 +19,7 @@
 
   // Koerperfarben: die erste, die sich von Gefahr, Figur und Funden abhebt
   const COATS = { golem: ['#d08a5c', '#c98bd0', '#7f96d8'], zyklop: ['#5b8cff', '#7f52ff', '#d04fc8'], medusa: ['#7ed04a', '#ff6fae', '#6f7dff'],
-    wurm: ['#a9dcff', '#4c78b8', '#cfd6e6'], zyklop2: ['#8f9c3a', '#c2607f'], medusa2: ['#ff6a3c', '#b0523a', '#a070ff'] }; // 2 = die Rueckkehr in Welt 4 bis 6
+    wurm: ['#a9dcff', '#4c78b8', '#cfd6e6'], pilz: ['#ff5c7a', '#f2c9a0', '#b8486a'], medusa2: ['#ff6a3c', '#b0523a', '#a070ff'] }; // 2 = die Rueckkehr in Welt 4 bis 6
   const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), gap = (a, b) => { const q = rgb(b); return Math.hypot(...rgb(a).map((v, i) => v - q[i])); };
   const coat = (id, risk, hero) => COATS[id].find(c => gap(c, risk) >= 120 && gap(c, hero) >= 100) || COATS[id][0];
 

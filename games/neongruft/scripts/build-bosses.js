@@ -7,10 +7,10 @@ const PLAN = [
   { name: 'Der Golem', boss: 'golem', plates: 0, spikes: 4, stages: [[1, 0], [2, 0], [2, 0]] },      // [Raeder, Speier]
   { name: 'Der Zyklop', boss: 'zyklop', plates: 4, spikes: 4, stages: [[1, 0], [1, 1], [2, 1]] },
   { name: 'Die Medusa', boss: 'medusa', plates: 2, spikes: 5, stages: [[0, 2], [1, 1], [1, 2]] },
-  // Rueckkehr in Welt 4 bis 6: rage = schaerfere Schlagfolge aus fight.js
+  // ab Welt 4 dichtere Schlagfolge: diese Arenen muessen auch ohne Schlag ueberall Zeit zum Antworten lassen (luft)
   { name: 'Der Eiswurm', boss: 'wurm', plates: 2, spikes: 5, stages: [[1, 1], [2, 0], [2, 1]] },
-  { name: 'Der Moderzyklop', boss: 'zyklop', rage: 1, plates: 3, spikes: 5, stages: [[1, 1], [2, 0], [1, 2]] },
-  { name: 'Die Glutmedusa', boss: 'medusa', rage: 1, plates: 4, spikes: 5, stages: [[1, 1], [1, 1], [2, 1]] },
+  { name: 'Die Pilzkönigin', boss: 'pilz', plates: 3, spikes: 5, stages: [[1, 1], [2, 0], [1, 2]] },
+  { name: 'Der Glutdrache', boss: 'drache', plates: 4, spikes: 5, stages: [[1, 1], [1, 1], [2, 1]] },
 ];
 const have = require('../bosses.js'); // was es schon gibt, bleibt stehen (Rekorde haengen daran)
 const CH = { [T.WALL]: '#', [T.SPIKE]: 'x', [T.RISE]: '/', [T.FALL]: '~' }, H = 17;
@@ -63,13 +63,21 @@ function draft(seed, plan) {
   const cells = C.analyze({ map: flat(map) }).cells.filter(([x, y]) => map[y][x] === '.'), stars = [];
   for (const [lo, hi] of [[1, 6], [6, 12], [12, 18]]) { const l = cells.filter(([, y]) => y >= lo && y < hi); if (!l.length) return null; stars.push(l[C.int(s, 0, l.length - 1)]); }
   for (const [x, y] of stars) map[y][x] = '*';
-  return { name: plan.name, boss: plan.boss, rage: plan.rage, map: flat(map), stages, open: C.loopRoute(C.loadLevel({ map: flat(map) }, 0), C.around(stages[0].at)).length };
+  return { name: plan.name, boss: plan.boss, map: flat(map), stages, open: C.loopRoute(C.loadLevel({ map: flat(map) }, 0), C.around(stages[0].at)).length };
+}
+// Anteil der Augenblicke, in denen man an jedem Ruheplatz mit menschlicher Reaktion den festen Gefahren entkommt; schlechteste Phase zaehlt
+function luft(b) {
+  const F = require('../fight.js'); return Math.min(...[0, 1, 2].map(phase => {
+    const g = C.loadLevel({ ...b, lesson: 'duel' }, 30, 0, { phase }), env = C.arena(g); let ok = 0, n = 0;
+    for (const [x, y] of C.resting(g)) for (let i = 0; i < 8; i++) { const t = 5 + i * 0.37, from = [[x, y, 0.3]]; for (const d of ['up', 'down', 'left', 'right']) { const r = env.slide(x, y, d); if (r.path.length && !r.dead) from.push([r.x, r.y, 0.6]); } n++; if (from.every(([p, q, wait]) => F.escape([], env, p, q, t, { wait }))) ok++; }
+    return ok / n;
+  }));
 }
 // Je Waechter ein eigener Prozess, bis zu 15 Minuten Suche, der Entwurf mit der passendsten Oeffnung gewinnt
 if (process.argv[2]) { // Nummer des Waechters
   const i = +process.argv[2], end = Date.now() + 900000; let best = null, n = 0;
-  for (let seed = 1; Date.now() < end && n < 4; seed++) { const d = draft(seed * 7907 + i, PLAN[i]); if (!d) continue; n++; if (!best || Math.abs(d.open - 6) < Math.abs(best.open - 6)) best = d; }
-  console.error(PLAN[i].name, n, 'Entwuerfe, gescheitert an Stufe', K); process.stdout.write(JSON.stringify(best)); return;
+  for (let seed = 1; Date.now() < end && n < 40 && !(best && best.luft > 0.97 && n > 5); seed++) { const d = draft(seed * 7907 + i, PLAN[i]); if (!d) continue; n++; d.luft = luft(d); const gut = q => q.luft - Math.abs(q.open - 6) * 0.03; if (!best || gut(d) > gut(best)) best = d; }
+  console.error(PLAN[i].name, n, 'Entwuerfe, Luft', best && best.luft, 'gescheitert an Stufe', K); process.stdout.write(JSON.stringify(best)); return;
 }
 const run = i => new Promise((ok, no) => require('node:child_process').execFile(process.execPath, [__filename, String(i)], (e, out, log) => { console.log((log || '').trim()); return e ? no(e) : ok(JSON.parse(out)); }));
 Promise.all(PLAN.map((p, i) => have.find(b => b.name === p.name) || run(i))).then(out => {
@@ -78,7 +86,7 @@ const rows = (m, pad) => m.map(r => `${pad}'${r}'`).join(',\n');
 fs.writeFileSync(path.join(__dirname, '..', 'bosses.js'), `'use strict';
 // Erzeugt mit scripts/build-bosses.js, von core.test.js bewiesen. Karte wie in levels.js; at = Blockmitte des Waechters, y ab unten
 (function (root) {
-  const BOSSES = [\n${out.map(b => `    { name: '${b.name}', boss: '${b.boss}',${b.rage ? ' rage: 1,' : ''} lesson: 'duel', map: [\n${rows(b.map, '      ')}], stages: [\n${b.stages.map(q => `      { at: [${q.at}], map: [\n${rows(q.map, '        ')}] }`).join(',\n')}] }`).join(',\n')},\n  ];
+  const BOSSES = [\n${out.map(b => `    { name: '${b.name}', boss: '${b.boss}', lesson: 'duel', map: [\n${rows(b.map, '      ')}], stages: [\n${b.stages.map(q => `      { at: [${q.at}], map: [\n${rows(q.map, '        ')}] }`).join(',\n')}] }`).join(',\n')},\n  ];
   if (typeof module !== 'undefined') module.exports = BOSSES;
   else root.BOSSES = BOSSES;
 })(this);\n`);

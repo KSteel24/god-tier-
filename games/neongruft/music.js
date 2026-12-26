@@ -74,11 +74,13 @@
       voice('square', 0.13, 0.034, 12, '. . . . . . 0 3 8 12 15 20|19 . . 14 . . 11 . 7 . 2 .|. . . . . . -2 1 6 10 13 18|23 . . 18 . . 15 . 11 . 6 .'),
       drums('. . S . . H . . S . H H', { from: 1 }), voice('sawtooth', 0.08, 0.022, 24, 'c b a c b a A c b A c b', { from: 1 }),
       voice('square', 0.07, 0.022, 24, '24 23 . 20 19 . 15 14 . 12 11 8', { from: 2 }), drums('. K . . K . . K . K . S', { from: 2 })),
-    // Moderzyklop: schluepfriger Laufbass gegen den Takt, der Ruf faellt
-    moderjagd: song([0.116, 0.106, 0.098], 10, 16, [[0, 3, 7], [3, 7, 10], [1, 5, 8], [-2, 1, 5]],
-      voice('triangle', 0.1, 0.27, 0, 'a . a b a . c b a . a b c b A b'), voice('square', 0.13, 0.034, 12, '15 . . 14 . . 12 . 10 . . 7 . . 8 .|10 . . 15 . . 19 . 17 . . 15 . . 14 .|13 . . 12 . . 8 . 5 . . 8 . . 13 .|10 . . 8 . . 5 . 1 . . -2 . . 6 .'),
-      drums('K . . H K . . H S . . H K . H .'), drums('. H O . . H O . . H O . . K O K', { from: 1 }),
-      voice('sawtooth', 0.06, 0.022, 24, 'c . b a . c b . a c . b a . c b', { from: 1 }), voice('square', 0.06, 0.02, 24, '19 15 12 . 19 15 12 . 20 17 13 . 22 17 13 .', { from: 2 }), drums('. . S . . . S . . K . K . S . S', { from: 2 })),
+    // Pilzkoenigin: ein schiefer Hofwalzer, Spieluhr ueber stampfendem Kontrabass
+    pilzwalzer: song([0.134, 0.122, 0.111], 9, 12, [[0, 3, 7], [6, 9, 12], [-4, 0, 3], [-1, 2, 8]],
+      voice('triangle', 0.24, 0.3, 0, 'a . . . . . c . . . . .'), voice('square', 0.07, 0.03, 24, '. . a . c . . . a . b .'),
+      voice('sine', 0.32, 0.07, 36, '0 . 3 . 7 . 6 . 3 . 11 .|12 . 9 . 6 . 7 . 6 . 0 .|8 . 7 . 3 . 0 . -1 . 0 .|2 . 8 . 11 . 14 . 11 . 8 .'),
+      voice('triangle', 0.3, 0.08, 24, '7 . . . 8 . 7 . . . 3 .|6 . . . 9 . 12 . . . 15 .|8 . . . 7 . 8 . . . 12 .|14 . . . 11 . 8 . . . 2 .'),
+      drums('K . . . H . T . . . H .'), drums('. . S . . H . . S . H H', { from: 1 }), voice('sawtooth', 0.1, 0.024, 12, 'a . c a . c a . b a . c', { from: 1 }),
+      voice('square', 0.06, 0.02, 36, '12 11 12 7 8 7 3 2 3 0 -1 0', { from: 2 }), drums('. K . . K . . K . K . S', { from: 2 })),
     // Glutmedusa: Flamenco der Halbtoene im Fuenfer, Haendeklatschen und Zischen
     glutzunge: song([0.142, 0.13, 0.119], 4, 10, [[0, 4, 7], [1, 5, 8], [3, 7, 10], [1, 5, 8]],
       voice('triangle', 0.2, 0.27, 0, 'a . a . b a . c . b'), voice('triangle', 0.16, 0.1, 24, '7 8 7 5 4 5 4 1 0 .|8 10 8 7 5 7 8 . 5 .|10 12 13 12 10 8 7 . 10 .|8 7 5 4 5 4 1 . 4 .'),
@@ -91,7 +93,7 @@
       voice('triangle', 0.24, 0.24, 0, 'a . . a a . c . a . . a a . c .', { bars: 'xx.' }), voice('triangle', 1.6, 0.2, 12, 'a . . . . . . . . . . . . . . .', { bars: '..x' }), voice('triangle', 1.4, 0.09, 24, 'b . c . A . B . C . . . . . . .', { bars: '..x' }),
       drums('K . . S K . S . K . . S K S S S', { bars: 'xx.' }), drums('B . . . . . . . . . . . . . . .', { bars: '..x' })), len: 48, once: true },
   };
-  const TIERS = ['gruft', 'kristall', 'glut', 'sumpf', 'stern', 'puls'], BOSS = { golem: 'stampf', zyklop: 'treib', medusa: 'schlang', wurm: 'tiefenfrost', zyklop2: 'moderjagd', medusa2: 'glutzunge' };
+  const TIERS = ['gruft', 'kristall', 'glut', 'sumpf', 'stern', 'puls'], BOSS = { golem: 'stampf', zyklop: 'treib', medusa: 'schlang', wurm: 'tiefenfrost', pilz: 'pilzwalzer', medusa2: 'glutzunge' };
   const tier = n => TIERS[n % TIERS.length];
 
   // Alles, was in diesem Schritt neu erklingt; shift versetzt das Flugmotiv in die Tonart des naechsten Stuecks

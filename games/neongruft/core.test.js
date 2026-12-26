@@ -898,7 +898,7 @@ const BOSSES = require('./bosses.js');
 const F = require('./fight.js'), duel = require('./scripts/duel.js');
 const weary = g => { g.boss.open = 1e9; g.boss.attacks = []; g.invuln = 9; return g; }; // erschoepft und ohne feste Gefahr: nur die Schlinge zaehlt
 test('guardians: one per world, three phases with two hits each, only a circle around the tired one hurts', () => {
-  assert.deepStrictEqual(BOSSES.map(b => b.boss + (b.rage || '')), ['golem', 'zyklop', 'medusa', 'wurm', 'zyklop1', 'medusa1'].slice(0, WORLDS)); assert.strictEqual(new Set(BOSSES.map(b => b.name)).size, WORLDS);
+  assert.deepStrictEqual(BOSSES.map(b => b.boss + (b.rage || '')), ['golem', 'zyklop', 'medusa', 'wurm', 'pilz', 'medusa1'].slice(0, WORLDS)); assert.strictEqual(new Set(BOSSES.map(b => b.name)).size, WORLDS);
   for (const [i, b] of BOSSES.entries()) {
     const g = C.loadLevel(b, 30 + i); assert.deepStrictEqual([g.boss.hp, g.boss.at, g.grid.flat().includes(T.EXIT)], [6, b.stages[0].at, false]);
     assert.strictEqual(g.grid.flat().filter(t => t === T.STAR).length, 3); assert.strictEqual(g.grid[g.y - 1][g.x], T.WALL);
@@ -935,6 +935,12 @@ test('fight: ice worm. The crack runs outwards, the breakouts come one after ano
   assert.ok(first(3, 0) >= 1 && first(10, 0) > first(3, 0) + 0.3 && first(5, 2) === null && first(0, 0) === null);
   const dive = { ...b, kind: 'dive', at: [9, 9], spots: [[2, 2], [8, 8]], live: 2 * F.POP }; assert.ok(F.hurts(dive, 3, 3, 1.1, false) && !F.hurts(dive, 8, 8, 1.1, false)); assert.ok(F.hurts(dive, 8, 7, 1.1 + F.POP, false) && !F.hurts(dive, 2, 2, 1.1 + F.POP, false) && !F.hurts(dive, 5, 5, 1.1, false));
   const sleet = { ...b, kind: 'sleet', step: 3, off: [1], top: 16, live: 1.2 }, hot = (x, y) => { for (let t = 0; t < 3; t += 0.01) if (F.hurts(sleet, x, y, t, false)) return t; return null; }; assert.ok(hot(4, 14) < hot(4, 3) && hot(5, 14) === null && hot(3, 3) === null);
+});
+test('fight: mushroom queen. Spores drift through walls and leave gaps, offspring burst in crosses one after another, the roots grow along the halls and stay', () => {
+  const b = { t0: 0, warn: 1 }, s = { ...b, kind: 'spore', at: [7, 9], angles: [0, Math.PI], speed: 2.4, live: 3.4 }, at = F.sporeAt(s, 0, 2); assert.ok(at[0] > 9 && F.hurts(s, Math.round(at[0]), Math.round(at[1]), 2, true) && !F.hurts(s, 7, 14, 2, false)); assert.ok(F.sporeAt(s, 1, 2)[0] < 5);
+  const g = C.loadLevel(BOSSES[4], 34); C.move(g, C.bossRoute(g)[0]); g.fly = 0;
+  const p = F.design(g, 'sprout', true), t = F.strike(p) + 0.1; assert.ok(p.spots.length > 1); p.arms.forEach((cells, i) => { for (const [x, y] of cells) { assert.ok(g.grid[y][x] !== T.WALL); assert.ok(F.hurts(p, x, y, t + i * F.FUSE, false)); assert.ok(x === p.spots[i][0] || y === p.spots[i][1]); } });
+  const c = F.design(g, 'creep', true); assert.ok(c.cells.length > 6); for (const [x, y, d] of c.cells) { assert.ok(!F.hurts(c, x, y, F.strike(c) + d / c.pace - 0.02, false)); assert.ok(F.hurts(c, x, y, F.strike(c) + d / c.pace + 0.02, true) && F.hurts(c, x, y, F.over(c) - 0.01, true)); }
 });
 test('fight: rests and shots stand still with the light slowed down, a shield takes a blow, the seed decides the order', () => {
   const run = (seed, shield) => { const g = C.loadLevel(BOSSES[1], 31, 0, { seed }); g.shield = shield; C.move(g, C.bossRoute(g)[0]); while (g.et < 2.9 && !g.dead) C.tick(g, 1 / 60); return g; };
