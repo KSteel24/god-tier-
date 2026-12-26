@@ -18,13 +18,13 @@
       { list: [['snake'], ['gaze'], ['snake'], ['venom'], ['snake']], gap: 1.35, warn: 0.95, open: 5 },
       { list: [['venom'], ['snake', 'snake'], ['gaze'], ['snake', 'snake'], ['snake']], gap: 1.15, warn: 0.85, open: 4.4 },
       { list: [['venom'], ['snake', 'snake'], ['gaze', 'snake'], ['venom'], ['snake', 'snake', 'snake'], ['gaze'], ['snake', 'snake']], gap: 1.1, warn: 0.9, open: 3.8 }],
+    wurm: [
+      { list: [['crack'], ['dive'], ['crack'], ['sleet'], ['crack']], gap: 1.05, warn: 0.95, open: 4.6 },
+      { list: [['dive'], ['crack', 'crack'], ['sleet'], ['crack'], ['dive'], ['crack', 'crack']], gap: 0.9, warn: 0.92, open: 4 },
+      { list: [['crack'], ['sleet', 'crack'], ['dive'], ['crack'], ['crack', 'sleet'], ['crack'], ['dive', 'crack']], gap: 0.8, warn: 0.9, open: 3.5 }],
   };
   // Rueckkehr in Welt 4 bis 6: dieselben Schlaege, dichter gesetzt und oefter verbunden
   const RAGE = {
-    golem: [
-      { list: [['charge'], ['rock'], ['wave', 'rock'], ['charge'], ['rock']], gap: 1.25, warn: 0.95, open: 4.6 },
-      { list: [['charge'], ['rock'], ['wave', 'rock'], ['charge'], ['wave'], ['rock']], gap: 1.05, warn: 0.92, open: 4 },
-      { list: [['charge', 'rock'], ['wave2'], ['rock'], ['charge'], ['rock', 'charge'], ['wave'], ['rock']], gap: 0.92, warn: 0.9, open: 3.5 }],
     zyklop: [
       { list: [['ray'], ['fan'], ['orb'], ['ray'], ['sweep'], ['ray']], gap: 0.95, warn: 0.9, open: 4.6 },
       { list: [['orb', 'ray'], ['fan'], ['sweep'], ['ray'], ['fan'], ['ray']], gap: 0.85, warn: 0.85, open: 4 },
@@ -34,7 +34,7 @@
       { list: [['snake', 'snake'], ['snake'], ['gaze', 'snake'], ['snake', 'snake'], ['snake'], ['venom']], gap: 0.8, warn: 1, open: 4 },
       { list: [['snake', 'snake'], ['snake', 'snake'], ['gaze', 'snake'], ['snake'], ['snake', 'snake'], ['venom'], ['snake'], ['snake', 'snake']], gap: 0.7, warn: 1, open: 3.5 }],
   };
-  const STARE = 0.55, WAVE = 7, SNAKE = 9, BODY = 5, RUN = 20;
+  const STARE = 0.55, WAVE = 7, SNAKE = 9, BODY = 5, RUN = 20, CRACK = 13, SPIKY = 0.5, POP = 0.6, SLEET = 18;
   const phase = b => Math.min(2, (HP - Math.max(1, b.hp)) >> 1), style = b => (b.rage ? RAGE : STYLE)[b.id][phase(b)];
   const strike = a => a.t0 + a.warn, over = a => strike(a) + a.live, tired = (b, t) => t < b.open;
   function rand(b) { let t = (b.rng = (b.rng + 0x6D2B79F5) | 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
@@ -46,6 +46,9 @@
   const angles = (a, t) => a.turn ? [a.angles[0] + a.turn * Math.max(0, t - strike(a))] : a.angles;
   const snakeAt = (a, t) => (t - strike(a)) * SNAKE; // Kopf als Stelle im Weg
   const waves = (a, t) => a.fronts.map(f => (t - strike(a) - f) * WAVE);
+  const popAt = (a, t) => { const i = Math.floor((t - strike(a)) / POP); return t >= strike(a) && i < a.spots.length ? i : -1; }; // an welcher Stelle der Wurm gerade draussen ist
+  const sleetAt = (a, t) => a.top - (t - strike(a)) * SLEET;
+  const along = (a, w, x, y) => { const dx = x - a.at[0], dy = y - a.at[1], c = Math.cos(w), s = Math.sin(w); return [dx * c + dy * s, Math.abs(dy * c - dx * s)]; };
   // Trifft der Angriff das Feld zur Zeit t? Ueber eine Stampfwelle fliegt man hinweg
   function hurts(a, x, y, t, flying) {
     if (t < strike(a) || t > over(a)) return false;
@@ -56,6 +59,9 @@
       case 'ray': return angles(a, t).some(w => { const dx = x - a.at[0], dy = y - a.at[1], c = Math.cos(w), s = Math.sin(w); return dx * c + dy * s > 1 && Math.abs(dy * c - dx * s) < 0.6; });
       case 'orb': { const [p, q] = orbAt(a, t); return Math.hypot(p - x, q - y) < 0.75; }
       case 'snake': { const h = snakeAt(a, t); return a.cells.some((c, i) => c[0] === x && c[1] === y && i <= h + 0.4 && i >= h - BODY); }
+      case 'crack': return a.angles.some(w => { const [d, off] = along(a, w, x, y), q = t - strike(a) - d / CRACK; return d > 1 && off < 0.72 && q >= 0 && q < SPIKY; }); // Eiszacken laufen durch Fels und Gang
+      case 'dive': { const i = popAt(a, t), q = t - strike(a) - i * POP; return i >= 0 && q < POP - 0.18 && Math.max(Math.abs(a.spots[i][0] - x), Math.abs(a.spots[i][1] - y)) < 2; }
+      case 'sleet': return a.off.includes(x % a.step) && Math.abs(y - sleetAt(a, t)) < 1.1;
       default: return false;
     }
   }
@@ -115,6 +121,9 @@
       case 'orb': { const from = any(b, cells.filter(c => Math.max(Math.abs(c[0] - at[0]), Math.abs(c[1] - at[1])) < 4)) || at; return { ...base, kind, from: at.slice(), to: from, since: g.et, speed: 3.6 + 0.5 * p, live: 3.4 }; }
       case 'snake': { const from = any(b, cells.filter(c => { const d = Math.max(Math.abs(c[0] - at[0]), Math.abs(c[1] - at[1])); return d < 5 && Math.abs(c[0] - me[0]) + Math.abs(c[1] - me[1]) > 3; })), to = solo ? me : any(b, cells), way = from && crawl(g, from, to, 7); return way && way.length > 4 ? { ...base, kind, cells: way, live: (way.length + BODY) / SNAKE } : null; }
       case 'venom': { const out = [...strip(g, me, rand(b) < 0.5 ? 'x' : 'y', 3)]; for (let i = 0; i < 2 + p; i++) out.push(...strip(g, any(b, cells), rand(b) < 0.5 ? 'x' : 'y', 3)); return { ...base, kind, warn: base.warn + 0.2, cells: out, live: 2.8 + 0.4 * p }; }
+      case 'crack': return { ...base, kind, at, angles: solo ? [0, 1, -1, 2, -2].slice(0, b.tries > 4 ? 1 : 3 + p).map(k => aim + k * (0.62 - 0.06 * p)) : [aim + Math.PI], live: 17 / CRACK + SPIKY };
+      case 'dive': { const spots = [me]; for (let i = 0; i < 1 + p; i++) spots.push(any(b, cells.filter(c => { const q = spots[spots.length - 1], d = Math.max(Math.abs(c[0] - q[0]), Math.abs(c[1] - q[1])); return d > 2 && d < 8 && spots.every(o => Math.max(Math.abs(o[0] - c[0]), Math.abs(o[1] - c[1])) > 2); })) || me); return { ...base, kind, warn: base.warn + 0.25, at, spots, live: spots.length * POP }; }
+      case 'sleet': { const step = 3, top = g.grid.length; return { ...base, kind, warn: base.warn + 0.1, step, off: [(me[0] + (b.tries > 2 ? b.tries % 3 : 0)) % step], top, live: (top + 1) / SLEET }; }
       default: return { ...base, kind: 'gaze', live: STARE + 0.1 * p };
     }
   }
@@ -154,7 +163,7 @@
     b.hp--; b.open = 0; b.beat = 0; b.cycle = 0; const turn = b.hp % 2 === 0; b.next = t + (turn ? 2.2 : 0.9);
     return b.hp < 1 ? 'dead' : turn ? 'phase' : 'hit';
   }
-  const api = { HP, ARMOR, REACT, STONE, STYLE, RAGE, BODY, phase, style, strike, over, tired, orbAt, runAt, angles, snakeAt, waves, hurts, caught, stares, escape, arm, step, strikeBoss };
+  const api = { HP, ARMOR, REACT, STONE, STYLE, RAGE, BODY, POP, CRACK, SPIKY, phase, style, strike, over, tired, orbAt, runAt, angles, snakeAt, waves, popAt, sleetAt, hurts, caught, stares, escape, arm, step, strikeBoss };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Fight = api;
 })(this);

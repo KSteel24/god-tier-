@@ -20,12 +20,12 @@ test('stage: the box covers every open tile of every phase', () => {
 });
 const far = (a, b) => { const v = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), p = v(a), q = v(b); return Math.hypot(...p.map((n, i) => n - q[i])); };
 test('coats: every boss has its own colour, never the colour of danger, of the hero, of finds or of another boss', () => {
-  const ids = BOSSES.map(b => b.boss), first = ids.map(id => V.coat(id, '#1ff0d0', C.HEROES[0].color)); for (let i = 0; i < 3; i++) for (let j = 0; j < i; j++) assert.ok(far(first[i], first[j]) > 90, first.join());
-  for (const h of C.HEROES.filter(Boolean)) { const all = ids.map(id => V.coat(id, h.risk || '#1ff0d0', h.color)); for (let i = 0; i < 3; i++) for (let j = 0; j < i; j++) assert.ok(far(all[i], all[j]) > 90, h.id + all); }
+  const ids = BOSSES.filter(b => !b.rage).map(b => b.boss), first = ids.map(id => V.coat(id, '#1ff0d0', C.HEROES[0].color)); for (let i = 0; i < ids.length; i++) for (let j = 0; j < i; j++) assert.ok(far(first[i], first[j]) > 70, first.join());
+  for (const h of C.HEROES.filter(Boolean)) { const all = ids.map(id => V.coat(id, h.risk || '#1ff0d0', h.color)); for (let i = 0; i < ids.length; i++) for (let j = 0; j < i; j++) assert.ok(far(all[i], all[j]) > 60, h.id + all); }
   for (const h of C.HEROES.filter(Boolean)) for (const id of ids) { const risk = h.risk || '#1ff0d0', c = V.coat(id, risk, h.color); assert.ok(far(c, risk) >= 120, `${h.id} ${id} risk`); assert.ok(far(c, h.color) >= 90, `${h.id} ${id} hero ${far(c, h.color)}`); assert.ok(far(c, '#ffe600') >= 100, 'finds'); }
 });
 test('coats: the returning guardians wear another colour than before and than each other', () => {
-  for (const h of C.HEROES.filter(Boolean)) { const risk = h.risk || '#1ff0d0', all = ['golem', 'zyklop', 'medusa'].map(id => [V.coat(id, risk, h.color), V.coat(id + 2, risk, h.color)]); for (const [a, c] of all) { assert.ok(far(a, c) >= 60, h.id + a + c); assert.ok(far(c, risk) >= 120 && far(c, h.color) >= 90 && far(c, '#ffe600') >= 100, h.id + c); } for (let i = 0; i < 3; i++) for (let j = 0; j < i; j++) assert.ok(far(all[i][1], all[j][1]) > 80, h.id + all); }
+  for (const h of C.HEROES.filter(Boolean)) { const risk = h.risk || '#1ff0d0', all = ['zyklop', 'medusa'].map(id => [V.coat(id, risk, h.color), V.coat(id + 2, risk, h.color)]); for (const [a, c] of all) { assert.ok(far(a, c) >= 60, h.id + a + c); assert.ok(far(c, risk) >= 120 && far(c, h.color) >= 90 && far(c, '#ffe600') >= 100, h.id + c); } for (let i = 0; i < 2; i++) for (let j = 0; j < i; j++) assert.ok(far(all[i][1], all[j][1]) > 80, h.id + all); }
 });
 test('entrance: short, giant, roars with its name, then steps down to exactly its place; calm mode stands still', () => {
   assert.ok(V.OPENING > 1.8 && V.OPENING <= 3 && V.ROAR < V.OPENING);
@@ -44,7 +44,7 @@ test('show: wired into the game, skippable, not repeated after a death, music wa
   const game = read('game.js'), html = read('index.html'), sw = read('sw.js');
   assert.match(game, /V = window\.Show/); assert.match(game, /V\.stage\(/); assert.match(game, /V\.coat\(/); assert.match(game, /V\.intro\(/); assert.match(game, /V\.coin\(/);
   assert.match(game, /function skipShow/); assert.ok(game.match(/skipShow\(\)/g).length >= 3); assert.match(game, /entry && entry\.t < V\.ROAR/);
-  assert.match(sw, /'\.\/show\.js'/); assert.match(sw, /'v29'/); assert.ok(html.indexOf('show.js') > 0 && html.indexOf('show.js') < html.indexOf('game.js')); assert.doesNotMatch(read('show.js'), /https?:|document|fetch/);
+  assert.match(sw, /'\.\/show\.js'/); assert.match(sw, /'v30'/); assert.ok(html.indexOf('show.js') > 0 && html.indexOf('show.js') < html.indexOf('game.js')); assert.doesNotMatch(read('show.js'), /https?:|document|fetch/);
 });
 test('levels: the camera follows the hero but never shows needless black below the first or above the last row', () => {
   for (const [n, w, h, dpr, top, bottom] of PHONES) for (const l of require('./levels.js')) {

@@ -30,6 +30,9 @@
     mFace: shape(mirror(['....######', '..########', '.#########', '.#########', '##########', '#o########', '#ooo######', '#ooooo####', '##oooooo##', '###ooooo##', '##########', '#########+', '.#######++', '.########+', '.#########', '..########', '..########', '...#######', '....######', '.....#####']), 2),
     mNeck: shape(mirror(['.......#####', '.......#####', '.......#####', '......######', '...#########', '.###########', '############', '####-###-###', '############']), 2),
     mPlate: shape(['........aa', '.....a.aaa', '..a.aaa**a', '.aaaaaa**a', 'aaaaaaaaab', 'aaabbbb.ab', 'bb.......b'], 1),
+    // ---------- Eiswurm: Panzer aus Eis, Schollen um das Loch ----------
+    wPlate: shape(['....a....', '...aaa...', '..aa*aa..', '.aaa*aab.', 'aaaaaaabb', '.aaaabbb.', '...bbb...'], 1),
+    floe: shape(['...##....', '.#####.##', '#########', '++#+++#++'], 1),
   };
 
   // ---------- Stift: malt Teile mit schwarzem Rand ins Raster ----------
@@ -45,10 +48,18 @@
   }
   function rect(x, y, w, h, v, edge) { x = Math.round(x); y = Math.round(y); if (edge) for (let i = -1; i <= w; i++) for (let j = -1; j <= h; j++) dot(x + i, y + j, INK.o); for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) dot(x + i, y + j, v); }
   function oval(cx, cy, rx, ry, v) { for (let y = -Math.ceil(ry); y <= ry; y++) for (let x = -Math.ceil(rx); x <= rx; x++) if ((x / (rx + 0.3)) ** 2 + (y / (ry + 0.3)) ** 2 <= 1) dot(Math.round(cx) + x, Math.round(cy) + y, v); }
+  // Schlauch: glatte Kurve durch Stuetzpunkte [x, y, Radius], Licht von links oben, Kerben zwischen den Ringen
+  function curve(p, per = 9) { const out = []; for (let i = 0; i < p.length - 1; i++) { const [a, b, c, d] = [p[Math.max(0, i - 1)], p[i], p[i + 1], p[Math.min(p.length - 1, i + 2)]]; for (let k = 0; k < per; k++) { const t = k / per; out.push(a.map((_, j) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3))); } } out.push(p[p.length - 1]); return out; }
+  function tube(pts, ring = 4) {
+    for (const [x, y, r] of pts) oval(x, y, r + 1, r + 1, INK.o); for (const [x, y, r] of pts) oval(x, y, r, r, INK['+']); for (const [x, y, r] of pts) if (r > 1.5) oval(x - r * 0.28, y - r * 0.28, r * 0.6, r * 0.6, INK['#']);
+    if (ring) for (let i = ring; i < pts.length - 1; i += ring) { const [x, y, r] = pts[i], [p, q] = [pts[i + 1][0] - pts[i - 1][0], pts[i + 1][1] - pts[i - 1][1]], n = Math.hypot(p, q) || 1; for (let k = -r; k <= r; k += 0.5) { const bow = 1 - (k / r) ** 2; dot(Math.round(x - q / n * k + p / n * bow * 1.5), Math.round(y + p / n * k + q / n * bow * 1.5), INK['-']); } }
+  }
+  // Zacke: spitzes Dreieck von (x, y) in Richtung w
+  function spike(x, y, w, long, wide, v = INK['#'], tip = INK['*']) { const c = Math.cos(w), s = -Math.sin(w), put = (g, v2) => { for (let k = 0; k <= long + g; k += 0.5) { const h = (wide + g) * (1 - k / (long + g + 0.01)); for (let j = -h; j <= h; j += 0.5) dot(Math.round(x + c * k - s * j), Math.round(y + s * k + c * j), v2 || (k > long * 0.6 ? tip : j > 0 ? INK['+'] : v)); } }; put(1, INK.o); put(0); }
 
   // ---------- Was tut er gerade? ----------
   // Ausholen = genau die Ansagezeit, Schlag = ab dem Augenblick, in dem die Regel trifft. follow = so lange haelt die Schlagpose
-  const FOLLOW = 0.35, follow = a => a.kind === 'wave' ? Math.max(...a.fronts) + FOLLOW : a.kind === 'rock' ? 0.3 : a.kind === 'orb' || a.kind === 'venom' || a.kind === 'snake' ? FOLLOW : a.live;
+  const FOLLOW = 0.35, follow = a => a.kind === 'wave' ? Math.max(...a.fronts) + FOLLOW : a.kind === 'rock' ? 0.3 : a.kind === 'crack' ? FOLLOW + 0.15 :  a.kind === 'orb' || a.kind === 'venom' || a.kind === 'snake' ? FOLLOW : a.live;
   function act(attacks, t) {
     let best = null; const none = { attack: null, kind: '', step: 'idle', p: 0, q: 0 };
     for (const a of attacks) { const q = t - K.strike(a); if (q >= 0 && q <= follow(a) && (!best || q <= t - K.strike(best) || a.kind === 'charge')) best = a; }
@@ -180,7 +191,60 @@
     },
   };
 
-  const BODY = { golem, zyklop, medusa };
+  // ---------- Eiswurm: ein Leib aus Ringen, der durch den Fels taucht. Kein Gesicht, nur ein Kranz aus Kiefern ----------
+  const wurm = {
+    // Kopf von vorn: Kieferblaetter klappen auf, darin Zahnkraenze. open 0..1, w = wohin er zeigt
+    head(x, y, r, open, w, s, shut) {
+      const c = Math.cos(w), d = -Math.sin(w), n = 6, turn = w + 0.52;
+      for (let k = 0; k < n; k++) { const a = turn + k * Math.PI * 2 / n; spike(x + Math.cos(a) * (r - 2), y - Math.sin(a) * (r - 2), a + (1 - open) * 0.25, 3 + 6 * open, 3.4, INK['#'], INK['+']); }
+      oval(x, y, r + 1, r + 1, INK.o); oval(x, y, r, r, INK['+']); oval(x - 1, y - 1, r - 1.5, r - 1.5, INK['#']);
+      const m = Math.max(2, (r - 3) * (0.55 + 0.45 * open)), mx = x + c * (1 - open), my = y + d * (1 - open); oval(mx, my, m + 1, m + 1, INK['-']); oval(mx, my, m, m, INK.o);
+      for (let k = 0; k < 7; k++) { const a = k * Math.PI * 2 / 7 + 0.45 + (s.calm || open < 0.9 ? 0 : s.clock * 2), l = 1.5 + 2 * open; for (let e = 0; e <= l; e += 0.5) for (const j of e < l * 0.5 ? [-0.7, 0, 0.7] : [0]) dot(Math.round(mx + Math.cos(a) * (m - e) - Math.sin(a) * j), Math.round(my + Math.sin(a) * (m - e) + Math.cos(a) * j), INK['*']); }
+      if (open > 0.6) oval(mx, my, 1.4, 1.4, INK['-']);
+      for (const [i, j] of [[-r + 2, -4], [r - 2, -4], [-r + 4, -7], [r - 4, -7]]) { const e = i * i > 60 ? 3 : 2; rect(x + i - (e >> 1), y + j - 1, e, e, INK.o, true); if (shut) rect(x + i - (e >> 1), y + j, e, 1, INK['-']); else rect(x + i - (e >> 1), y + j - 1, e, e, INK['*']); } // vier Augen am Rand
+    },
+    hole(x, y, wide) { oval(x, y, wide, 3, INK.o); },
+    floes(x, y, wide, hop = 0) { stamp('floe', x - wide, y + 1 - hop); stamp('floe', x + wide, y + 1 - hop, true); },
+    // bricht an fremder Stelle senkrecht aus dem Boden: q = Sekunden seit dem Durchbruch
+    pop(s) { const q = s.pop, up = q < 0.08 ? soft(q / 0.08) : q > 0.36 ? 1 - (q - 0.36) / 0.16 : 1, y = mix(24, -12, up), sway = wave(s, 20) * 1.5; wurm.hole(0, 19, 15); pen.floor = 20; if (up > 0.03) { tube(curve([[0, 34, 9], [sway, mix(34, 6, up), 9], [0, y, 8]], 12)); for (const d of [-1, 1]) for (let k = 0; k < 2; k++) spike(d * 8, y + 13 + k * 8, d > 0 ? 0.5 : 2.64, 6, 3); wurm.head(0, y, 11, 1, Math.PI / 2, s); } pen.floor = 99; wurm.floes(0, 19, 13, q < 0.2 ? Math.round(20 * q * (1 - q * 5) * 5) : 0); },
+    draw(s, A) {
+      if (s.pop !== undefined) return wurm.pop(s);
+      const [lx, ly] = s.look, b = wave(s, 1.9), v = s.fall, two = A.step === 'windup'; let head = [11 + lx * 2, -1 - ly * 2 + b, 11], neck = [5, -14 + b * 0.6, 9], back = [-8, -11 - b * 0.6, 9], open = 0.25 + 0.12 * wave(s, 1.9, 1), face = Math.atan2(ly, lx), sink = 0, tail = 7, shut = false, limp = false;
+      if (A.kind === 'crack') { // reckt sich hoch auf und rammt den Kopf in den Fels
+        if (two) { const k = soft(A.p * 1.4), j = shake(s, A.p > 0.6); head = [mix(11, 6, k) + j, mix(-1, -20, k), 10]; neck = [mix(6, -1, k), mix(-17, -6, k), 9]; back = [mix(-9, -11, k), mix(-14, 0, k), 9]; open = 0.25 * (1 - k); face = Math.PI / 2; tail = 7 + 5 * k; }
+        else { head = [9, 11 + shake(s, A.q < 0.2), 10]; neck = [9, -12, 9]; back = [-7, -16, 9]; open = 1; face = -Math.PI / 2; tail = 2; }
+      } else if (A.kind === 'dive') { if (two) { const k = A.p < 0.3 ? 0 : soft((A.p - 0.3) / 0.7); head = [mix(11, 13, soft(A.p * 4)), mix(-1, 8, soft(A.p * 4)), 10]; neck[1] -= 4 * soft(A.p * 4); open = 0.7; face = -Math.PI / 2; sink = 40 * k * k; tail = 7 - 4 * A.p; } else sink = 60; }
+      else if (A.kind === 'sleet') { // Maul zum Himmel: erst einatmen, dann bruellt er das Eis los
+        if (two) { const k = soft(A.p * 1.3); head = [mix(11, 0, k), mix(-1, -9, k), 10 - k]; neck = [mix(6, 5, k), mix(-17, 6, k), 9]; back = [mix(-9, -9, k), mix(-14, 3, k), 9 + 2 * k * (A.p > 0.4 ? 1 : 0)]; open = 0.4; face = Math.PI / 2; if (!s.calm) for (let k2 = 0; k2 < 7; k2++) { const f = 1 - (A.p * 3 + k2 * 0.37) % 1, a = 0.4 + k2 * 0.4; rect(head[0] + Math.cos(a) * (9 + 9 * f), head[1] - Math.sin(a) * (9 + 6 * f), 2, 2, INK['*']); } }
+        else { head = [1, -12 + shake(s, 1), 12]; neck = [2, 6, 9]; back = [-9, 5, 9]; open = 1; face = Math.PI / 2; tail = 11; }
+      }
+      if (s.back < 0.45 && !v && A.kind !== 'dive') sink = 40 * (1 - soft(s.back / 0.45));
+      if (roars(s)) { head = [2 + shake(s, 1), -7, 13]; neck = [10, 5, 9]; back = [-9, 0, 9]; open = 1; face = 0; tail = 12; }
+      if (hurt(s)) { head = [15, -9, 10]; neck = [3, -15, 9]; back = [-12, -9, 9]; open = 1; shut = true; tail = 12; }
+      if (s.tired) { head = [9, 12 + b * 0.5, 10]; neck = [3, 1, 9]; back = [-11, 2, 9]; open = 0.75; shut = true; face = -1.2; tail = 1; limp = true; }
+      if (v) return wurm.shatter(s, v);
+      pen.floor = 20; pen.y += Math.round(sink); wurm.body(s, head, neck, back, open, face, tail, shut, limp); pen.y -= Math.round(sink); pen.floor = 99;
+      wurm.floes(-13, 19, 8, sink > 30 && sink < 50 ? 1 : 0); if (sink > 25) { wurm.hole(-13, 18, 7); stamp('floe', 13, 20); }
+    },
+    body(s, head, neck, back, open, face, tail, shut, limp) {
+      if (tail > 1) { tube(curve([[20, 28, 4], [20, 18 - tail * 0.4, 4], [22 - wave(s, 2.7), 14 - tail, 2.5]], 6), 3); spike(22 - wave(s, 2.7), 13 - tail, 1.2 + 0.3 * wave(s, 2.7), 6, 2.5); } // Schwanzspitze schaut aus dem zweiten Loch
+      const line = curve([[-12, 32, 10], [-13, 14, 10], [...back.slice(0, 2), back[2]], neck, [mix(neck[0], head[0], 0.7), mix(neck[1], head[1], 0.6), 8.5], head.slice(0, 2).concat(8)], 8), top = line.slice(6, limp ? 30 : 34);
+      for (let i = 3; i < top.length; i += 5) { const [x, y, r] = top[i], [p, q] = top[i - 1], n = Math.atan2(-(y - q), x - p) + Math.PI / 2; spike(x + Math.cos(n) * (r - 1), y - Math.sin(n) * (r - 1), n + 0.35, 5 + s.phase * 1.5, 3.2); } // Eiszacken auf dem Ruecken, mit jeder Phase laenger
+      tube(line, 5); if (s.phase) for (const [i, j] of [[-15, 10], [-14, 11], [-15, 12], [-13, 13], ...(s.phase > 1 ? [[back[0] - 3, back[1] + 2], [back[0] - 2, back[1] + 3], [back[0] - 3, back[1] + 4], [neck[0], neck[1] + 3], [neck[0] + 1, neck[1] + 4]] : [])]) dot(Math.round(i), Math.round(j), INK.o);
+      plate('wPlate', 0, s, -14, mix(14, back[1], 0.45)); plate('wPlate', 1, s, mix(back[0], neck[0], 0.45), mix(back[1], neck[1], 0.5) - 3);
+      wurm.head(...head, open, face, s, shut);
+    },
+    // Tod: er gefriert von unten, dann zerspringt er Ring um Ring
+    shatter(s, v) {
+      const line = curve([[-13, 20, 10], [-15, 10, 10], [-9, -12, 9], [6, -17, 9], [14, -4, 8]], 3), head = [15, -5]; pen.stone = Math.round(24 - 70 * Math.min(1, v / 0.7));
+      if (v < 0.7) { pen.floor = 20; pen.x += shake(s, v > 0.4); wurm.body({ ...s, phase: 2 }, [15, -5, 10], [3, -17, 9], [-11, -12, 9], 1, 0, 9, true, false); pen.floor = 99; } else {
+        const q = v - 0.7; pen.crumble = Math.max(0, v - 1.1) * 1.4; line.forEach(([x, y, r], i) => { const t = Math.max(0, q - i * 0.015), px = x * (1 + t * 0.9) + ((i * 37 % 11) - 5) * t * 2.2, py = Math.min(18 - i % 3, y - (20 + i * 29 % 23) * t + 105 * t * t); tube([[px, py, r * (0.45 + (i * 13 % 7) * 0.05)]], 0); spike(px, py, i * 1.7 + t * 4, r, 3); }); const t = Math.max(0, q - 0.1); wurm.head(Math.min(24, head[0] + 14 * t), Math.min(10, head[1] - 10 * t + 80 * t * t), 10, 0.6, 0, s, true);
+      }
+      wurm.floes(-13, 19, 8);
+    },
+  };
+
+  const BODY = { golem, zyklop, medusa, wurm };
   // s = { at, attacks, t, clock, look: Richtung zum Spieler (y nach oben), armor, phase, tired, hit, chip, fall, roar, back: Sekunden seit dem Sturm, rise: 0..1, calm }
   function frame(id, s) {
     grid.fill(0); const rise = s.rise === undefined ? 1 : s.rise; Object.assign(pen, { x: 0, y: rise < 1 ? Math.round((1 - rise) * 40) : 0, floor: rise < 1 ? 19 : 99, stone: 99, crumble: 0, lost: 0 });
@@ -193,7 +257,7 @@
   const still = id => frame(id, REST);
   // Waagrechte Laeufe gleicher Farbe: put(x, y, Breite, Farbzahl), Ort in Bildpunkten ab der Mitte
   function runs(f, put) { for (let y = 0; y < N; y++) for (let x = 0; x < N;) { const v = f.grid[y * N + x]; let n = 1; while (x + n < N && f.grid[y * N + x + n] === v) n++; if (v) put(x - HALF, y - HALF, n, v); x += n; } }
-  const api = { N, INK, act, frame, still, runs, golem, zyklop, medusa };
+  const api = { N, INK, act, frame, still, runs, golem, zyklop, medusa, wurm };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Titans = api;
 })(typeof window === 'undefined' ? this : window);

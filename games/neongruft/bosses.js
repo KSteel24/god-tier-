@@ -230,7 +230,7 @@
         '###.######xxx.#',
         '###S..........#',
         '###############'] }] },
-    { name: 'Der Frostgolem', boss: 'golem', rage: 1, lesson: 'duel', map: [
+    { name: 'Der Eiswurm', boss: 'wurm', lesson: 'duel', map: [
       '###############',
       '###########.###',
       '###.....*.....#',

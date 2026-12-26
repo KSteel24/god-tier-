@@ -8,7 +8,7 @@ const PLAN = [
   { name: 'Der Zyklop', boss: 'zyklop', plates: 4, spikes: 4, stages: [[1, 0], [1, 1], [2, 1]] },
   { name: 'Die Medusa', boss: 'medusa', plates: 2, spikes: 5, stages: [[0, 2], [1, 1], [1, 2]] },
   // Rueckkehr in Welt 4 bis 6: rage = schaerfere Schlagfolge aus fight.js
-  { name: 'Der Frostgolem', boss: 'golem', rage: 1, plates: 2, spikes: 5, stages: [[1, 1], [2, 0], [2, 1]] },
+  { name: 'Der Eiswurm', boss: 'wurm', plates: 2, spikes: 5, stages: [[1, 1], [2, 0], [2, 1]] },
   { name: 'Der Moderzyklop', boss: 'zyklop', rage: 1, plates: 3, spikes: 5, stages: [[1, 1], [2, 0], [1, 2]] },
   { name: 'Die Glutmedusa', boss: 'medusa', rage: 1, plates: 4, spikes: 5, stages: [[1, 1], [1, 1], [2, 1]] },
 ];

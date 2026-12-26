@@ -898,7 +898,7 @@ const BOSSES = require('./bosses.js');
 const F = require('./fight.js'), duel = require('./scripts/duel.js');
 const weary = g => { g.boss.open = 1e9; g.boss.attacks = []; g.invuln = 9; return g; }; // erschoepft und ohne feste Gefahr: nur die Schlinge zaehlt
 test('guardians: one per world, three phases with two hits each, only a circle around the tired one hurts', () => {
-  assert.deepStrictEqual(BOSSES.map(b => b.boss + (b.rage || '')), ['golem', 'zyklop', 'medusa', 'golem1', 'zyklop1', 'medusa1'].slice(0, WORLDS)); assert.strictEqual(new Set(BOSSES.map(b => b.name)).size, WORLDS);
+  assert.deepStrictEqual(BOSSES.map(b => b.boss + (b.rage || '')), ['golem', 'zyklop', 'medusa', 'wurm', 'zyklop1', 'medusa1'].slice(0, WORLDS)); assert.strictEqual(new Set(BOSSES.map(b => b.name)).size, WORLDS);
   for (const [i, b] of BOSSES.entries()) {
     const g = C.loadLevel(b, 30 + i); assert.deepStrictEqual([g.boss.hp, g.boss.at, g.grid.flat().includes(T.EXIT)], [6, b.stages[0].at, false]);
     assert.strictEqual(g.grid.flat().filter(t => t === T.STAR).length, 3); assert.strictEqual(g.grid[g.y - 1][g.x], T.WALL);
@@ -930,6 +930,12 @@ test('fight: every blow is announced long enough and hurts only then; the wave i
   const g = C.loadLevel(BOSSES[2], 32); C.move(g, C.bossRoute(g)[0]); g.fly = 0; g.boss.attacks = [{ t0: g.et - 1, warn: 0.9, live: 1, kind: 'gaze' }]; const was = [g.x, g.y];
   for (const d of DIRS) assert.strictEqual(C.move(g, d), null); assert.deepStrictEqual([g.x, g.y], was); assert.ok(g.boss.stone > g.et);
 });
+test('fight: ice worm. The crack runs outwards, the breakouts come one after another, sleet falls from the top and leaves columns free', () => {
+  const b = { t0: 0, warn: 1 }, crack = { ...b, kind: 'crack', at: [0, 0], angles: [0], live: 1.6 }, first = (x, y) => { for (let t = 0; t < 4; t += 0.01) if (F.hurts(crack, x, y, t, true)) return t; return null; };
+  assert.ok(first(3, 0) >= 1 && first(10, 0) > first(3, 0) + 0.3 && first(5, 2) === null && first(0, 0) === null);
+  const dive = { ...b, kind: 'dive', at: [9, 9], spots: [[2, 2], [8, 8]], live: 2 * F.POP }; assert.ok(F.hurts(dive, 3, 3, 1.1, false) && !F.hurts(dive, 8, 8, 1.1, false)); assert.ok(F.hurts(dive, 8, 7, 1.1 + F.POP, false) && !F.hurts(dive, 2, 2, 1.1 + F.POP, false) && !F.hurts(dive, 5, 5, 1.1, false));
+  const sleet = { ...b, kind: 'sleet', step: 3, off: [1], top: 16, live: 1.2 }, hot = (x, y) => { for (let t = 0; t < 3; t += 0.01) if (F.hurts(sleet, x, y, t, false)) return t; return null; }; assert.ok(hot(4, 14) < hot(4, 3) && hot(5, 14) === null && hot(3, 3) === null);
+});
 test('fight: rests and shots stand still with the light slowed down, a shield takes a blow, the seed decides the order', () => {
   const run = (seed, shield) => { const g = C.loadLevel(BOSSES[1], 31, 0, { seed }); g.shield = shield; C.move(g, C.bossRoute(g)[0]); while (g.et < 2.9 && !g.dead) C.tick(g, 1 / 60); return g; };
   assert.ok(run(1, 0).dead); const saved = run(1, 1); assert.deepStrictEqual([saved.dead, saved.shield], [false, 0]);
@@ -946,12 +952,12 @@ test('fight: fair and demanding. A bot with human reactions beats every guardian
       const r = duel(b, { seed }); wins += r.won; r.kinds.forEach(k => kinds.add(k)); assert.ok(!r.won || (r.t > 25 && r.shots >= 8), `${b.boss} seed ${seed}: ${JSON.stringify(r)}`);
       assert.ok(duel(b, { seed, blind: true }).dead, `${b.boss} seed ${seed} blind`); const still = duel(b, { seed, idle: true }); assert.ok(still.dead && still.t < 9, `${b.boss} seed ${seed} idle`);
     }
-    for (let seed = 11; seed <= 40; seed++) wins += duel(b, { seed }).won; assert.ok(wins >= (b.rage ? 32 : 36), `${b.boss}: ${wins} of 40`); assert.ok(kinds.size >= 2, [...kinds].join());
+    for (let seed = 11; seed <= 40; seed++) wins += duel(b, { seed }).won; assert.ok(wins >= (BOSSES.indexOf(b) > 2 ? 32 : 36), `${b.boss}: ${wins} of 40`); assert.ok(kinds.size >= 2, [...kinds].join());
     let slow = 0; for (let seed = 1; seed <= 10; seed++) slow += duel(b, { seed, pause: 0.45, shield: 1 }).won; assert.ok(slow >= 5, `${b.boss}: slow hands with one shield win ${slow} of 10`);
   }
 });
 test('fight: the guardians of worlds 4 to 6 come back angrier: more blows and less rest in every phase, never a shorter warning than a hand needs', () => {
-  for (const id in F.STYLE) for (let k = 0; k < 3; k++) { const a = F.STYLE[id][k], r = F.RAGE[id][k]; assert.ok(r.gap < a.gap && r.open < a.open && r.warn >= 0.8 && r.list.flat().length > a.list.flat().length, id + k); const own = new Set(F.STYLE[id].flatMap(p => p.list.flat())); assert.ok(r.list.flat().every(q => own.has(q)), 'the same guardian'); }
+  for (const id in F.RAGE) for (let k = 0; k < 3; k++) { const a = F.STYLE[id][k], r = F.RAGE[id][k]; assert.ok(r.gap < a.gap && r.open < a.open && r.warn >= 0.8 && r.list.flat().length > a.list.flat().length, id + k); const own = new Set(F.STYLE[id].flatMap(p => p.list.flat())); assert.ok(r.list.flat().every(q => own.has(q)), 'the same guardian'); }
   for (const b of BOSSES) { const g = C.loadLevel(b, 60); assert.strictEqual(F.style(g.boss), (b.rage ? F.RAGE : F.STYLE)[b.boss][0]); assert.strictEqual(g.boss.look, b.boss + (b.rage ? 2 : '')); }
   const rate = b => { let n = 0, t = 0; for (let seed = 1; seed <= 10; seed++) { const r = duel(b, { seed }); n += r.shots; t += r.t; } return n / t; }; for (let i = 0; i < WORLDS - 3; i++) assert.ok(rate(BOSSES[i + 3]) > rate(BOSSES[i]) * 1.08, BOSSES[i + 3].name);
 });
@@ -969,7 +975,7 @@ test('guardians: stars and scores live in their own place of the save, damaged d
 test('fight: the same at 30, 60 and 120 pictures a second: human bot wins, same tempo', () => {
   const duel = require('./scripts/duel.js');
   for (const b of require('./bosses.js')) {
-    const mean = [30, 60, 120].map(hz => { const all = Array.from({ length: 20 }, (_, i) => duel(b, { seed: i + 1, hz })); assert.ok(all.filter(r => r.won).length >= (b.rage ? 15 : 17), `${b.name} ${hz} Hz`); return all.reduce((n, r) => n + r.shots / r.t, 0) / all.length; });
+    const mean = [30, 60, 120].map(hz => { const all = Array.from({ length: 20 }, (_, i) => duel(b, { seed: i + 1, hz })); assert.ok(all.filter(r => r.won).length >= (BOSSES.indexOf(b) > 2 ? 15 : 17), `${b.name} ${hz} Hz`); return all.reduce((n, r) => n + r.shots / r.t, 0) / all.length; });
     for (const m of mean) assert.ok(Math.abs(m / mean[1] - 1) < 0.08, `${b.name}: blows per second ${mean.map(n => n.toFixed(3))}`);
   }
 });
